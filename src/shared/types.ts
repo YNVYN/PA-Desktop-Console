@@ -317,6 +317,23 @@ export interface CommitProgressEvent {
   warnings?: string[]
 }
 
+export interface CommitPartialOptions {
+  /** Exclude device and network configuration from the partial commit. */
+  deviceAndNetworkExcluded?: boolean
+  /** Exclude shared objects from the partial commit. */
+  sharedObjectsExcluded?: boolean
+  /** Commit only admin-level changes for these administrator names. */
+  admins?: string[]
+}
+
+export interface CommitRequest {
+  description?: string
+  /** Include <force/> to stop non-commit jobs before committing. */
+  force?: boolean
+  /** Send action=partial with a <partial> element in the commit command. */
+  partial?: CommitPartialOptions
+}
+
 export interface CommitResult {
   jobId?: string
   status: string
@@ -359,6 +376,8 @@ export interface ActivityResult {
   items: ActivityRecord[]
 }
 
+export type Language = 'zh-CN' | 'en'
+
 export type RawApiAction =
   | 'get'
   | 'show'
@@ -369,6 +388,9 @@ export type RawApiAction =
   | 'move'
   | 'rename'
   | 'clone'
+  | 'override'
+  | 'multi-move'
+  | 'multi-clone'
   | 'op'
 
 export interface RawApiRequest {
@@ -397,16 +419,193 @@ export interface WebUiStatus {
 
 export type SshStatusState = 'disconnected' | 'connecting' | 'connected' | 'closed' | 'error'
 
+
+export type ConfigSectionId =
+  | 'applications'
+  | 'applicationGroups'
+  | 'externalLists'
+  | 'zones'
+  | 'ethernetInterfaces'
+  | 'loopbackInterfaces'
+  | 'tunnelInterfaces'
+  | 'virtualRouters'
+  | 'staticRoutes'
+
+export type ConfigFieldKind = 'text' | 'textarea' | 'select' | 'number' | 'list'
+
+export interface ConfigFieldOption {
+  value: string
+  label: string
+}
+
+export interface ConfigFieldMeta {
+  key: string
+  label: string
+  kind: ConfigFieldKind
+  required?: boolean
+  hint?: string
+  placeholder?: string
+  options?: ConfigFieldOption[]
+  defaultValue?: string
+  /** Render only when another field currently has one of these values. */
+  visibleWhen?: { key: string; values: string[] }
+}
+
+export interface ConfigListColumn {
+  key: string
+  label: string
+}
+
+export interface ConfigSectionMeta {
+  id: ConfigSectionId
+  title: string
+  group: 'objects' | 'network'
+  eyebrow: string
+  description: string
+  nameLabel?: string
+  namePlaceholder?: string
+  nameHint?: string
+  fields: ConfigFieldMeta[]
+  listColumns: ConfigListColumn[]
+  /** Section rows live under a named virtual router (the UI supplies a scope). */
+  scopeLabel?: string
+  note?: string
+}
+
+export type ConfigFieldValue = string | string[]
+
+export interface ConfigItem {
+  name: string
+  values: Record<string, ConfigFieldValue>
+}
+
+export interface DeviceSystemSettings {
+  hostname: string
+  domain: string
+  timezone: string
+  loginBanner: string
+  dnsPrimary: string
+  dnsSecondary: string
+  ntpPrimary: string
+  ntpSecondary: string
+}
+
+export type DeviceSystemSettingsPatch = Partial<DeviceSystemSettings>
+
+export type LogType =
+  | 'system'
+  | 'traffic'
+  | 'threat'
+  | 'config'
+  | 'url'
+  | 'wildfire'
+  | 'hipmatch'
+  | 'globalprotect'
+  | 'data'
+  | 'corr'
+  | 'corr-detail'
+  | 'corr-categ'
+  | 'userid'
+  | 'auth'
+  | 'gtp'
+  | 'external'
+  | 'iptag'
+  | 'decryption'
+
+export interface LogQueryRequest {
+  logType: LogType
+  query: string
+  count: number
+  skip?: number
+  dir?: 'backward' | 'forward'
+}
+
+export interface LogField {
+  label: string
+  value: string
+}
+
+export interface LogRecord {
+  id: string
+  time: string
+  summary: string
+  fields: LogField[]
+}
+
+
+export interface FileTransferRequest {
+  /** Official type=import/export category, e.g. configuration or tech-support. */
+  category: string
+  /** Additional official query/form parameters (certificate-name, vsys, from, ...). */
+  params?: Record<string, string>
+}
+
+export interface FileTransferResult {
+  canceled?: boolean
+  saved?: boolean
+  raw?: string
+  bytes?: number
+  filePath?: string
+  summary: string
+  elapsedMs: number
+}
+
+export interface UserIdRequest {
+  /** Raw uid-message XML document sent as cmd. */
+  cmd: string
+  /** Optional vsys target (some PAN-OS versions accept vsys as a parameter). */
+  vsys?: string
+}
+
+export interface ReportRequest {
+  reporttype: 'dynamic' | 'predefined' | 'custom'
+  reportname: string
+  /** For dynamic/custom reports, e.g. last-hour, last-24-hours, last-7-days. */
+  period?: string
+  /** Alternative explicit window; use + instead of a space in timestamps. */
+  starttime?: string
+  endtime?: string
+  topn?: number
+}
+
+export interface LogQueryResult {
+  logType: LogType
+  query: string
+  count: number
+  records: LogRecord[]
+}
+
 export interface SshConnectRequest {
   port: number
   username: string
   password: string
   cols?: number
   rows?: number
+  /** Use the SSH password saved for the current device profile. */
+  useSavedPassword?: boolean
   /** Full fingerprint previously shown to the user, e.g. SHA256:... */
   trustedFingerprint?: string
   /** Allow replacing an already recorded host key after explicit confirmation. */
   replaceHostKey?: boolean
+}
+
+/** Renderer-visible metadata for saved SSH credentials. The password is never returned here. */
+export interface SshSavedCredentials {
+  port: number
+  username: string
+  hasPassword: boolean
+  encrypted: boolean
+}
+
+export interface SshSaveCredentialsRequest {
+  port: number
+  username: string
+  password: string
+}
+
+export interface SshCredentialSaveResult {
+  stored: boolean
+  encrypted: boolean
 }
 
 export interface SshConnectResult {

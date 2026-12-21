@@ -1,8 +1,10 @@
+import { getActiveLanguage } from './i18n'
+
 export function formatDateTime(value?: string | null): string {
   if (!value) return '—'
   const date = new Date(value)
   if (Number.isNaN(date.getTime())) return value
-  return new Intl.DateTimeFormat('zh-CN', {
+  return new Intl.DateTimeFormat(getActiveLanguage() === 'en' ? 'en-US' : 'zh-CN', {
     year: 'numeric',
     month: '2-digit',
     day: '2-digit',
@@ -17,7 +19,7 @@ export function formatShortTime(value?: string | null): string {
   if (!value) return '—'
   const date = new Date(value)
   if (Number.isNaN(date.getTime())) return value
-  return new Intl.DateTimeFormat('zh-CN', {
+  return new Intl.DateTimeFormat(getActiveLanguage() === 'en' ? 'en-US' : 'zh-CN', {
     month: '2-digit',
     day: '2-digit',
     hour: '2-digit',
@@ -27,14 +29,21 @@ export function formatShortTime(value?: string | null): string {
 }
 
 export function timeAgo(value?: string | null): string {
-  if (!value) return '从未'
+  const english = getActiveLanguage() === 'en'
+  if (!value) return english ? 'Never' : '从未'
   const date = new Date(value)
   if (Number.isNaN(date.getTime())) return value
   const seconds = Math.round((Date.now() - date.getTime()) / 1000)
-  if (seconds < 10) return '刚刚'
-  if (seconds < 60) return `${seconds} 秒前`
-  if (seconds < 3600) return `${Math.floor(seconds / 60)} 分钟前`
-  if (seconds < 86400) return `${Math.floor(seconds / 3600)} 小时前`
+  if (seconds < 10) return english ? 'Just now' : '刚刚'
+  if (seconds < 60) return english ? `${seconds} sec ago` : `${seconds} 秒前`
+  if (seconds < 3600) {
+    const minutes = Math.floor(seconds / 60)
+    return english ? `${minutes} min ago` : `${minutes} 分钟前`
+  }
+  if (seconds < 86400) {
+    const hours = Math.floor(seconds / 3600)
+    return english ? `${hours} hr ago` : `${hours} 小时前`
+  }
   return formatShortTime(value)
 }
 

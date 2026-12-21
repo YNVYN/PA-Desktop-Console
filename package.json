@@ -1,8 +1,8 @@
 {
   "name": "pa-console",
-  "version": "0.0.1",
+  "version": "0.0.2",
   "private": true,
-  "description": "PA Console — a fast Windows desktop client for Palo Alto Networks PAN-OS firewalls, built on the official XML API, with an optional embedded original Web UI mode.",
+  "description": "PA Console — Windows desktop client for Palo Alto Networks PAN-OS firewalls, with API-driven native and Classic Web UI-style interfaces, English/Chinese localization, SSH terminal, and full XML API coverage.",
   "author": "YNVYN",
   "license": "GPL-3.0-only",
   "main": "./out/main/index.js",
@@ -59,32 +59,28 @@
       "executableName": "PA Console",
       "target": [
         {
-          "target": "nsis",
+          "target": "msi",
           "arch": [
             "x64"
           ]
         }
       ],
-      "artifactName": "PA-Console-Setup-${version}.${ext}"
-    },
-    "nsis": {
-      "oneClick": false,
-      "perMachine": false,
-      "allowToChangeInstallationDirectory": true,
-      "createDesktopShortcut": true,
-      "createStartMenuShortcut": true,
-      "shortcutName": "PA Console",
-      "deleteAppDataOnUninstall": false
-    },
-    "electronDownload": {
-      "mirror": "https://npmmirror.com/mirrors/electron/"
+      "artifactName": "PA-Console-${version}-win-${arch}.${ext}"
     },
     "extraResources": [
       {
         "from": "LICENSE",
         "to": "LICENSE"
       }
-    ]
+    ],
+    "msi": {
+      "oneClick": false,
+      "perMachine": false,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "runAfterFinish": true,
+      "shortcutName": "PA Console"
+    }
   },
   "engines": {
     "node": ">=22.12.0"

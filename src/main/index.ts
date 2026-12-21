@@ -76,30 +76,30 @@ async function start(): Promise<void> {
   Menu.setApplicationMenu(
     Menu.buildFromTemplate([
       {
-        label: '编辑',
+        label: '编辑 / Edit',
         submenu: [
-          { label: '撤销', role: 'undo' },
-          { label: '重做', role: 'redo' },
+          { label: '撤销 / Undo', role: 'undo' },
+          { label: '重做 / Redo', role: 'redo' },
           { type: 'separator' },
-          { label: '剪切', role: 'cut' },
-          { label: '复制', role: 'copy' },
-          { label: '粘贴', role: 'paste' },
-          { label: '全选', role: 'selectAll' }
+          { label: '剪切 / Cut', role: 'cut' },
+          { label: '复制 / Copy', role: 'copy' },
+          { label: '粘贴 / Paste', role: 'paste' },
+          { label: '全选 / Select All', role: 'selectAll' }
         ]
       },
       {
-        label: '窗口',
+        label: '窗口 / Window',
         submenu: [
-          { label: '最小化', role: 'minimize' },
-          { label: '关闭', role: 'close' }
+          { label: '最小化 / Minimize', role: 'minimize' },
+          { label: '关闭 / Close', role: 'close' }
         ]
       },
       ...(app.isPackaged
         ? []
         : [
             {
-              label: '开发',
-              submenu: [{ label: '开发者工具', role: 'toggleDevTools' as const }]
+              label: '开发 / Developer',
+              submenu: [{ label: '开发者工具 / Toggle DevTools', role: 'toggleDevTools' as const }]
             }
           ])
     ])

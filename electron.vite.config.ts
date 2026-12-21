@@ -16,7 +16,9 @@ export default defineConfig({
     resolve: {
       alias: {
         '@renderer': resolve(__dirname, 'src/renderer/src'),
-        '@shared': resolve(__dirname, 'src/shared')
+        '@shared': resolve(__dirname, 'src/shared'),
+        'react/jsx-runtime': resolve(__dirname, 'src/renderer/src/lib/jsx-runtime-i18n.tsx'),
+        'react/jsx-dev-runtime': resolve(__dirname, 'src/renderer/src/lib/jsx-dev-runtime-i18n.tsx')
       }
     },
     plugins: [

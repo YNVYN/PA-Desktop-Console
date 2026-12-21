@@ -55,7 +55,7 @@ export function ActivityPage(): JSX.Element {
     const ok = await confirm({
       title: '清空操作记录',
       message: '确定清空本客户端保存的全部操作记录吗？',
-      details: ['此操作只删除本地历史记录，不会影响防火墙配置或提交任务。'],
+      details: ["仅清除本地记录，不影响设备配置或提交任务。"],
       confirmLabel: '清空',
       danger: true
     })
@@ -75,7 +75,7 @@ export function ActivityPage(): JSX.Element {
       <PageHeader
         eyebrow="系统"
         title="操作记录"
-        description="仅记录通过本客户端发起的修改与提交，不包含其他管理员或 Web UI 的操作。"
+        description="仅记录本客户端发起的操作。"
         actions={
           <>
             <Button variant="secondary" icon={<RefreshCw size={16} />} onClick={() => void load()}>
@@ -110,7 +110,7 @@ export function ActivityPage(): JSX.Element {
             description={
               query
                 ? '请尝试调整搜索关键词。'
-                : '创建、修改、删除对象或提交配置后，会在这里留下本地记录。'
+                : "创建、修改、删除或提交后在此显示。"
             }
             action={query ? <Button onClick={() => setQuery('')}>清除搜索</Button> : undefined}
           />

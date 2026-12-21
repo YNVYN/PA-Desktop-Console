@@ -1,24 +1,32 @@
-import type { JSX } from 'react'
+import type { JSX, MouseEvent as ReactMouseEvent } from 'react'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { Terminal as XTerminal } from '@xterm/xterm'
 import { FitAddon } from '@xterm/addon-fit'
 import '@xterm/xterm/css/xterm.css'
 import {
+  Check,
+  CheckCircle2,
+  ChevronDown,
+  ClipboardPaste,
+  Copy,
   Eye,
   EyeOff,
   KeyRound,
   Loader2,
-  Pencil,
   Play,
-  Plus,
-  Save,
-  Server,
-  Trash2,
+  Search,
+  Settings as SettingsIcon,
   Terminal,
-  WifiOff,
+  Trash2,
   X
 } from 'lucide-react'
-import type { SshCommandSnippet, SshConnectRequest, SshStatus } from '@shared/types'
+import type {
+  SshCommandSnippet,
+  SshConnectRequest,
+  SshSavedCredentials,
+  SshStatus
+} from '@shared/types'
 import { useApp } from '../lib/app-context'
 import { messageOf, PaApiError, unwrap } from '../lib/api'
 import {
@@ -26,12 +34,16 @@ import {
   Button,
   Field,
   IconButton,
-  Notice,
   PageHeader,
   SearchInput,
-  TextInput,
-  Textarea
+  TextInput
 } from '../components/ui'
+
+interface TerminalContextMenu {
+  x: number
+  y: number
+  hasSelection: boolean
+}
 
 function isConnectedStatus(status: SshStatus): boolean {
   return status.state === 'connected'
@@ -42,33 +54,38 @@ function normalizeCommandForShell(command: string): string {
   return `${normalized.replace(/\n/g, '\r')}\r`
 }
 
+function normalizePastedText(text: string): string {
+  return text.replace(/\r\n/g, '\n').replace(/\r/g, '\n').replace(/\n/g, '\r')
+}
+
 export function SshPage(): JSX.Element {
-  const { session, notify, confirm } = useApp()
+  const { session, notify, confirm, navigate } = useApp()
   const defaultUsername = session.username === 'API Key' ? '' : session.username
   const [port, setPort] = useState('22')
   const [username, setUsername] = useState(defaultUsername)
   const [password, setPassword] = useState('')
   const [showPassword, setShowPassword] = useState(false)
+  const [rememberCredentials, setRememberCredentials] = useState(true)
+  const [savedMeta, setSavedMeta] = useState<SshSavedCredentials | null>(null)
+  const [savedLoading, setSavedLoading] = useState(true)
   const [status, setStatus] = useState<SshStatus>({ state: 'disconnected' })
   const [busy, setBusy] = useState(false)
   const [formError, setFormError] = useState('')
-  const [quickCommand, setQuickCommand] = useState('')
   const [commands, setCommands] = useState<SshCommandSnippet[]>([])
   const [commandsLoading, setCommandsLoading] = useState(true)
   const [commandQuery, setCommandQuery] = useState('')
-  const [editorOpen, setEditorOpen] = useState(false)
-  const [editingId, setEditingId] = useState<string | null>(null)
-  const [editorLabel, setEditorLabel] = useState('')
-  const [editorCommand, setEditorCommand] = useState('')
-  const [savingCommand, setSavingCommand] = useState(false)
+  const [commonOpen, setCommonOpen] = useState(false)
+  const [contextMenu, setContextMenu] = useState<TerminalContextMenu | null>(null)
 
   const termHostRef = useRef<HTMLDivElement>(null)
   const terminalRef = useRef<XTerminal | null>(null)
   const fitRef = useRef<FitAddon | null>(null)
   const connectedRef = useRef(false)
+  const commonRef = useRef<HTMLDivElement>(null)
 
   const connected = isConnectedStatus(status)
   const connecting = busy || status.state === 'connecting'
+  const hasSavedPassword = Boolean(savedMeta?.hasPassword)
 
   const fitTerminal = useCallback((): void => {
     const fit = fitRef.current
@@ -85,6 +102,38 @@ export function SshPage(): JSX.Element {
     }
   }, [])
 
+  const copySelection = useCallback(async (): Promise<void> => {
+    const terminal = terminalRef.current
+    const selection = terminal?.getSelection() ?? ''
+    setContextMenu(null)
+    if (!selection) return
+    try {
+      await unwrap(window.pa.writeClipboardText(selection))
+    } catch (error) {
+      notify(messageOf(error), 'error')
+    }
+    terminal?.focus()
+  }, [notify])
+
+  const pasteClipboard = useCallback(async (): Promise<void> => {
+    setContextMenu(null)
+    const terminal = terminalRef.current
+    if (!connectedRef.current) {
+      notify('请先连接 SSH 终端', 'info')
+      return
+    }
+    try {
+      const text = await unwrap(window.pa.readClipboardText())
+      if (text) {
+        const result = await window.pa.sshWrite(normalizePastedText(text))
+        if (!result.ok) notify(result.error.message, 'error')
+      }
+    } catch (error) {
+      notify(messageOf(error), 'error')
+    }
+    terminal?.focus()
+  }, [notify])
+
   // Terminal lifetime. The terminal is created once and kept while the page is
   // mounted; the SSH connection itself is closed by the cleanup below.
   useEffect(() => {
@@ -93,11 +142,11 @@ export function SshPage(): JSX.Element {
     const terminal = new XTerminal({
       cursorBlink: true,
       fontFamily: '"Cascadia Mono", Consolas, "Courier New", monospace',
-      fontSize: 13,
+      fontSize: 14,
       lineHeight: 1.2,
       scrollback: 5000,
       theme: {
-        background: '#0e161c',
+        background: '#0b1319',
         foreground: '#d8e3ea',
         cursor: '#ffcb06',
         selectionBackground: 'rgba(255, 203, 6, 0.28)'
@@ -113,6 +162,19 @@ export function SshPage(): JSX.Element {
       if (!connectedRef.current) return
       void window.pa.sshWrite(data)
     })
+    terminal.attachCustomKeyEventHandler((event) => {
+      if (event.type !== 'keydown') return true
+      const modifier = event.ctrlKey || event.metaKey
+      if (modifier && event.shiftKey && event.code === 'KeyC') {
+        void copySelection()
+        return false
+      }
+      if (modifier && event.shiftKey && event.code === 'KeyV') {
+        void pasteClipboard()
+        return false
+      }
+      return true
+    })
     const observer = new ResizeObserver(() => fitTerminal())
     observer.observe(host)
     return () => {
@@ -125,7 +187,7 @@ export function SshPage(): JSX.Element {
       connectedRef.current = false
       void window.pa.sshDisconnect()
     }
-  }, [fitTerminal])
+  }, [fitTerminal, copySelection, pasteClipboard])
 
   useEffect(() => {
     const offData = window.pa.onSshData(({ data }) => {
@@ -172,6 +234,90 @@ export function SshPage(): JSX.Element {
     void loadCommands()
   }, [loadCommands])
 
+  useEffect(() => {
+    let cancelled = false
+    void (async () => {
+      try {
+        const saved = await unwrap(window.pa.getSshCredentials())
+        if (cancelled) return
+        if (saved) {
+          setPort(String(saved.port))
+          setUsername(saved.username)
+          setSavedMeta(saved)
+          setRememberCredentials(saved.hasPassword)
+        }
+      } catch (error) {
+        if (!cancelled) notify(messageOf(error), 'error')
+      } finally {
+        if (!cancelled) setSavedLoading(false)
+      }
+    })()
+    return () => {
+      cancelled = true
+    }
+  }, [notify])
+
+  useEffect(() => {
+    if (!commonOpen) return
+    const onMouseDown = (event: globalThis.MouseEvent): void => {
+      if (!commonRef.current?.contains(event.target as Node)) setCommonOpen(false)
+    }
+    window.addEventListener('mousedown', onMouseDown)
+    return () => window.removeEventListener('mousedown', onMouseDown)
+  }, [commonOpen])
+
+  useEffect(() => {
+    if (!contextMenu) return
+    const close = (): void => setContextMenu(null)
+    const onKey = (event: KeyboardEvent): void => {
+      if (event.key === 'Escape') close()
+    }
+    window.addEventListener('keydown', onKey)
+    window.addEventListener('resize', close)
+    window.addEventListener('blur', close)
+    return () => {
+      window.removeEventListener('keydown', onKey)
+      window.removeEventListener('resize', close)
+      window.removeEventListener('blur', close)
+    }
+  }, [contextMenu])
+
+  const persistCredentials = useCallback(
+    async (
+      numericPort: number,
+      sshUsername: string,
+      sshPassword: string
+    ): Promise<void> => {
+      if (!rememberCredentials || !sshPassword) return
+      try {
+        const result = await unwrap(
+          window.pa.saveSshCredentials({
+            port: numericPort,
+            username: sshUsername,
+            password: sshPassword
+          })
+        )
+        if (result.stored) {
+          setSavedMeta({
+            port: numericPort,
+            username: sshUsername,
+            hasPassword: true,
+            encrypted: result.encrypted
+          })
+          notify(
+            result.encrypted
+              ? 'SSH 用户名和密码已加密保存'
+              : 'SSH 凭据已保存（开发明文模式）',
+            result.encrypted ? 'success' : 'info'
+          )
+        }
+      } catch (error) {
+        notify(`SSH 已连接，但保存凭据失败：${messageOf(error)}`, 'error')
+      }
+    },
+    [notify, rememberCredentials]
+  )
+
   const connect = useCallback(async (): Promise<void> => {
     setFormError('')
     const numericPort = Number(port)
@@ -179,69 +325,98 @@ export function SshPage(): JSX.Element {
       setFormError('SSH 端口必须是 1-65535 之间的整数')
       return
     }
-    if (!username.trim()) {
+    const sshUsername = username.trim()
+    if (!sshUsername) {
       setFormError('请输入 SSH 用户名')
       return
     }
     if (!password) {
-      setFormError('请输入 SSH 密码')
-      return
+      if (!hasSavedPassword || !savedMeta || savedMeta.username !== sshUsername) {
+        setFormError(
+          hasSavedPassword && savedMeta
+            ? `已保存的密码属于用户名 ${savedMeta.username}，请重新输入密码`
+            : '请输入 SSH 密码'
+        )
+        return
+      }
     }
 
+    const usedSavedPassword = !password
+    const enteredPassword = password
     setBusy(true)
     const dimensions = fitRef.current?.proposeDimensions()
     const base: SshConnectRequest = {
       port: numericPort,
-      username: username.trim(),
-      password,
+      username: sshUsername,
+      password: usedSavedPassword ? '' : enteredPassword,
+      useSavedPassword: usedSavedPassword,
       cols: dimensions?.cols ?? terminalRef.current?.cols ?? 80,
       rows: dimensions?.rows ?? terminalRef.current?.rows ?? 24
     }
     try {
       terminalRef.current?.reset()
-      await unwrap(window.pa.sshConnect(base))
-    } catch (error) {
-      const apiError = error instanceof PaApiError ? error : null
-      if (apiError?.code === 'SSH_HOST_KEY' && apiError.details?.[0]) {
-        const actual = apiError.details[0]
-        const known = apiError.details[1] || ''
-        const trusted = await confirm({
-          title: known ? 'SSH 主机密钥已变化' : '确认 SSH 主机密钥',
-          message: known
-            ? '设备当前 SSH 主机密钥与本机记录的指纹不一致。'
-            : `首次连接 ${session.host} 的 SSH 服务，请核对主机密钥指纹。`,
-          details: [
-            `当前指纹：${actual}`,
-            known
-              ? `已记录指纹：${known}`
-              : '如无法确认来源，请取消，并在设备控制台或可信渠道核对指纹。',
-            '信任后指纹会保存在本机；以后主机密钥变化时客户端会拒绝连接。'
-          ],
-          confirmLabel: known ? '更新密钥并连接' : '信任并连接',
-          danger: Boolean(known)
-        })
-        if (!trusted) {
-          setFormError('已取消信任 SSH 主机密钥，连接未建立。')
+      try {
+        await unwrap(window.pa.sshConnect(base))
+      } catch (error) {
+        const apiError = error instanceof PaApiError ? error : null
+        if (apiError?.code === 'SSH_HOST_KEY' && apiError.details?.[0]) {
+          const actual = apiError.details[0]
+          const known = apiError.details[1] || ''
+          const trusted = await confirm({
+            title: known ? 'SSH 主机密钥已变化' : '确认 SSH 主机密钥',
+            message: known
+              ? "设备 SSH 主机密钥与本机记录不一致。"
+              : `首次连接 ${session.host} 的 SSH 服务，请核对主机密钥指纹。`,
+            details: [
+              `当前指纹：${actual}`,
+              known
+                ? `已记录指纹：${known}`
+                : "请通过可信渠道核对指纹；无法确认时取消连接。",
+              "信任后保存指纹；之后密钥变化将拒绝连接。"
+            ],
+            confirmLabel: known ? '更新密钥并连接' : '信任并连接',
+            danger: Boolean(known)
+          })
+          if (!trusted) {
+            setFormError('已取消信任 SSH 主机密钥，连接未建立。')
+            return
+          }
+          try {
+            await unwrap(
+              window.pa.sshConnect({
+                ...base,
+                trustedFingerprint: actual,
+                replaceHostKey: Boolean(known)
+              })
+            )
+          } catch (retryError) {
+            setFormError(messageOf(retryError))
+            return
+          }
+        } else {
+          setFormError(apiError?.message ?? messageOf(error))
           return
         }
-        try {
-          await unwrap(
-            window.pa.sshConnect({
-              ...base,
-              trustedFingerprint: actual,
-              replaceHostKey: Boolean(known)
-            })
-          )
-        } catch (retryError) {
-          setFormError(messageOf(retryError))
-        }
-      } else {
-        setFormError(apiError?.message ?? messageOf(error))
       }
+      if (!usedSavedPassword) {
+        await persistCredentials(numericPort, sshUsername, enteredPassword)
+      }
+      setPassword('')
+    } catch (error) {
+      setFormError(error instanceof PaApiError ? error.message : messageOf(error))
     } finally {
       setBusy(false)
     }
-  }, [port, username, password, confirm, session.host])
+  }, [
+    port,
+    username,
+    password,
+    hasSavedPassword,
+    savedMeta,
+    session.host,
+    confirm,
+    persistCredentials
+  ])
 
   const disconnect = useCallback(async (): Promise<void> => {
     try {
@@ -251,101 +426,71 @@ export function SshPage(): JSX.Element {
     }
   }, [notify])
 
+  const forgetSavedCredentials = useCallback(async (): Promise<void> => {
+    const ok = await confirm({
+      title: '忘记已保存的 SSH 凭据',
+      message: `确定删除设备“${session.label}”保存的 SSH 用户名和密码吗？`,
+      details: ["仅删除本机保存的 SSH 凭据。", '常用命令仍会保留。'],
+      confirmLabel: '忘记凭据',
+      danger: true
+    })
+    if (!ok) return
+    try {
+      await unwrap(window.pa.clearSshCredentials())
+      setSavedMeta(null)
+      setRememberCredentials(true)
+      notify('已忘记保存的 SSH 凭据', 'success')
+    } catch (error) {
+      notify(messageOf(error), 'error')
+    }
+  }, [confirm, notify, session.label])
+
   const sendText = useCallback(
-    (text: string): boolean => {
+    (text: string): void => {
       if (!connectedRef.current) {
         notify('请先连接 SSH 终端', 'info')
-        return false
+        return
       }
       const command = text.replace(/\r/g, '\n').replace(/\n+$/, '')
-      if (!command.trim()) return false
+      if (!command.trim()) return
       const payload = normalizeCommandForShell(command)
       void window.pa.sshWrite(payload).then((result) => {
         if (!result.ok) notify(result.error.message, 'error')
       })
       terminalRef.current?.focus()
-      return true
     },
     [notify]
   )
 
   const sendSavedCommand = useCallback(
-    async (command: SshCommandSnippet): Promise<void> => {
-      sendText(command.command)
+    (item: SshCommandSnippet): void => {
+      setCommonOpen(false)
+      setCommandQuery('')
+      sendText(item.command)
     },
     [sendText]
   )
 
-  const sendQuickCommand = useCallback(
-    (event: React.FormEvent<HTMLFormElement>): void => {
-      event.preventDefault()
-      if (!quickCommand.trim()) return
-      if (sendText(quickCommand)) setQuickCommand('')
-    },
-    [quickCommand, sendText]
-  )
-
-  const startNewCommand = (): void => {
-    setEditingId(null)
-    setEditorLabel('')
-    setEditorCommand('')
-    setEditorOpen(true)
-  }
-
-  const startEditCommand = (item: SshCommandSnippet): void => {
-    setEditingId(item.id)
-    setEditorLabel(item.label)
-    setEditorCommand(item.command)
-    setEditorOpen(true)
-  }
-
-  const cancelEditCommand = (): void => {
-    setEditorOpen(false)
-    setEditingId(null)
-    setEditorLabel('')
-    setEditorCommand('')
-  }
-
-  const saveCommand = async (): Promise<void> => {
-    if (!editorLabel.trim() || !editorCommand.trim()) {
-      notify('命令名称和命令内容不能为空', 'error')
-      return
-    }
-    setSavingCommand(true)
-    try {
-      await unwrap(
-        window.pa.saveSshCommand({
-          id: editingId ?? undefined,
-          label: editorLabel,
-          command: editorCommand
-        })
-      )
-      cancelEditCommand()
-      await loadCommands()
-      notify('常用命令已保存', 'success')
-    } catch (error) {
-      notify(messageOf(error), 'error')
-    } finally {
-      setSavingCommand(false)
-    }
-  }
-
-  const deleteCommand = async (item: SshCommandSnippet): Promise<void> => {
-    const ok = await confirm({
-      title: '删除常用命令',
-      message: `确定删除“${item.label}”吗？`,
-      details: ['只删除本机保存的命令，不会影响防火墙配置。'],
-      confirmLabel: '删除',
-      danger: true
+  const openContextMenu = (event: ReactMouseEvent<HTMLDivElement>): void => {
+    event.preventDefault()
+    if (event.button !== 2) return
+    const width = 232
+    const height = 238
+    setContextMenu({
+      x: Math.max(8, Math.min(event.clientX, window.innerWidth - width - 8)),
+      y: Math.max(8, Math.min(event.clientY, window.innerHeight - height - 8)),
+      hasSelection: Boolean(terminalRef.current?.getSelection())
     })
-    if (!ok) return
-    try {
-      await unwrap(window.pa.deleteSshCommand(item.id))
-      await loadCommands()
-      notify('常用命令已删除', 'success')
-    } catch (error) {
-      notify(messageOf(error), 'error')
-    }
+  }
+
+  const toggleCommonMenu = (): void => {
+    setCommonOpen((open) => {
+      if (!open) {
+        setCommandQuery('')
+        void loadCommands()
+      }
+      return !open
+    })
   }
 
   const filteredCommands = useMemo(() => {
@@ -375,288 +520,344 @@ export function SshPage(): JSX.Element {
           ? 'red'
           : 'neutral'
 
+  const displayPort = connected && status.port ? status.port : Number(port) || 22
+  const displayUsername = connected && status.username ? status.username : username.trim()
+  const displayHost = status.host || session.host
+
   return (
     <div className="page ssh-page">
       <PageHeader
         eyebrow="工具"
         title="SSH 终端"
-        description="连接当前防火墙的命令行，保存常用命令以便快速发送。SSH 使用独立的 Web 管理账号密码，不会保存密码。"
+        description="直连防火墙 CLI，支持加密保存 SSH 凭据。"
         actions={<Badge tone={stateTone}>{stateText}</Badge>}
       />
 
-      <Notice tone="warning">
-        <WifiOff size={15} /> SSH 命令会直接发送到当前 CLI 模式，不会自动进入 configure 或执行
-        commit。离开本页面会断开 SSH 会话。请先确认当前模式和命令影响，再执行高风险命令。
-      </Notice>
-
-      <div className="ssh-layout">
-        <section className="ssh-terminal-card" aria-label="SSH 终端">
-          <header className="ssh-term-head">
-            <div className="ssh-term-identity">
-              <span className="ssh-term-icon">
-                <Terminal size={17} />
+      <section className="ssh-terminal-card" aria-label="SSH 终端">
+        <header className="ssh-term-head">
+          <div className="ssh-term-identity">
+            <span className="ssh-term-icon">
+              <Terminal size={17} />
+            </span>
+            <div>
+              <strong>SSH</strong>
+              <span title={`${displayHost}:${displayPort}`}>
+                {displayHost}
+                {`:${displayPort}`}
+                {displayUsername ? ` · ${displayUsername}` : ''}
               </span>
-              <div>
-                <strong>SSH</strong>
-                <span>
-                  {session.host}
-                  {port ? `:${port}` : ''}
-                  {username.trim() ? ` · ${username.trim()}` : ''}
-                </span>
-              </div>
             </div>
-            <div className="ssh-term-actions">
-              {status.fingerprint ? (
-                <span
-                  className="ssh-fingerprint"
-                  title={`已记录 SSH 主机密钥：${status.fingerprint}`}
-                >
-                  <KeyRound size={13} />
-                  {status.fingerprint.replace(/^SHA256:/, 'SHA256:').slice(0, 24)}…
-                </span>
-              ) : null}
-              {connected ? (
-                <button type="button" className="ssh-disconnect" onClick={() => void disconnect()}>
-                  断开连接
-                </button>
-              ) : null}
-            </div>
-          </header>
-
-          <div className="ssh-terminal-wrap">
-            <div className="ssh-xterm-host" ref={termHostRef} />
-            {!connected ? (
-              <div className="ssh-connect-overlay">
-                <form
-                  className="ssh-connect-card"
-                  onSubmit={(event) => {
-                    event.preventDefault()
-                    void connect()
-                  }}
-                >
-                  <div className="ssh-connect-heading">
-                    <div className="ssh-connect-heading-icon">
-                      <Terminal size={19} />
-                    </div>
+          </div>
+          <div className="ssh-term-actions">
+            {status.fingerprint ? (
+              <span
+                className="ssh-fingerprint"
+                title={`已记录 SSH 主机密钥：${status.fingerprint}`}
+              >
+                <KeyRound size={13} />
+                {status.fingerprint.slice(0, 24)}…
+              </span>
+            ) : null}
+            <div className="ssh-common-wrap" ref={commonRef}>
+              <button
+                type="button"
+                className={`ssh-common-button ${commonOpen ? 'is-open' : ''}`}
+                onClick={toggleCommonMenu}
+                aria-expanded={commonOpen}
+                aria-haspopup="menu"
+                title="所有设备共用的 SSH 常用命令"
+              >
+                <Play size={13} />
+                <span>常用命令</span>
+                <ChevronDown size={13} />
+              </button>
+              {commonOpen ? (
+                <div className="ssh-common-menu" role="menu" aria-label="SSH 常用命令">
+                  <div className="ssh-common-menu-head">
                     <div>
-                      <h3>连接 SSH</h3>
-                      <p>设备：{session.host}</p>
+                      <strong>常用命令</strong>
+                      <span>所有设备共用 · {commands.length} 条</span>
                     </div>
+                    <Search size={14} />
                   </div>
-
-                  <div className="ssh-connect-row">
-                    <Field label="SSH 用户名" hint="需要具有 SSH 管理权限的账号">
-                      <TextInput
-                        value={username}
-                        onChange={(event) => setUsername(event.target.value)}
-                        placeholder="admin"
-                        autoComplete="username"
-                        spellCheck={false}
-                        disabled={connecting}
-                      />
-                    </Field>
-                    <Field label="端口">
-                      <TextInput
-                        value={port}
-                        onChange={(event) => setPort(event.target.value.replace(/[^\d]/g, ''))}
-                        inputMode="numeric"
-                        aria-label="SSH 端口"
-                        disabled={connecting}
-                      />
-                    </Field>
+                  <SearchInput
+                    value={commandQuery}
+                    onChange={setCommandQuery}
+                    placeholder="搜索名称或命令..."
+                    className="ssh-common-search"
+                  />
+                  <div className="ssh-common-list">
+                    {commandsLoading ? (
+                      <div className="ssh-common-empty">
+                        <Loader2 size={14} className="spin" /> 正在读取...
+                      </div>
+                    ) : filteredCommands.length === 0 ? (
+                      <div className="ssh-common-empty">
+                        {commands.length === 0 ? '暂无常用命令' : '没有匹配的命令'}
+                      </div>
+                    ) : (
+                      filteredCommands.map((item) => (
+                        <button
+                          type="button"
+                          className="ssh-common-item"
+                          key={item.id}
+                          disabled={!connected}
+                          onClick={() => sendSavedCommand(item)}
+                          title={connected ? '发送到当前终端' : '连接后可以发送'}
+                        >
+                          <strong>{item.label}</strong>
+                          <code>{item.command}</code>
+                        </button>
+                      ))
+                    )}
                   </div>
-
-                  <Field label="SSH 密码" hint="仅用于本次 SSH 连接，不写入磁盘">
-                    <div className="ssh-password-wrap">
-                      <TextInput
-                        value={password}
-                        onChange={(event) => setPassword(event.target.value)}
-                        type={showPassword ? 'text' : 'password'}
-                        placeholder="请输入 SSH 密码"
-                        autoComplete="current-password"
-                        disabled={connecting}
-                      />
-                      <button
-                        type="button"
-                        className="ssh-password-toggle"
-                        aria-label={showPassword ? '隐藏 SSH 密码' : '显示 SSH 密码'}
-                        onClick={() => setShowPassword((value) => !value)}
-                      >
-                        {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
-                      </button>
-                    </div>
-                  </Field>
-
-                  {formError ? (
-                    <div className="ssh-connect-error" role="alert">
-                      {formError}
-                    </div>
-                  ) : null}
-
-                  {connecting ? (
-                    <div className="ssh-connecting">
-                      <Loader2 size={15} className="spin" /> 正在建立 SSH 会话...
-                    </div>
-                  ) : null}
-
-                  <div className="ssh-connect-actions">
-                    <Button
-                      type="submit"
-                      variant="primary"
-                      loading={connecting}
-                      icon={<Terminal size={16} />}
-                    >
-                      连接
-                    </Button>
-                    <span className="ssh-connect-tip">
-                      首次连接需确认主机密钥；连接后自动关闭 CLI 分页。
-                    </span>
-                  </div>
-                </form>
-              </div>
+                  <button
+                    type="button"
+                    className="ssh-common-manage"
+                    onClick={() => {
+                      setCommonOpen(false)
+                      navigate('settings')
+                    }}
+                  >
+                    <SettingsIcon size={13} />
+                    <span>在系统设置中管理常用命令</span>
+                  </button>
+                </div>
+              ) : null}
+            </div>
+            {connected ? (
+              <button type="button" className="ssh-disconnect" onClick={() => void disconnect()}>
+                断开连接
+              </button>
             ) : null}
           </div>
+        </header>
 
-          <form className="ssh-quick-command" onSubmit={sendQuickCommand}>
-            <Server size={15} />
-            <input
-              value={quickCommand}
-              onChange={(event) => setQuickCommand(event.target.value)}
-              placeholder={connected ? '输入命令并回车发送...' : '连接后可直接在终端输入，也可使用下方命令框'}
-              aria-label="快捷命令输入"
-              disabled={!connected}
-              spellCheck={false}
-              autoComplete="off"
-            />
-            <button type="submit" disabled={!connected || !quickCommand.trim()}>
-              发送
-            </button>
-          </form>
-        </section>
+        <div className="ssh-terminal-wrap">
+          <div className="ssh-xterm-host" ref={termHostRef} onContextMenu={openContextMenu} />
+          {!connected ? (
+            <div className="ssh-connect-overlay">
+              <form
+                className="ssh-connect-card"
+                onSubmit={(event) => {
+                  event.preventDefault()
+                  void connect()
+                }}
+              >
+                <div className="ssh-connect-heading">
+                  <div className="ssh-connect-heading-icon">
+                    <Terminal size={19} />
+                  </div>
+                  <div>
+                    <h3>连接 SSH</h3>
+                    <p>设备：{session.host}</p>
+                  </div>
+                </div>
 
-        <section className="card ssh-command-card" aria-label="常用命令">
-          <div className="ssh-command-head">
-            <div className="card-heading">
-              <div>
-                <h3>常用命令</h3>
-                <p>点击即可发送到当前 SSH 会话。</p>
-              </div>
-            </div>
-            <Button
-              variant="secondary"
-              size="sm"
-              icon={<Plus size={15} />}
-              onClick={startNewCommand}
-              disabled={editorOpen}
-            >
-              新建
-            </Button>
-          </div>
+                <div className="ssh-connect-row">
+                  <Field label="SSH 用户名" hint="需要具有 SSH 管理权限的账号">
+                    <TextInput
+                      value={username}
+                      onChange={(event) => setUsername(event.target.value)}
+                      placeholder="admin"
+                      autoComplete="username"
+                      spellCheck={false}
+                      disabled={connecting || savedLoading}
+                    />
+                  </Field>
+                  <Field label="端口">
+                    <TextInput
+                      value={port}
+                      onChange={(event) => setPort(event.target.value.replace(/[^\d]/g, ''))}
+                      inputMode="numeric"
+                      aria-label="SSH 端口"
+                      disabled={connecting || savedLoading}
+                    />
+                  </Field>
+                </div>
 
-          <SearchInput
-            value={commandQuery}
-            onChange={setCommandQuery}
-            placeholder="搜索名称或命令..."
-            className="ssh-command-search"
-          />
-
-          {editorOpen ? (
-            <div className="ssh-command-editor">
-              <Field label="名称">
-                <TextInput
-                  value={editorLabel}
-                  onChange={(event) => setEditorLabel(event.target.value)}
-                  placeholder="例如：查看运行配置"
-                  maxLength={80}
-                  spellCheck={false}
-                />
-              </Field>
-              <Field label="命令" hint="可多行；每一行会按顺序发送到当前终端。">
-                <Textarea
-                  value={editorCommand}
-                  onChange={(event) => setEditorCommand(event.target.value)}
-                  placeholder="例如：show running security-policy"
-                  rows={4}
-                  maxLength={4096}
-                  spellCheck={false}
-                  className="mono-area"
-                />
-              </Field>
-              <div className="ssh-command-editor-actions">
-                <Button
-                  variant="primary"
-                  size="sm"
-                  icon={<Save size={15} />}
-                  loading={savingCommand}
-                  onClick={() => void saveCommand()}
+                <Field
+                  label="SSH 密码"
+                  hint={
+                    hasSavedPassword
+                      ? "留空使用已保存密码；填写将覆盖。"
+                      : "密码使用系统安全存储加密保存。"
+                  }
                 >
-                  保存命令
-                </Button>
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  icon={<X size={15} />}
-                  onClick={cancelEditCommand}
-                >
-                  取消
-                </Button>
-              </div>
+                  <div className="ssh-password-wrap">
+                    <TextInput
+                      value={password}
+                      onChange={(event) => setPassword(event.target.value)}
+                      type={showPassword ? 'text' : 'password'}
+                      placeholder={hasSavedPassword ? '已保存密码（留空即可）' : '请输入 SSH 密码'}
+                      autoComplete="current-password"
+                      disabled={connecting || savedLoading}
+                    />
+                    <button
+                      type="button"
+                      className="ssh-password-toggle"
+                      aria-label={showPassword ? '隐藏 SSH 密码' : '显示 SSH 密码'}
+                      onClick={() => setShowPassword((value) => !value)}
+                    >
+                      {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
+                    </button>
+                  </div>
+                </Field>
+
+                <div className="ssh-remember-row">
+                  <label>
+                    <input
+                      type="checkbox"
+                      checked={rememberCredentials}
+                      onChange={(event) => setRememberCredentials(event.target.checked)}
+                      disabled={connecting || savedLoading}
+                    />
+                    <span>保存 SSH 用户名和密码（系统安全存储加密）</span>
+                  </label>
+                  {hasSavedPassword ? (
+                    <button
+                      type="button"
+                      className="ssh-forget-link"
+                      onClick={() => void forgetSavedCredentials()}
+                      disabled={connecting || savedLoading}
+                    >
+                      <Trash2 size={13} />
+                      忘记已保存凭据
+                    </button>
+                  ) : null}
+                </div>
+
+                {hasSavedPassword && savedMeta ? (
+                  <div className="ssh-saved-note">
+                    <CheckCircle2 size={14} />
+                    <span>
+                      已为用户名 <strong>{savedMeta.username}</strong> 保存密码（端口 {savedMeta.port}）。
+                      {rememberCredentials ? '' : ' 当前未勾选保存；旧凭据仍保留。'}
+                    </span>
+                  </div>
+                ) : null}
+
+                {formError ? (
+                  <div className="ssh-connect-error" role="alert">
+                    {formError}
+                  </div>
+                ) : null}
+
+                {savedLoading ? (
+                  <div className="ssh-connecting">
+                    <Loader2 size={15} className="spin" /> 正在读取已保存的 SSH 凭据...
+                  </div>
+                ) : connecting ? (
+                  <div className="ssh-connecting">
+                    <Loader2 size={15} className="spin" /> 正在建立 SSH 会话...
+                  </div>
+                ) : null}
+
+                <div className="ssh-connect-actions">
+                  <Button
+                    type="submit"
+                    variant="primary"
+                    loading={connecting}
+                    disabled={savedLoading}
+                    icon={<Terminal size={16} />}
+                  >
+                    连接
+                  </Button>
+                  <span className="ssh-connect-tip">
+                    首次连接需确认主机密钥；连接后自动关闭分页。</span>
+                </div>
+              </form>
             </div>
           ) : null}
+        </div>
+      </section>
 
-          <div className="ssh-command-list">
-            {commandsLoading ? (
-              <div className="ssh-command-empty">
-                <Loader2 size={16} className="spin" /> 正在读取常用命令...
+      {contextMenu
+        ? createPortal(
+            <>
+              <div
+                className="ssh-context-backdrop"
+                onMouseDown={(event) => {
+                  event.preventDefault()
+                  setContextMenu(null)
+                }}
+                onContextMenu={(event) => {
+                  event.preventDefault()
+                  setContextMenu(null)
+                }}
+              />
+              <div
+                className="ssh-context-menu"
+                role="menu"
+                style={{ left: contextMenu.x, top: contextMenu.y }}
+                onContextMenu={(event) => event.preventDefault()}
+              >
+                <button
+                  type="button"
+                  role="menuitem"
+                  disabled={!contextMenu.hasSelection}
+                  onClick={() => void copySelection()}
+                >
+                  <Copy size={14} />
+                  <span>复制选中内容</span>
+                  <kbd>Ctrl+Shift+C</kbd>
+                </button>
+                <button
+                  type="button"
+                  role="menuitem"
+                  disabled={!connected}
+                  onClick={() => void pasteClipboard()}
+                >
+                  <ClipboardPaste size={14} />
+                  <span>粘贴</span>
+                  <kbd>Ctrl+Shift+V</kbd>
+                </button>
+                <button
+                  type="button"
+                  role="menuitem"
+                  onClick={() => {
+                    terminalRef.current?.selectAll()
+                    terminalRef.current?.focus()
+                    setContextMenu(null)
+                  }}
+                >
+                  <Check size={14} />
+                  <span>全选</span>
+                </button>
+                <button
+                  type="button"
+                  role="menuitem"
+                  onClick={() => {
+                    terminalRef.current?.clear()
+                    terminalRef.current?.focus()
+                    setContextMenu(null)
+                  }}
+                >
+                  <X size={14} />
+                  <span>清空屏幕</span>
+                </button>
+                <div className="ssh-context-separator" />
+                <button
+                  type="button"
+                  role="menuitem"
+                  disabled={!connected}
+                  onClick={() => {
+                    setContextMenu(null)
+                    if (!connectedRef.current) return
+                    void window.pa.sshWrite('\x03').then((result) => {
+                      if (!result.ok) notify(result.error.message, 'error')
+                    })
+                    terminalRef.current?.focus()
+                  }}
+                >
+                  <span className="ssh-context-blank" />
+                  <span>发送 Ctrl+C（中断当前命令）</span>
+                </button>
               </div>
-            ) : filteredCommands.length === 0 ? (
-              <div className="ssh-command-empty">
-                <Terminal size={25} />
-                <strong>{commands.length === 0 ? '还没有常用命令' : '没有匹配的命令'}</strong>
-                <span>
-                  {commands.length === 0
-                    ? '保存常用查询或配置命令，下一次可以直接发送。'
-                    : '尝试更换搜索关键词。'}
-                </span>
-              </div>
-            ) : (
-              filteredCommands.map((item) => (
-                <article className="ssh-command-item" key={item.id}>
-                  <div className="ssh-command-item-text">
-                    <strong title={item.label}>{item.label}</strong>
-                    <code title={item.command}>{item.command}</code>
-                  </div>
-                  <div className="ssh-command-item-actions">
-                    <IconButton
-                      label="发送命令"
-                      tone="accent"
-                      disabled={!connected}
-                      onClick={() => void sendSavedCommand(item)}
-                    >
-                      <Play size={14} />
-                    </IconButton>
-                    <IconButton label="编辑命令" onClick={() => startEditCommand(item)}>
-                      <Pencil size={14} />
-                    </IconButton>
-                    <IconButton
-                      label="删除命令"
-                      tone="danger"
-                      onClick={() => void deleteCommand(item)}
-                    >
-                      <Trash2 size={14} />
-                    </IconButton>
-                  </div>
-                </article>
-              ))
-            )}
-          </div>
-
-          <div className="ssh-command-note">
-            <KeyRound size={13} />
-            常用命令以明文保存在本机用户目录，请不要保存密码或其他密钥。
-          </div>
-        </section>
-      </div>
+            </>,
+            document.body
+          )
+        : null}
     </div>
   )
 }

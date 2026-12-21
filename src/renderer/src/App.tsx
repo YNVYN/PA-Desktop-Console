@@ -4,9 +4,11 @@ import type {
   ApiKeyLoginRequest,
   CacheState,
   CommitProgressEvent,
+  CommitRequest,
   CrudDatasetName,
   DatasetName,
   DatasetUpdatedEvent,
+  Language,
   LoginRequest,
   PendingEdit,
   ProfileSummary,
@@ -16,9 +18,11 @@ import type {
   UpdateProfileRequest,
   WebUiStatus
 } from '@shared/types'
-import { AppContext, type AppContextValue, type CommitUiState, type ConfirmOptions, type Route, type RouteIntent, type ToastItem } from './lib/app-context'
+import { AppContext, type AppContextValue, type CommitUiState, type ConfirmOptions, type Route, type RouteIntent, type ToastItem, type UiStyle } from './lib/app-context'
 import { messageOf, unwrap, PaApiError } from './lib/api'
+import { setActiveLanguage } from './lib/i18n'
 import { AppShell } from './components/AppShell'
+import { PanosShell } from './components/PanosShell'
 import { LoginScreen } from './components/LoginScreen'
 import { ConfirmDialog, ToastViewport } from './components/Overlays'
 import { DashboardPage } from './pages/DashboardPage'
@@ -33,7 +37,11 @@ import { CommitPage } from './pages/CommitPage'
 import { ActivityPage } from './pages/ActivityPage'
 import { SettingsPage } from './pages/SettingsPage'
 import { ApiExplorerPage } from './pages/ApiExplorerPage'
+import { ApiToolsPage } from './pages/ApiToolsPage'
 import { SshPage } from './pages/SshPage'
+import { ConfigSectionPage } from './pages/ConfigSectionPage'
+import { DeviceSettingsPage } from './pages/DeviceSettingsPage'
+import { LogsPage } from './pages/LogsPage'
 import { WebUiMode } from './components/WebUiMode'
 import logo from './assets/images/panw-logo.png'
 
@@ -86,7 +94,7 @@ const NETWORK_ERROR_CODES = new Set(['NETWORK', 'TLS', 'TIMEOUT', 'OFFLINE'])
 
 export function App(): JSX.Element {
   const [booting, setBooting] = useState(true)
-  const [appVersion, setAppVersion] = useState('0.0.1')
+  const [appVersion, setAppVersion] = useState('0.0.2')
   const [profiles, setProfiles] = useState<ProfileSummary[]>([])
   const [activeProfileId, setActiveProfileId] = useState<string | null>(null)
   const [authError, setAuthError] = useState('')
@@ -98,7 +106,21 @@ export function App(): JSX.Element {
   const [offline, setOffline] = useState(false)
   const [reconnectAttempt, setReconnectAttempt] = useState(0)
   const [uiMode, setUiMode] = useState<'native' | 'webui'>('native')
+  const [uiStyle, setUiStyleState] = useState<UiStyle>(() => {
+    try {
+      return window.localStorage.getItem('pa.uiStyle') === 'panos' ? 'panos' : 'console'
+    } catch {
+      return 'console'
+    }
+  })
   const [webUiStatus, setWebUiStatus] = useState<WebUiStatus>({ state: 'hidden' })
+  const [language, setLanguageState] = useState<Language>(() => {
+    try {
+      return window.localStorage.getItem('pa.language') === 'en' ? 'en' : 'zh-CN'
+    } catch {
+      return 'zh-CN'
+    }
+  })
   const [connecting, setConnecting] = useState(false)
   const [refreshing, setRefreshing] = useState(false)
   const [route, setRoute] = useState<Route>('dashboard')
@@ -347,7 +369,7 @@ export function App(): JSX.Element {
       setRoute('dashboard')
       setIntent(null)
       if (request.rememberKey !== false && !result.keyStored) {
-        notify('当前系统无法安全保存 API 密钥，本次会话结束后需要重新登录', 'info')
+        notify("无法安全保存 API 密钥；本次会话结束后需重新登录。", 'info')
       }
       void refreshRef.current()
     },
@@ -366,7 +388,7 @@ export function App(): JSX.Element {
       setRoute('dashboard')
       setIntent(null)
       if (request.rememberKey !== false && !result.keyStored) {
-        notify('当前系统无法安全保存 API 密钥，本次会话结束后需要重新输入', 'info')
+        notify("无法安全保存 API 密钥；本次会话结束后需重新输入。", 'info')
       }
       void refreshRef.current()
     },
@@ -455,12 +477,12 @@ export function App(): JSX.Element {
       if (window.localStorage.getItem('pa.webui.notice') !== '1') {
         const ok = await confirm({
           title: '切换到原版 Web UI',
-          message: 'Web UI 模式会在本窗口内嵌设备自带的管理界面，页面与设备版本完全一致。',
+          message: "内嵌设备 Web UI，与设备版本一致。",
           details: [
-            '所有页面和表单直接来自防火墙，覆盖设备当前版本的全部 Web UI 功能。',
-            '首次使用或 Web UI 会话过期时，需要在该页面用设备管理账号登录；API Key 只能用于原生界面。',
-            'Web UI 会话只保存在内存中，退出应用后失效。',
-            '该模式仍受原 Web UI 性能影响；慢链路时建议使用 PA Console 原生界面。'
+            "覆盖设备当前版本的全部 Web UI 页面。",
+            "首次使用或会话过期时，请在页面内用管理员账号登录。",
+            "Web UI 会话仅保存在内存中。",
+            "性能受原 Web UI 影响；慢链路建议使用原生界面。"
           ],
           confirmLabel: '切换并打开 Web UI'
         })
@@ -612,7 +634,7 @@ export function App(): JSX.Element {
   )
 
   const runCommit = useCallback(
-    async (description: string): Promise<void> => {
+    async (request?: CommitRequest): Promise<void> => {
       if (commitRunningRef.current) return
       commitRunningRef.current = true
       setCommitState({
@@ -624,7 +646,7 @@ export function App(): JSX.Element {
         startedAt: new Date().toISOString()
       })
       try {
-        const result = await unwrap(window.pa.commit(description))
+        const result = await unwrap(window.pa.commit(request))
         const status = result.message === '没有需要提交的更改' ? 'noop' : 'success'
         setCommitState((current) => ({
           ...current,
@@ -667,6 +689,31 @@ export function App(): JSX.Element {
     setIntent(null)
   }, [])
 
+  const setUiStyle = useCallback((style: UiStyle): void => {
+    setUiStyleState(style)
+    try {
+      window.localStorage.setItem('pa.uiStyle', style)
+    } catch {
+      // Local storage is optional; the style still applies for this session.
+    }
+  }, [])
+
+  // Keep the JSX localization layer in sync before any UI is created this render.
+  setActiveLanguage(language)
+
+  useEffect(() => {
+    document.documentElement.lang = language === 'en' ? 'en' : 'zh-CN'
+    try {
+      window.localStorage.setItem('pa.language', language)
+    } catch {
+      // Persisting the language is optional.
+    }
+  }, [language])
+
+  const setLanguage = useCallback((next: Language): void => {
+    setLanguageState(next === 'en' ? 'en' : 'zh-CN')
+  }, [])
+
   if (booting) {
     return (
       <>
@@ -686,6 +733,8 @@ export function App(): JSX.Element {
           onLogin={handleLogin}
           onLoginWithApiKey={handleLoginWithApiKey}
           onConnectSaved={handleConnectSaved}
+          language={language}
+          onLanguageChange={setLanguage}
         />
         <ToastViewport toasts={toasts} onDismiss={dismissToast} />
         <ConfirmDialog options={confirmOptions} onResolve={resolveConfirm} />
@@ -711,6 +760,8 @@ export function App(): JSX.Element {
     switch (route) {
       case 'dashboard':
         return <DashboardPage />
+      case 'acc':
+        return <ApiToolsPage variant="acc" initialTab="reports" />
       case 'policies':
         return <SecurityPoliciesPage />
       case 'nat':
@@ -731,10 +782,34 @@ export function App(): JSX.Element {
         return <ActivityPage />
       case 'api':
         return <ApiExplorerPage />
+      case 'apiTools':
+        return <ApiToolsPage />
       case 'ssh':
         return <SshPage />
       case 'settings':
         return <SettingsPage />
+      case 'applications':
+        return <ConfigSectionPage key="applications" sectionId="applications" />
+      case 'applicationGroups':
+        return <ConfigSectionPage key="applicationGroups" sectionId="applicationGroups" />
+      case 'externalLists':
+        return <ConfigSectionPage key="externalLists" sectionId="externalLists" />
+      case 'zones':
+        return <ConfigSectionPage key="zones" sectionId="zones" />
+      case 'ethernetInterfaces':
+        return <ConfigSectionPage key="ethernetInterfaces" sectionId="ethernetInterfaces" />
+      case 'loopbackInterfaces':
+        return <ConfigSectionPage key="loopbackInterfaces" sectionId="loopbackInterfaces" />
+      case 'tunnelInterfaces':
+        return <ConfigSectionPage key="tunnelInterfaces" sectionId="tunnelInterfaces" />
+      case 'virtualRouters':
+        return <ConfigSectionPage key="virtualRouters" sectionId="virtualRouters" />
+      case 'staticRoutes':
+        return <ConfigSectionPage key="staticRoutes" sectionId="staticRoutes" />
+      case 'deviceSettings':
+        return <DeviceSettingsPage />
+      case 'logs':
+        return <LogsPage />
     }
   }
 
@@ -748,6 +823,10 @@ export function App(): JSX.Element {
     connecting,
     refreshing,
     route,
+    uiStyle,
+    setUiStyle,
+    language,
+    setLanguage,
     intent,
     navigate,
     clearIntent,
@@ -776,7 +855,11 @@ export function App(): JSX.Element {
 
   return (
     <AppContext.Provider value={contextValue}>
-      <AppShell>{renderRoute()}</AppShell>
+      {uiStyle === 'panos' ? (
+        <PanosShell>{renderRoute()}</PanosShell>
+      ) : (
+        <AppShell>{renderRoute()}</AppShell>
+      )}
       <ToastViewport toasts={toasts} onDismiss={dismissToast} />
       <ConfirmDialog options={confirmOptions} onResolve={resolveConfirm} />
     </AppContext.Provider>

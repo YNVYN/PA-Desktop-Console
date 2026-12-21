@@ -1,12 +1,13 @@
 import type * as React from 'react'
 import type { JSX } from 'react'
 import { useEffect, useMemo, useState } from 'react'
-import type { ApiKeyLoginRequest, LoginRequest, ProfileSummary } from '@shared/types'
+import type { ApiKeyLoginRequest, Language, LoginRequest, ProfileSummary } from '@shared/types'
 import {
   ArrowRight,
   Eye,
   EyeOff,
   KeyRound,
+  Languages,
   Loader2,
   LockKeyhole,
   Server,
@@ -22,6 +23,8 @@ interface LoginScreenProps {
   onLogin: (request: LoginRequest) => Promise<void>
   onLoginWithApiKey: (request: ApiKeyLoginRequest) => Promise<void>
   onConnectSaved: (profileId: string) => Promise<void>
+  language: Language
+  onLanguageChange: (language: Language) => void
 }
 
 export function LoginScreen({
@@ -30,7 +33,9 @@ export function LoginScreen({
   initialError,
   onLogin,
   onLoginWithApiKey,
-  onConnectSaved
+  onConnectSaved,
+  language,
+  onLanguageChange
 }: LoginScreenProps): JSX.Element {
   const initial = profiles.find((profile) => profile.id === initialProfileId) ?? null
   const [selectedId, setSelectedId] = useState(initial?.id ?? '')
@@ -134,12 +139,22 @@ export function LoginScreen({
   return (
     <div className="login-screen">
       <div className="login-pattern" aria-hidden="true" />
+      <button
+        type="button"
+        className="login-language-toggle"
+        onClick={() => onLanguageChange(language === 'zh-CN' ? 'en' : 'zh-CN')}
+        title={language === 'zh-CN' ? 'Switch to English' : '切换到简体中文'}
+        aria-label={language === 'zh-CN' ? 'Switch to English' : '切换到简体中文'}
+      >
+        <Languages size={15} />
+        <span>{language === 'zh-CN' ? 'English' : '简体中文'}</span>
+      </button>
       <div className="login-column">
         <div className="login-card">
           <div className="login-brand">
             <img src={logo} alt="Palo Alto Networks" />
             <div className="login-brand-title">防火墙桌面控制台</div>
-            <div className="login-brand-subtitle">通过 PAN-OS 官方 XML API 直接管理设备</div>
+            <div className="login-brand-subtitle">通过 PAN-OS XML API 管理设备</div>
           </div>
 
           <div className="login-auth-tabs" role="tablist" aria-label="登录方式">
@@ -270,8 +285,7 @@ export function LoginScreen({
                   </button>
                 </div>
                 <span className="login-field-hint">
-                  API 密钥可在设备 Web UI 的“管理”设置中生成；使用密钥登录不需要密码。
-                </span>
+                  在设备 Web UI 的“管理”中生成。</span>
               </label>
             ) : (
               <label className="login-field">
@@ -323,8 +337,7 @@ export function LoginScreen({
 
             {!tlsVerify ? (
               <div className="login-tls-hint">
-                PA 默认使用自签名证书。关闭校验可连接测试设备；生产环境建议安装受信任证书后开启校验。
-              </div>
+                测试设备可关闭；生产环境请启用并安装受信任证书。</div>
             ) : null}
 
             {error ? (
@@ -349,8 +362,7 @@ export function LoginScreen({
           </form>
 
           <div className="login-footer">
-            密码不会保存；API 密钥使用 Windows DPAPI 加密存储。
-            <br />
+            管理员密码不自动保存；API 密钥使用 Windows DPAPI 加密存储。<br />
             非 Palo Alto Networks 官方产品。
           </div>
         </div>

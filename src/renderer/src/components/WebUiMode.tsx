@@ -61,10 +61,9 @@ export function WebUiMode({ session, status, onBack, onReload }: WebUiModeProps)
               <CircleAlert size={14} /> {status.message || 'Web UI 加载失败'}
             </span>
           ) : null}
-          <span className="webui-login-hint" title="Web UI 使用设备自身的管理会话，不能用 API Key 登录">
+          <span className="webui-login-hint" title="Web UI 使用独立会话，不支持 API Key 登录。">
             <KeyRound size={14} />
-            如下方出现登录页，请用设备 Web 管理账号登录
-          </span>
+            请在下方使用设备管理员账号登录。</span>
           <button
             type="button"
             className="topbar-icon-button"

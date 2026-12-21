@@ -4,26 +4,40 @@ import type {
   BootstrapResult,
   CacheState,
   CommitProgressEvent,
+  FileTransferRequest,
+  FileTransferResult,
+  CommitRequest,
   CommitResult,
+  ConfigItem,
+  ConfigSectionId,
   ConnectResult,
   CrudDatasetName,
   DatasetName,
   DatasetUpdatedEvent,
+  DeviceSystemSettings,
+  DeviceSystemSettingsPatch,
   IpcResult,
   LoginRequest,
+  LogQueryRequest,
+  LogQueryResult,
   LoginResult,
   ProfileSummary,
   RawApiRequest,
   RawApiResult,
   RefreshResult,
+  ReportRequest,
   SessionProfile,
   SshCommandInput,
   SshCommandSnippet,
   SshConnectRequest,
   SshConnectResult,
+  SshCredentialSaveResult,
   SshDataEvent,
+  SshSaveCredentialsRequest,
+  SshSavedCredentials,
   SshStatus,
   UpdateProfileRequest,
+  UserIdRequest,
   WebUiStatus
 } from './types'
 
@@ -52,8 +66,33 @@ export interface PaBridge {
     where: 'before' | 'after' | 'top' | 'bottom',
     destination?: string
   ): Promise<IpcResult<DatasetUpdatedEvent>>
-  commit(description?: string): Promise<IpcResult<CommitResult>>
+  commit(request?: CommitRequest | string): Promise<IpcResult<CommitResult>>
   executeRawApi(request: RawApiRequest): Promise<IpcResult<RawApiResult>>
+  listExtraConfig(section: ConfigSectionId, scope?: string): Promise<IpcResult<ConfigItem[]>>
+  createExtraConfig(
+    section: ConfigSectionId,
+    payload: unknown,
+    scope?: string
+  ): Promise<IpcResult<ConfigItem>>
+  updateExtraConfig(
+    section: ConfigSectionId,
+    originalName: string,
+    payload: unknown,
+    scope?: string
+  ): Promise<IpcResult<ConfigItem>>
+  deleteExtraConfig(
+    section: ConfigSectionId,
+    name: string,
+    scope?: string
+  ): Promise<IpcResult<void>>
+  getVersionInfo(): Promise<IpcResult<RawApiResult>>
+  runUserId(request: UserIdRequest): Promise<IpcResult<RawApiResult>>
+  runReport(request: ReportRequest): Promise<IpcResult<RawApiResult>>
+  importFile(request: FileTransferRequest): Promise<IpcResult<FileTransferResult>>
+  exportFile(request: FileTransferRequest): Promise<IpcResult<FileTransferResult>>
+  getDeviceSettings(): Promise<IpcResult<DeviceSystemSettings>>
+  updateDeviceSettings(patch: DeviceSystemSettingsPatch): Promise<IpcResult<DeviceSystemSettings>>
+  queryLogs(request: LogQueryRequest): Promise<IpcResult<LogQueryResult>>
   getActivities(): Promise<IpcResult<ActivityRecord[]>>
   clearActivities(): Promise<IpcResult<void>>
   openExternal(url: string): Promise<IpcResult<void>>
@@ -69,6 +108,11 @@ export interface PaBridge {
   sshWrite(data: string): Promise<IpcResult<void>>
   sshResize(cols: number, rows: number): Promise<IpcResult<void>>
   sshDisconnect(): Promise<IpcResult<void>>
+  getSshCredentials(): Promise<IpcResult<SshSavedCredentials | null>>
+  saveSshCredentials(input: SshSaveCredentialsRequest): Promise<IpcResult<SshCredentialSaveResult>>
+  clearSshCredentials(): Promise<IpcResult<void>>
+  readClipboardText(): Promise<IpcResult<string>>
+  writeClipboardText(text: string): Promise<IpcResult<void>>
   listSshCommands(): Promise<IpcResult<SshCommandSnippet[]>>
   saveSshCommand(input: SshCommandInput): Promise<IpcResult<SshCommandSnippet>>
   deleteSshCommand(id: string): Promise<IpcResult<void>>

@@ -8,20 +8,33 @@ import type {
   BootstrapResult,
   CacheState,
   CommitProgressEvent,
+  CommitRequest,
   CommitResult,
+  ConfigItem,
+  ConfigSectionId,
   ConnectResult,
   CrudDatasetName,
   DatasetName,
+  DeviceSystemSettings,
+  DeviceSystemSettingsPatch,
+  FileTransferRequest,
+  FileTransferResult,
   DatasetUpdatedEvent,
   DatasetValueMap,
   LoginRequest,
   LoginResult,
+  LogQueryRequest,
+  LogQueryResult,
   NatRule,
   PendingEdit,
+  ReportRequest,
   ProfileSummary,
   RawApiRequest,
   SshCommandInput,
   SshCommandSnippet,
+  SshCredentialSaveResult,
+  SshSaveCredentialsRequest,
+  SshSavedCredentials,
   RawApiResult,
   RefreshError,
   RefreshResult,
@@ -31,7 +44,8 @@ import type {
   SessionProfile,
   Snapshot,
   SystemInfo,
-  UpdateProfileRequest
+  UpdateProfileRequest,
+  UserIdRequest
 } from '../shared/types'
 import {
   DATASET_NAMES,
@@ -71,6 +85,16 @@ import {
   type PanosApiResponse
 } from './panosClient'
 import { DataStore, type StoredProfile } from './store'
+import {
+  createExtraItem,
+  deleteExtraItem,
+  getSystemSettings,
+  listExtraItems,
+  queryLogs as runLogQuery,
+  sectionTitle,
+  updateExtraItem,
+  updateSystemSettings
+} from './extraConfig'
 import {
   validateAddress,
   validateAddressGroup,
@@ -152,6 +176,32 @@ export function normalizeTarget(input: string, fallbackPort = 443): { host: stri
     throw new PaError('VALIDATION', '端口必须是 1-65535 之间的整数')
   }
   return { host, port }
+}
+
+function normalizeTransferRequest(request: FileTransferRequest): {
+  category: string
+  params: Record<string, string>
+} {
+  const category = (request?.category ?? '').trim()
+  if (!/^[A-Za-z0-9_-]{1,128}$/.test(category)) {
+    throw new PaError('VALIDATION', '文件类别格式不正确')
+  }
+  const blocked = new Set(['type', 'key', 'file', 'category'])
+  const params: Record<string, string> = {}
+  const source = request?.params ?? {}
+  if (typeof source !== 'object' || Array.isArray(source)) {
+    throw new PaError('VALIDATION', '附加参数格式不正确')
+  }
+  for (const [key, value] of Object.entries(source)) {
+    if (!/^[A-Za-z0-9_-]{1,64}$/.test(key) || blocked.has(key)) {
+      throw new PaError('VALIDATION', `不支持的附加参数：${key}`)
+    }
+    if (typeof value !== 'string' || value.length > 4096 || /[\r\n\0]/.test(value)) {
+      throw new PaError('VALIDATION', `附加参数 ${key} 的值格式不正确`)
+    }
+    params[key] = value
+  }
+  return { category, params }
 }
 
 export class PaService extends EventEmitter {
@@ -553,6 +603,232 @@ export class PaService extends EventEmitter {
     return this.sessionProfile(updated)
   }
 
+  private extraVsys(): string {
+    return this.profile?.vsys ?? 'vsys1'
+  }
+
+  async listExtraConfig(section: ConfigSectionId, scope?: string): Promise<ConfigItem[]> {
+    const client = this.requireClient()
+    return listExtraItems(client, this.extraVsys(), section, scope)
+  }
+
+  async createExtraConfig(
+    section: ConfigSectionId,
+    payload: unknown,
+    scope?: string
+  ): Promise<ConfigItem> {
+    const client = this.requireClient()
+    const item = await createExtraItem(client, this.extraVsys(), section, payload, scope)
+    await this.recordActivity(
+      '创建',
+      `创建${sectionTitle(section)}“${item.name}”`,
+      'success',
+      section,
+      item.name
+    )
+    return item
+  }
+
+  async updateExtraConfig(
+    section: ConfigSectionId,
+    originalName: string,
+    payload: unknown,
+    scope?: string
+  ): Promise<ConfigItem> {
+    const client = this.requireClient()
+    const item = await updateExtraItem(client, this.extraVsys(), section, originalName, payload, scope)
+    await this.recordActivity(
+      '修改',
+      `修改${sectionTitle(section)}“${item.name}”`,
+      'success',
+      section,
+      item.name
+    )
+    return item
+  }
+
+  async deleteExtraConfig(
+    section: ConfigSectionId,
+    name: string,
+    scope?: string
+  ): Promise<void> {
+    const client = this.requireClient()
+    await deleteExtraItem(client, this.extraVsys(), section, name, scope)
+    await this.recordActivity(
+      '删除',
+      `删除${sectionTitle(section)}“${name}”`,
+      'success',
+      section,
+      name
+    )
+  }
+
+  async getDeviceSettings(): Promise<DeviceSystemSettings> {
+    return getSystemSettings(this.requireClient())
+  }
+
+  async updateDeviceSettings(patch: DeviceSystemSettingsPatch): Promise<DeviceSystemSettings> {
+    const settings = await updateSystemSettings(this.requireClient(), patch)
+    await this.recordActivity('修改设备设置', '更新 PAN-OS 系统设置（主机名、DNS、NTP 等）', 'success', 'deviceSettings')
+    return settings
+  }
+
+  async queryLogs(request: LogQueryRequest): Promise<LogQueryResult> {
+    return runLogQuery(this.requireClient(), request)
+  }
+
+  async getVersionInfo(): Promise<RawApiResult> {
+    const client = this.requireClient()
+    const started = Date.now()
+    const response = await client.version()
+    return {
+      raw: response.raw,
+      elapsedMs: Date.now() - started,
+      summary: response.lines[0] || '版本信息读取成功'
+    }
+  }
+
+  async runUserId(request: UserIdRequest): Promise<RawApiResult> {
+    const client = this.requireClient()
+    const cmd = (request.cmd ?? '').trim()
+    if (!cmd) throw new PaError('VALIDATION', '请输入 User-ID 的 uid-message XML')
+    if (cmd.length > 2_000_000) throw new PaError('VALIDATION', 'User-ID XML 过大（上限 2 MB）')
+    const vsys = (request.vsys ?? '').trim()
+    if (vsys && (vsys.length > 63 || /[<>"'&\s]/.test(vsys))) {
+      throw new PaError('VALIDATION', 'vsys 名称格式不正确')
+    }
+    const started = Date.now()
+    const response = await client.userId(cmd, vsys || undefined)
+    await this.recordActivity(
+      'User-ID API',
+      `向防火墙发送 User-ID 映射（type=user-id${vsys ? `, vsys=${vsys}` : ''}）`,
+      'success',
+      'userId'
+    )
+    return {
+      raw: response.raw,
+      elapsedMs: Date.now() - started,
+      summary: response.lines[0] || 'User-ID 请求已发送'
+    }
+  }
+
+  async runReport(request: ReportRequest): Promise<RawApiResult> {
+    const client = this.requireClient()
+    const type = request.reporttype
+    if (!['dynamic', 'predefined', 'custom'].includes(type)) {
+      throw new PaError('VALIDATION', '报告类型必须是 dynamic、predefined 或 custom')
+    }
+    const name = (request.reportname ?? '').trim()
+    if (!name) throw new PaError('VALIDATION', '报告名称不能为空')
+    if (name.length > 255 || /[\r\n\t<>]/.test(name)) {
+      throw new PaError('VALIDATION', '报告名称格式不正确')
+    }
+    const params: Record<string, string> = { reporttype: type, reportname: name }
+    if (type === 'dynamic') {
+      const period = (request.period ?? '').trim()
+      if (period) {
+        if (!/^[A-Za-z0-9_-]+$/.test(period)) throw new PaError('VALIDATION', 'period 格式不正确')
+        params.period = period
+      }
+      const starttime = (request.starttime ?? '').trim()
+      const endtime = (request.endtime ?? '').trim()
+      if (starttime || endtime) {
+        if (!starttime || !endtime) {
+          throw new PaError('VALIDATION', '自定义时间窗口必须同时填写 starttime 和 endtime')
+        }
+        params.starttime = starttime
+        params.endtime = endtime
+      }
+    }
+    if (request.topn !== undefined) {
+      const topn = Number(request.topn)
+      if (!Number.isInteger(topn) || topn < 1 || topn > 1000) {
+        throw new PaError('VALIDATION', 'topn 必须是 1-1000 之间的整数')
+      }
+      params.topn = String(topn)
+    }
+    const started = Date.now()
+    let response = await client.report(params)
+    let jobId = ''
+    const result = response.result
+    if (typeof result?.job === 'string' || typeof result?.job === 'number') {
+      jobId = String(result.job)
+    } else if (result?.job && typeof result.job === 'object') {
+      jobId = String((result.job as Record<string, unknown>).id ?? '')
+    }
+    if (jobId) {
+      const deadline = Date.now() + 45_000
+      for (;;) {
+        const current = response.result
+        const job = current?.job && typeof current.job === 'object' ? (current.job as Record<string, unknown>) : {}
+        const status = String(job.status ?? '').toUpperCase()
+        if (status === 'FIN') break
+        if (status === 'FAIL' || status === 'ERROR') {
+          throw new PaError('API', '报告任务执行失败')
+        }
+        if (Date.now() > deadline) throw new PaError('TIMEOUT', '等待报告生成超时')
+        await new Promise((resolve) => setTimeout(resolve, 500))
+        response = await client.getReportJob(jobId)
+      }
+    }
+    return {
+      raw: response.raw,
+      elapsedMs: Date.now() - started,
+      summary: response.lines[0] || '报告请求已完成'
+    }
+  }
+
+  async importFile(request: FileTransferRequest, filePath: string): Promise<FileTransferResult> {
+    const client = this.requireClient()
+    const normalized = normalizeTransferRequest(request)
+    if (!filePath) throw new PaError('VALIDATION', '没有选择要导入的文件')
+    const started = Date.now()
+    const result = await client.importFromFile(
+      { category: normalized.category, ...normalized.params },
+      filePath
+    )
+    const summary = result.lines[0] || '文件导入成功'
+    await this.recordActivity(
+      '导入文件',
+      `通过 type=import 导入 ${normalized.category} 文件：${summary}`,
+      'success',
+      'fileTransfer'
+    )
+    return {
+      raw: result.raw,
+      summary,
+      elapsedMs: Date.now() - started
+    }
+  }
+
+  async exportFile(
+    request: FileTransferRequest,
+    destination: string
+  ): Promise<FileTransferResult> {
+    const client = this.requireClient()
+    const normalized = normalizeTransferRequest(request)
+    if (!destination) throw new PaError('VALIDATION', '没有选择导出文件的保存位置')
+    const started = Date.now()
+    const result = await client.exportToFile(
+      { category: normalized.category, ...normalized.params },
+      destination
+    )
+    await this.recordActivity(
+      '导出文件',
+      `通过 type=export 导出 ${normalized.category} 文件：${result.summary}`,
+      'success',
+      'fileTransfer'
+    )
+    return {
+      saved: result.saved,
+      raw: result.raw,
+      bytes: result.bytes,
+      filePath: result.saved ? destination : undefined,
+      summary: result.summary,
+      elapsedMs: Date.now() - started
+    }
+  }
+
   getSshTarget(): { profileId: string; host: string; username: string } | null {
     if (!this.profile) return null
     return {
@@ -572,6 +848,69 @@ export class PaService extends EventEmitter {
 
   deleteSshCommand(id: string): Promise<void> {
     return this.store.deleteSshCommand(id)
+  }
+
+  getSshCredentialMeta(): SshSavedCredentials | null {
+    if (!this.profile) return null
+    return this.store.getSshCredentialMeta(this.profile.id)
+  }
+
+  /** Main-process-only lookup used by ssh:connect when the renderer requests the saved password. */
+  getSshCredentialForConnect(): { port: number; username: string; password: string } | null {
+    if (!this.profile) return null
+    const credential = this.store.getSshCredential(this.profile.id)
+    if (!credential) return null
+    return {
+      port: credential.port,
+      username: credential.username,
+      password: credential.password
+    }
+  }
+
+  async saveSshCredentials(input: SshSaveCredentialsRequest): Promise<SshCredentialSaveResult> {
+    if (!this.profile) throw new PaError('OFFLINE', '尚未连接到设备')
+    const port = Number(input.port)
+    if (!Number.isInteger(port) || port < 1 || port > 65535) {
+      throw new PaError('VALIDATION', 'SSH 端口必须是 1-65535 之间的整数')
+    }
+    const username = input.username.trim()
+    if (!username) throw new PaError('VALIDATION', 'SSH 用户名不能为空')
+    if (username.length > 80) throw new PaError('VALIDATION', 'SSH 用户名不能超过 80 个字符')
+    if (typeof input.password !== 'string' || !input.password) {
+      throw new PaError('VALIDATION', 'SSH 密码不能为空')
+    }
+    if (input.password.length > 4096) throw new PaError('VALIDATION', 'SSH 密码过长')
+    const result = await this.store.saveSshCredential(
+      this.profile.id,
+      port,
+      username,
+      input.password
+    )
+    if (!result.stored) {
+      throw new PaError(
+        'VALIDATION',
+        '系统安全存储不可用，无法保存 SSH 用户名和密码；本次仍可使用但不会写入磁盘'
+      )
+    }
+    await this.recordActivity(
+      '保存 SSH 凭据',
+      `保存设备“${this.profile.label}”的 SSH 用户名和密码（加密）`,
+      'success',
+      'ssh',
+      username
+    )
+    return result
+  }
+
+  async clearSshCredentials(): Promise<void> {
+    if (!this.profile) throw new PaError('OFFLINE', '尚未连接到设备')
+    await this.store.clearSshCredential(this.profile.id)
+    await this.recordActivity(
+      '忘记 SSH 凭据',
+      `删除设备“${this.profile.label}”保存的 SSH 用户名和密码`,
+      'success',
+      'ssh'
+    )
   }
 
   getWebUiTarget(): { profileId: string; host: string; port: number; tlsVerify: boolean } | null {
@@ -649,6 +988,18 @@ export class PaService extends EventEmitter {
             need(request.from, '请输入克隆源名称'),
             need(request.newname, '请输入克隆后的新名称')
           )
+          write = true
+          break
+        case 'override':
+          response = await client.configOverride(xpath, need(request.element, '请输入 XML 元素'))
+          write = true
+          break
+        case 'multi-move':
+          response = await client.configMultiMove(xpath, need(request.element, '请输入 XML 元素'))
+          write = true
+          break
+        case 'multi-clone':
+          response = await client.configMultiClone(xpath, need(request.element, '请输入 XML 元素'))
           write = true
           break
         default:
@@ -1133,11 +1484,40 @@ export class PaService extends EventEmitter {
     )
   }
 
-  async commit(description?: string): Promise<CommitResult> {
+  async commit(input?: string | CommitRequest): Promise<CommitResult> {
     const client = this.requireClient()
     this.requireCache()
-    const message = (description ?? '').trim()
+    const request: CommitRequest = typeof input === 'string' ? { description: input } : (input ?? {})
+    const message = (request.description ?? '').trim()
     if (message.length > 255) throw new PaError('VALIDATION', '提交说明不能超过 255 个字符')
+    if (request.force && typeof request.force !== 'boolean') {
+      throw new PaError('VALIDATION', 'force 必须是布尔值')
+    }
+    let commitOptions: CommitRequest = { description: message, force: request.force === true }
+    if (request.partial) {
+      const source = request.partial
+      const exclusions =
+        source.deviceAndNetworkExcluded === true || source.sharedObjectsExcluded === true
+      const admins = [...new Set((source.admins ?? []).map((name) => name.trim()).filter(Boolean))]
+      if (admins.length > 0) {
+        for (const admin of admins) {
+          if (admin.length > 64 || /\s/.test(admin)) {
+            throw new PaError('VALIDATION', '部分提交的管理员名称格式不正确')
+          }
+        }
+      }
+      if (!exclusions && admins.length === 0) {
+        throw new PaError('VALIDATION', '部分提交至少需要排除一个范围或指定管理员')
+      }
+      commitOptions = {
+        ...commitOptions,
+        partial: {
+          deviceAndNetworkExcluded: source.deviceAndNetworkExcluded === true,
+          sharedObjectsExcluded: source.sharedObjectsExcluded === true,
+          admins
+        }
+      }
+    }
     const started = Date.now()
 
     const progress = (event: CommitProgressEvent): void => {
@@ -1155,7 +1535,7 @@ export class PaService extends EventEmitter {
 
     let jobId = ''
     try {
-      const response = await client.commit(message)
+      const response = await client.commit(commitOptions)
       jobId = textOf(response.result?.job)
     } catch (error) {
       if (this.isTransient(error)) {

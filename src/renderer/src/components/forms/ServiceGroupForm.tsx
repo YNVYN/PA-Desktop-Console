@@ -93,7 +93,7 @@ export function ServiceGroupForm({ record, onClose }: ServiceGroupFormProps): JS
         <Field
           label="成员"
           required
-          hint="可从自定义服务和常用预定义服务中选择；也可以输入其他预定义服务名称后按 Enter。"
+          hint="选择服务，或输入名称后按 Enter。"
         >
           <MultiSelect
             value={members}

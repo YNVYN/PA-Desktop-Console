@@ -17,6 +17,7 @@ import { useApp } from '../lib/app-context'
 import { API_DOCS_URL, DATASET_LABELS } from '../lib/constants'
 import { formatDateTime, timeAgo } from '../lib/format'
 import { Badge, Button, Checkbox, Field, Notice, PageHeader, TextInput } from '../components/ui'
+import { SshCommandsCard } from '../components/SshCommandsCard'
 
 const CACHE_DATASETS: DatasetName[] = [
   'info',
@@ -34,6 +35,8 @@ const CACHE_DATASETS: DatasetName[] = [
 export function SettingsPage(): JSX.Element {
   const {
     appVersion,
+    language,
+    setLanguage,
     session,
     snapshot,
     updatedAt,
@@ -92,7 +95,7 @@ export function SettingsPage(): JSX.Element {
       message: '确定清除此设备在本客户端保存的配置缓存吗？',
       details: [
         '不会影响防火墙上的候选配置或运行配置。',
-        '清除后页面会暂时显示空数据，点击刷新可重新读取。',
+        "清除后需刷新以重新读取设备。",
         '保存的 API 密钥仍会保留。'
       ],
       confirmLabel: '清除',
@@ -111,7 +114,7 @@ export function SettingsPage(): JSX.Element {
     const ok = await confirm({
       title: '忘记 API 密钥',
       message: '确定删除本地保存的 API 密钥吗？',
-      details: ['当前会话仍可使用已加载的密钥，直到退出登录。下次登录需要重新输入密码。'],
+      details: ["当前会话仍可使用；下次登录需重新输入。"],
       confirmLabel: '忘记密钥',
       danger: true
     })
@@ -128,7 +131,7 @@ export function SettingsPage(): JSX.Element {
     const ok = await confirm({
       title: '移除设备',
       message: `确定移除设备“${session.label}”吗？`,
-      details: ['会删除本客户端保存的设备配置、缓存和 API 密钥。', '不会修改防火墙上的任何配置。'],
+      details: ["删除本客户端保存的配置、缓存与 API 密钥。", '不会修改防火墙上的任何配置。'],
       confirmLabel: '移除设备',
       danger: true
     })
@@ -149,8 +152,8 @@ export function SettingsPage(): JSX.Element {
     <div className="page settings-page">
       <PageHeader
         eyebrow="系统"
-        title="设置"
-        description="设备连接、密钥存储、本地缓存与客户端信息。"
+        title="PA Console 设置"
+        description="连接、SSH 命令、密钥、缓存与客户端信息。"
       />
 
       <div className="settings-grid">
@@ -166,7 +169,7 @@ export function SettingsPage(): JSX.Element {
             <Field label="设备名称" hint="仅作为本客户端内的显示名称。">
               <TextInput value={label} onChange={(event) => setLabel(event.target.value)} maxLength={80} />
             </Field>
-            <Field label="vsys" hint="单 vsys 设备通常为 vsys1；切换后会重置缓存。">
+            <Field label="vsys" hint="单 vsys 通常为 vsys1；切换后重置缓存。">
               <TextInput
                 value={vsys}
                 onChange={(event) => setVsys(event.target.value)}
@@ -177,7 +180,7 @@ export function SettingsPage(): JSX.Element {
           <div className="form-grid-2">
             <Field
               label="请求超时（秒）"
-              hint="单次网络请求的上限，建议弱网环境 30-60 秒。"
+              hint="单次请求超时；弱网建议 30–60 秒。"
             >
               <TextInput
                 value={timeoutSeconds}
@@ -199,9 +202,7 @@ export function SettingsPage(): JSX.Element {
             </Field>
           </div>
           <Notice tone="info">
-            弱网优化：读取、整条编辑、删除和移动会按次数自动重试；创建遇到连接中断会先向设备核对，
-            避免重复创建。提交任务会在网络恢复后继续轮询；读取失败时保留本地缓存并自动重连。
-          </Notice>
+            读取与幂等写入自动重试；创建先核对设备；提交任务断网后续轮询。</Notice>
           <div className="settings-checks">
             <Checkbox
               checked={tlsVerify}
@@ -209,13 +210,11 @@ export function SettingsPage(): JSX.Element {
               label="校验 TLS 证书"
             />
             <span className="settings-hint">
-              如果使用 PA 默认自签名证书，请保持关闭。开启后需要设备证书受 Windows 信任且主机名匹配。
-            </span>
+              PA 默认使用自签名证书；保持关闭。开启前请安装受信任证书。</span>
           </div>
           {!tlsVerify ? (
             <Notice tone="warning">
-              当前不校验 TLS 证书。建议只在受信任的管理网络中这样使用，或为防火墙安装受信任证书。
-            </Notice>
+              未校验 TLS 证书；仅建议在受信任网络中使用。</Notice>
           ) : null}
           <div className="settings-actions">
             <Button variant="primary" icon={<Save size={16} />} loading={saving} onClick={() => void saveProfile()}>
@@ -228,7 +227,7 @@ export function SettingsPage(): JSX.Element {
           <div className="card-heading">
             <div>
               <h3>API 密钥与安全</h3>
-              <p>客户端不会保存管理员密码。</p>
+              <p>管理员密码不保存；SSH 凭据可单独加密保存。</p>
             </div>
             <KeyRound size={20} />
           </div>
@@ -242,7 +241,7 @@ export function SettingsPage(): JSX.Element {
               <strong>{session.hasSavedKey ? '已保存加密 API 密钥' : '未保存 API 密钥'}</strong>
               <p>
                 {session.hasSavedKey
-                  ? '密钥使用 Windows DPAPI（Electron safeStorage）加密后写入当前用户目录。'
+                  ? "使用 Windows DPAPI（Electron safeStorage）加密存储。"
                   : '退出后需要重新输入密码才能登录。'}
               </p>
             </div>
@@ -259,9 +258,10 @@ export function SettingsPage(): JSX.Element {
           </div>
           <div className="security-tip">
             <ShieldCheck size={16} />
-            API 密钥直接发送到防火墙的 /api/ 接口，不经过任何云端服务。
-          </div>
+            API 密钥直达防火墙 /api/，不经过云端。</div>
         </section>
+
+        <SshCommandsCard />
 
         <section className="card settings-card">
           <div className="card-heading">
@@ -311,11 +311,32 @@ export function SettingsPage(): JSX.Element {
           <div className="card-heading">
             <div>
               <h3>关于 PA Console</h3>
-              <p>Windows 桌面客户端 · 直接调用 PAN-OS XML API</p>
+              <p>Windows 桌面客户端 · PAN-OS XML API</p>
             </div>
             <HardDrive size={20} />
           </div>
           <div className="about-list">
+            <div>
+              <span>界面语言</span>
+              <div className="language-switch" role="group" aria-label="界面语言">
+                <button
+                  type="button"
+                  className={language === 'zh-CN' ? 'is-active' : ''}
+                  aria-pressed={language === 'zh-CN'}
+                  onClick={() => setLanguage('zh-CN')}
+                >
+                  简体中文
+                </button>
+                <button
+                  type="button"
+                  className={language === 'en' ? 'is-active' : ''}
+                  aria-pressed={language === 'en'}
+                  onClick={() => setLanguage('en')}
+                >
+                  English
+                </button>
+              </div>
+            </div>
             <div>
               <span>客户端版本</span>
               <strong>v{appVersion}</strong>
@@ -341,8 +362,7 @@ export function SettingsPage(): JSX.Element {
           <div className="about-disclaimer">
             <TriangleAlert size={15} />
             <div>
-              本客户端是第三方工具，不是 Palo Alto Networks 官方产品。按 GPL-3.0-only 许可发布，不提供任何担保。请在变更前后确认配置与策略符合组织的变更管理要求。
-            </div>
+              第三方工具，非 Palo Alto Networks 官方产品。GPL-3.0-only 许可，不提供担保。</div>
           </div>
         </section>
 

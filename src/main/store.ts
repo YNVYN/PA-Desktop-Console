@@ -9,7 +9,9 @@ import type {
   ProfileSummary,
   SessionProfile,
   SshCommandInput,
-  SshCommandSnippet
+  SshCommandSnippet,
+  SshCredentialSaveResult,
+  SshSavedCredentials
 } from '../shared/types'
 import { PaError } from './errors'
 
@@ -36,6 +38,25 @@ interface SecretFile {
   [profileId: string]: string
 }
 
+interface StoredSshCredential {
+  port: number
+  username: string
+  /** Base64 safeStorage ciphertext, or plaintext only in the explicit dev mode. */
+  password: string
+  encrypted: boolean
+}
+
+interface StoredSshCredentialFile {
+  [profileId: string]: StoredSshCredential
+}
+
+export interface SshCredential {
+  port: number
+  username: string
+  password: string
+  encrypted: boolean
+}
+
 export interface SecretResult {
   secret: string
   encrypted: boolean
@@ -48,6 +69,7 @@ export class DataStore {
   private activities: ActivityRecord[] = []
   private sshCommands: SshCommandSnippet[] = []
   private sshKnownHosts: Record<string, string> = {}
+  private sshCredentials: StoredSshCredentialFile = {}
   private loaded = false
 
   constructor(baseDir: string) {
@@ -98,6 +120,36 @@ export class DataStore {
     const knownHosts = await this.readJson<Record<string, string>>(this.sshKnownHostsPath, {})
     this.sshKnownHosts =
       knownHosts && typeof knownHosts === 'object' && !Array.isArray(knownHosts) ? knownHosts : {}
+
+    const credentialFile = await this.readJson<Record<string, Partial<StoredSshCredential>>>(
+      this.sshCredentialsPath,
+      {}
+    )
+    const credentials: StoredSshCredentialFile = {}
+    if (credentialFile && typeof credentialFile === 'object' && !Array.isArray(credentialFile)) {
+      for (const [profileId, item] of Object.entries(credentialFile)) {
+        const port = Number(item?.port)
+        if (
+          item &&
+          typeof item.username === 'string' &&
+          item.username &&
+          typeof item.password === 'string' &&
+          item.password &&
+          typeof item.encrypted === 'boolean' &&
+          Number.isInteger(port) &&
+          port >= 1 &&
+          port <= 65535
+        ) {
+          credentials[profileId] = {
+            port,
+            username: item.username,
+            password: item.password,
+            encrypted: item.encrypted
+          }
+        }
+      }
+    }
+    this.sshCredentials = credentials
     this.loaded = true
   }
 
@@ -119,6 +171,10 @@ export class DataStore {
 
   private get sshKnownHostsPath(): string {
     return path.join(this.baseDir, 'ssh-known-hosts.json')
+  }
+
+  private get sshCredentialsPath(): string {
+    return path.join(this.baseDir, 'ssh-credentials.json')
   }
 
   private sshHostKey(host: string, port: number): string {
@@ -201,9 +257,11 @@ export class DataStore {
     this.profiles.profiles = this.profiles.profiles.filter((item) => item.id !== id)
     if (this.profiles.activeProfileId === id) this.profiles.activeProfileId = null
     delete this.secrets[id]
+    delete this.sshCredentials[id]
     await Promise.all([
       this.writeJson(this.profilesPath, this.profiles),
       this.writeJson(this.secretsPath, this.secrets),
+      this.writeJson(this.sshCredentialsPath, this.sshCredentials),
       fs.rm(this.cachePath(id), { force: true })
     ])
   }
@@ -348,6 +406,72 @@ export class DataStore {
     }
     this.sshCommands = this.sshCommands.filter((item) => item.id !== id)
     await this.writeJson(this.sshCommandsPath, { commands: this.sshCommands })
+  }
+
+  getSshCredentialMeta(profileId: string): SshSavedCredentials | null {
+    const item = this.sshCredentials[profileId]
+    if (!item) return null
+    return {
+      port: item.port,
+      username: item.username,
+      hasPassword: Boolean(item.password),
+      encrypted: item.encrypted
+    }
+  }
+
+  /**
+   * Returns the decrypted SSH credential for the current profile. This must
+   * stay in the main process; the renderer only receives the preview metadata.
+   */
+  getSshCredential(profileId: string): SshCredential | null {
+    const item = this.sshCredentials[profileId]
+    if (!item) return null
+    try {
+      if (item.encrypted) {
+        if (!safeStorage.isEncryptionAvailable()) return null
+        return {
+          port: item.port,
+          username: item.username,
+          password: safeStorage.decryptString(Buffer.from(item.password, 'base64')),
+          encrypted: true
+        }
+      }
+      if (process.env.PA_CONSOLE_ALLOW_PLAINTEXT_SECRETS !== '1') return null
+      return { port: item.port, username: item.username, password: item.password, encrypted: false }
+    } catch {
+      return null
+    }
+  }
+
+  async saveSshCredential(
+    profileId: string,
+    port: number,
+    username: string,
+    password: string
+  ): Promise<SshCredentialSaveResult> {
+    let stored: string
+    let encrypted = true
+    try {
+      if (safeStorage.isEncryptionAvailable()) {
+        stored = safeStorage.encryptString(password).toString('base64')
+      } else if (process.env.PA_CONSOLE_ALLOW_PLAINTEXT_SECRETS === '1') {
+        stored = password
+        encrypted = false
+      } else {
+        return { stored: false, encrypted: false }
+      }
+    } catch {
+      return { stored: false, encrypted: false }
+    }
+    this.sshCredentials[profileId] = { port, username, password: stored, encrypted }
+    await this.writeJson(this.sshCredentialsPath, this.sshCredentials)
+    return { stored: true, encrypted }
+  }
+
+  async clearSshCredential(profileId: string): Promise<void> {
+    if (!this.sshCredentials[profileId]) return
+    delete this.sshCredentials[profileId]
+    await this.writeJson(this.sshCredentialsPath, this.sshCredentials)
   }
 
   getKnownSshHost(host: string, port: number): string | undefined {

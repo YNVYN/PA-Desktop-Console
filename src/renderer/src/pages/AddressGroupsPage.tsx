@@ -62,7 +62,7 @@ export function AddressGroupsPage(): JSX.Element {
       <PageHeader
         eyebrow="对象"
         title="地址组"
-        description="将多个地址对象组合成静态组，或通过标签过滤器自动匹配动态组。"
+        description="静态组组合成员对象；动态组按标签过滤器匹配。"
         actions={
           <Button
             variant="primary"
@@ -94,7 +94,7 @@ export function AddressGroupsPage(): JSX.Element {
             icon={query ? <Search size={24} /> : <Layers3 size={24} />}
             title={query ? '没有匹配的地址组' : '还没有地址组'}
             description={
-              query ? '请尝试调整搜索关键词。' : '地址组可以直接在安全策略和 NAT 策略中引用。'
+              query ? '请尝试调整搜索关键词。' : "可在安全策略和 NAT 策略中引用。"
             }
             action={
               query ? (

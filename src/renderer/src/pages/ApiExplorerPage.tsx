@@ -29,7 +29,7 @@ const ACTIONS: Array<{
   hint?: string
 }> = [
   { value: 'op', label: '运行命令 (op)', hint: 'type=op，执行 show/request 等命令' },
-  { value: 'get', label: '读取配置 (get)', hint: 'type=config&action=get，读取候选或运行配置' },
+  { value: 'get', label: '读取配置 (get)', hint: "读取候选或运行配置。" },
   { value: 'show', label: '读取配置 (show)', hint: 'type=config&action=show' },
   { value: 'complete', label: '补全 (complete)', hint: '按 XPath 获取 API 补全值' },
   { value: 'set', label: '写入/合并 (set)', hint: '写入 XPath 所指向的容器' },
@@ -37,10 +37,43 @@ const ACTIONS: Array<{
   { value: 'delete', label: '删除条目 (delete)', hint: '删除 XPath 所指向的条目' },
   { value: 'move', label: '移动条目 (move)', hint: '调整规则等条目的顺序' },
   { value: 'rename', label: '重命名条目 (rename)', hint: '重命名条目并保留引用' },
-  { value: 'clone', label: '克隆条目 (clone)', hint: '从已有条目复制新条目' }
+  { value: 'clone', label: '克隆条目 (clone)', hint: '从已有条目复制新条目' },
+  {
+    value: 'override',
+    label: '覆盖模板 (override)',
+    hint: "覆盖 Panorama 模板节点（action=override）。"
+  },
+  {
+    value: 'multi-move',
+    label: '批量移动 (multi-move)',
+    hint: "批量移动条目（action=multi-move）。"
+  },
+  {
+    value: 'multi-clone',
+    label: '批量克隆 (multi-clone)',
+    hint: "批量克隆条目（action=multi-clone）。"
+  }
 ]
 
-const WRITE_ACTIONS = new Set<RawApiAction>(['set', 'edit', 'delete', 'move', 'rename', 'clone'])
+const WRITE_ACTIONS = new Set<RawApiAction>([
+  'set',
+  'edit',
+  'delete',
+  'move',
+  'rename',
+  'clone',
+  'override',
+  'multi-move',
+  'multi-clone'
+])
+
+const ELEMENT_ACTIONS = new Set<RawApiAction>([
+  'set',
+  'edit',
+  'override',
+  'multi-move',
+  'multi-clone'
+])
 
 const DEVICE_XPATH = "/config/devices/entry[@name='localhost.localdomain']"
 
@@ -124,17 +157,17 @@ export function ApiExplorerPage(): JSX.Element {
         message:
           action === 'op'
             ? '将直接执行下面的 PAN-OS 运行命令。'
-            : '将绕过表单校验，直接把 XML 写入设备候选配置。',
+            : "跳过表单校验，直接写入候选配置。",
         details:
           action === 'op'
             ? [
-                '请确认命令为只读的 show/request，或你明确知道它的副作用。',
+                "请确认命令无副作用，或已知晓其影响。",
                 '错误的运行命令可能影响设备状态或业务。'
               ]
             : [
-                '错误的结构可能被设备拒绝，也可能提交后影响业务。',
-                '此操作不会自动执行 commit，但会立即写入候选配置。',
-                '请确认 XPath、XML 元素和是否填写了完整条目。'
+                "错误结构可能被设备拒绝，或提交后影响业务。",
+                "不自动提交；需另行执行 Commit。",
+                "请确认 XPath、XML 元素与完整条目。"
               ],
         confirmLabel: '执行',
         danger: true
@@ -146,7 +179,7 @@ export function ApiExplorerPage(): JSX.Element {
     if (isConfigAction) {
       request.xpath = xpath
       request.running = running
-      if (action === 'set' || action === 'edit') request.element = element
+      if (ELEMENT_ACTIONS.has(action)) request.element = element
       if (action === 'move') {
         request.where = where
         if (where === 'before' || where === 'after') request.dst = dst
@@ -190,30 +223,27 @@ export function ApiExplorerPage(): JSX.Element {
       <PageHeader
         eyebrow="系统"
         title="API 工作台"
-        description="直接调用 PAN-OS XML API。覆盖原生界面未提供表单的全部配置节点与运行命令。"
+        description="直接调用 PAN-OS XML API，覆盖全部配置节点与运行命令。"
         actions={
           <Badge tone={offline ? 'amber' : 'green'}>{offline ? '离线' : 'API 可用'}</Badge>
         }
       />
 
       <Notice tone="warning">
-        <ShieldAlert size={15} /> 此页是高级工具：配置写入直接发送 XML 到候选配置，不经过表单校验。
-        原生界面继续提供安全、可验证的常用对象操作；需要完整表单时也可切换到“原版 Web UI”模式。
-        写入后如需生效，请到“提交变更”页面执行 commit。
-      </Notice>
+        <ShieldAlert size={15} /> 高级工具：XML 写入跳过校验，直接进入候选配置；需另行 Commit。完整表单请用原版 Web UI。</Notice>
 
       <div className="api-explorer-layout">
         <section className="card api-request-card">
           <div className="card-heading">
             <div>
               <h3>请求</h3>
-              <p>所有请求都使用当前设备的 API 密钥和 HTTPS 连接。</p>
+              <p>请求使用当前设备的 API 密钥与 HTTPS。</p>
             </div>
             <Terminal size={20} />
           </div>
 
           <div className="api-preset-row">
-            <Field label="常用模板" hint="选择后会填入对应操作和 XPath/命令，仍可修改。">
+            <Field label="常用模板" hint="选择后填入操作与 XPath/命令，可继续修改。">
               <SelectInput defaultValue="" onChange={(event) => applyPreset(event.target.value)}>
                 <option value="">选择常用模板...</option>
                 {presets.map((preset) => (
@@ -246,12 +276,14 @@ export function ApiExplorerPage(): JSX.Element {
                 label="XPath"
                 hint={
                   action === 'set'
-                    ? 'set 的 XPath 指向容器，例如 .../address；element 为新对象。'
+                    ? "set：XPath 指向容器；element 为新对象。"
                     : action === 'edit'
                       ? 'edit 的 XPath 指向条目，例如 .../address/entry[@name="OBJECT"]。'
                       : action === 'clone'
-                        ? 'clone 的 XPath 指向目标容器；from 为源条目名称或 XPath。'
-                        : '支持筛选条件，例如 entry[@name="OBJECT"]。'
+                        ? "clone：XPath 指向目标容器；from 为源条目名称或 XPath。"
+                        : action === 'override' || action === 'multi-move' || action === 'multi-clone'
+                          ? "XPath 指向目标容器或节点；element 为完整动作 XML。"
+                          : "可带筛选，例如 entry[@name=\"OBJECT\"]。"
                 }
               >
                 <Textarea
@@ -272,10 +304,16 @@ export function ApiExplorerPage(): JSX.Element {
                 />
               ) : null}
 
-              {action === 'set' || action === 'edit' ? (
+              {ELEMENT_ACTIONS.has(action) ? (
                 <Field
-                  label="XML 元素"
-                  hint="必须是一个完整的 XML 元素；未知字段会原样发送到设备。"
+                  label={action === 'multi-move' || action === 'multi-clone' ? 'XML 元素 / 批量列表' : 'XML 元素'}
+                  hint={
+                    action === 'override'
+                      ? '完整 XML 元素；会覆盖模板节点中对应字段。'
+                      : action === 'multi-move' || action === 'multi-clone'
+                        ? "完整 XML，通常包含 selected-list 与批量节点。"
+                        : "必须是完整 XML 元素；未知字段原样发送。"
+                  }
                 >
                   <Textarea
                     value={element}
@@ -351,7 +389,7 @@ export function ApiExplorerPage(): JSX.Element {
           ) : (
             <Field
               label="命令 XML (cmd)"
-              hint="例如 <show><system><info/></system></show>；不要包含外层 <request> 标签。"
+              hint="例如 <show><system><info/></system></show>；不含外层 <request>。"
             >
               <Textarea
                 value={command}
@@ -422,11 +460,9 @@ export function ApiExplorerPage(): JSX.Element {
 
       <div className="api-explorer-footer">
         <span>
-          <RefreshCw size={14} /> 写入类请求成功后会自动刷新本地缓存；运行命令可能改变设备状态，请自行刷新。
-        </span>
+          <RefreshCw size={14} /> 写入成功后刷新本地缓存；运行命令后请手动刷新。</span>
         <span>
-          <FileCode2 size={14} /> 完整字段表单可在“原版 Web UI”模式中使用；本页保证所有配置节点可通过官方 XML API 访问。
-        </span>
+          <FileCode2 size={14} /> 支持全部配置动作；完整表单请使用原版 Web UI。</span>
       </div>
     </div>
   )

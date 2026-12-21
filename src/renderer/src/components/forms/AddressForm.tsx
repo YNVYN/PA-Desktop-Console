@@ -62,7 +62,7 @@ export function AddressForm({ record, onClose }: AddressFormProps): JSX.Element 
       open
       title={isEdit ? '编辑地址对象' : '新建地址对象'}
       eyebrow="对象 / 地址"
-      description="地址对象会保存到候选配置，提交后才会在防火墙生效。"
+      description="保存至候选配置，提交后生效。"
       onClose={onClose}
       footer={
         <>

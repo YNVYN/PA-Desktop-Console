@@ -14,7 +14,7 @@ import {
 import { useApp } from '../lib/app-context'
 import { PENDING_ACTION_LABELS } from '../lib/constants'
 import { formatDateTime, timeAgo } from '../lib/format'
-import { Badge, Button, Notice, PageHeader, Textarea } from '../components/ui'
+import { Badge, Button, Checkbox, Field, Notice, PageHeader, TextInput, Textarea } from '../components/ui'
 
 const STEPS = ['准备', '排队', '提交', '完成']
 
@@ -38,6 +38,11 @@ export function CommitPage(): JSX.Element {
     lastSync
   } = useApp()
   const [description, setDescription] = useState('')
+  const [force, setForce] = useState(false)
+  const [partial, setPartial] = useState(false)
+  const [excludeDeviceNetwork, setExcludeDeviceNetwork] = useState(false)
+  const [excludeSharedObjects, setExcludeSharedObjects] = useState(false)
+  const [admins, setAdmins] = useState('')
   const [expanded, setExpanded] = useState(false)
   const running = ['starting', 'queued', 'running'].includes(commitState.status)
   const finished = ['success', 'noop', 'error'].includes(commitState.status)
@@ -49,20 +54,49 @@ export function CommitPage(): JSX.Element {
       notify('设备当前不可达，无法提交配置', 'error')
       return
     }
+    const adminList = admins
+      .split(/[,\n]/)
+      .map((name) => name.trim())
+      .filter(Boolean)
+    if (partial && !excludeDeviceNetwork && !excludeSharedObjects && adminList.length === 0) {
+      notify("部分提交需至少选择一项排除范围或指定管理员。", 'error')
+      return
+    }
+    const partialOptions = partial
+      ? {
+          deviceAndNetworkExcluded: excludeDeviceNetwork,
+          sharedObjectsExcluded: excludeSharedObjects,
+          admins: adminList
+        }
+      : undefined
+    const scopeText = partial
+      ? `部分提交：${[
+          excludeDeviceNetwork ? '排除设备与网络配置' : '',
+          excludeSharedObjects ? '排除共享对象' : '',
+          adminList.length > 0 ? `仅管理员 ${adminList.join('、')}` : ''
+        ]
+          .filter(Boolean)
+          .join('；')}`
+      : '完整提交：防火墙上的全部候选配置。'
     const ok = await confirm({
-      title: '提交配置',
-      message: '即将提交防火墙上的全部候选配置。',
+      title: partial ? '部分提交配置' : '提交配置',
+      message: partial ? '即将提交选定范围内的候选配置。' : '即将提交防火墙上的全部候选配置。',
       details: [
         `本客户端记录了 ${pendingEdits.length} 项修改。`,
-        '其他管理员在设备上所做的修改也会被一并提交。',
-        '提交过程可能需要数分钟，请不要关闭设备电源或重启管理服务。',
-        '此客户端执行完整提交，不支持部分提交。'
+        scopeText,
+        ...(force ? ["强制提交前会终止其他非提交任务。"] : []),
+        "范围内其他管理员的修改也会被提交。",
+        "提交可能需要数分钟，请勿断电或重启管理服务。"
       ],
-      confirmLabel: '开始提交',
+      confirmLabel: partial ? '开始部分提交' : '开始提交',
       cancelLabel: '取消'
     })
     if (!ok) return
-    await runCommit(description.trim())
+    await runCommit({
+      description: description.trim(),
+      force,
+      partial: partialOptions
+    })
   }
 
   return (
@@ -70,7 +104,7 @@ export function CommitPage(): JSX.Element {
       <PageHeader
         eyebrow="系统"
         title="提交变更"
-        description="PAN-OS 的对象与策略修改先进入候选配置，只有提交后才会生效。"
+        description="修改先写入候选配置，提交后生效。支持完整、强制与部分提交。"
         actions={
           <Button
             variant="secondary"
@@ -88,7 +122,7 @@ export function CommitPage(): JSX.Element {
             <div className="card-heading">
               <div>
                 <h3>提交说明</h3>
-                <p>可选。提交说明会写入设备配置日志（最多 255 个字符）。</p>
+                <p>可选；写入配置日志，最多 255 个字符。</p>
               </div>
               <Badge tone={pendingEdits.length > 0 ? 'amber' : 'neutral'}>
                 {pendingEdits.length > 0 ? `${pendingEdits.length} 项本地变更` : '无本地记录'}
@@ -102,6 +136,50 @@ export function CommitPage(): JSX.Element {
               maxLength={255}
               disabled={running}
             />
+            <div className="commit-options">
+              <Checkbox
+                checked={force}
+                onChange={(event) => setForce(event.target.checked)}
+                label="强制提交：先终止其他非提交任务"
+                disabled={running}
+              />
+              <Checkbox
+                checked={partial}
+                onChange={(event) => setPartial(event.target.checked)}
+                label="部分提交（partial）：仅提交选定范围"
+                disabled={running}
+              />
+              {partial ? (
+                <div className="commit-partial-options">
+                  <Checkbox
+                    checked={excludeSharedObjects}
+                    onChange={(event) => setExcludeSharedObjects(event.target.checked)}
+                    label="排除共享对象（shared-object）"
+                    disabled={running}
+                  />
+                  <Checkbox
+                    checked={excludeDeviceNetwork}
+                    onChange={(event) => setExcludeDeviceNetwork(event.target.checked)}
+                    label="排除设备与网络配置（device-and-network）"
+                    disabled={running}
+                  />
+                  <Field
+                    label="仅提交指定管理员的部分提交（可选）"
+                    hint="多个管理员用逗号或换行分隔。"
+                  >
+                    <TextInput
+                      value={admins}
+                      onChange={(event) => setAdmins(event.target.value)}
+                      placeholder="例如：admin, socadmin"
+                      disabled={running}
+                      spellCheck={false}
+                    />
+                  </Field>
+                  <Notice tone="info">
+                    使用 action=partial；至少选择一项排除范围或填写管理员。</Notice>
+                </div>
+              ) : null}
+            </div>
             <div className="commit-actions">
               <div className="commit-hint">
                 <Clock size={15} />
@@ -115,11 +193,11 @@ export function CommitPage(): JSX.Element {
                 disabled={offline || running}
                 onClick={() => void submit()}
               >
-                {running ? '提交中...' : '提交全部候选配置'}
+                {running ? '提交中...' : partial ? '提交部分配置' : '提交全部候选配置'}
               </Button>
             </div>
             {offline ? (
-              <Notice tone="warning">设备当前不可达。请检查网络后重试连接，离线状态下不会调用提交接口。</Notice>
+              <Notice tone="warning">设备不可达，离线状态下不会提交。</Notice>
             ) : null}
           </section>
 
@@ -129,7 +207,7 @@ export function CommitPage(): JSX.Element {
                 <CloudUpload size={26} />
               </div>
               <h3>等待提交</h3>
-              <p>点击上方的“提交全部候选配置”，这里会显示任务 ID、实时进度和提交结果。</p>
+              <p>点击“提交全部候选配置”查看任务进度。</p>
             </section>
           ) : (
             <section className={`card commit-progress-card commit-${commitState.status}`}>
@@ -248,7 +326,7 @@ export function CommitPage(): JSX.Element {
             {pendingEdits.length === 0 ? (
               <div className="side-empty">
                 <Info size={18} />
-                <p>没有本地记录。如果其他管理员改过配置，这里不会显示，但提交仍会应用那些变更。</p>
+                <p>无本地记录；其他管理员的变更仍会提交。</p>
               </div>
             ) : (
               <ul className="pending-list side-pending-list">
@@ -284,12 +362,10 @@ export function CommitPage(): JSX.Element {
               </li>
               <li>
                 <AlertTriangle size={15} />
-                如果设备启用了 HA 或 Panorama 管理，请确认变更同步范围。
-              </li>
+                启用 HA 或 Panorama 时，请确认同步范围。</li>
               <li>
                 <CheckCircle2 size={15} />
-                提交后可查看任务列表，确认结果为 Configuration committed successfully。
-              </li>
+                提交后在任务列表确认结果。</li>
             </ul>
           </section>
         </aside>

@@ -2,6 +2,32 @@
 
 All notable changes to this project are documented here. The project follows [Semantic Versioning](https://semver.org/).
 
+## [0.0.2] - 2026-12-21
+
+### Added
+
+- Classic style (经典风格): an XML-API-driven native layout modeled on the PAN-OS Web UI header, sidebars, footer, toolbar and panels; the embedded Original Web UI remains available.
+- Bilingual Simplified Chinese / English interface with switchers on the login page, Settings, and the Classic style footer; terminology uses the PAN-OS Web UI language pack's official field names.
+- API tools for User-ID mappings, dynamic/predefined/custom reports, version information, and file import/export (including asynchronous export jobs).
+- All documented config API actions, including `override`, `multi-move`, and `multi-clone`.
+- Commit options: force commit and `action=partial` with shared-object, device-and-network, and administrator scopes.
+- Extended native pages for applications, application groups, external dynamic lists, zones, Ethernet/loopback/tunnel interfaces, virtual routers, static routes, device settings, and logs.
+- Full log type coverage, plus `skip` and `dir` parameters.
+- Optional encrypted SSH credential storage and a global saved-commands library managed from Settings.
+- GitHub Actions release workflow publishing a Windows MSI and a portable ZIP with SHA-256 checksums for each release.
+- New application icon (window, executable, installer, favicon).
+
+### Changed
+
+- SSH page redesigned around a full-page terminal, with direct terminal input, right-click copy/paste menu, and host-key/credential handling.
+- In-app descriptions and hints shortened to concise product-style copy.
+- GitHub release packaging moved to GitHub Actions; NSIS/local release uploads are no longer used.
+
+### Fixed
+
+- Checkout of SHA-256 object-format repositories in GitHub Actions (uses full ref-based fetch).
+- Localization of dynamic activity/validation messages, including titles captured inside templates.
+
 ## [0.0.1] - 2026-12-21
 
 Initial public release.

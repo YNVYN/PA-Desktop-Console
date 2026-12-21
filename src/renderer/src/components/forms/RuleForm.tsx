@@ -154,7 +154,7 @@ export function RuleForm({ record, onClose }: RuleFormProps): JSX.Element {
       width={790}
       title={isEdit ? '编辑安全策略' : '新建安全策略'}
       eyebrow="策略 / 安全"
-      description="规则顺序决定匹配优先级。保存后可在列表中上移、下移；提交后才会生效。"
+      description="列表顺序即匹配优先级；提交后生效。"
       onClose={onClose}
       footer={
         <>
@@ -249,7 +249,7 @@ export function RuleForm({ record, onClose }: RuleFormProps): JSX.Element {
               emptyText="没有可用地址对象，可先创建地址对象。"
             />
           </Field>
-          <Field label="应用" required hint="可从常用应用中选择，也可输入其他 PAN-OS 应用名称。">
+          <Field label="应用" required hint="选择常用应用，或输入其他 PAN-OS 应用名称。">
             <MultiSelect
               value={applications}
               onChange={setApplications}
@@ -315,7 +315,7 @@ export function RuleForm({ record, onClose }: RuleFormProps): JSX.Element {
                   spellCheck={false}
                 />
               </Field>
-              <Field label="时间计划" hint="可选，例如 business-hours；留空表示 any。">
+              <Field label="时间计划" hint="例如 business-hours；留空为 any。">
                 <TextInput
                   value={schedule}
                   onChange={(event) => setSchedule(event.target.value)}

@@ -42,8 +42,8 @@ jobs:
       - name: Build application
         run: npm run build
 
-      - name: Build NSIS installer
-        run: npx electron-builder --win nsis --x64
+      - name: Build MSI installer
+        run: npx electron-builder --win msi --x64
 
       - name: Package portable zip and checksums
         shell: pwsh
@@ -62,47 +62,50 @@ jobs:
           Remove-Item -Force $zipPath -ErrorAction SilentlyContinue
           Compress-Archive -Path "$stage/*" -DestinationPath $zipPath -CompressionLevel Optimal
 
-          $setupName = "PA-Console-Setup-$version.exe"
-          $setupPath = "release/$setupName"
-          if (!(Test-Path $setupPath)) { throw "Missing installer: $setupPath" }
+          $msiName = "PA-Console-$version-win-x64.msi"
+          $msiPath = "release/$msiName"
+          if (!(Test-Path $msiPath)) { throw "Missing MSI installer: $msiPath" }
 
           $zipHash = (Get-FileHash -Algorithm SHA256 $zipPath).Hash.ToLower()
-          $setupHash = (Get-FileHash -Algorithm SHA256 $setupPath).Hash.ToLower()
+          $msiHash = (Get-FileHash -Algorithm SHA256 $msiPath).Hash.ToLower()
           "$zipHash  $zipName" | Set-Content -Encoding ascii "$zipPath.sha256"
-          "$setupHash  $setupName" | Set-Content -Encoding ascii "$setupPath.sha256"
+          "$msiHash  $msiName" | Set-Content -Encoding ascii "$msiPath.sha256"
 
           "PORTABLE_ZIP=$zipName" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
           "PORTABLE_ZIP_SHA=$zipHash" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
-          "SETUP_EXE=$setupName" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
-          "SETUP_EXE_SHA=$setupHash" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+          "MSI_NAME=$msiName" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+          "MSI_SHA=$msiHash" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
 
       - name: Publish GitHub Release
         shell: pwsh
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
+          $PSNativeCommandUseErrorActionPreference = $false
           $ErrorActionPreference = 'Stop'
           $tag = $env:GITHUB_REF_NAME
           $version = (Get-Content package.json -Raw | ConvertFrom-Json).version
           $title = "PA Console $version"
 
           $lines = @(
-            "PA Console $version — 由 GitHub Actions 在 windows-latest 上自动构建发布。",
+            "PA Console $version 由 GitHub Actions 在 windows-latest 上构建并自动发布。",
             "",
-            "## 下载",
-            "- Windows x64 安装包：$env:SETUP_EXE",
-            "- Windows x64 免安装版：$env:PORTABLE_ZIP",
+            "## Windows 下载",
+            "- MSI 安装包：$env:MSI_NAME",
+            "- 免安装 zip：$env:PORTABLE_ZIP",
             "- 每个产物都提供同名 .sha256 校验文件",
             "",
             "## SHA-256",
-            "- $env:SETUP_EXE ：$env:SETUP_EXE_SHA",
+            "- $env:MSI_NAME ：$env:MSI_SHA",
             "- $env:PORTABLE_ZIP ：$env:PORTABLE_ZIP_SHA",
             "",
             "## 说明",
-            "- 本发布产物由 GitHub Actions 在工作流中构建并发布。",
+            "- 本发布产物由 GitHub Actions 自动构建；不依赖本地上传。",
             "- 发布包未做代码签名，Windows SmartScreen 可能提示未知发布者。",
-            "- 原生界面使用 PAN-OS XML API；Web UI 模式内嵌设备原版 Web UI，需要设备 Web 管理账号单独登录。",
-            "- SSH 密码不保存；常用命令以明文保存在本机用户目录。",
+            "- MSI 使用按用户安装（per-user）；免安装 zip 解压后运行 PA Console.exe。",
+            "- 原生界面与经典风格界面都通过 PAN-OS XML API 管理设备；原版 Web UI 模式仍可在应用内打开并单独登录。",
+            "- 支持简体中文与 English；字段术语对齐 PAN-OS Web UI 官方语言包。",
+            "- SSH 用户名和密码可在连接时选择加密保存；常用命令全局共享，保存于本机用户目录。",
             "- 本项目采用 GPL-3.0-only 许可；是第三方工具，不是 Palo Alto Networks 官方产品。",
             "",
             "完整说明与源码：https://github.com/YNVYN/PA-Desktop-Console"
@@ -111,8 +114,8 @@ jobs:
           ($lines -join [Environment]::NewLine) | Set-Content -Path $notesPath -Encoding utf8
 
           $assets = @(
-            "release/$env:SETUP_EXE",
-            "release/$env:SETUP_EXE.sha256",
+            "release/$env:MSI_NAME",
+            "release/$env:MSI_NAME.sha256",
             "release/$env:PORTABLE_ZIP",
             "release/$env:PORTABLE_ZIP.sha256"
           )

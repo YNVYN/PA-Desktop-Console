@@ -63,7 +63,7 @@ export function ServiceForm({ record, onClose }: ServiceFormProps): JSX.Element 
       open
       title={isEdit ? '编辑服务对象' : '新建服务对象'}
       eyebrow="对象 / 服务"
-      description="自定义 TCP 或 UDP 服务。端口支持单个端口、范围和逗号分隔的多个端口。"
+      description="自定义 TCP/UDP 服务，支持端口、范围与多端口列表。"
       onClose={onClose}
       footer={
         <>

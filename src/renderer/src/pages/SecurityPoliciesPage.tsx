@@ -145,7 +145,7 @@ export function SecurityPoliciesPage(): JSX.Element {
       <PageHeader
         eyebrow="策略"
         title="安全策略"
-        description="按从上到下的顺序匹配。列表顺序即防火墙上的规则顺序，可随时上移或下移。"
+        description="规则按从上到下匹配；列表顺序即规则顺序。"
         actions={
           <Button
             variant="primary"
@@ -193,7 +193,7 @@ export function SecurityPoliciesPage(): JSX.Element {
             description={
               query || actionFilter !== 'all'
                 ? '请尝试调整搜索关键词或动作筛选。'
-                : '新建策略后，请确认区域、地址、应用与服务，再提交配置使其生效。'
+                : "新建后请核对区域、地址、应用与服务，再提交。"
             }
             action={
               query || actionFilter !== 'all' ? (

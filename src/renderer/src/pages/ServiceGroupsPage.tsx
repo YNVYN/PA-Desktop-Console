@@ -62,7 +62,7 @@ export function ServiceGroupsPage(): JSX.Element {
       <PageHeader
         eyebrow="对象"
         title="服务组"
-        description="将多个服务对象聚合为一个组，便于策略复用并减少规则数量。"
+        description="组合多个服务对象，便于策略复用。"
         actions={
           <Button variant="primary" icon={<Plus size={17} />} onClick={() => setForm({})} disabled={offline}>
             新建服务组

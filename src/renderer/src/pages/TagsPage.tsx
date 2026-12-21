@@ -86,7 +86,7 @@ export function TagsPage(): JSX.Element {
       <PageHeader
         eyebrow="对象"
         title="标签"
-        description="标签必须先存在，才能被地址对象、服务对象和策略引用。"
+        description="标签需先创建，供对象与策略引用。"
         actions={
           <Button
             variant="primary"
@@ -114,7 +114,7 @@ export function TagsPage(): JSX.Element {
             icon={query ? <Search size={24} /> : <Tags size={24} />}
             title={query ? '没有匹配的标签' : '还没有标签'}
             description={
-              query ? '请尝试调整搜索关键词。' : '标签可用于对象分类、静态地址组关联和动态地址组过滤。'
+              query ? '请尝试调整搜索关键词。' : "用于对象分类、地址组关联与动态组过滤。"
             }
             action={
               query ? (
@@ -195,8 +195,7 @@ export function TagsPage(): JSX.Element {
         <form id="tag-create-form" className="form-stack" onSubmit={(event) => void create(event)}>
           {createError ? <Notice tone="danger">{createError}</Notice> : null}
           <p className="modal-description">
-            标签名称必须唯一。创建后可在地址对象、服务对象和安全策略中选用。
-          </p>
+            名称唯一；创建后可在对象与策略中选用。</p>
           <label className="field">
             <span className="field-label">
               标签名称<span className="required-mark">*</span>

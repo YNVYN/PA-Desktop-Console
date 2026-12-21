@@ -1,7 +1,10 @@
+import fs from 'node:fs'
 import https from 'node:https'
+import path from 'node:path'
 import type {
   AddressGroup,
   AddressObject,
+  CommitRequest,
   CommitResult,
   NatRule,
   SecurityRule,
@@ -41,6 +44,18 @@ export interface PanosApiResponse {
   result: any
   lines: string[]
   raw: string
+}
+
+export interface ImportFileResult {
+  raw: string
+  lines: string[]
+}
+
+export interface ExportFileResult {
+  saved: boolean
+  raw?: string
+  bytes?: number
+  summary: string
 }
 
 export interface PanosJob {
@@ -384,14 +399,316 @@ export class PanosClient {
     )
   }
 
-  async commit(description?: string): Promise<PanosApiResponse> {
-    const safeDescription = description
-      ? `<description>${escapeXml(description)}</description>`
-      : ''
+  async configOverride(xpath: string, element: string): Promise<PanosApiResponse> {
+    return this.post(this.withKey({ type: 'config', action: 'override', xpath, element }))
+  }
+
+  async configMultiMove(xpath: string, element: string): Promise<PanosApiResponse> {
+    return this.post(this.withKey({ type: 'config', action: 'multi-move', xpath, element }))
+  }
+
+  async configMultiClone(xpath: string, element: string): Promise<PanosApiResponse> {
+    return this.post(this.withKey({ type: 'config', action: 'multi-clone', xpath, element }))
+  }
+
+  async version(): Promise<PanosApiResponse> {
+    return this.post(this.withKey({ type: 'version' }), this.timeoutMs, true)
+  }
+
+  async userId(cmd: string, vsys?: string): Promise<PanosApiResponse> {
+    const params: Record<string, string> = { type: 'user-id', cmd }
+    if (vsys?.trim()) params.vsys = vsys.trim()
+    return this.post(this.withKey(params), this.timeoutMs, false)
+  }
+
+  async report(params: Record<string, string>): Promise<PanosApiResponse> {
+    return this.post(this.withKey({ type: 'report', ...params }), this.timeoutMs, false)
+  }
+
+  async getReportJob(jobId: string): Promise<PanosApiResponse> {
     return this.post(
-      this.withKey({ type: 'commit', cmd: `<commit>${safeDescription}</commit>` }),
-      60_000
+      this.withKey({ type: 'report', action: 'get', 'job-id': jobId }),
+      this.timeoutMs,
+      true
     )
+  }
+
+  private requestBuffer(
+    params: Record<string, string>,
+    timeoutMs: number,
+    maxBytes = 512 * 1024 * 1024
+  ): Promise<{ buffer: Buffer; contentType: string }> {
+    return new Promise((resolve, reject) => {
+      const body = new URLSearchParams(params).toString()
+      const request = https.request(
+        {
+          host: this.host,
+          port: this.port,
+          path: '/api/',
+          method: 'POST',
+          agent: this.agent,
+          headers: {
+            'Content-Type': 'application/x-www-form-urlencoded',
+            'Content-Length': Buffer.byteLength(body),
+            'Cache-Control': 'no-cache',
+            'User-Agent': this.userAgent,
+            Connection: 'keep-alive'
+          }
+        },
+        (response) => {
+          const chunks: Buffer[] = []
+          let total = 0
+          response.on('data', (chunk: Buffer) => {
+            total += chunk.length
+            if (total > maxBytes) {
+              response.destroy()
+              reject(new PaError('API', '防火墙文件响应超过大小限制'))
+              return
+            }
+            chunks.push(chunk)
+          })
+          response.on('error', (error) => reject(this.mapRequestError(error)))
+          response.on('end', () => {
+            const buffer = Buffer.concat(chunks)
+            const status = response.statusCode ?? 0
+            if (status === 401 || status === 403) {
+              reject(new PaError('AUTH', `防火墙拒绝认证（HTTP ${status}）`))
+              return
+            }
+            if (status < 200 || status >= 300) {
+              reject(
+                new PaError('API', `防火墙返回 HTTP ${status}`, [
+                  buffer.toString('utf8', 0, 500)
+                ])
+              )
+              return
+            }
+            resolve({
+              buffer,
+              contentType: String(response.headers['content-type'] ?? '')
+            })
+          })
+        }
+      )
+      request.setTimeout(timeoutMs, () => {
+        request.destroy(
+          new PaError('TIMEOUT', `文件传输超时（${Math.round(timeoutMs / 1000)} 秒）`)
+        )
+      })
+      request.on('error', (error) => reject(this.mapRequestError(error)))
+      request.write(body)
+      request.end()
+    })
+  }
+
+  async exportToFile(
+    params: Record<string, string>,
+    destination: string
+  ): Promise<ExportFileResult> {
+    const timeoutMs = Math.max(this.timeoutMs, 300_000)
+    const requestExport = (extra: Record<string, string>): Promise<{ buffer: Buffer; contentType: string }> =>
+      this.requestBuffer(
+        this.withKey({ type: 'export', ...params, ...extra }),
+        timeoutMs
+      )
+
+    const inspectXmlResponse = (
+      buffer: Buffer
+    ): { jobId: string; raw: string; summary: string } | null => {
+      const head = buffer.toString('utf8', 0, 512).trimStart()
+      if (!/^<response(?:\s|>)/i.test(head)) return null
+      const raw = buffer.toString('utf8')
+      const parsed = parseApiResponse(raw)
+      if (parsed.status !== 'success') {
+        const message =
+          parsed.lines.join('；') ||
+          `防火墙 API 返回错误${parsed.code ? `（代码 ${parsed.code}）` : ''}`
+        throw new PaError(classifyApiError(parsed.code, message), message, parsed.lines)
+      }
+      const jobValue = parsed.result?.job
+      let jobId = ''
+      if (typeof jobValue === 'string' || typeof jobValue === 'number') {
+        jobId = String(jobValue)
+      } else if (jobValue && typeof jobValue === 'object') {
+        jobId = String((jobValue as Record<string, unknown>).id ?? '')
+      }
+      return { jobId, raw, summary: parsed.lines[0] || '导出请求已完成' }
+    }
+
+    let response = await requestExport({})
+    const initialXml = inspectXmlResponse(response.buffer)
+    if (initialXml && !initialXml.jobId) {
+      // List responses (for example PCAP directory listings) are data, not files.
+      return {
+        saved: false,
+        raw: initialXml.raw,
+        summary: initialXml.summary
+      }
+    }
+    if (initialXml?.jobId) {
+      const jobId = initialXml.jobId
+      const deadline = Date.now() + 15 * 60_000
+      for (;;) {
+        await new Promise((resolve) => setTimeout(resolve, 800))
+        const statusResponse = await requestExport({ action: 'status', 'job-id': jobId })
+        const statusXml = inspectXmlResponse(statusResponse.buffer)
+        const parsed = parseApiResponse(statusResponse.buffer.toString('utf8'))
+        const job = parsed.result?.job && typeof parsed.result.job === 'object'
+          ? (parsed.result.job as Record<string, unknown>)
+          : {}
+        const status = String(job.status ?? statusXml?.summary ?? '').toUpperCase()
+        if (status === 'FIN') break
+        if (status === 'FAIL' || status === 'ERROR') {
+          throw new PaError('API', '导出任务执行失败')
+        }
+        if (Date.now() > deadline) {
+          throw new PaError('TIMEOUT', '等待导出任务完成超时')
+        }
+      }
+      response = await requestExport({ action: 'get', 'job-id': jobId })
+      const finalXml = inspectXmlResponse(response.buffer)
+      if (finalXml && !finalXml.jobId) {
+        return { saved: false, raw: finalXml.raw, summary: finalXml.summary }
+      }
+    }
+    await fs.promises.writeFile(destination, response.buffer)
+    return {
+      saved: true,
+      bytes: response.buffer.length,
+      summary: `文件已导出到 ${destination}`
+    }
+  }
+
+  async importFromFile(
+    params: Record<string, string>,
+    filePath: string
+  ): Promise<ImportFileResult> {
+    const timeoutMs = Math.max(this.timeoutMs, 600_000)
+    const fields = this.withKey({ type: 'import', ...params })
+    const boundary = `----PAConsole${Date.now().toString(36)}${Math.random().toString(36).slice(2)}`
+    const escapeField = (value: string): string =>
+      value.replace(/\r|\n/g, ' ').replace(/"/g, '%22')
+    const preambleParts = Object.entries(fields).map(
+      ([name, value]) =>
+        `--${boundary}\r\nContent-Disposition: form-data; name="${escapeField(name)}"\r\n\r\n${value}\r\n`
+    )
+    const filename = path.basename(filePath)
+    preambleParts.push(
+      `--${boundary}\r\nContent-Disposition: form-data; name="file"; filename="${escapeField(filename)}"\r\nContent-Type: application/octet-stream\r\n\r\n`
+    )
+    const preamble = Buffer.from(preambleParts.join(''), 'utf8')
+    const footer = Buffer.from(`\r\n--${boundary}--\r\n`, 'utf8')
+    const fileSize = fs.statSync(filePath).size
+    const totalSize = preamble.length + fileSize + footer.length
+
+    return new Promise((resolve, reject) => {
+      const request = https.request(
+        {
+          host: this.host,
+          port: this.port,
+          path: '/api/',
+          method: 'POST',
+          agent: this.agent,
+          headers: {
+            'Content-Type': `multipart/form-data; boundary=${boundary}`,
+            'Content-Length': totalSize,
+            'Cache-Control': 'no-cache',
+            'User-Agent': this.userAgent,
+            Connection: 'keep-alive'
+          }
+        },
+        (response) => {
+          const chunks: Buffer[] = []
+          let total = 0
+          response.on('data', (chunk: Buffer) => {
+            total += chunk.length
+            if (total > 32 * 1024 * 1024) {
+              response.destroy()
+              reject(new PaError('API', '防火墙响应超过 32 MB 限制'))
+              return
+            }
+            chunks.push(chunk)
+          })
+          response.on('error', (error) => reject(this.mapRequestError(error)))
+          response.on('end', () => {
+            const raw = Buffer.concat(chunks).toString('utf8')
+            const status = response.statusCode ?? 0
+            if (status === 401 || status === 403) {
+              reject(new PaError('AUTH', `防火墙拒绝认证（HTTP ${status}）`))
+              return
+            }
+            if (status >= 500 || status === 429) {
+              reject(
+                new PaError('NETWORK', `防火墙暂时不可用（HTTP ${status}）`, [raw.slice(0, 500)])
+              )
+              return
+            }
+            if (status < 200 || status >= 300) {
+              reject(new PaError('API', `防火墙返回 HTTP ${status}`, [raw.slice(0, 500)]))
+              return
+            }
+            try {
+              const parsed = parseApiResponse(raw)
+              if (parsed.status !== 'success') {
+                const message =
+                  parsed.lines.join('；') ||
+                  `防火墙 API 返回错误${parsed.code ? `（代码 ${parsed.code}）` : ''}`
+                reject(new PaError(classifyApiError(parsed.code, message), message, parsed.lines))
+                return
+              }
+              resolve({ raw, lines: parsed.lines })
+            } catch (error) {
+              reject(new PaError('API', '无法解析防火墙响应', [String((error as Error).message)]))
+            }
+          })
+        }
+      )
+      request.setTimeout(timeoutMs, () => {
+        request.destroy(
+          new PaError('TIMEOUT', `文件上传超时（${Math.round(timeoutMs / 1000)} 秒）`)
+        )
+      })
+      request.on('error', (error) => reject(this.mapRequestError(error)))
+      request.write(preamble)
+      const fileStream = fs.createReadStream(filePath)
+      fileStream.on('error', (error) => {
+        request.destroy(error)
+      })
+      fileStream.on('end', () => {
+        request.end(footer)
+      })
+      fileStream.pipe(request, { end: false })
+    })
+  }
+
+  async commit(input?: string | CommitRequest): Promise<PanosApiResponse> {
+    const options: CommitRequest = typeof input === 'string' ? { description: input } : (input ?? {})
+    const description = (options.description ?? '').trim()
+    const parts: string[] = []
+    if (options.force) parts.push('<force></force>')
+    if (options.partial) {
+      const partial: string[] = []
+      if (options.partial.deviceAndNetworkExcluded) {
+        partial.push('<device-and-network>excluded</device-and-network>')
+      }
+      if (options.partial.sharedObjectsExcluded) {
+        partial.push('<shared-object>excluded</shared-object>')
+      }
+      const admins = (options.partial.admins ?? []).map((name) => name.trim()).filter(Boolean)
+      if (admins.length > 0) {
+        partial.push(
+          `<admin>${admins.map((name) => `<member>${escapeXml(name)}</member>`).join('')}</admin>`
+        )
+      }
+      parts.push(`<partial>${partial.join('')}</partial>`)
+    }
+    if (description) parts.push(`<description>${escapeXml(description)}</description>`)
+    const params: Record<string, string> = {
+      type: 'commit',
+      cmd: `<commit>${parts.join('')}</commit>`
+    }
+    if (options.partial) params.action = 'partial'
+    return this.post(this.withKey(params), 60_000)
   }
 
   private normalizeJob(job: XmlNode, fallbackId = ''): PanosJob {
@@ -427,6 +744,35 @@ export class PanosClient {
   async listJobs(): Promise<PanosJob[]> {
     const response = await this.op('<show><jobs><all/></jobs></show>', { retryable: true })
     return toArray(response.result?.job).map((job) => this.normalizeJob(job as XmlNode))
+  }
+
+  /**
+   * Enqueue a log query. The device returns a job id; poll it with
+   * getLogJob() until the query job reaches FIN.
+   */
+  async queryLog(
+    logType: string,
+    query: string,
+    count: number,
+    options: { skip?: number; dir?: 'backward' | 'forward' } = {}
+  ): Promise<PanosApiResponse> {
+    const params: Record<string, string> = {
+      type: 'log',
+      'log-type': logType,
+      nlogs: String(count),
+      dir: options.dir === 'forward' ? 'forward' : 'backward'
+    }
+    if (options.skip) params.skip = String(options.skip)
+    if (query.trim()) params.query = query.trim()
+    return this.post(this.withKey(params), this.timeoutMs, false)
+  }
+
+  async getLogJob(jobId: string): Promise<PanosApiResponse> {
+    return this.post(
+      this.withKey({ type: 'log', action: 'get', 'job-id': jobId }),
+      this.timeoutMs,
+      true
+    )
   }
 
   async getSystemInfo(): Promise<SystemInfo> {

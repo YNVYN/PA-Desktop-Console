@@ -104,7 +104,7 @@ export function DashboardPage(): JSX.Element {
         <div>
           <div className="eyebrow">工作台</div>
           <h1>设备概览</h1>
-          <p>快速查看防火墙状态与配置对象，所有读取都直接经过 PAN-OS XML API。</p>
+          <p>设备状态与配置对象概览。</p>
         </div>
         <Button
           variant="secondary"
@@ -249,7 +249,7 @@ export function DashboardPage(): JSX.Element {
               </div>
               <div>
                 <strong>没有待提交的本地记录</strong>
-                <p>修改对象或策略后，会在这里显示。其他管理员在设备上所做的变更也会被一并提交。</p>
+                <p>变更后在此显示；提交时一并应用。</p>
               </div>
             </div>
           ) : (

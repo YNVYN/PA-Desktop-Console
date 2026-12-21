@@ -90,7 +90,7 @@ export function NatForm({ record, onClose }: NatFormProps): JSX.Element {
       return
     }
     if (toZones.length === 0) {
-      setError('请选择至少一个目的区域。NAT 策略不支持目的区域 any。')
+      setError("目的区域不能为 any，请至少选择一个区域。")
       return
     }
     if (translationType === 'dynamic-ip-and-port' && translationMode === 'interface' && !interfaceAddress.trim()) {
@@ -168,7 +168,7 @@ export function NatForm({ record, onClose }: NatFormProps): JSX.Element {
       width={790}
       title={isEdit ? '编辑 NAT 策略' : '新建 NAT 策略'}
       eyebrow="策略 / NAT"
-      description="支持源地址转换（动态 IP 和端口、动态 IP、静态 IP）以及目的端口转换。"
+      description="支持源地址转换与目的端口转换。"
       onClose={onClose}
       footer={
         <>
@@ -185,8 +185,7 @@ export function NatForm({ record, onClose }: NatFormProps): JSX.Element {
         {error ? <Notice tone="danger">{error}</Notice> : null}
         {snapshot.zones.length === 0 ? (
           <Notice tone="warning">
-            当前没有发现安全区域。NAT 策略至少需要一个目的区域，请先在防火墙上配置区域后刷新数据。
-          </Notice>
+            尚未配置安全区域；请先在防火墙上添加区域。</Notice>
         ) : null}
 
         <div className="form-grid-2">
@@ -262,7 +261,7 @@ export function NatForm({ record, onClose }: NatFormProps): JSX.Element {
               disabled={saving}
             />
           </Field>
-          <Field label="出接口" hint="可选，匹配路由查询后的出接口，例如 ethernet1/2。">
+          <Field label="出接口" hint="路由查询后的出接口，例如 ethernet1/2。">
             <DatalistInput
               options={snapshot.interfaces}
               value={toInterface}
@@ -323,7 +322,7 @@ export function NatForm({ record, onClose }: NatFormProps): JSX.Element {
                 />
               </Field>
             ) : (
-              <Field label="转换后地址" required hint="输入 IP 地址或范围后按 Enter，支持多个地址。">
+              <Field label="转换后地址" required hint="输入 IP 或范围后按 Enter，可添加多个。">
                 <MultiSelect
                   value={translatedAddresses}
                   onChange={setTranslatedAddresses}
@@ -340,7 +339,7 @@ export function NatForm({ record, onClose }: NatFormProps): JSX.Element {
         ) : null}
 
         {translationType === 'dynamic-ip' ? (
-          <Field label="转换后地址" required hint="输入 IP 地址或范围后按 Enter，支持多个地址。">
+          <Field label="转换后地址" required hint="输入 IP 或范围后按 Enter，可添加多个。">
             <MultiSelect
               value={translatedAddresses}
               onChange={setTranslatedAddresses}

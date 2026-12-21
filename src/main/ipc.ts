@@ -1,17 +1,26 @@
-import { BrowserWindow, ipcMain, shell } from 'electron'
+import { BrowserWindow, clipboard, dialog, ipcMain, shell } from 'electron'
 import type {
   ApiKeyLoginRequest,
+  CommitRequest,
+  ConfigSectionId,
   CrudDatasetName,
   DatasetName,
   DatasetUpdatedEvent,
+  DeviceSystemSettingsPatch,
+  FileTransferRequest,
   LoginRequest,
+  LogQueryRequest,
+  ReportRequest,
   RawApiAction,
   RawApiRequest,
   SshCommandInput,
   SshConnectRequest,
+  SshSaveCredentialsRequest,
+  UserIdRequest,
   UpdateProfileRequest
 } from '../shared/types'
 import { DATASET_NAMES } from '../shared/types'
+import { isConfigSectionId } from '../shared/configSections'
 import { PaError, runIpc } from './errors'
 import type { PaService } from './service'
 import type { WebUiController } from './webUi'
@@ -55,6 +64,42 @@ const RAW_ACTIONS = new Set<RawApiAction>([
   'op'
 ])
 
+function toFileTransferRequest(value: unknown): FileTransferRequest {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) {
+    throw new PaError('VALIDATION', '文件传输请求格式不正确')
+  }
+  const input = value as Record<string, unknown>
+  if (typeof input.category !== 'string') {
+    throw new PaError('VALIDATION', '文件类别不能为空')
+  }
+  const params: Record<string, string> = {}
+  if (input.params !== undefined) {
+    if (!input.params || typeof input.params !== 'object' || Array.isArray(input.params)) {
+      throw new PaError('VALIDATION', '附加参数格式不正确')
+    }
+    for (const [key, val] of Object.entries(input.params as Record<string, unknown>)) {
+      if (typeof val !== 'string') {
+        throw new PaError('VALIDATION', `附加参数 ${key} 的值必须是字符串`)
+      }
+      params[key] = val
+    }
+  }
+  return { category: input.category, params }
+}
+
+function defaultExportName(category: string): string {
+  const ext =
+    category === 'configuration'
+      ? 'xml'
+      : category === 'tech-support' || category === 'device-state'
+        ? 'tgz'
+        : category.includes('pcap')
+          ? 'pcap'
+          : 'bin'
+  const stamp = new Date().toISOString().replace(/[-:]/g, '').replace(/\.\d+Z$/, 'Z')
+  return `PA-Console-${category}-${stamp}.${ext}`
+}
+
 function toRawApiRequest(value: unknown): RawApiRequest {
   if (!value || typeof value !== 'object') {
     throw new PaError('VALIDATION', 'API 请求格式不正确')
@@ -97,9 +142,163 @@ function toSshConnectRequest(value: unknown): SshConnectRequest {
     password: typeof input.password === 'string' ? input.password : '',
     cols: cols !== undefined && Number.isFinite(cols) ? cols : undefined,
     rows: rows !== undefined && Number.isFinite(rows) ? rows : undefined,
+    useSavedPassword: input.useSavedPassword === true,
     trustedFingerprint:
       typeof input.trustedFingerprint === 'string' ? input.trustedFingerprint : undefined,
     replaceHostKey: input.replaceHostKey === true
+  }
+}
+
+function toCommitRequest(value: unknown): string | CommitRequest | undefined {
+  if (value === undefined || value === null) return undefined
+  if (typeof value === 'string') return value
+  if (typeof value !== 'object' || Array.isArray(value)) {
+    throw new PaError('VALIDATION', '提交参数格式不正确')
+  }
+  const input = value as Record<string, unknown>
+  const request: CommitRequest = {}
+  if (input.description !== undefined) {
+    if (typeof input.description !== 'string') throw new PaError('VALIDATION', '提交说明格式不正确')
+    request.description = input.description
+  }
+  if (input.force !== undefined) {
+    if (typeof input.force !== 'boolean') throw new PaError('VALIDATION', 'force 参数格式不正确')
+    request.force = input.force
+  }
+  if (input.partial !== undefined) {
+    if (!input.partial || typeof input.partial !== 'object' || Array.isArray(input.partial)) {
+      throw new PaError('VALIDATION', 'partial 参数格式不正确')
+    }
+    const partialInput = input.partial as Record<string, unknown>
+    const partial: { deviceAndNetworkExcluded?: boolean; sharedObjectsExcluded?: boolean; admins?: string[] } = {}
+    if (partialInput.deviceAndNetworkExcluded !== undefined) {
+      if (typeof partialInput.deviceAndNetworkExcluded !== 'boolean') {
+        throw new PaError('VALIDATION', 'device-and-network 参数格式不正确')
+      }
+      partial.deviceAndNetworkExcluded = partialInput.deviceAndNetworkExcluded
+    }
+    if (partialInput.sharedObjectsExcluded !== undefined) {
+      if (typeof partialInput.sharedObjectsExcluded !== 'boolean') {
+        throw new PaError('VALIDATION', 'shared-object 参数格式不正确')
+      }
+      partial.sharedObjectsExcluded = partialInput.sharedObjectsExcluded
+    }
+    if (partialInput.admins !== undefined) {
+      if (!Array.isArray(partialInput.admins) || partialInput.admins.some((item) => typeof item !== 'string')) {
+        throw new PaError('VALIDATION', '管理员列表格式不正确')
+      }
+      partial.admins = partialInput.admins as string[]
+    }
+    request.partial = partial
+  }
+  return request
+}
+
+function toConfigSection(value: unknown): ConfigSectionId {
+  if (!isConfigSectionId(value)) throw new PaError('VALIDATION', '不支持的配置类型')
+  return value
+}
+
+function toOptionalScope(value: unknown): string | undefined {
+  if (value === undefined || value === null) return undefined
+  if (typeof value !== 'string' || !value.trim() || value.length > 63) {
+    throw new PaError('VALIDATION', '作用域格式不正确')
+  }
+  return value.trim()
+}
+
+function toDeviceSettingsPatch(value: unknown): DeviceSystemSettingsPatch {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) {
+    throw new PaError('VALIDATION', '设备设置格式不正确')
+  }
+  const input = value as Record<string, unknown>
+  const fields: Array<keyof DeviceSystemSettingsPatch> = [
+    'hostname',
+    'domain',
+    'timezone',
+    'loginBanner',
+    'dnsPrimary',
+    'dnsSecondary',
+    'ntpPrimary',
+    'ntpSecondary'
+  ]
+  const patch: DeviceSystemSettingsPatch = {}
+  for (const field of fields) {
+    const raw = input[field]
+    if (raw === undefined) continue
+    if (typeof raw !== 'string') throw new PaError('VALIDATION', `设备设置字段 ${field} 格式不正确`)
+    patch[field] = raw
+  }
+  return patch
+}
+
+function toUserIdRequest(value: unknown): UserIdRequest {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) {
+    throw new PaError('VALIDATION', 'User-ID 请求格式不正确')
+  }
+  const input = value as Record<string, unknown>
+  return {
+    cmd: typeof input.cmd === 'string' ? input.cmd : '',
+    vsys: typeof input.vsys === 'string' ? input.vsys : undefined
+  }
+}
+
+function toReportRequest(value: unknown): ReportRequest {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) {
+    throw new PaError('VALIDATION', '报告请求格式不正确')
+  }
+  const input = value as Record<string, unknown>
+  return {
+    reporttype: (typeof input.reporttype === 'string' ? input.reporttype : 'dynamic') as ReportRequest['reporttype'],
+    reportname: typeof input.reportname === 'string' ? input.reportname : '',
+    period: typeof input.period === 'string' ? input.period : undefined,
+    starttime: typeof input.starttime === 'string' ? input.starttime : undefined,
+    endtime: typeof input.endtime === 'string' ? input.endtime : undefined,
+    topn: input.topn === undefined ? undefined : Number(input.topn)
+  }
+}
+
+function toLogQueryRequest(value: unknown): LogQueryRequest {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) {
+    throw new PaError('VALIDATION', '日志查询参数格式不正确')
+  }
+  const input = value as Record<string, unknown>
+  const logType = typeof input.logType === 'string' ? input.logType : ''
+  const query = typeof input.query === 'string' ? input.query : ''
+  const count = Number(input.count)
+  if (!logType) throw new PaError('VALIDATION', '请选择日志类型')
+  if (!Number.isInteger(count)) throw new PaError('VALIDATION', '日志条数不正确')
+  const skip = input.skip === undefined ? undefined : Number(input.skip)
+  if (skip !== undefined && !Number.isInteger(skip)) {
+    throw new PaError('VALIDATION', '跳过条数不正确')
+  }
+  const dir = input.dir === 'forward' || input.dir === 'backward' ? input.dir : undefined
+  if (input.dir !== undefined && !dir) {
+    throw new PaError('VALIDATION', '日志排序方向不正确')
+  }
+  return {
+    logType: logType as LogQueryRequest['logType'],
+    query,
+    count,
+    skip,
+    dir
+  }
+}
+
+function toSshSaveCredentialsRequest(value: unknown): SshSaveCredentialsRequest {
+  if (!value || typeof value !== 'object') throw new PaError('VALIDATION', 'SSH 凭据格式不正确')
+  const input = value as Record<string, unknown>
+  if (
+    typeof input.username !== 'string' ||
+    typeof input.password !== 'string' ||
+    !Number.isInteger(Number(input.port))
+  ) {
+    throw new PaError('VALIDATION', 'SSH 凭据字段不完整')
+  }
+  return {
+    port: Number(input.port),
+    username: input.username,
+    password: input.password
   }
 }
 
@@ -200,8 +399,8 @@ export function registerIpc(
       })
   )
 
-  ipcMain.handle('commit:run', (_event, description?: string) =>
-    runIpc(() => service.commit(description))
+  ipcMain.handle('commit:run', (_event, request: unknown) =>
+    runIpc(() => service.commit(toCommitRequest(request)))
   )
   ipcMain.handle('api:raw', (_event, request: unknown) =>
     runIpc(() => service.executeRawApi(toRawApiRequest(request)))
@@ -250,7 +449,21 @@ export function registerIpc(
       if (!ssh) throw new PaError('OFFLINE', 'SSH 功能不可用')
       const target = service.getSshTarget()
       if (!target) throw new PaError('OFFLINE', '尚未连接到防火墙，请先登录')
-      return ssh.connect(windowFor(event.sender), target.host, toSshConnectRequest(request))
+      const connectRequest = toSshConnectRequest(request)
+      connectRequest.username = connectRequest.username.trim()
+      if (!connectRequest.username) throw new PaError('VALIDATION', '请输入 SSH 用户名')
+      if (!connectRequest.password) {
+        if (!connectRequest.useSavedPassword) throw new PaError('VALIDATION', '请输入 SSH 密码')
+        const saved = service.getSshCredentialForConnect()
+        if (!saved || saved.username !== connectRequest.username) {
+          throw new PaError(
+            'VALIDATION',
+            '已保存的 SSH 密码不属于该用户名，请输入 SSH 密码'
+          )
+        }
+        connectRequest.password = saved.password
+      }
+      return ssh.connect(windowFor(event.sender), target.host, connectRequest)
     })
   )
   ipcMain.handle('ssh:write', (event, data: string) =>
@@ -271,6 +484,11 @@ export function registerIpc(
       if (win) ssh?.disconnectWindow(win.id, true)
     })
   )
+  ipcMain.handle('ssh:credentials:get', () => runIpc(() => service.getSshCredentialMeta()))
+  ipcMain.handle('ssh:credentials:save', (_event, input: unknown) =>
+    runIpc(() => service.saveSshCredentials(toSshSaveCredentialsRequest(input)))
+  )
+  ipcMain.handle('ssh:credentials:clear', () => runIpc(() => service.clearSshCredentials()))
   ipcMain.handle('ssh:commands:list', () => runIpc(() => service.listSshCommands()))
   ipcMain.handle('ssh:commands:save', (_event, input: unknown) =>
     runIpc(() => service.saveSshCommand(toSshCommandInput(input)))
@@ -280,6 +498,88 @@ export function registerIpc(
       if (typeof id !== 'string' || !id) throw new PaError('VALIDATION', '命令 ID 不正确')
       return service.deleteSshCommand(id)
     })
+  )
+  ipcMain.handle('clipboard:read', () => runIpc(() => clipboard.readText()))
+  ipcMain.handle('clipboard:write', (_event, text: unknown) =>
+    runIpc(() => {
+      if (typeof text !== 'string') throw new PaError('VALIDATION', '剪贴板内容格式不正确')
+      clipboard.writeText(text)
+    })
+  )
+
+  ipcMain.handle('extra:list', (_event, section: unknown, scope: unknown) =>
+    runIpc(() => service.listExtraConfig(toConfigSection(section), toOptionalScope(scope)))
+  )
+  ipcMain.handle('extra:create', (_event, section: unknown, payload: unknown, scope: unknown) =>
+    runIpc(() => service.createExtraConfig(toConfigSection(section), payload, toOptionalScope(scope)))
+  )
+  ipcMain.handle(
+    'extra:update',
+    (_event, section: unknown, originalName: string, payload: unknown, scope: unknown) =>
+      runIpc(() =>
+        service.updateExtraConfig(
+          toConfigSection(section),
+          originalName,
+          payload,
+          toOptionalScope(scope)
+        )
+      )
+  )
+  ipcMain.handle('extra:delete', (_event, section: unknown, name: string, scope: unknown) =>
+    runIpc(() => service.deleteExtraConfig(toConfigSection(section), name, toOptionalScope(scope)))
+  )
+
+  ipcMain.handle('api:version', () => runIpc(() => service.getVersionInfo()))
+  ipcMain.handle('api:userid', (_event, request: unknown) =>
+    runIpc(() => service.runUserId(toUserIdRequest(request)))
+  )
+  ipcMain.handle('api:report', (_event, request: unknown) =>
+    runIpc(() => service.runReport(toReportRequest(request)))
+  )
+
+  ipcMain.handle('api:import-file', (event, request: unknown) =>
+    runIpc(async () => {
+      const normalized = toFileTransferRequest(request)
+      const win = BrowserWindow.fromWebContents(event.sender)
+      const options = {
+        title: '选择要通过 PAN-OS API 导入的文件',
+        properties: ['openFile' as const]
+      }
+      const picked = win
+        ? await dialog.showOpenDialog(win, options)
+        : await dialog.showOpenDialog(options)
+      const filePath = picked.filePaths[0]
+      if (picked.canceled || !filePath) {
+        return { canceled: true, summary: '已取消选择文件', elapsedMs: 0 }
+      }
+      return service.importFile(normalized, filePath)
+    })
+  )
+
+  ipcMain.handle('api:export-file', (event, request: unknown) =>
+    runIpc(async () => {
+      const normalized = toFileTransferRequest(request)
+      const win = BrowserWindow.fromWebContents(event.sender)
+      const options = {
+        title: '保存 PAN-OS API 导出的文件',
+        defaultPath: defaultExportName(normalized.category.trim())
+      }
+      const picked = win
+        ? await dialog.showSaveDialog(win, options)
+        : await dialog.showSaveDialog(options)
+      if (picked.canceled || !picked.filePath) {
+        return { canceled: true, summary: '已取消保存', elapsedMs: 0 }
+      }
+      return service.exportFile(normalized, picked.filePath)
+    })
+  )
+
+  ipcMain.handle('device:settings:get', () => runIpc(() => service.getDeviceSettings()))
+  ipcMain.handle('device:settings:update', (_event, patch: unknown) =>
+    runIpc(() => service.updateDeviceSettings(toDeviceSettingsPatch(patch)))
+  )
+  ipcMain.handle('logs:query', (_event, request: unknown) =>
+    runIpc(() => service.queryLogs(toLogQueryRequest(request)))
   )
 
   service.on('data', (event: DatasetUpdatedEvent) => broadcast('data:updated', event))

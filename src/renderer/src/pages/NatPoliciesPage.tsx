@@ -156,7 +156,7 @@ export function NatPoliciesPage(): JSX.Element {
       <PageHeader
         eyebrow="策略"
         title="NAT 策略"
-        description="管理源地址转换与目的地址转换。NAT 策略按从上到下的顺序匹配，修改后需要提交配置。"
+        description="管理源/目的地址转换；规则按从上到下匹配。"
         actions={
           <Button
             variant="primary"
@@ -188,7 +188,7 @@ export function NatPoliciesPage(): JSX.Element {
             icon={query ? <Search size={24} /> : <Network size={24} />}
             title={query ? '没有匹配的 NAT 策略' : '还没有 NAT 策略'}
             description={
-              query ? '请尝试调整搜索关键词。' : '创建 NAT 策略前，请确保防火墙已配置源区域和目的区域。'
+              query ? '请尝试调整搜索关键词。' : "创建前请先配置源区域和目的区域。"
             }
             action={
               query ? (

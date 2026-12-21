@@ -2,26 +2,37 @@ import type { JSX, ReactNode } from 'react'
 import { useEffect } from 'react'
 import {
   Activity,
+  AppWindow,
   Boxes,
+  Cable,
   CloudUpload,
+  ExternalLink,
+  FileSearch,
+  Globe,
   History,
   Layers3,
   LayoutDashboard,
-  LayoutTemplate,
   Map,
   Network,
+  PanelsTopLeft,
   RefreshCw,
+  Route as RouteIcon,
+  Router,
   Server,
   Settings,
+  Settings2,
   ShieldCheck,
   SquareTerminal,
   Tags,
   Terminal,
-  WifiOff
+  Waypoints,
+  WifiOff,
+  Wrench
 } from 'lucide-react'
 import type { Route } from '../lib/app-context'
 import { useApp } from '../lib/app-context'
 import { timeAgo } from '../lib/format'
+import { translateText } from '../lib/i18n'
 import mark from '../assets/images/panw-mark.png'
 
 interface NavItem {
@@ -39,6 +50,7 @@ interface NavGroup {
 
 export const ROUTE_TITLES: Record<Route, string> = {
   dashboard: '设备概览',
+  acc: 'ACC',
   policies: '安全策略',
   nat: 'NAT 策略',
   addresses: '地址对象',
@@ -49,12 +61,25 @@ export const ROUTE_TITLES: Record<Route, string> = {
   commit: '提交变更',
   activity: '操作记录',
   api: 'API 工作台',
+  apiTools: 'API 工具',
   ssh: 'SSH 终端',
-  settings: '设置'
+  settings: 'PA Console 设置',
+  applications: '自定义应用',
+  applicationGroups: '应用组',
+  externalLists: '外部动态列表',
+  zones: '安全区域',
+  ethernetInterfaces: '以太网接口',
+  loopbackInterfaces: '回环接口',
+  tunnelInterfaces: '隧道接口',
+  virtualRouters: '虚拟路由器',
+  staticRoutes: '静态路由',
+  deviceSettings: '设备设置',
+  logs: '日志查询'
 }
 
 export function AppShell({ children }: { children: ReactNode }): JSX.Element {
   const {
+    language,
     session,
     snapshot,
     route,
@@ -68,6 +93,7 @@ export function AppShell({ children }: { children: ReactNode }): JSX.Element {
     retryConnection,
     reconnectAttempt,
     enterWebUi,
+    setUiStyle,
     lastSync
   } = useApp()
 
@@ -121,6 +147,21 @@ export function AppShell({ children }: { children: ReactNode }): JSX.Element {
           count: snapshot.serviceGroups.length
         },
         {
+          route: 'applications',
+          label: '自定义应用',
+          icon: <AppWindow size={18} />
+        },
+        {
+          route: 'applicationGroups',
+          label: '应用组',
+          icon: <Boxes size={18} />
+        },
+        {
+          route: 'externalLists',
+          label: '外部动态列表',
+          icon: <Globe size={18} />
+        },
+        {
           route: 'tags',
           label: '标签',
           icon: <Tags size={18} />,
@@ -129,15 +170,60 @@ export function AppShell({ children }: { children: ReactNode }): JSX.Element {
       ]
     },
     {
+      title: '网络',
+      items: [
+        {
+          route: 'zones',
+          label: '安全区域',
+          icon: <Network size={18} />
+        },
+        {
+          route: 'ethernetInterfaces',
+          label: '以太网接口',
+          icon: <Cable size={18} />
+        },
+        {
+          route: 'loopbackInterfaces',
+          label: '回环接口',
+          icon: <RefreshCw size={18} />
+        },
+        {
+          route: 'tunnelInterfaces',
+          label: '隧道接口',
+          icon: <Waypoints size={18} />
+        },
+        {
+          route: 'virtualRouters',
+          label: '虚拟路由器',
+          icon: <Router size={18} />
+        },
+        {
+          route: 'staticRoutes',
+          label: '静态路由',
+          icon: <RouteIcon size={18} />
+        }
+      ]
+    },
+    {
       title: '工具',
       items: [
         { route: 'ssh', label: 'SSH 终端', icon: <Terminal size={18} /> },
-        { route: 'api', label: 'API 工作台', icon: <SquareTerminal size={18} /> }
+        { route: 'api', label: 'API 工作台', icon: <SquareTerminal size={18} /> },
+        { route: 'apiTools', label: 'API 工具', icon: <Wrench size={18} /> }
       ]
+    },
+    {
+      title: '监控',
+      items: [{ route: 'logs', label: '日志查询', icon: <FileSearch size={18} /> }]
     },
     {
       title: '系统',
       items: [
+        {
+          route: 'deviceSettings',
+          label: '设备设置',
+          icon: <Settings2 size={18} />
+        },
         {
           route: 'commit',
           label: '提交变更',
@@ -146,14 +232,14 @@ export function AppShell({ children }: { children: ReactNode }): JSX.Element {
           accent: 'commit'
         },
         { route: 'activity', label: '操作记录', icon: <History size={18} /> },
-        { route: 'settings', label: '设置', icon: <Settings size={18} /> }
+        { route: 'settings', label: 'PA Console 设置', icon: <Settings size={18} /> }
       ]
     }
   ]
 
   useEffect(() => {
-    document.title = `PA Console · ${ROUTE_TITLES[route]}`
-  }, [route])
+    document.title = `PA Console · ${translateText(ROUTE_TITLES[route])}`
+  }, [route, language])
 
   return (
     <div className="app-shell">
@@ -231,12 +317,21 @@ export function AppShell({ children }: { children: ReactNode }): JSX.Element {
           <div className="topbar-actions">
             <button
               type="button"
+              className="topbar-style-button"
+              title="切换到经典风格"
+              onClick={() => setUiStyle('panos')}
+            >
+              <PanelsTopLeft size={17} />
+              <span>经典风格</span>
+            </button>
+            <button
+              type="button"
               className="topbar-webui-button"
-              title="切换到设备原版 Web UI（保留当前原生界面）"
+              title="打开原版 Web UI"
               onClick={() => void enterWebUi()}
             >
-              <LayoutTemplate size={17} />
-              <span>Web UI</span>
+              <ExternalLink size={17} />
+              <span>原版 Web UI</span>
             </button>
             <div
               className={`connection-pill ${offline ? 'is-offline' : connecting ? 'is-connecting' : 'is-online'}`}

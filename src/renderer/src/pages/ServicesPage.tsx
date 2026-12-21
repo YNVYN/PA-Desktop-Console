@@ -62,7 +62,7 @@ export function ServicesPage(): JSX.Element {
       <PageHeader
         eyebrow="对象"
         title="服务对象"
-        description="定义 TCP/UDP 端口与源端口，组合成服务组后供安全策略或 NAT 策略引用。"
+        description="定义 TCP/UDP 服务端口，可供策略与服务组引用。"
         actions={
           <Button
             variant="primary"

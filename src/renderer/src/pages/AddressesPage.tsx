@@ -67,7 +67,7 @@ export function AddressesPage(): JSX.Element {
       <PageHeader
         eyebrow="对象"
         title="地址对象"
-        description="管理 IP 地址、IP 范围、IP 通配符与 FQDN 对象。所有修改先进入候选配置。"
+        description="管理 IP、IP 范围、IP 通配符与 FQDN 地址。"
         actions={
           <Button
             variant="primary"
@@ -102,7 +102,7 @@ export function AddressesPage(): JSX.Element {
             description={
               query
                 ? '请尝试调整搜索关键词。'
-                : '地址对象可以在安全策略、NAT 策略和地址组中复用。'
+                : "可用于安全策略、NAT 策略和地址组。"
             }
             action={
               query ? (

@@ -67,7 +67,7 @@ export function AddressGroupForm({ record, onClose }: AddressGroupFormProps): JS
       open
       title={isEdit ? '编辑地址组' : '新建地址组'}
       eyebrow="对象 / 地址组"
-      description="静态地址组由地址对象组成；动态地址组根据过滤器自动匹配。"
+      description="静态组包含成员对象；动态组按过滤器匹配。"
       onClose={onClose}
       footer={
         <>
@@ -126,7 +126,7 @@ export function AddressGroupForm({ record, onClose }: AddressGroupFormProps): JS
             />
           </Field>
         ) : (
-          <Field label="过滤器表达式" required hint="例如 'web' and 'prod'，按标签或属性筛选动态地址。">
+          <Field label="过滤器表达式" required hint="按标签或属性筛选，例如 'web' and 'prod'。">
             <TextInput
               value={filter}
               onChange={(event) => setFilter(event.target.value)}

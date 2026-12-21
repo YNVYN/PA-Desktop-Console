@@ -1,5 +1,7 @@
 import { createContext, useContext } from 'react'
 import type {
+  Language,
+  CommitRequest,
   CrudDatasetName,
   DatasetName,
   DatasetUpdatedEvent,
@@ -12,6 +14,7 @@ import type {
 
 export type Route =
   | 'dashboard'
+  | 'acc'
   | 'policies'
   | 'nat'
   | 'addresses'
@@ -22,8 +25,22 @@ export type Route =
   | 'commit'
   | 'activity'
   | 'api'
+  | 'apiTools'
   | 'ssh'
   | 'settings'
+  | 'applications'
+  | 'applicationGroups'
+  | 'externalLists'
+  | 'zones'
+  | 'ethernetInterfaces'
+  | 'loopbackInterfaces'
+  | 'tunnelInterfaces'
+  | 'virtualRouters'
+  | 'staticRoutes'
+  | 'deviceSettings'
+  | 'logs'
+
+export type UiStyle = 'console' | 'panos'
 
 export interface RouteIntent {
   action?: 'create' | 'edit' | 'refresh'
@@ -67,6 +84,10 @@ export interface AppContextValue {
   connecting: boolean
   refreshing: boolean
   route: Route
+  uiStyle: UiStyle
+  setUiStyle: (style: UiStyle) => void
+  language: Language
+  setLanguage: (language: Language) => void
   intent: RouteIntent | null
   navigate: (route: Route, intent?: RouteIntent | null) => void
   clearIntent: () => void
@@ -89,7 +110,7 @@ export interface AppContextValue {
   ) => Promise<DatasetUpdatedEvent>
   pendingEdits: PendingEdit[]
   commitState: CommitUiState
-  runCommit: (description: string) => Promise<void>
+  runCommit: (request?: CommitRequest) => Promise<void>
   notify: (message: string, tone?: ToastItem['tone']) => void
   confirm: (options: ConfirmOptions) => Promise<boolean>
   logout: (forget?: boolean) => Promise<void>
