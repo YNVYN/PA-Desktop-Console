@@ -1,0 +1,129 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-${{ github.ref_name }}
+  cancel-in-progress: false
+
+jobs:
+  windows:
+    name: Build and publish Windows release
+    runs-on: windows-latest
+    timeout-minutes: 45
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          # Full ref-based fetch keeps checkout compatible with SHA-256 repositories.
+          fetch-depth: 0
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Type check
+        run: npm run typecheck
+
+      - name: Unit tests
+        run: npm test
+
+      - name: Build application
+        run: npm run build
+
+      - name: Build NSIS installer
+        run: npx electron-builder --win nsis --x64
+
+      - name: Package portable zip and checksums
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $version = (Get-Content package.json -Raw | ConvertFrom-Json).version
+
+          $stage = "release/portable/PA-Console-$version-win-x64"
+          Remove-Item -Recurse -Force release/portable -ErrorAction SilentlyContinue
+          New-Item -ItemType Directory -Force -Path $stage | Out-Null
+          Copy-Item -Path 'release/win-unpacked/*' -Destination $stage -Recurse -Force
+          Copy-Item -Path 'LICENSE' -Destination "$stage/LICENSE" -Force
+
+          $zipName = "PA-Console-$version-win-x64-portable.zip"
+          $zipPath = "release/$zipName"
+          Remove-Item -Force $zipPath -ErrorAction SilentlyContinue
+          Compress-Archive -Path "$stage/*" -DestinationPath $zipPath -CompressionLevel Optimal
+
+          $setupName = "PA-Console-Setup-$version.exe"
+          $setupPath = "release/$setupName"
+          if (!(Test-Path $setupPath)) { throw "Missing installer: $setupPath" }
+
+          $zipHash = (Get-FileHash -Algorithm SHA256 $zipPath).Hash.ToLower()
+          $setupHash = (Get-FileHash -Algorithm SHA256 $setupPath).Hash.ToLower()
+          "$zipHash  $zipName" | Set-Content -Encoding ascii "$zipPath.sha256"
+          "$setupHash  $setupName" | Set-Content -Encoding ascii "$setupPath.sha256"
+
+          "PORTABLE_ZIP=$zipName" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+          "PORTABLE_ZIP_SHA=$zipHash" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+          "SETUP_EXE=$setupName" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+          "SETUP_EXE_SHA=$setupHash" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+
+      - name: Publish GitHub Release
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $tag = $env:GITHUB_REF_NAME
+          $version = (Get-Content package.json -Raw | ConvertFrom-Json).version
+          $title = "PA Console $version"
+
+          $lines = @(
+            "PA Console $version — 由 GitHub Actions 在 windows-latest 上自动构建发布。",
+            "",
+            "## 下载",
+            "- Windows x64 安装包：$env:SETUP_EXE",
+            "- Windows x64 免安装版：$env:PORTABLE_ZIP",
+            "- 每个产物都提供同名 .sha256 校验文件",
+            "",
+            "## SHA-256",
+            "- $env:SETUP_EXE ：$env:SETUP_EXE_SHA",
+            "- $env:PORTABLE_ZIP ：$env:PORTABLE_ZIP_SHA",
+            "",
+            "## 说明",
+            "- 本发布产物由 GitHub Actions 在工作流中构建并发布。",
+            "- 发布包未做代码签名，Windows SmartScreen 可能提示未知发布者。",
+            "- 原生界面使用 PAN-OS XML API；Web UI 模式内嵌设备原版 Web UI，需要设备 Web 管理账号单独登录。",
+            "- SSH 密码不保存；常用命令以明文保存在本机用户目录。",
+            "- 本项目采用 GPL-3.0-only 许可；是第三方工具，不是 Palo Alto Networks 官方产品。",
+            "",
+            "完整说明与源码：https://github.com/YNVYN/PA-Desktop-Console"
+          )
+          $notesPath = 'release/RELEASE_NOTES.md'
+          ($lines -join [Environment]::NewLine) | Set-Content -Path $notesPath -Encoding utf8
+
+          $assets = @(
+            "release/$env:SETUP_EXE",
+            "release/$env:SETUP_EXE.sha256",
+            "release/$env:PORTABLE_ZIP",
+            "release/$env:PORTABLE_ZIP.sha256"
+          )
+
+          gh release view $tag *> $null
+          if ($LASTEXITCODE -eq 0) {
+            gh release edit $tag --title $title --notes-file $notesPath --latest
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+            gh release upload $tag $assets --clobber
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          } else {
+            gh release create $tag $assets --verify-tag --title $title --notes-file $notesPath --latest
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          }
