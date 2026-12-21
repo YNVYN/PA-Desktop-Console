@@ -1,4 +1,5 @@
 import fs from 'node:fs'
+import http from 'node:http'
 import https from 'node:https'
 import path from 'node:path'
 import type {
@@ -13,6 +14,7 @@ import type {
   SystemInfo
 } from '../shared/types'
 import { PaError } from './errors'
+import { createHttpsAgent, type ProxyRuntime } from './proxy'
 import {
   normalizeAddress,
   normalizeAddressGroup,
@@ -36,6 +38,7 @@ export interface PanosClientOptions {
   maxRetries?: number
   retryBaseDelayMs?: number
   userAgent?: string
+  proxy?: ProxyRuntime | null
 }
 
 export interface PanosApiResponse {
@@ -183,7 +186,7 @@ export class PanosClient {
   readonly retryBaseDelayMs: number
   readonly userAgent: string
   private apiKey?: string
-  private agent: https.Agent
+  private agent: http.Agent
 
   constructor(options: PanosClientOptions) {
     this.host = options.host
@@ -194,11 +197,14 @@ export class PanosClient {
     this.retryBaseDelayMs = options.retryBaseDelayMs ?? 300
     this.userAgent = options.userAgent ?? 'PA-Console/1.0'
     this.apiKey = options.apiKey
-    this.agent = new https.Agent({
-      keepAlive: true,
-      maxSockets: 8,
-      rejectUnauthorized: options.tlsVerify
-    })
+    this.agent = createHttpsAgent(options.proxy ?? null, options.tlsVerify)
+  }
+
+  /** Swap the transport agent after proxy settings change. */
+  setProxy(proxy: ProxyRuntime | null): void {
+    const previous = this.agent
+    this.agent = createHttpsAgent(proxy, this.tlsVerify)
+    previous.destroy()
   }
 
   setApiKey(key: string): void {
@@ -255,6 +261,7 @@ export class PanosClient {
           path: '/api/',
           method: 'POST',
           agent: this.agent,
+          rejectUnauthorized: this.tlsVerify,
           headers: {
             'Content-Type': 'application/x-www-form-urlencoded',
             'Content-Length': Buffer.byteLength(body),
@@ -447,6 +454,7 @@ export class PanosClient {
           path: '/api/',
           method: 'POST',
           agent: this.agent,
+          rejectUnauthorized: this.tlsVerify,
           headers: {
             'Content-Type': 'application/x-www-form-urlencoded',
             'Content-Length': Buffer.byteLength(body),
@@ -609,6 +617,7 @@ export class PanosClient {
           path: '/api/',
           method: 'POST',
           agent: this.agent,
+          rejectUnauthorized: this.tlsVerify,
           headers: {
             'Content-Type': `multipart/form-data; boundary=${boundary}`,
             'Content-Length': totalSize,

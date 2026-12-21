@@ -38,7 +38,11 @@ import type {
   SshStatus,
   UpdateProfileRequest,
   UserIdRequest,
-  WebUiStatus
+  WebUiStatus,
+  ProxySettings,
+  ProxySettingsInput,
+  UpdateSettings,
+  UpdateState
 } from './types'
 
 export interface PaBridge {
@@ -103,6 +107,13 @@ export interface PaBridge {
   onDataUpdated(callback: (event: DatasetUpdatedEvent) => void): void
   onCommitProgress(callback: (event: CommitProgressEvent) => void): void
   onWebUiStatus(callback: (status: WebUiStatus) => void): void
+  getProxySettings(): Promise<IpcResult<ProxySettings>>
+  saveProxySettings(input: ProxySettingsInput): Promise<IpcResult<ProxySettings>>
+  getUpdateState(): Promise<IpcResult<UpdateState>>
+  setUpdateAutoCheck(enabled: boolean): Promise<IpcResult<UpdateSettings>>
+  checkForUpdates(): Promise<IpcResult<UpdateState>>
+  installUpdate(): Promise<IpcResult<void>>
+  onUpdateState(callback: (state: UpdateState) => void): () => void
 
   sshConnect(request: SshConnectRequest): Promise<IpcResult<SshConnectResult>>
   sshWrite(data: string): Promise<IpcResult<void>>

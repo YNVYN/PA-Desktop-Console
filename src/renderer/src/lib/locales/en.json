@@ -1444,7 +1444,97 @@
   "读取与幂等写入自动重试；创建先核对设备；提交任务断网后续轮询。": "Reads and idempotent writes retry; create is reconciled; commit jobs resume polling after reconnection.",
   "高级工具：XML 写入跳过校验，直接进入候选配置；需另行 Commit。完整表单请用原版 Web UI。": "Advanced tool: XML writes bypass validation and go directly to the Candidate Configuration; commit separately. Use Original Web UI for full forms.",
   "类别可自定义；证书参数：certificate-name、format、passphrase、vsys。": "Any official category accepted; certificate parameters: certificate-name, format, passphrase, vsys.",
-  "命令明文保存，请勿包含敏感信息；SSH 密码单独加密。": "Commands are stored in plain text. Do not include secrets; SSH passwords are encrypted separately."
+  "命令明文保存，请勿包含敏感信息；SSH 密码单独加密。": "Commands are stored in plain text. Do not include secrets; SSH passwords are encrypted separately.",
+  "API 请求": "API requests",
+  "GitHub 更新信息格式不正确": "Invalid GitHub release metadata",
+  "Release 页面": "Release page",
+  "SSH 连接": "SSH connections",
+  "下载更新超时": "Update download timed out",
+  "下载校验文件超时": "Checksum download timed out",
+  "不支持的代理协议": "Unsupported proxy protocol",
+  "主机名或 IP，不含协议与端口。": "Hostname or IP, without protocol or port.",
+  "仅 Windows 安装版支持自动安装更新": "Automatic installation is supported in the installed Windows build only",
+  "仅勾选的用途走代理。": "Only selected uses go through the proxy.",
+  "代理 TLS 证书校验失败。": "Proxy TLS certificate verification failed.",
+  "代理协议": "Proxy protocol",
+  "代理响应异常。": "Invalid proxy response.",
+  "代理密码": "Proxy password",
+  "代理密码格式不正确": "Invalid proxy password.",
+  "代理密码过长": "Proxy password is too long",
+  "代理服务器": "Proxy server",
+  "代理服务器地址格式不正确": "Invalid proxy server address",
+  "代理服务器地址过长": "Proxy server address is too long",
+  "代理用户名": "Proxy username",
+  "代理用户名格式不正确": "Invalid proxy username.",
+  "代理用户名过长": "Proxy username is too long",
+  "代理用途": "Use proxy for",
+  "代理端口": "Proxy port",
+  "代理端口必须在 1-65535 之间": "Proxy port must be between 1 and 65535",
+  "代理认证失败（HTTP 407）。": "Proxy authentication failed (HTTP 407).",
+  "代理认证失败，请检查用户名和密码。": "Proxy authentication failed. Check the username and password.",
+  "代理设置已保存": "Proxy settings saved",
+  "代理设置格式不正确": "Invalid proxy settings.",
+  "代理连接失败": "Proxy connection failed",
+  "使用系统安全存储加密保存。": "Encrypted with the system secure store.",
+  "保存代理设置": "Save proxy settings",
+  "关闭更新提示": "Dismiss update notice",
+  "发布校验文件格式不正确": "Invalid checksum file format.",
+  "发布校验文件过大": "Checksum file is too large",
+  "发布缺少 Windows MSI 或 SHA-256 校验文件": "Release is missing the Windows MSI or SHA-256 checksum file",
+  "发现新版本": "Update available",
+  "启动时检查，此后每 6 小时检查一次；发现更新后自动下载，安装前需确认重启。": "Checks at startup and every 6 hours. Downloads updates automatically and prompts before installing.",
+  "启用代理": "Enable proxy",
+  "安装并重启": "Install and restart",
+  "密码（可选）": "Password (optional)",
+  "尚未检查": "Not checked",
+  "已保存": "Saved",
+  "已启用": "Enabled",
+  "已是最新版本": "Up to date",
+  "已有保存的密码；留空保持不变。": "A password is saved; leave blank to keep it.",
+  "应用更新": "App updates",
+  "当前版本": "Current version",
+  "当前系统无法安全保存代理密码，请留空密码": "Cannot store the proxy password securely on this system; leave it blank",
+  "支持 HTTP、HTTPS 与 SOCKS5，按用途分别启用。": "HTTP, HTTPS, and SOCKS5, enabled per use.",
+  "无法解析 GitHub 更新信息": "Unable to parse GitHub release metadata",
+  "更新信息响应过大": "Update metadata response is too large",
+  "更新功能不可用": "Updates are unavailable",
+  "更新包 SHA-256 校验失败": "Update SHA-256 verification failed",
+  "更新包下载已中断": "Update download was interrupted",
+  "更新地址必须使用 HTTPS": "Update URL must use HTTPS",
+  "更新地址未配置": "Update URL is not configured",
+  "更新地址格式不正确": "Invalid update URL",
+  "更新失败": "Update failed",
+  "更新尚未准备完成": "Update is not ready yet",
+  "更新已下载，重启后安装。": "Update downloaded. Restart to install.",
+  "更新已就绪": "Update ready",
+  "更新文件不存在，请重新检查更新": "Update file is missing. Check for updates again.",
+  "最新发布为预发布版本，已跳过": "Latest release is a pre-release; skipped",
+  "最新发布缺少有效版本号": "Latest release has no valid version",
+  "最新版本": "Latest version",
+  "未启用": "Disabled",
+  "未知": "Unknown",
+  "校验代理 TLS 证书": "Verify proxy TLS certificate",
+  "检查失败": "Check failed",
+  "检查更新": "Check for updates",
+  "检查更新超时": "Update check timed out",
+  "正在下载更新": "Downloading update",
+  "正在启动安装程序…": "Starting installer…",
+  "正在安装": "Installing",
+  "正在检查": "Checking",
+  "清除已保存的代理密码": "Clear saved proxy password",
+  "用户名（可选）": "Username (optional)",
+  "稍后": "Later",
+  "网络代理": "Network proxy",
+  "自动检查更新": "Check for updates automatically",
+  "自动检查更新设置无效": "Invalid auto-check setting.",
+  "请输入代理服务器地址": "Enter the proxy server address",
+  "连接代理超时。": "Proxy connection timed out.",
+  "通过 GitHub Releases 检查并下载更新。": "Checks and downloads updates from GitHub Releases.",
+  "安全域": "Zones",
+  "路由": "Routing",
+  "启动时及每 6 小时检查；发现更新后自动下载，确认后安装。": "Checks at startup and every 6 hours. Downloads automatically; install with confirmation.",
+  "更新包分段大小不一致": "Update segment size mismatch",
+  "监视器": "Monitor"
  },
  "patterns": [
   {
@@ -2094,6 +2184,46 @@
   {
    "source": "默认端口“__PA0__”格式不正确，应为 tcp/8080 或 udp/53",
    "target": "Invalid default port \"__PA0__\"; expected tcp/8080 or udp/53"
+  },
+  {
+   "source": "GitHub 更新服务返回 HTTP __PA0__",
+   "target": "GitHub update service returned HTTP __PA0__"
+  },
+  {
+   "source": "下载更新失败（HTTP __PA0__）",
+   "target": "Update download failed (HTTP __PA0__)"
+  },
+  {
+   "source": "下载更新失败：__PA0__",
+   "target": "Update download failed: __PA0__"
+  },
+  {
+   "source": "下载校验文件失败（HTTP __PA0__）",
+   "target": "Checksum download failed (HTTP __PA0__)"
+  },
+  {
+   "source": "下载校验文件失败：__PA0__",
+   "target": "Checksum download failed: __PA0__"
+  },
+  {
+   "source": "代理 CONNECT 失败（HTTP __PA0__）。",
+   "target": "Proxy CONNECT failed (HTTP __PA0__)."
+  },
+  {
+   "source": "启动安装程序失败：__PA0__",
+   "target": "Failed to start installer: __PA0__"
+  },
+  {
+   "source": "无法连接代理：__PA0__",
+   "target": "Unable to reach proxy: __PA0__"
+  },
+  {
+   "source": "检查更新失败：__PA0__",
+   "target": "Update check failed: __PA0__"
+  },
+  {
+   "source": "读取更新信息失败：__PA0__",
+   "target": "Failed to read update metadata: __PA0__"
   }
  ]
 }

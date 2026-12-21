@@ -85,7 +85,7 @@ export function TagsPage(): JSX.Element {
     <div className="page">
       <PageHeader
         eyebrow="对象"
-        title="标签"
+        title="标记"
         description="标签需先创建，供对象与策略引用。"
         actions={
           <Button

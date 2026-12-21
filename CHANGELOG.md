@@ -2,6 +2,20 @@
 
 All notable changes to this project are documented here. The project follows [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Added
+
+- Network proxy configuration (HTTP, HTTPS, SOCKS5) with independent switches for API requests, SSH connections, Web UI, and app updates; optional Basic auth, TLS verification switch, and encrypted password storage.
+- GitHub Releases update checker with auto-check toggle (startup and every 6 hours), manual check, automatic MSI download, SHA-256 verification, and "install and restart" confirmation.
+- Multi-connection ranged downloader for updates (up to 4 parallel Range requests with automatic single-stream fallback).
+- Native sidebar reorganized to match Web UI order and terminology, with collapsible major groups and network subgroups (Interfaces, Zones, Routing).
+- Simplified Chinese MSI template with selectable installation directory; portable ZIP uses maximum compression; Electron locales limited to en-US and zh-CN.
+
+### Pending before 0.0.3
+
+- Complete native coverage of every Web UI configuration option supported by the XML API. Current native forms cover only a subset; full parity is required before tagging 0.0.3.
+
 ## [0.0.2] - 2026-12-21
 
 ### Added

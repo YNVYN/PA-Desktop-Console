@@ -30,6 +30,9 @@ jobs:
           node-version: 22
           cache: npm
 
+      - name: Audit tracked files for secrets
+        run: node scripts/check-secrets.mjs
+
       - name: Install dependencies
         run: npm ci
 
@@ -42,8 +45,13 @@ jobs:
       - name: Build application
         run: npm run build
 
+      - name: Prepare Simplified Chinese MSI template
+        run: node scripts/prepare-msi.mjs
+
       - name: Build MSI installer
         run: npx electron-builder --win msi --x64
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: 'false'
 
       - name: Package portable zip and checksums
         shell: pwsh
@@ -60,7 +68,13 @@ jobs:
           $zipName = "PA-Console-$version-win-x64-portable.zip"
           $zipPath = "release/$zipName"
           Remove-Item -Force $zipPath -ErrorAction SilentlyContinue
-          Compress-Archive -Path "$stage/*" -DestinationPath $zipPath -CompressionLevel Optimal
+          $sevenZip = Join-Path ${env:ProgramFiles} '7-Zip\7z.exe'
+          if (Test-Path $sevenZip) {
+            & $sevenZip a -tzip -mx=9 -mmt=on $zipPath "$stage\*" | Out-Null
+            if ($LASTEXITCODE -ne 0) { throw "7-Zip failed to create $zipPath" }
+          } else {
+            Compress-Archive -Path "$stage/*" -DestinationPath $zipPath -CompressionLevel Optimal
+          }
 
           $msiName = "PA-Console-$version-win-x64.msi"
           $msiPath = "release/$msiName"
@@ -102,7 +116,7 @@ jobs:
             "## 说明",
             "- 本发布产物由 GitHub Actions 自动构建；不依赖本地上传。",
             "- 发布包未做代码签名，Windows SmartScreen 可能提示未知发布者。",
-            "- MSI 使用按用户安装（per-user）；免安装 zip 解压后运行 PA Console.exe。",
+            "- MSI 为简体中文安装界面，可选择安装目录；免安装 zip 解压后运行 PA Console.exe。",
             "- 原生界面与经典风格界面都通过 PAN-OS XML API 管理设备；原版 Web UI 模式仍可在应用内打开并单独登录。",
             "- 支持简体中文与 English；字段术语对齐 PAN-OS Web UI 官方语言包。",
             "- SSH 用户名和密码可在连接时选择加密保存；常用命令全局共享，保存于本机用户目录。",

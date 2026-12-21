@@ -5,9 +5,11 @@ import { PaService } from './service'
 import { registerIpc } from './ipc'
 import { WebUiController } from './webUi'
 import { SshManager } from './sshManager'
+import { UpdateManager } from './updater'
 
 let mainWindow: BrowserWindow | null = null
 let service: PaService | null = null
+let updater: UpdateManager | null = null
 
 const gotTheLock = app.requestSingleInstanceLock()
 
@@ -110,7 +112,9 @@ async function start(): Promise<void> {
   await service.init()
   const webUi = new WebUiController(service)
   const ssh = new SshManager(store)
-  registerIpc(service, webUi, ssh)
+  updater = new UpdateManager(store, app.getVersion())
+  registerIpc(service, webUi, ssh, updater)
+  updater.start()
   createWindow(service)
 }
 
@@ -129,6 +133,10 @@ if (gotTheLock) {
 } else {
   app.quit()
 }
+
+app.on('before-quit', () => {
+  updater?.stop()
+})
 
 app.on('window-all-closed', () => {
   if (process.platform !== 'darwin') app.quit()

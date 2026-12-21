@@ -61,7 +61,7 @@ export function ServicesPage(): JSX.Element {
     <div className="page">
       <PageHeader
         eyebrow="对象"
-        title="服务对象"
+        title="服务"
         description="定义 TCP/UDP 服务端口，可供策略与服务组引用。"
         actions={
           <Button

@@ -29,6 +29,8 @@ import type {
   PendingEdit,
   ReportRequest,
   ProfileSummary,
+  ProxySettings,
+  ProxySettingsInput,
   RawApiRequest,
   SshCommandInput,
   SshCommandSnippet,
@@ -53,6 +55,7 @@ import {
   DEFAULT_REQUEST_TIMEOUT_MS
 } from '../shared/types'
 import { PaError } from './errors'
+import type { ProxyRuntime } from './proxy'
 import {
   buildAddressEntry,
   buildAddressGroupEntry,
@@ -325,9 +328,25 @@ export class PaService extends EventEmitter {
       port: profile.port,
       tlsVerify: profile.tlsVerify,
       apiKey,
+      proxy: this.store.getProxyRuntime('api'),
       ...this.networkOptions(profile),
       userAgent: `PA-Console/${this.appVersion}`
     })
+  }
+
+  getProxySettings(): ProxySettings {
+    return this.store.getProxySettings()
+  }
+
+  async saveProxySettings(input: ProxySettingsInput): Promise<ProxySettings> {
+    const saved = await this.store.saveProxySettings(input)
+    this.applyProxySettings()
+    return saved
+  }
+
+  /** Rebuilds the active API transport agent so proxy changes apply immediately. */
+  applyProxySettings(): void {
+    this.client?.setProxy(this.store.getProxyRuntime('api'))
   }
 
   private isTransient(error: unknown): boolean {
@@ -358,6 +377,7 @@ export class PaService extends EventEmitter {
       host: target.host,
       port: target.port,
       tlsVerify: request.tlsVerify,
+      proxy: this.store.getProxyRuntime('api'),
       ...this.networkOptions(existing),
       userAgent: `PA-Console/${this.appVersion}`
     })
@@ -442,6 +462,7 @@ export class PaService extends EventEmitter {
       port: target.port,
       tlsVerify: request.tlsVerify,
       apiKey,
+      proxy: this.store.getProxyRuntime('api'),
       ...this.networkOptions(existing),
       userAgent: `PA-Console/${this.appVersion}`
     })
@@ -913,13 +934,20 @@ export class PaService extends EventEmitter {
     )
   }
 
-  getWebUiTarget(): { profileId: string; host: string; port: number; tlsVerify: boolean } | null {
+  getWebUiTarget(): {
+    profileId: string
+    host: string
+    port: number
+    tlsVerify: boolean
+    proxy: ProxyRuntime | null
+  } | null {
     if (!this.profile) return null
     return {
       profileId: this.profile.id,
       host: this.profile.host,
       port: this.profile.port,
-      tlsVerify: this.profile.tlsVerify
+      tlsVerify: this.profile.tlsVerify,
+      proxy: this.store.getProxyRuntime('webui')
     }
   }
 

@@ -10,6 +10,7 @@ import type {
 } from '../shared/types'
 import { PaError } from './errors'
 import type { DataStore } from './store'
+import { openProxyTunnel } from './proxy'
 
 interface SshSession {
   windowId: number
@@ -248,10 +249,17 @@ export class SshManager {
         }
       })
 
-      try {
+      const begin = async (): Promise<void> => {
+        const proxy = this.store.getProxyRuntime('ssh')
+        const sock = proxy ? await openProxyTunnel(proxy, host, port) : undefined
+        if (settled) {
+          sock?.destroy()
+          return
+        }
         client.connect({
           host,
           port,
+          ...(sock ? { sock } : {}),
           username,
           password: request.password,
           tryKeyboard: true,
@@ -270,9 +278,10 @@ export class SshManager {
             return hostKeyAllowed
           }
         })
-      } catch (error) {
-        fail(mapSshError(error))
       }
+      void begin().catch((error: unknown) => {
+        fail(error instanceof PaError ? error : mapSshError(error))
+      })
     })
   }
 

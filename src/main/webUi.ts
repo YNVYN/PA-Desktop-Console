@@ -2,6 +2,7 @@ import { app, BrowserWindow, WebContentsView, session, shell } from 'electron'
 import type { WebUiStatus } from '../shared/types'
 import { PaError } from './errors'
 import type { PaService } from './service'
+import type { ProxyRuntime } from './proxy'
 
 export const WEBUI_TOPBAR_HEIGHT = 66
 
@@ -10,6 +11,7 @@ interface WebUiTarget {
   host: string
   port: number
   tlsVerify: boolean
+  proxy: ProxyRuntime | null
 }
 
 interface WebUiEntry {
@@ -61,6 +63,23 @@ export class WebUiController {
     }
   }
 
+  private async configureSessionProxy(
+    webSession: Electron.Session,
+    target: WebUiTarget
+  ): Promise<void> {
+    if (!target.proxy) {
+      await webSession.setProxy({ mode: 'direct' })
+      return
+    }
+    const host = target.proxy.host.includes(':') && !target.proxy.host.startsWith('[')
+      ? `[${target.proxy.host}]`
+      : target.proxy.host
+    await webSession.setProxy({
+      proxyRules: `${target.proxy.protocol}://${host}:${target.proxy.port}`,
+      proxyBypassRules: ''
+    })
+  }
+
   private layout(win: BrowserWindow, entry: WebUiEntry): void {
     if (win.isDestroyed()) return
     entry.view.setBounds(this.bounds(win))
@@ -81,7 +100,12 @@ export class WebUiController {
     const contents = view.webContents
     const webSession = contents.session
     webSession.setCertificateVerifyProc((request, callback) => {
-      if (!target.tlsVerify && request.hostname === target.host) {
+      const trustedTarget = !target.tlsVerify && request.hostname === target.host
+      const trustedProxy =
+        Boolean(target.proxy) &&
+        !target.proxy?.verifyTls &&
+        request.hostname === target.proxy?.host
+      if (trustedTarget || trustedProxy) {
         callback(0)
       } else {
         callback(-3)
@@ -116,6 +140,12 @@ export class WebUiController {
         message: `${errorDescription}（${errorCode}）`
       })
     })
+    contents.on('login', (event, _details, authInfo, callback) => {
+      if (authInfo.isProxy && target.proxy?.username) {
+        event.preventDefault()
+        callback(target.proxy.username, target.proxy.password ?? '')
+      }
+    })
     contents.on('render-process-gone', (_event, details) => {
       if (win.isDestroyed()) return
       this.sendStatus(win, {
@@ -138,14 +168,21 @@ export class WebUiController {
     win.once('closed', () => this.disposeWindow(win.id))
     this.layout(win, entry)
     this.sendStatus(win, { state: 'loading', url: targetUrl })
-    void contents.loadURL(targetUrl).catch((error: unknown) => {
-      if (win.isDestroyed()) return
-      this.sendStatus(win, {
-        state: 'failed',
-        url: targetUrl,
-        message: error instanceof Error ? error.message : 'Web UI 加载失败'
+    void this.configureSessionProxy(webSession, target)
+      .catch((error: unknown) => {
+        console.error('Failed to apply Web UI proxy', error)
       })
-    })
+      .finally(() => {
+        if (contents.isDestroyed()) return
+        void contents.loadURL(targetUrl).catch((error: unknown) => {
+          if (win.isDestroyed()) return
+          this.sendStatus(win, {
+            state: 'failed',
+            url: targetUrl,
+            message: error instanceof Error ? error.message : 'Web UI 加载失败'
+          })
+        })
+      })
     return entry
   }
 
@@ -158,7 +195,8 @@ export class WebUiController {
       (entry.target.profileId !== target.profileId ||
         entry.target.host !== target.host ||
         entry.target.port !== target.port ||
-        entry.target.tlsVerify !== target.tlsVerify)
+        entry.target.tlsVerify !== target.tlsVerify ||
+        JSON.stringify(entry.target.proxy ?? null) !== JSON.stringify(target.proxy ?? null))
     ) {
       this.disposeWindow(win.id)
       entry = undefined

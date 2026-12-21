@@ -10,6 +10,8 @@ import type {
   FileTransferRequest,
   LoginRequest,
   LogQueryRequest,
+  ProxyProtocol,
+  ProxySettingsInput,
   ReportRequest,
   RawApiAction,
   RawApiRequest,
@@ -17,7 +19,8 @@ import type {
   SshConnectRequest,
   SshSaveCredentialsRequest,
   UserIdRequest,
-  UpdateProfileRequest
+  UpdateProfileRequest,
+  UpdateState
 } from '../shared/types'
 import { DATASET_NAMES } from '../shared/types'
 import { isConfigSectionId } from '../shared/configSections'
@@ -25,6 +28,7 @@ import { PaError, runIpc } from './errors'
 import type { PaService } from './service'
 import type { WebUiController } from './webUi'
 import type { SshManager } from './sshManager'
+import type { UpdateManager } from './updater'
 
 const CRUD_KINDS = new Set<CrudDatasetName>([
   'addresses',
@@ -85,6 +89,57 @@ function toFileTransferRequest(value: unknown): FileTransferRequest {
     }
   }
   return { category: input.category, params }
+}
+
+function toProxySettingsInput(value: unknown): ProxySettingsInput {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) {
+    throw new PaError('VALIDATION', '代理设置格式不正确')
+  }
+  const input = value as Record<string, unknown>
+  if (!['http', 'https', 'socks5'].includes(String(input.protocol))) {
+    throw new PaError('VALIDATION', '不支持的代理协议')
+  }
+  const protocol = input.protocol as ProxyProtocol
+  if (typeof input.host !== 'string') throw new PaError('VALIDATION', '代理服务器地址格式不正确')
+  const host = input.host.trim()
+  if (host.length > 255) throw new PaError('VALIDATION', '代理服务器地址过长')
+  if (host && (/[\s\u0000-\u001f\u007f]/.test(host) || /[/\\@?#]/.test(host))) {
+    throw new PaError('VALIDATION', '代理服务器地址格式不正确')
+  }
+  const port = Number(input.port)
+  if (!Number.isInteger(port) || port < 1 || port > 65535) {
+    throw new PaError('VALIDATION', '代理端口必须在 1-65535 之间')
+  }
+  for (const key of ['enabled', 'verifyTls', 'useForApi', 'useForSsh', 'useForWebUi', 'useForUpdates'] as const) {
+    if (typeof input[key] !== 'boolean') throw new PaError('VALIDATION', '代理设置格式不正确')
+  }
+  const enabled = input.enabled as boolean
+  if (enabled && !host) throw new PaError('VALIDATION', '请输入代理服务器地址')
+  if (typeof input.username !== 'string') throw new PaError('VALIDATION', '代理用户名格式不正确')
+  const username = input.username.trim()
+  if (username.length > 255) throw new PaError('VALIDATION', '代理用户名过长')
+  if (input.password !== undefined && typeof input.password !== 'string') {
+    throw new PaError('VALIDATION', '代理密码格式不正确')
+  }
+  const password = typeof input.password === 'string' && input.password ? input.password : undefined
+  if (password && password.length > 1024) throw new PaError('VALIDATION', '代理密码过长')
+  if (input.clearPassword !== undefined && typeof input.clearPassword !== 'boolean') {
+    throw new PaError('VALIDATION', '代理设置格式不正确')
+  }
+  return {
+    enabled,
+    protocol,
+    host,
+    port,
+    username,
+    ...(password ? { password } : {}),
+    clearPassword: input.clearPassword === true,
+    verifyTls: input.verifyTls as boolean,
+    useForApi: input.useForApi as boolean,
+    useForSsh: input.useForSsh as boolean,
+    useForWebUi: input.useForWebUi as boolean,
+    useForUpdates: input.useForUpdates as boolean
+  }
 }
 
 function defaultExportName(category: string): string {
@@ -324,7 +379,8 @@ function broadcast(channel: string, payload: unknown): void {
 export function registerIpc(
   service: PaService,
   webUi?: WebUiController,
-  ssh?: SshManager
+  ssh?: SshManager,
+  updater?: UpdateManager
 ): void {
   const windowFor = (sender: Electron.WebContents): BrowserWindow => {
     const win = BrowserWindow.fromWebContents(sender)
@@ -581,6 +637,38 @@ export function registerIpc(
   ipcMain.handle('logs:query', (_event, request: unknown) =>
     runIpc(() => service.queryLogs(toLogQueryRequest(request)))
   )
+
+  ipcMain.handle('proxy:get', () => runIpc(() => service.getProxySettings()))
+  ipcMain.handle('proxy:set', (_event, input: unknown) =>
+    runIpc(() => service.saveProxySettings(toProxySettingsInput(input)))
+  )
+
+  ipcMain.handle('updates:state', () => runIpc(() => {
+    if (!updater) throw new PaError('OFFLINE', '更新功能不可用')
+    return updater.getState()
+  }))
+  ipcMain.handle('updates:auto-check', (_event, enabled: unknown) =>
+    runIpc(() => {
+      if (!updater) throw new PaError('OFFLINE', '更新功能不可用')
+      if (typeof enabled !== 'boolean') throw new PaError('VALIDATION', '自动检查更新设置无效')
+      return updater.setAutoCheck(enabled)
+    })
+  )
+  ipcMain.handle('updates:check', () =>
+    runIpc(() => {
+      if (!updater) throw new PaError('OFFLINE', '更新功能不可用')
+      return updater.check(true)
+    })
+  )
+  ipcMain.handle('updates:install', () =>
+    runIpc(() => {
+      if (!updater) throw new PaError('OFFLINE', '更新功能不可用')
+      return updater.install()
+    })
+  )
+  if (updater) {
+    updater.on('state', (state: UpdateState) => broadcast('updates:state', state))
+  }
 
   service.on('data', (event: DatasetUpdatedEvent) => broadcast('data:updated', event))
   service.on('commit-progress', (event) => broadcast('commit:progress', event))

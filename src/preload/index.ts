@@ -40,7 +40,11 @@ import type {
   SshStatus,
   UpdateProfileRequest,
   UserIdRequest,
-  WebUiStatus
+  WebUiStatus,
+  ProxySettings,
+  ProxySettingsInput,
+  UpdateSettings,
+  UpdateState
 } from '../shared/types'
 
 const invoke = <T>(channel: string, ...args: unknown[]): Promise<IpcResult<T>> =>
@@ -147,6 +151,19 @@ const api: PaBridge = {
       callback(payload)
     }
     ipcRenderer.on('webui:status', listener)
+  },
+  getProxySettings: () => invoke<ProxySettings>('proxy:get'),
+  saveProxySettings: (input: ProxySettingsInput) => invoke<ProxySettings>('proxy:set', input),
+  getUpdateState: () => invoke<UpdateState>('updates:state'),
+  setUpdateAutoCheck: (enabled: boolean) => invoke<UpdateSettings>('updates:auto-check', enabled),
+  checkForUpdates: () => invoke<UpdateState>('updates:check'),
+  installUpdate: () => invoke<void>('updates:install'),
+  onUpdateState: (callback: (state: UpdateState) => void) => {
+    const listener = (_event: Electron.IpcRendererEvent, payload: UpdateState): void => {
+      callback(payload)
+    }
+    ipcRenderer.on('updates:state', listener)
+    return () => ipcRenderer.removeListener('updates:state', listener)
   }
 }
 

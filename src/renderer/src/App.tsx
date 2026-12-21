@@ -22,6 +22,7 @@ import { AppContext, type AppContextValue, type CommitUiState, type ConfirmOptio
 import { messageOf, unwrap, PaApiError } from './lib/api'
 import { setActiveLanguage } from './lib/i18n'
 import { AppShell } from './components/AppShell'
+import { UpdateCenter } from './components/UpdateCenter'
 import { PanosShell } from './components/PanosShell'
 import { LoginScreen } from './components/LoginScreen'
 import { ConfirmDialog, ToastViewport } from './components/Overlays'
@@ -860,6 +861,7 @@ export function App(): JSX.Element {
       ) : (
         <AppShell>{renderRoute()}</AppShell>
       )}
+      <UpdateCenter />
       <ToastViewport toasts={toasts} onDismiss={dismissToast} />
       <ConfirmDialog options={confirmOptions} onResolve={resolveConfirm} />
     </AppContext.Provider>

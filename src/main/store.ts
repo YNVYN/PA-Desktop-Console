@@ -11,9 +11,14 @@ import type {
   SshCommandInput,
   SshCommandSnippet,
   SshCredentialSaveResult,
-  SshSavedCredentials
+  SshSavedCredentials,
+  ProxyProtocol,
+  ProxySettings,
+  ProxySettingsInput,
+  UpdateSettings
 } from '../shared/types'
 import { PaError } from './errors'
+import type { ProxyRuntime } from './proxy'
 
 export interface StoredProfile {
   id: string
@@ -57,6 +62,26 @@ export interface SshCredential {
   encrypted: boolean
 }
 
+interface StoredProxy {
+  enabled: boolean
+  protocol: ProxyProtocol
+  host: string
+  port: number
+  username: string
+  /** Base64 safeStorage ciphertext, or plaintext only in the explicit dev mode. */
+  password?: string
+  encrypted?: boolean
+  verifyTls: boolean
+  useForApi: boolean
+  useForSsh: boolean
+  useForWebUi: boolean
+  useForUpdates: boolean
+}
+
+interface StoredUpdateSettings {
+  autoCheck: boolean
+}
+
 export interface SecretResult {
   secret: string
   encrypted: boolean
@@ -70,6 +95,19 @@ export class DataStore {
   private sshCommands: SshCommandSnippet[] = []
   private sshKnownHosts: Record<string, string> = {}
   private sshCredentials: StoredSshCredentialFile = {}
+  private proxy: StoredProxy = {
+    enabled: false,
+    protocol: 'http',
+    host: '',
+    port: 8080,
+    username: '',
+    verifyTls: true,
+    useForApi: true,
+    useForSsh: true,
+    useForWebUi: true,
+    useForUpdates: true
+  }
+  private updateSettings: StoredUpdateSettings = { autoCheck: true }
   private loaded = false
 
   constructor(baseDir: string) {
@@ -150,6 +188,38 @@ export class DataStore {
       }
     }
     this.sshCredentials = credentials
+
+    const storedProxy = await this.readJson<Partial<StoredProxy>>(this.proxyPath, {})
+    if (storedProxy && typeof storedProxy === 'object' && !Array.isArray(storedProxy)) {
+      const protocol: ProxyProtocol = ['http', 'https', 'socks5'].includes(String(storedProxy.protocol))
+        ? (storedProxy.protocol as ProxyProtocol)
+        : 'http'
+      const proxyPort = Number(storedProxy.port)
+      const username = typeof storedProxy.username === 'string' ? storedProxy.username : ''
+      const hasPassword = typeof storedProxy.password === 'string' && storedProxy.password.length > 0
+      this.proxy = {
+        enabled: storedProxy.enabled === true,
+        protocol,
+        host: typeof storedProxy.host === 'string' ? storedProxy.host : '',
+        port: Number.isInteger(proxyPort) && proxyPort >= 1 && proxyPort <= 65535 ? proxyPort : 8080,
+        username,
+        ...(hasPassword
+          ? { password: storedProxy.password, encrypted: storedProxy.encrypted === true }
+          : {}),
+        verifyTls: storedProxy.verifyTls !== false,
+        useForApi: storedProxy.useForApi !== false,
+        useForSsh: storedProxy.useForSsh !== false,
+        useForWebUi: storedProxy.useForWebUi !== false,
+        useForUpdates: storedProxy.useForUpdates !== false
+      }
+    }
+    const storedUpdates = await this.readJson<Partial<StoredUpdateSettings>>(
+      this.updateSettingsPath,
+      {}
+    )
+    this.updateSettings = {
+      autoCheck: storedUpdates?.autoCheck !== false
+    }
     this.loaded = true
   }
 
@@ -175,6 +245,14 @@ export class DataStore {
 
   private get sshCredentialsPath(): string {
     return path.join(this.baseDir, 'ssh-credentials.json')
+  }
+
+  private get proxyPath(): string {
+    return path.join(this.baseDir, 'proxy.json')
+  }
+
+  private get updateSettingsPath(): string {
+    return path.join(this.baseDir, 'update-settings.json')
   }
 
   private sshHostKey(host: string, port: number): string {
@@ -481,5 +559,114 @@ export class DataStore {
   async setKnownSshHost(host: string, port: number, fingerprint: string): Promise<void> {
     this.sshKnownHosts[this.sshHostKey(host, port)] = fingerprint
     await this.writeJson(this.sshKnownHostsPath, this.sshKnownHosts)
+  }
+
+  getProxySettings(): ProxySettings {
+    return {
+      enabled: this.proxy.enabled,
+      protocol: this.proxy.protocol,
+      host: this.proxy.host,
+      port: this.proxy.port,
+      username: this.proxy.username,
+      hasPassword: Boolean(this.proxy.password),
+      verifyTls: this.proxy.verifyTls,
+      useForApi: this.proxy.useForApi,
+      useForSsh: this.proxy.useForSsh,
+      useForWebUi: this.proxy.useForWebUi,
+      useForUpdates: this.proxy.useForUpdates
+    }
+  }
+
+  /** Internal runtime proxy for either firewall management or GitHub updates. */
+  getProxyRuntime(purpose: 'api' | 'ssh' | 'webui' | 'updates'): ProxyRuntime | null {
+    if (!this.proxy.enabled) return null
+    if (purpose === 'api' && !this.proxy.useForApi) return null
+    if (purpose === 'ssh' && !this.proxy.useForSsh) return null
+    if (purpose === 'webui' && !this.proxy.useForWebUi) return null
+    if (purpose === 'updates' && !this.proxy.useForUpdates) return null
+    let password: string | undefined
+    if (this.proxy.password) {
+      try {
+        if (this.proxy.encrypted) {
+          if (safeStorage.isEncryptionAvailable()) {
+            password = safeStorage.decryptString(Buffer.from(this.proxy.password, 'base64'))
+          }
+        } else if (process.env.PA_CONSOLE_ALLOW_PLAINTEXT_SECRETS === '1') {
+          password = this.proxy.password
+        }
+      } catch {
+        password = undefined
+      }
+    }
+    return {
+      protocol: this.proxy.protocol,
+      host: this.proxy.host,
+      port: this.proxy.port,
+      username: this.proxy.username || undefined,
+      password,
+      verifyTls: this.proxy.verifyTls
+    }
+  }
+
+  async saveProxySettings(input: ProxySettingsInput): Promise<ProxySettings> {
+    const protocol = input.protocol
+    if (!['http', 'https', 'socks5'].includes(protocol)) {
+      throw new PaError('VALIDATION', '不支持的代理协议')
+    }
+    const host = input.host.trim()
+    const port = Number(input.port)
+    if (input.enabled && !host) throw new PaError('VALIDATION', '请输入代理服务器地址')
+    if (!Number.isInteger(port) || port < 1 || port > 65535) {
+      throw new PaError('VALIDATION', '代理端口必须在 1-65535 之间')
+    }
+    const username = input.username.trim()
+    if (username.length > 255) throw new PaError('VALIDATION', '代理用户名过长')
+    if (input.password && input.password.length > 1024) {
+      throw new PaError('VALIDATION', '代理密码过长')
+    }
+    let password = this.proxy.password
+    let encrypted = this.proxy.encrypted === true
+    if (input.clearPassword) {
+      password = undefined
+      encrypted = false
+    } else if (input.password) {
+      if (safeStorage.isEncryptionAvailable()) {
+        password = safeStorage.encryptString(input.password).toString('base64')
+        encrypted = true
+      } else if (process.env.PA_CONSOLE_ALLOW_PLAINTEXT_SECRETS === '1') {
+        password = input.password
+        encrypted = false
+      } else {
+        throw new PaError('VALIDATION', '当前系统无法安全保存代理密码，请留空密码')
+      }
+    }
+    this.proxy = {
+      enabled: input.enabled,
+      protocol,
+      host,
+      port,
+      username,
+      ...(password ? { password, encrypted } : {}),
+      verifyTls: input.verifyTls,
+      useForApi: input.useForApi,
+      useForSsh: input.useForSsh,
+      useForWebUi: input.useForWebUi,
+      useForUpdates: input.useForUpdates
+    }
+    await this.writeJson(this.proxyPath, this.proxy)
+    return this.getProxySettings()
+  }
+
+  getUpdateSettings(): UpdateSettings {
+    return { autoCheck: this.updateSettings.autoCheck }
+  }
+
+  async saveUpdateSettings(patch: Partial<UpdateSettings>): Promise<UpdateSettings> {
+    if (patch.autoCheck !== undefined) {
+      if (typeof patch.autoCheck !== 'boolean') throw new PaError('VALIDATION', '自动检查更新设置无效')
+      this.updateSettings = { autoCheck: patch.autoCheck }
+      await this.writeJson(this.updateSettingsPath, this.updateSettings)
+    }
+    return this.getUpdateSettings()
   }
 }

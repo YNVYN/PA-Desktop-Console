@@ -1,10 +1,12 @@
 import type { JSX, ReactNode } from 'react'
-import { useEffect } from 'react'
+import { useEffect, useState } from 'react'
 import {
   Activity,
   AppWindow,
   Boxes,
   Cable,
+  ChevronDown,
+  ChevronRight,
   CloudUpload,
   ExternalLink,
   FileSearch,
@@ -43,9 +45,18 @@ interface NavItem {
   accent?: 'commit'
 }
 
-interface NavGroup {
+interface NavSubgroup {
+  id: string
   title: string
   items: NavItem[]
+}
+
+type NavEntry = NavItem | NavSubgroup
+
+interface NavGroup {
+  id: string
+  title: string
+  entries: NavEntry[]
 }
 
 export const ROUTE_TITLES: Record<Route, string> = {
@@ -53,21 +64,21 @@ export const ROUTE_TITLES: Record<Route, string> = {
   acc: 'ACC',
   policies: '安全策略',
   nat: 'NAT 策略',
-  addresses: '地址对象',
+  addresses: '地址',
   addressGroups: '地址组',
-  services: '服务对象',
+  services: '服务',
   serviceGroups: '服务组',
-  tags: '标签',
+  tags: '标记',
   commit: '提交变更',
   activity: '操作记录',
   api: 'API 工作台',
   apiTools: 'API 工具',
   ssh: 'SSH 终端',
   settings: 'PA Console 设置',
-  applications: '自定义应用',
-  applicationGroups: '应用组',
+  applications: '应用程序',
+  applicationGroups: '应用程序组',
   externalLists: '外部动态列表',
-  zones: '安全区域',
+  zones: '安全域',
   ethernetInterfaces: '以太网接口',
   loopbackInterfaces: '回环接口',
   tunnelInterfaces: '隧道接口',
@@ -99,12 +110,24 @@ export function AppShell({ children }: { children: ReactNode }): JSX.Element {
 
   const groups: NavGroup[] = [
     {
-      title: '工作台',
-      items: [{ route: 'dashboard', label: '设备概览', icon: <LayoutDashboard size={18} /> }]
+      id: 'dashboard',
+      title: '仪表盘',
+      entries: [
+        { route: 'dashboard', label: '设备概览', icon: <LayoutDashboard size={18} /> }
+      ]
     },
     {
+      id: 'monitor',
+      title: '监视器',
+      entries: [
+        { route: 'acc', label: 'ACC', icon: <Activity size={18} /> },
+        { route: 'logs', label: '日志查询', icon: <FileSearch size={18} /> }
+      ]
+    },
+    {
+      id: 'policies',
       title: '策略',
-      items: [
+      entries: [
         {
           route: 'policies',
           label: '安全策略',
@@ -120,11 +143,12 @@ export function AppShell({ children }: { children: ReactNode }): JSX.Element {
       ]
     },
     {
+      id: 'objects',
       title: '对象',
-      items: [
+      entries: [
         {
           route: 'addresses',
-          label: '地址对象',
+          label: '地址',
           icon: <Map size={18} />,
           count: snapshot.addresses.length
         },
@@ -135,8 +159,18 @@ export function AppShell({ children }: { children: ReactNode }): JSX.Element {
           count: snapshot.addressGroups.length
         },
         {
+          route: 'applications',
+          label: '应用程序',
+          icon: <AppWindow size={18} />
+        },
+        {
+          route: 'applicationGroups',
+          label: '应用程序组',
+          icon: <Boxes size={18} />
+        },
+        {
           route: 'services',
-          label: '服务对象',
+          label: '服务',
           icon: <Server size={18} />,
           count: snapshot.services.length
         },
@@ -147,83 +181,90 @@ export function AppShell({ children }: { children: ReactNode }): JSX.Element {
           count: snapshot.serviceGroups.length
         },
         {
-          route: 'applications',
-          label: '自定义应用',
-          icon: <AppWindow size={18} />
-        },
-        {
-          route: 'applicationGroups',
-          label: '应用组',
-          icon: <Boxes size={18} />
+          route: 'tags',
+          label: '标记',
+          icon: <Tags size={18} />,
+          count: snapshot.tags.length
         },
         {
           route: 'externalLists',
           label: '外部动态列表',
           icon: <Globe size={18} />
-        },
-        {
-          route: 'tags',
-          label: '标签',
-          icon: <Tags size={18} />,
-          count: snapshot.tags.length
         }
       ]
     },
     {
+      id: 'network',
       title: '网络',
-      items: [
+      entries: [
+        {
+          id: 'network-interfaces',
+          title: '接口',
+          items: [
+            {
+              route: 'ethernetInterfaces',
+              label: '以太网',
+              icon: <Cable size={18} />
+            },
+            {
+              route: 'loopbackInterfaces',
+              label: '回环',
+              icon: <RefreshCw size={18} />
+            },
+            {
+              route: 'tunnelInterfaces',
+              label: '隧道',
+              icon: <Waypoints size={18} />
+            }
+          ]
+        },
         {
           route: 'zones',
-          label: '安全区域',
+          label: '安全域',
           icon: <Network size={18} />
         },
         {
-          route: 'ethernetInterfaces',
-          label: '以太网接口',
-          icon: <Cable size={18} />
-        },
-        {
-          route: 'loopbackInterfaces',
-          label: '回环接口',
-          icon: <RefreshCw size={18} />
-        },
-        {
-          route: 'tunnelInterfaces',
-          label: '隧道接口',
-          icon: <Waypoints size={18} />
-        },
-        {
-          route: 'virtualRouters',
-          label: '虚拟路由器',
-          icon: <Router size={18} />
-        },
-        {
-          route: 'staticRoutes',
-          label: '静态路由',
-          icon: <RouteIcon size={18} />
+          id: 'network-routing',
+          title: '路由',
+          items: [
+            {
+              route: 'virtualRouters',
+              label: '虚拟路由器',
+              icon: <Router size={18} />
+            },
+            {
+              route: 'staticRoutes',
+              label: '静态路由',
+              icon: <RouteIcon size={18} />
+            }
+          ]
         }
       ]
     },
     {
+      id: 'device',
+      title: '设备',
+      entries: [
+        {
+          route: 'deviceSettings',
+          label: '设备设置',
+          icon: <Settings2 size={18} />
+        }
+      ]
+    },
+    {
+      id: 'tools',
       title: '工具',
-      items: [
+      entries: [
         { route: 'ssh', label: 'SSH 终端', icon: <Terminal size={18} /> },
         { route: 'api', label: 'API 工作台', icon: <SquareTerminal size={18} /> },
         { route: 'apiTools', label: 'API 工具', icon: <Wrench size={18} /> }
       ]
     },
     {
-      title: '监控',
-      items: [{ route: 'logs', label: '日志查询', icon: <FileSearch size={18} /> }]
-    },
-    {
-      title: '系统',
-      items: [
-        {
-          route: 'deviceSettings',
-          label: '设备设置',
-          icon: <Settings2 size={18} />
-        },
+      id: 'console',
+      title: 'PA Console',
+      entries: [
         {
           route: 'commit',
           label: '提交变更',
@@ -237,9 +278,82 @@ export function AppShell({ children }: { children: ReactNode }): JSX.Element {
     }
   ]
 
+  const [collapsedGroups, setCollapsedGroups] = useState<Record<string, boolean>>(() => {
+    try {
+      const raw = window.localStorage.getItem('pa.nav.collapsed')
+      const parsed = raw ? (JSON.parse(raw) as unknown) : null
+      return parsed && typeof parsed === 'object' && !Array.isArray(parsed)
+        ? (parsed as Record<string, boolean>)
+        : {}
+    } catch {
+      return {}
+    }
+  })
+
+  const toggleGroup = (id: string): void => {
+    setCollapsedGroups((previous) => {
+      const next = { ...previous }
+      if (next[id]) delete next[id]
+      else next[id] = true
+      try {
+        window.localStorage.setItem('pa.nav.collapsed', JSON.stringify(next))
+      } catch {
+        // Navigation still works when storage is unavailable.
+      }
+      return next
+    })
+  }
+
+  useEffect(() => {
+    const activeIds: string[] = []
+    for (const group of groups) {
+      for (const entry of group.entries) {
+        if ('route' in entry) {
+          if (entry.route === route) activeIds.push(group.id)
+        } else if (entry.items.some((item) => item.route === route)) {
+          activeIds.push(group.id, entry.id)
+        }
+      }
+    }
+    if (!activeIds.length) return
+    setCollapsedGroups((previous) => {
+      if (!activeIds.some((id) => previous[id])) return previous
+      const next = { ...previous }
+      for (const id of activeIds) delete next[id]
+      try {
+        window.localStorage.setItem('pa.nav.collapsed', JSON.stringify(next))
+      } catch {
+        // Ignore storage failures.
+      }
+      return next
+    })
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [route])
+
   useEffect(() => {
     document.title = `PA Console · ${translateText(ROUTE_TITLES[route])}`
   }, [route, language])
+
+  const renderNavItem = (item: NavItem): JSX.Element => {
+    const active = route === item.route
+    return (
+      <button
+        type="button"
+        key={item.route}
+        className={`nav-item ${active ? 'is-active' : ''}`}
+        onClick={() => navigate(item.route)}
+        aria-current={active ? 'page' : undefined}
+      >
+        <span className="nav-icon">{item.icon}</span>
+        <span className="nav-label">{item.label}</span>
+        {typeof item.count === 'number' && item.count > 0 ? (
+          <span className={`nav-count ${item.accent === 'commit' ? 'nav-count-pending' : ''}`}>
+            {item.count > 999 ? '999+' : item.count}
+          </span>
+        ) : null}
+      </button>
+    )
+  }
 
   return (
     <div className="app-shell">
@@ -253,31 +367,56 @@ export function AppShell({ children }: { children: ReactNode }): JSX.Element {
         </div>
 
         <nav className="nav" aria-label="主导航">
-          {groups.map((group) => (
-            <div className="nav-group" key={group.title}>
-              <div className="nav-group-title">{group.title}</div>
-              {group.items.map((item) => {
-                const active = route === item.route
-                return (
-                  <button
-                    type="button"
-                    key={item.route}
-                    className={`nav-item ${active ? 'is-active' : ''}`}
-                    onClick={() => navigate(item.route)}
-                    aria-current={active ? 'page' : undefined}
-                  >
-                    <span className="nav-icon">{item.icon}</span>
-                    <span className="nav-label">{item.label}</span>
-                    {typeof item.count === 'number' && item.count > 0 ? (
-                      <span className={`nav-count ${item.accent === 'commit' ? 'nav-count-pending' : ''}`}>
-                        {item.count > 999 ? '999+' : item.count}
-                      </span>
-                    ) : null}
-                  </button>
-                )
-              })}
-            </div>
-          ))}
+          {groups.map((group) => {
+            const groupCollapsed = Boolean(collapsedGroups[group.id])
+            return (
+              <div className={`nav-group ${groupCollapsed ? 'is-collapsed' : ''}`} key={group.id}>
+                <button
+                  type="button"
+                  className="nav-group-title"
+                  aria-expanded={!groupCollapsed}
+                  onClick={() => toggleGroup(group.id)}
+                >
+                  <span>{group.title}</span>
+                  {groupCollapsed ? <ChevronRight size={12} /> : <ChevronDown size={12} />}
+                </button>
+                {!groupCollapsed ? (
+                  <div className="nav-group-body">
+                    {group.entries.map((entry) => {
+                      if ('route' in entry) return renderNavItem(entry)
+                      const subgroup = entry
+                      const subgroupCollapsed = Boolean(collapsedGroups[subgroup.id])
+                      return (
+                        <div
+                          className={`nav-subgroup ${subgroupCollapsed ? 'is-collapsed' : ''}`}
+                          key={subgroup.id}
+                        >
+                          <button
+                            type="button"
+                            className="nav-subgroup-title"
+                            aria-expanded={!subgroupCollapsed}
+                            onClick={() => toggleGroup(subgroup.id)}
+                          >
+                            <span>{subgroup.title}</span>
+                            {subgroupCollapsed ? (
+                              <ChevronRight size={11} />
+                            ) : (
+                              <ChevronDown size={11} />
+                            )}
+                          </button>
+                          {!subgroupCollapsed ? (
+                            <div className="nav-subgroup-body">
+                              {subgroup.items.map((item) => renderNavItem(item))}
+                            </div>
+                          ) : null}
+                        </div>
+                      )
+                    })}
+                  </div>
+                ) : null}
+              </div>
+            )
+          })}
         </nav>
 
         <div className="sidebar-footer">

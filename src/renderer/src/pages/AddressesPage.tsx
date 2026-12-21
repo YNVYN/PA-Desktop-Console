@@ -66,7 +66,7 @@ export function AddressesPage(): JSX.Element {
     <div className="page">
       <PageHeader
         eyebrow="对象"
-        title="地址对象"
+        title="地址"
         description="管理 IP、IP 范围、IP 通配符与 FQDN 地址。"
         actions={
           <Button

@@ -22,3 +22,18 @@ npm-debug.log*
 Thumbs.db
 .idea/
 .vscode/
+
+# Local keys, credentials and generated test secrets (never commit)
+*.pem
+*.key
+*.p12
+*.pfx
+*.jks
+.npmrc
+.netrc
+id_rsa*
+id_ed25519*
+proxy.json
+ssh-credentials.json
+secrets.json
+nas-auth*

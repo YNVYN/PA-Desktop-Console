@@ -25,7 +25,7 @@ const APP_TECHNOLOGIES = [
 export const CONFIG_SECTIONS: ConfigSectionMeta[] = [
   {
     id: 'applications',
-    title: '自定义应用',
+    title: '应用程序',
     group: 'objects',
     eyebrow: '对象 / 应用',
     description:
@@ -98,7 +98,7 @@ export const CONFIG_SECTIONS: ConfigSectionMeta[] = [
   },
   {
     id: 'applicationGroups',
-    title: '应用组',
+    title: '应用程序组',
     group: 'objects',
     eyebrow: '对象 / 应用组',
     description: '将多个应用或应用组组合为一个引用对象，供安全策略和策略规则使用。',
@@ -168,7 +168,7 @@ export const CONFIG_SECTIONS: ConfigSectionMeta[] = [
   },
   {
     id: 'zones',
-    title: '安全区域',
+    title: '安全域',
     group: 'network',
     eyebrow: '网络 / 区域',
     description:

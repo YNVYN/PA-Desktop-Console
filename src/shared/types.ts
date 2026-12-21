@@ -641,3 +641,66 @@ export interface SshCommandInput {
   label: string
   command: string
 }
+
+export type ProxyProtocol = 'http' | 'https' | 'socks5'
+
+/** Renderer-visible proxy configuration. Passwords are never returned to the renderer. */
+export interface ProxySettings {
+  enabled: boolean
+  protocol: ProxyProtocol
+  host: string
+  port: number
+  username: string
+  hasPassword: boolean
+  verifyTls: boolean
+  useForApi: boolean
+  useForSsh: boolean
+  useForWebUi: boolean
+  useForUpdates: boolean
+}
+
+export interface ProxySettingsInput {
+  enabled: boolean
+  protocol: ProxyProtocol
+  host: string
+  port: number
+  username: string
+  /** Omit or leave empty to keep an existing password. */
+  password?: string
+  clearPassword?: boolean
+  verifyTls: boolean
+  useForApi: boolean
+  useForSsh: boolean
+  useForWebUi: boolean
+  useForUpdates: boolean
+}
+
+export interface UpdateSettings {
+  autoCheck: boolean
+}
+
+export type UpdateStatus =
+  | 'idle'
+  | 'checking'
+  | 'up-to-date'
+  | 'available'
+  | 'downloading'
+  | 'ready'
+  | 'installing'
+  | 'error'
+
+export interface UpdateState {
+  status: UpdateStatus
+  currentVersion: string
+  autoCheck: boolean
+  latestVersion?: string
+  releaseName?: string
+  releaseUrl?: string
+  publishedAt?: string
+  assetName?: string
+  downloadedBytes?: number
+  totalBytes?: number
+  progress?: number
+  error?: string
+  checkedAt?: string
+}

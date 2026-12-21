@@ -18,6 +18,8 @@ import { API_DOCS_URL, DATASET_LABELS } from '../lib/constants'
 import { formatDateTime, timeAgo } from '../lib/format'
 import { Badge, Button, Checkbox, Field, Notice, PageHeader, TextInput } from '../components/ui'
 import { SshCommandsCard } from '../components/SshCommandsCard'
+import { ProxySettingsCard } from '../components/ProxySettingsCard'
+import { UpdateSettingsCard } from '../components/UpdateSettingsCard'
 
 const CACHE_DATASETS: DatasetName[] = [
   'info',
@@ -261,7 +263,11 @@ export function SettingsPage(): JSX.Element {
             API 密钥直达防火墙 /api/，不经过云端。</div>
         </section>
 
+        <ProxySettingsCard />
+
         <SshCommandsCard />
+
+        <UpdateSettingsCard />
 
         <section className="card settings-card">
           <div className="card-heading">
