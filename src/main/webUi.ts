@@ -1,0 +1,232 @@
+import { app, BrowserWindow, WebContentsView, session, shell } from 'electron'
+import type { WebUiStatus } from '../shared/types'
+import { PaError } from './errors'
+import type { PaService } from './service'
+
+export const WEBUI_TOPBAR_HEIGHT = 66
+
+interface WebUiTarget {
+  profileId: string
+  host: string
+  port: number
+  tlsVerify: boolean
+}
+
+interface WebUiEntry {
+  view: WebContentsView
+  target: WebUiTarget
+  onResize: () => void
+}
+
+/**
+ * Embeds the firewall's own Web UI in a WebContentsView packaged inside the
+ * PA Console window. This mode is intentionally separate from the XML API
+ * client: it exists so users who prefer the familiar device layout (and need
+ * every device-version-specific page) can switch without giving up the fast
+ * native API client.
+ *
+ * The Web UI session is kept in an in-memory partition so cookies do not
+ * survive an app exit. Switching between native and Web UI modes during a
+ * session preserves the embedded page and its login.
+ */
+export class WebUiController {
+  private entries = new Map<number, WebUiEntry>()
+
+  constructor(private readonly service: PaService) {}
+
+  private sendStatus(win: BrowserWindow, status: WebUiStatus): void {
+    if (!win.isDestroyed()) win.webContents.send('webui:status', status)
+  }
+
+  private bounds(win: BrowserWindow): { x: number; y: number; width: number; height: number } {
+    const [width, height] = win.getContentSize()
+    return {
+      x: 0,
+      y: WEBUI_TOPBAR_HEIGHT,
+      width,
+      height: Math.max(0, height - WEBUI_TOPBAR_HEIGHT)
+    }
+  }
+
+  private isDeviceUrl(url: string, target: WebUiTarget): boolean {
+    try {
+      const parsed = new URL(url)
+      return (
+        parsed.protocol === 'https:' &&
+        parsed.hostname === target.host &&
+        Number(parsed.port || 443) === target.port
+      )
+    } catch {
+      return false
+    }
+  }
+
+  private layout(win: BrowserWindow, entry: WebUiEntry): void {
+    if (win.isDestroyed()) return
+    entry.view.setBounds(this.bounds(win))
+  }
+
+  private createEntry(win: BrowserWindow, target: WebUiTarget): WebUiEntry {
+    const partition = `pa-webui-${target.profileId}`
+    const view = new WebContentsView({
+      webPreferences: {
+        partition,
+        contextIsolation: true,
+        nodeIntegration: false,
+        sandbox: true,
+        spellcheck: false,
+        devTools: !app.isPackaged
+      }
+    })
+    const contents = view.webContents
+    const webSession = contents.session
+    webSession.setCertificateVerifyProc((request, callback) => {
+      if (!target.tlsVerify && request.hostname === target.host) {
+        callback(0)
+      } else {
+        callback(-3)
+      }
+    })
+    contents.setWindowOpenHandler(({ url }) => {
+      if (this.isDeviceUrl(url, target)) {
+        void contents.loadURL(url)
+      } else if (/^https?:\/\//i.test(url)) {
+        void shell.openExternal(url)
+      }
+      return { action: 'deny' }
+    })
+    contents.on('will-navigate', (event, url) => {
+      if (this.isDeviceUrl(url, target) || url === 'about:blank') return
+      event.preventDefault()
+      if (/^https?:\/\//i.test(url)) void shell.openExternal(url)
+    })
+    contents.on('did-start-loading', () => {
+      if (win.isDestroyed()) return
+      this.sendStatus(win, { state: 'loading', url: contents.getURL() })
+    })
+    contents.on('did-stop-loading', () => {
+      if (win.isDestroyed()) return
+      this.sendStatus(win, { state: 'ready', url: contents.getURL() })
+    })
+    contents.on('did-fail-load', (_event, errorCode, errorDescription, validatedURL, isMainFrame) => {
+      if (!isMainFrame || errorCode === -3) return
+      this.sendStatus(win, {
+        state: 'failed',
+        url: validatedURL,
+        message: `${errorDescription}（${errorCode}）`
+      })
+    })
+    contents.on('render-process-gone', (_event, details) => {
+      if (win.isDestroyed()) return
+      this.sendStatus(win, {
+        state: 'failed',
+        url: contents.getURL(),
+        message: `Web UI 渲染进程退出：${details.reason}`
+      })
+    })
+
+    const targetUrl = `https://${target.host}:${target.port}/`
+    win.contentView.addChildView(view)
+    const entry: WebUiEntry = {
+      view,
+      target,
+      onResize: () => {
+        if (this.entries.get(win.id) === entry) this.layout(win, entry)
+      }
+    }
+    win.on('resize', entry.onResize)
+    win.once('closed', () => this.disposeWindow(win.id))
+    this.layout(win, entry)
+    this.sendStatus(win, { state: 'loading', url: targetUrl })
+    void contents.loadURL(targetUrl).catch((error: unknown) => {
+      if (win.isDestroyed()) return
+      this.sendStatus(win, {
+        state: 'failed',
+        url: targetUrl,
+        message: error instanceof Error ? error.message : 'Web UI 加载失败'
+      })
+    })
+    return entry
+  }
+
+  show(win: BrowserWindow): void {
+    const target = this.service.getWebUiTarget()
+    if (!target) throw new PaError('OFFLINE', '尚未连接到防火墙，无法打开 Web UI')
+    let entry = this.entries.get(win.id)
+    if (
+      entry &&
+      (entry.target.profileId !== target.profileId ||
+        entry.target.host !== target.host ||
+        entry.target.port !== target.port ||
+        entry.target.tlsVerify !== target.tlsVerify)
+    ) {
+      this.disposeWindow(win.id)
+      entry = undefined
+    }
+    if (!entry) {
+      entry = this.createEntry(win, target)
+      this.entries.set(win.id, entry)
+    }
+    this.layout(win, entry)
+    entry.view.setVisible(true)
+    entry.view.webContents.focus()
+  }
+
+  hide(win: BrowserWindow): void {
+    const entry = this.entries.get(win.id)
+    if (entry) entry.view.setVisible(false)
+    this.sendStatus(win, { state: 'hidden' })
+    if (!win.isDestroyed()) win.webContents.focus()
+  }
+
+  reload(win: BrowserWindow): void {
+    const entry = this.entries.get(win.id)
+    if (entry) entry.view.webContents.reload()
+    else this.show(win)
+  }
+
+  private disposeEntry(win: BrowserWindow, entry: WebUiEntry): void {
+    if (!win.isDestroyed()) {
+      win.removeListener('resize', entry.onResize)
+      try {
+        win.contentView.removeChildView(entry.view)
+      } catch {
+        // The view may already have been detached while the window closes.
+      }
+    }
+    try {
+      entry.view.webContents.close()
+    } catch {
+      // Closing web contents is best-effort during shutdown.
+    }
+  }
+
+  disposeWindow(windowId: number): void {
+    const entry = this.entries.get(windowId)
+    if (!entry) return
+    this.entries.delete(windowId)
+    const win = BrowserWindow.fromId(windowId)
+    if (win) this.disposeEntry(win, entry)
+    else {
+      try {
+        entry.view.webContents.close()
+      } catch {
+        // Ignore shutdown races.
+      }
+    }
+  }
+
+  async clearSession(profileId: string): Promise<void> {
+    for (const [windowId, entry] of [...this.entries]) {
+      if (entry.target.profileId !== profileId) continue
+      this.entries.delete(windowId)
+      const win = BrowserWindow.fromId(windowId)
+      if (win) this.disposeEntry(win, entry)
+    }
+    try {
+      await session.fromPartition(`pa-webui-${profileId}`).clearStorageData()
+    } catch {
+      // Clearing an unused in-memory partition is a no-op.
+    }
+  }
+}

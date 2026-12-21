@@ -1,0 +1,306 @@
+import type { JSX, ReactNode } from 'react'
+import { useEffect } from 'react'
+import {
+  Activity,
+  Boxes,
+  CloudUpload,
+  History,
+  Layers3,
+  LayoutDashboard,
+  LayoutTemplate,
+  Map,
+  Network,
+  RefreshCw,
+  Server,
+  Settings,
+  ShieldCheck,
+  SquareTerminal,
+  Tags,
+  Terminal,
+  WifiOff
+} from 'lucide-react'
+import type { Route } from '../lib/app-context'
+import { useApp } from '../lib/app-context'
+import { timeAgo } from '../lib/format'
+import mark from '../assets/images/panw-mark.png'
+
+interface NavItem {
+  route: Route
+  label: string
+  icon: JSX.Element
+  count?: number
+  accent?: 'commit'
+}
+
+interface NavGroup {
+  title: string
+  items: NavItem[]
+}
+
+export const ROUTE_TITLES: Record<Route, string> = {
+  dashboard: '设备概览',
+  policies: '安全策略',
+  nat: 'NAT 策略',
+  addresses: '地址对象',
+  addressGroups: '地址组',
+  services: '服务对象',
+  serviceGroups: '服务组',
+  tags: '标签',
+  commit: '提交变更',
+  activity: '操作记录',
+  api: 'API 工作台',
+  ssh: 'SSH 终端',
+  settings: '设置'
+}
+
+export function AppShell({ children }: { children: ReactNode }): JSX.Element {
+  const {
+    session,
+    snapshot,
+    route,
+    navigate,
+    refresh,
+    refreshing,
+    offline,
+    connecting,
+    pendingEdits,
+    logout,
+    retryConnection,
+    reconnectAttempt,
+    enterWebUi,
+    lastSync
+  } = useApp()
+
+  const groups: NavGroup[] = [
+    {
+      title: '工作台',
+      items: [{ route: 'dashboard', label: '设备概览', icon: <LayoutDashboard size={18} /> }]
+    },
+    {
+      title: '策略',
+      items: [
+        {
+          route: 'policies',
+          label: '安全策略',
+          icon: <ShieldCheck size={18} />,
+          count: snapshot.securityRules.length
+        },
+        {
+          route: 'nat',
+          label: 'NAT 策略',
+          icon: <Network size={18} />,
+          count: snapshot.natRules.length
+        }
+      ]
+    },
+    {
+      title: '对象',
+      items: [
+        {
+          route: 'addresses',
+          label: '地址对象',
+          icon: <Map size={18} />,
+          count: snapshot.addresses.length
+        },
+        {
+          route: 'addressGroups',
+          label: '地址组',
+          icon: <Layers3 size={18} />,
+          count: snapshot.addressGroups.length
+        },
+        {
+          route: 'services',
+          label: '服务对象',
+          icon: <Server size={18} />,
+          count: snapshot.services.length
+        },
+        {
+          route: 'serviceGroups',
+          label: '服务组',
+          icon: <Boxes size={18} />,
+          count: snapshot.serviceGroups.length
+        },
+        {
+          route: 'tags',
+          label: '标签',
+          icon: <Tags size={18} />,
+          count: snapshot.tags.length
+        }
+      ]
+    },
+    {
+      title: '工具',
+      items: [
+        { route: 'ssh', label: 'SSH 终端', icon: <Terminal size={18} /> },
+        { route: 'api', label: 'API 工作台', icon: <SquareTerminal size={18} /> }
+      ]
+    },
+    {
+      title: '系统',
+      items: [
+        {
+          route: 'commit',
+          label: '提交变更',
+          icon: <CloudUpload size={18} />,
+          count: pendingEdits.length,
+          accent: 'commit'
+        },
+        { route: 'activity', label: '操作记录', icon: <History size={18} /> },
+        { route: 'settings', label: '设置', icon: <Settings size={18} /> }
+      ]
+    }
+  ]
+
+  useEffect(() => {
+    document.title = `PA Console · ${ROUTE_TITLES[route]}`
+  }, [route])
+
+  return (
+    <div className="app-shell">
+      <aside className="sidebar">
+        <div className="brand">
+          <img src={mark} alt="" className="brand-mark" />
+          <div>
+            <div className="brand-name">PA Console</div>
+            <div className="brand-sub">PAN-OS desktop</div>
+          </div>
+        </div>
+
+        <nav className="nav" aria-label="主导航">
+          {groups.map((group) => (
+            <div className="nav-group" key={group.title}>
+              <div className="nav-group-title">{group.title}</div>
+              {group.items.map((item) => {
+                const active = route === item.route
+                return (
+                  <button
+                    type="button"
+                    key={item.route}
+                    className={`nav-item ${active ? 'is-active' : ''}`}
+                    onClick={() => navigate(item.route)}
+                    aria-current={active ? 'page' : undefined}
+                  >
+                    <span className="nav-icon">{item.icon}</span>
+                    <span className="nav-label">{item.label}</span>
+                    {typeof item.count === 'number' && item.count > 0 ? (
+                      <span className={`nav-count ${item.accent === 'commit' ? 'nav-count-pending' : ''}`}>
+                        {item.count > 999 ? '999+' : item.count}
+                      </span>
+                    ) : null}
+                  </button>
+                )
+              })}
+            </div>
+          ))}
+        </nav>
+
+        <div className="sidebar-footer">
+          <div className="device-mini">
+            <div className="device-mini-icon">
+              <Activity size={16} />
+            </div>
+            <div className="device-mini-text">
+              <strong title={session.label}>{session.label}</strong>
+              <span title={`${session.host}:${session.port}`}>
+                {session.host}:{session.port}
+              </span>
+            </div>
+          </div>
+          <button type="button" className="sidebar-logout" onClick={() => void logout()}>
+            <span>退出登录</span>
+            <span className="logout-arrow">→</span>
+          </button>
+        </div>
+      </aside>
+
+      <div className="app-main">
+        <header className="topbar">
+          <div className="topbar-device">
+            <div className="topbar-device-mark">
+              <ShieldCheck size={18} />
+            </div>
+            <div>
+              <div className="topbar-device-name">{snapshot.info?.hostname || session.label}</div>
+              <div className="topbar-device-meta">
+                {session.host}
+                {snapshot.info?.swVersion ? ` · PAN-OS ${snapshot.info.swVersion}` : ''}
+              </div>
+            </div>
+          </div>
+
+          <div className="topbar-actions">
+            <button
+              type="button"
+              className="topbar-webui-button"
+              title="切换到设备原版 Web UI（保留当前原生界面）"
+              onClick={() => void enterWebUi()}
+            >
+              <LayoutTemplate size={17} />
+              <span>Web UI</span>
+            </button>
+            <div
+              className={`connection-pill ${offline ? 'is-offline' : connecting ? 'is-connecting' : 'is-online'}`}
+              title={
+                offline
+                  ? '当前显示本地缓存，设备不可达'
+                  : connecting
+                    ? '正在验证与设备的连接'
+                    : `上次同步：${timeAgo(lastSync)}`
+              }
+            >
+              <span className="connection-dot" />
+              <span>{offline ? '离线' : connecting ? '连接中' : '已连接'}</span>
+              <span className="connection-time">{timeAgo(lastSync)}</span>
+            </div>
+            <button
+              type="button"
+              className="topbar-icon-button"
+              title="刷新全部数据"
+              aria-label="刷新全部数据"
+              onClick={() => void refresh()}
+              disabled={refreshing}
+            >
+              <RefreshCw size={18} className={refreshing ? 'spin' : ''} />
+            </button>
+            <button
+              type="button"
+              className="topbar-commit-button"
+              onClick={() => navigate('commit')}
+            >
+              <CloudUpload size={17} />
+              <span>提交</span>
+              {pendingEdits.length > 0 ? (
+                <span className="topbar-commit-count">{pendingEdits.length}</span>
+              ) : null}
+            </button>
+          </div>
+        </header>
+
+        {offline ? (
+          <div className="offline-banner" role="status">
+            <div>
+              <WifiOff size={16} />
+              <span>
+                无法连接设备，当前显示上次同步的本地缓存。
+                {connecting
+                  ? '正在尝试重新连接...'
+                  : reconnectAttempt > 0
+                    ? `自动重试中（第 ${reconnectAttempt} 次）`
+                    : '将自动重连'}
+              </span>
+            </div>
+            <button
+              type="button"
+              onClick={() => void retryConnection()}
+              disabled={connecting}
+            >
+              {connecting ? '重连中...' : '立即重试'}
+            </button>
+          </div>
+        ) : null}
+
+        <main className="content-scroll">{children}</main>
+      </div>
+    </div>
+  )
+}
