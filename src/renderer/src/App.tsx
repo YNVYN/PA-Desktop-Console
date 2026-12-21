@@ -43,6 +43,7 @@ import { SshPage } from './pages/SshPage'
 import { ConfigSectionPage } from './pages/ConfigSectionPage'
 import { DeviceSettingsPage } from './pages/DeviceSettingsPage'
 import { LogsPage } from './pages/LogsPage'
+import { ConfigSchemaPage } from './pages/ConfigSchemaPage'
 import { WebUiMode } from './components/WebUiMode'
 import logo from './assets/images/panw-logo.png'
 
@@ -811,6 +812,8 @@ export function App(): JSX.Element {
         return <DeviceSettingsPage />
       case 'logs':
         return <LogsPage />
+      case 'configSchema':
+        return <ConfigSchemaPage />
     }
   }
 

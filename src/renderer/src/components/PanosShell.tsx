@@ -22,6 +22,7 @@ import {
   Settings2,
   ShieldCheck,
   SquareTerminal,
+  Braces,
   Tags,
   Terminal,
   Waypoints,
@@ -50,7 +51,7 @@ interface ClassicSection {
   items?: SidebarItem[]
 }
 
-const TOOL_ROUTES: Route[] = ['api', 'apiTools', 'ssh', 'commit', 'activity']
+const TOOL_ROUTES: Route[] = ['api', 'apiTools', 'ssh', 'commit', 'activity', 'configSchema']
 
 export function PanosShell({ children }: { children: ReactNode }): JSX.Element {
   const {
@@ -222,7 +223,8 @@ export function PanosShell({ children }: { children: ReactNode }): JSX.Element {
     { route: 'apiTools', zh: 'API 工具', en: 'API Tools', icon: <Wrench size={15} /> },
     { route: 'ssh', zh: 'SSH 终端', en: 'SSH Terminal', icon: <Terminal size={15} /> },
     { route: 'commit', zh: '提交变更', en: 'Commit Changes', icon: <CloudUpload size={15} /> },
-    { route: 'activity', zh: '操作记录', en: 'Operation History', icon: <History size={15} /> }
+    { route: 'activity', zh: '操作记录', en: 'Operation History', icon: <History size={15} /> },
+    { route: 'configSchema', zh: '全部配置', en: 'All Configuration', icon: <Braces size={15} /> }
   ]
 
   const activeSection = sections.find((section) => section.routes.includes(route))

@@ -1534,7 +1534,115 @@
   "路由": "Routing",
   "启动时及每 6 小时检查；发现更新后自动下载，确认后安装。": "Checks at startup and every 6 hours. Downloads automatically; install with confirmation.",
   "更新包分段大小不一致": "Update segment size mismatch",
-  "监视器": "Monitor"
+  "监视器": "Monitor",
+  "全部配置": "All Configuration",
+  "配置选项": "Configuration Options",
+  "全部配置选项": "All Configuration Options",
+  "Schema 导航": "Schema navigation",
+  "Schema 来自本地": "Schema loaded locally",
+  "Schema 配置": "Schema Configuration",
+  "WebUI 隐藏": "Hidden in WebUI",
+  "panos-schema.json 不是有效的 schema 对象": "Invalid panos-schema.json schema object",
+  "个": "items",
+  "个结果": "results",
+  "个，共": "of",
+  "仅写入候选配置，不会自动提交。": "Written to the Candidate Configuration only; not committed.",
+  "会保留数组中成员以外的未知子节点。": "Preserves unknown child nodes other than array members.",
+  "位于数组条目内，跳转到所在数组": "Inside an array entry; open its array",
+  "保存到候选配置": "Save to Candidate Configuration",
+  "保存前会重新读取当前节点，再合并本次表单修改。": "Reloads the current node and merges these form changes before saving.",
+  "保存叶字段": "Save leaf field",
+  "保存字段": "Save field",
+  "保存成员列表": "Save member list",
+  "元素。": " element.",
+  "先重新读取该叶节点，再用完整元素替换它。": "Reloads the leaf and replaces it with a complete element.",
+  "共享配置": "Shared Configuration",
+  "再显示 100 个": "Show 100 more",
+  "分支": "Branch",
+  "切换分支会在保存时移除其它分支。": "Switching branches removes the other branches on save.",
+  "删除条目": "Delete entry",
+  "名称属性": "Name attribute",
+  "否": "No",
+  "请确认 panos-schema.json 已随应用打包。": "Ensure panos-schema.json is bundled with the app.",
+  "字段": "Field",
+  "字段有修改": "Field modified",
+  "尚未设置分支。选择一个分支并保存后，会在当前节点下创建对应的 XML 元素。": "No branch selected. Choose one and save to create its XML element under this node.",
+  "已写入候选配置（尚未提交）。": "Written to the Candidate Configuration (not committed).",
+  "已新增条目（尚未提交）。": "Entry added (not committed).",
+  "已配置": "Configured",
+  "平台禁用": "Disabled by platform",
+  "当前位置": "Current location",
+  "当前处于离线状态，无法读取或写入防火墙配置。恢复连接后可重新加载。": "Offline. Reconnect to read or write firewall configuration, then reload.",
+  "当前是叶字段，没有子节点": "Leaf field with no child nodes",
+  "当前离线，未读取配置。": "Offline; configuration not loaded.",
+  "当前节点有尚未保存的修改，离开后这些修改会丢失。": "This node has unsaved changes. Leaving will discard them.",
+  "当前节点没有数据。": "No data for this node.",
+  "当前路径未在配置 schema 中找到。": "Path not found in the configuration schema.",
+  "必填": "Required",
+  "成员列表有修改": "Members modified",
+  "成员数组：每个值保存为一个": "Member array: each value is saved as a",
+  "找到": "Found",
+  "搜索当前节点下的字段或路径...": "Search fields or paths under this node...",
+  "放弃并离开": "Discard and leave",
+  "放弃并重新加载": "Discard and reload",
+  "放弃未保存的修改？": "Discard unsaved changes?",
+  "敏感值不会回显；本次仅写入新输入的值。": "Sensitive values are never shown; only newly entered values are written.",
+  "敏感值不回显": "Sensitive values hidden",
+  "敏感值已隐藏，留空保持不变": "Sensitive value hidden; leave blank to keep.",
+  "敏感字段不会显示原值；写入前会重新读取当前节点并合并修改，不会自动提交。": "Sensitive values are not shown. The node is reloaded and merged before saving; nothing is committed automatically.",
+  "敏感字段不回显原值；输入新值后保存，留空保持不变。": "Sensitive values are not shown. Enter a new value to replace it; leave blank to keep.",
+  "数组": "Array",
+  "数组中还没有条目。可以在上方输入名称并新增。": "No entries yet. Enter a name above to add one.",
+  "数组条目请从右侧列表进入": "Open array entries from the list",
+  "数组条目：新增/删除会直接写入候选配置；请在提交前确认。": "Array changes are written directly to the Candidate Configuration; verify before committing.",
+  "新增": "Add",
+  "新增未命名条目": "Add unnamed entry",
+  "新增条目": "Add entry",
+  "新条目名称": "New entry name",
+  "无可编辑子结构": "No editable structure",
+  "无法加载本地 schema 文件": "Unable to load local schema file",
+  "是": "Yes",
+  "显示前": "Showing",
+  "未命名条目": "Unnamed entry",
+  "未显示字段、未知字段以及未编辑的敏感字段会保留。": "Hidden, unknown, and untouched sensitive fields are preserved.",
+  "未设置": "Not set",
+  "未配置": "Not configured",
+  "本地 Schema · 原生表单": "Local Schema · Native Forms",
+  "条目列表": "Entry list",
+  "根据 PAN-OS WebUI 配置 schema 自动生成原生表单。直接读取并写入防火墙候选配置；保存操作不会自动提交。": "Native forms from the PAN-OS WebUI schema. Reads and writes the Candidate Configuration; saving does not commit.",
+  "正在加载本地配置 schema…": "Loading local configuration schema…",
+  "正在读取当前节点…": "Loading current node…",
+  "此对象没有可显示的字段。": "No displayable fields.",
+  "没有匹配的字段。": "No matching fields.",
+  "没有可摘要的字段": "No summary fields",
+  "没有未保存的修改。": "No unsaved changes.",
+  "没有需要保存的修改。": "No changes to save.",
+  "添加可选字段": "Add optional field",
+  "添加成员": "Add member",
+  "管理配置": "Management Configuration",
+  "联合": "Union",
+  "节点读取失败。": "Failed to load node.",
+  "该字段位于数组条目内部，已跳到所在数组，请选择或新增条目后继续。": "This field is inside an array entry. Jumped to the array; select or add an entry to continue.",
+  "该字段位于数组条目内部，请先在右侧选择或新增条目。": "This field is inside an array entry. Select or add an entry on the right first.",
+  "该数组只支持一个未命名条目，请直接编辑现有条目。": "This array supports one unnamed entry. Edit the existing entry directly.",
+  "该数组的条目没有 name 属性，只支持创建一个条目。": "This array's entry has no name attribute; only one entry can be created.",
+  "该数组节点没有可用的 entry 或 member 子结构。": "This array has no usable entry or member schema.",
+  "请输入新条目的名称。": "Enter a name for the new entry.",
+  "读取当前节点失败：": "Failed to read current node: ",
+  "输入条目名称": "Entry name",
+  "返回上级": "Back",
+  "还没有成员。": "No members yet.",
+  "选择": "Select",
+  "选择分支": "Choose branch",
+  "通过 action=set 在集合 XPath 上创建空条目。": "Creates an empty entry at the collection XPath using action=set.",
+  "配置上下文": "Configuration contexts",
+  "配置根": "Configuration root",
+  "重新加载": "Reload",
+  "重新加载会丢弃当前节点尚未保存的修改。": "Reloading discards unsaved changes for this node.",
+  "重新加载当前节点？": "Reload current node?",
+  "重试": "Retry",
+  "重试加载": "Retry loading",
+  "项修改未保存": " unsaved changes"
  },
  "patterns": [
   {
@@ -2224,6 +2332,154 @@
   {
    "source": "读取更新信息失败：__PA0__",
    "target": "Failed to read update metadata: __PA0__"
+  },
+  {
+   "source": "__PA0__ – __PA1__ 字符",
+   "target": "__PA0__–__PA1__ chars"
+  },
+  {
+   "source": "__PA0__ 个子节点",
+   "target": "__PA0__ child nodes"
+  },
+  {
+   "source": "__PA0__ 个成员",
+   "target": "__PA0__ members"
+  },
+  {
+   "source": "__PA0__ 个条目",
+   "target": "__PA0__ entries"
+  },
+  {
+   "source": "__PA0__个",
+   "target": "__PA0__"
+  },
+  {
+   "source": "__PA0__项修改未保存",
+   "target": "__PA0__ unsaved changes"
+  },
+  {
+   "source": "使用 action=set 在当前数组的 XPath 上创建条目。共 __PA0__ 个条目。",
+   "target": "Creates entries on the current array XPath using action=set. Total: __PA0__ entries."
+  },
+  {
+   "source": "保存失败：__PA0__",
+   "target": "Save failed: __PA0__"
+  },
+  {
+   "source": "删除失败：__PA0__",
+   "target": "Delete failed: __PA0__"
+  },
+  {
+   "source": "删除条目 __PA0__",
+   "target": "Delete entry __PA0__"
+  },
+  {
+   "source": "子节点 __PA0__ 个",
+   "target": "Child nodes: __PA0__"
+  },
+  {
+   "source": "将写入叶节点：\n__PA0__",
+   "target": "Will write leaf node:\n__PA0__"
+  },
+  {
+   "source": "将在数组下新增一个条目：\n__PA0__",
+   "target": "Will add one entry to the array:\n__PA0__"
+  },
+  {
+   "source": "将在数组下新增条目“__PA0__”：\n__PA1__",
+   "target": "Will add entry \"__PA0__\" to the array:\n__PA1__"
+  },
+  {
+   "source": "将替换当前节点并写入防火墙候选配置：\n__PA0__",
+   "target": "Will replace the current node in the Candidate Configuration:\n__PA0__"
+  },
+  {
+   "source": "将替换数组节点中的成员列表：\n__PA0__",
+   "target": "Will replace the member list in the array node:\n__PA0__"
+  },
+  {
+   "source": "已删除“__PA0__”（尚未提交）。",
+   "target": "Deleted \"__PA0__\" (not committed)."
+  },
+  {
+   "source": "已新增条目“__PA0__”（尚未提交）。",
+   "target": "Added entry \"__PA0__\" (not committed)."
+  },
+  {
+   "source": "成员 __PA0__",
+   "target": "Member __PA0__"
+  },
+  {
+   "source": "找到 __PA0____PA1__个结果",
+   "target": "Found __PA0____PA1__ results"
+  },
+  {
+   "source": "新增失败：__PA0__",
+   "target": "Add failed: __PA0__"
+  },
+  {
+   "source": "显示前 __PA0__个，共 __PA1__个",
+   "target": "Showing __PA0__ of __PA1__"
+  },
+  {
+   "source": "未设置（默认 __PA0__）",
+   "target": "Not set (default __PA0__)"
+  },
+  {
+   "source": "条目 __PA0__",
+   "target": "Entry __PA0__"
+  },
+  {
+   "source": "条目“__PA0__”已存在。",
+   "target": "Entry \"__PA0__\" already exists."
+  },
+  {
+   "source": "格式 __PA0__",
+   "target": "Format __PA0__"
+  },
+  {
+   "source": "移除字段 __PA0__",
+   "target": "Remove field __PA0__"
+  },
+  {
+   "source": "移除成员 __PA0__",
+   "target": "Remove member __PA0__"
+  },
+  {
+   "source": "编辑条目 __PA0__",
+   "target": "Edit entry __PA0__"
+  },
+  {
+   "source": "节点：__PA0__",
+   "target": "Node: __PA0__"
+  },
+  {
+   "source": "范围 __PA0__",
+   "target": "Range __PA0__"
+  },
+  {
+   "source": "虚拟系统 · __PA0__",
+   "target": "Virtual System · __PA0__"
+  },
+  {
+   "source": "读取当前节点失败：__PA0__",
+   "target": "Failed to read current node: __PA0__"
+  },
+  {
+   "source": "进入 __PA0__",
+   "target": "Open __PA0__"
+  },
+  {
+   "source": "长度 __PA0__",
+   "target": "Length __PA0__"
+  },
+  {
+   "source": "默认 __PA0__",
+   "target": "Default __PA0__"
+  },
+  {
+   "source": "默认：__PA0__",
+   "target": "Default: __PA0__"
   }
  ]
 }

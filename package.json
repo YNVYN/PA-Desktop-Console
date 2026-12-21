@@ -1,8 +1,8 @@
 {
   "name": "pa-console",
-  "version": "0.0.2",
+  "version": "0.0.3",
   "private": true,
-  "description": "PA Console — Windows desktop client for Palo Alto Networks PAN-OS firewalls, with API-driven native and Classic Web UI-style interfaces, English/Chinese localization, SSH terminal, and full XML API coverage.",
+  "description": "PA Console — Windows desktop client for PAN-OS firewalls with schema-driven native configuration, Classic Web UI style, per-use proxies, GitHub auto-update, English/Chinese UI, and SSH.",
   "author": "YNVYN",
   "license": "GPL-3.0-only",
   "main": "./out/main/index.js",

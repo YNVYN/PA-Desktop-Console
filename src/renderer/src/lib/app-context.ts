@@ -38,6 +38,7 @@ export type Route =
   | 'virtualRouters'
   | 'staticRoutes'
   | 'deviceSettings'
+  | 'configSchema'
   | 'logs'
 
 export type UiStyle = 'console' | 'panos'

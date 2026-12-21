@@ -2,7 +2,7 @@
 
 All notable changes to this project are documented here. The project follows [Semantic Versioning](https://semver.org/).
 
-## [Unreleased]
+## [0.0.3] - 2026-12-21
 
 ### Added
 
@@ -11,10 +11,12 @@ All notable changes to this project are documented here. The project follows [Se
 - Multi-connection ranged downloader for updates (up to 4 parallel Range requests with automatic single-stream fallback).
 - Native sidebar reorganized to match Web UI order and terminology, with collapsible major groups and network subgroups (Interfaces, Zones, Routing).
 - Simplified Chinese MSI template with selectable installation directory; portable ZIP uses maximum compression; Electron locales limited to en-US and zh-CN.
+- Schema-driven "全部配置" (All Configuration) native page generated from the PAN-OS WebUI schema: 13,856 non-hidden nodes, native forms for objects, arrays, choices/unions, member lists, searches, sensitive-field masking, merge-safe saves, and per-use proxy-aware reads/writes.
 
-### Pending before 0.0.3
+### Fixed
 
-- Complete native coverage of every Web UI configuration option supported by the XML API. Current native forms cover only a subset; full parity is required before tagging 0.0.3.
+- Packaged production builds load the configuration schema through a bundled module instead of a blocked `connect-src` fetch.
+- All new page strings have English catalog entries; secret scanning covers schema assets and build scripts.
 
 ## [0.0.2] - 2026-12-21
 

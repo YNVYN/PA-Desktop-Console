@@ -48,7 +48,18 @@ API 工作台还提供常用预设、XPath / XML 模板、原始响应展示与�
 | 监控 | 日志查询 | 全部日志类型、条件、条数、跳过条数、排序方向、详情面板 |
 | 系统 | 提交、操作记录、PA Console 设置、SSH 终端、API 工作台、API 工具 | 提交/部分提交、本地历史、凭据与缓存、SSH、完整 API 能力 |
 
-其余 Web UI 配置项可通过 **原版 Web UI** 使用完整表单，或通过 **API 工作台** 直接读写 XPath。经典风格仅改变界面组织与视觉，不改变 API 数据源。
+其余 Web UI 配置项通过原生 **全部配置（Schema）** 页面覆盖：该页面由 WebUI 配置 schema 自动生成表单，支持全部非隐藏节点、数组条目、成员列表、choice/union 字段、搜索、敏感字段保护与合并保存。也可通过 **原版 Web UI** 使用完整表单，或通过 **API 工作台** 直接读写 XPath。经典风格仅改变界面组织与视觉，不改变 API 数据源。
+
+### 全部配置页
+
+| 项目 | 说明 |
+| --- | --- |
+| Schema 来源 | WebUI 配置 schema 快照（`panos-schema.json`，PA-VM / 11.1.4），过滤 hidden/internal 节点 |
+| 上下文 | 设备设置、网络、虚拟系统、共享配置、管理配置 |
+| 节点类型 | sequence 表单、array 条目/成员列表、choice 分支、union 字段 |
+| 字段类型 | bool、enum、rangedint、float、string、ipspec、iprange/rangelist 等 |
+| 写入 | 保存前重新读取并合并，保留未显示/未知/未编辑敏感字段；只写候选配置 |
+| 安全 | 加密、密码、密钥、哈希字段不回显；写前确认；不自动提交 |
 
 ## 语言与术语
 

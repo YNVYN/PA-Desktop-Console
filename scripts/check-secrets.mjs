@@ -23,7 +23,7 @@ const rules = [
   { name: 'Slack token', re: /\bxox[baprs]-[A-Za-z0-9-]{10,}\b/g },
   {
     name: 'credential in URL',
-    re: /\b(?:https?|socks5h?|ftp):\/\/[^\s/:@]+:[^\s/@]+@[^\s/]+/gi
+    re: /\b(?:https?|socks5h?|ftp):\/\/[^\s/:@"'<>{}]+:[^\s/@"'<>{}]+@[^\s/"'<>{}]+/gi
   },
   {
     name: 'hard-coded password',

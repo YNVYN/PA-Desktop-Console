@@ -4,6 +4,7 @@ import {
   Activity,
   AppWindow,
   Boxes,
+  Braces,
   Cable,
   ChevronDown,
   ChevronRight,
@@ -85,7 +86,8 @@ export const ROUTE_TITLES: Record<Route, string> = {
   virtualRouters: '虚拟路由器',
   staticRoutes: '静态路由',
   deviceSettings: '设备设置',
-  logs: '日志查询'
+  logs: '日志查询',
+  configSchema: '全部配置选项'
 }
 
 export function AppShell({ children }: { children: ReactNode }): JSX.Element {
@@ -274,6 +276,17 @@ export function AppShell({ children }: { children: ReactNode }): JSX.Element {
         },
         { route: 'activity', label: '操作记录', icon: <History size={18} /> },
         { route: 'settings', label: 'PA Console 设置', icon: <Settings size={18} /> }
+      ]
+    },
+    {
+      id: 'all-config',
+      title: '全部配置',
+      entries: [
+        {
+          route: 'configSchema',
+          label: '配置选项',
+          icon: <Braces size={18} />
+        }
       ]
     }
   ]
