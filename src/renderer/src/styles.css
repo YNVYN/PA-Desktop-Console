@@ -6644,3 +6644,26 @@ summary:focus-visible {
     bottom: 64px;
   }
 }
+
+/* Nested WebUI configuration navigation */
+.nav-subgroup.nav-depth-1 > .nav-subgroup-title,
+.nav-subgroup.nav-depth-2 > .nav-subgroup-title,
+.nav-subgroup.nav-depth-3 > .nav-subgroup-title,
+.nav-subgroup.nav-depth-4 > .nav-subgroup-title {
+  padding-left: 22px;
+}
+.nav-subgroup.nav-depth-2 > .nav-subgroup-title { padding-left: 34px; }
+.nav-subgroup.nav-depth-3 > .nav-subgroup-title { padding-left: 46px; }
+.nav-subgroup.nav-depth-4 > .nav-subgroup-title { padding-left: 58px; }
+.nav-subgroup .nav-subgroup-body .nav-item {
+  padding-left: 34px;
+}
+.nav-subgroup .nav-subgroup-body .nav-subgroup-body .nav-item {
+  padding-left: 46px;
+}
+.nav-subgroup .nav-subgroup-body .nav-subgroup-body .nav-subgroup-body .nav-item {
+  padding-left: 58px;
+}
+.nav-subgroup .nav-subgroup-body .nav-subgroup-body .nav-subgroup-body .nav-subgroup-body .nav-item {
+  padding-left: 70px;
+}

@@ -36,6 +36,8 @@ import {
   entrySupportsName,
   fieldHelpText,
   fieldLabel,
+  localizedFieldHelpText,
+  localizedFieldLabel,
   findActiveContext,
   findElementAtPath,
   findSchemaChild,
@@ -196,14 +198,38 @@ function pruneExpanded(
   return next
 }
 
-export function ConfigSchemaPage(): JSX.Element {
+export interface ConfigSchemaPageProps {
+  /** Fixed schema path for a dedicated native page. */
+  initialSteps?: PathStep[]
+  /** Label shown for the fixed scope root. */
+  rootLabel?: string
+  /** Hide the generic page header and sidebar. */
+  embedded?: boolean
+}
+
+function sameSteps(left: PathStep[], right: PathStep[] | undefined): boolean {
+  if (!right || left.length !== right.length) return false
+  return left.every(
+    (step, index) => step.key === right[index].key && step.name === right[index].name
+  )
+}
+
+export function ConfigSchemaPage({ initialSteps, rootLabel, embedded = false }: ConfigSchemaPageProps = {}): JSX.Element {
   const { session, notify, confirm, offline } = useApp()
   const vsys = (session.vsys ?? '').trim() || 'vsys1'
-  const contexts = useMemo(() => initialContexts(vsys), [vsys])
+  const contexts = useMemo(
+    () =>
+      initialSteps && initialSteps.length > 0
+        ? [{ id: 'fixed-scope', label: rootLabel ?? '配置', steps: initialSteps }]
+        : initialContexts(vsys),
+    [initialSteps, rootLabel, vsys]
+  )
   const [schema, setSchema] = useState<SchemaNode | null>(null)
   const [schemaLoading, setSchemaLoading] = useState(true)
   const [schemaError, setSchemaError] = useState<string | null>(null)
-  const [steps, setSteps] = useState<PathStep[]>(() => initialContexts(vsys)[0].steps)
+  const [steps, setSteps] = useState<PathStep[]>(() =>
+    initialSteps && initialSteps.length > 0 ? initialSteps : initialContexts(vsys)[0].steps
+  )
   const [searchQuery, setSearchQuery] = useState('')
   const [loadVersion, setLoadVersion] = useState(0)
   const [loading, setLoading] = useState(true)
@@ -247,7 +273,7 @@ export function ConfigSchemaPage(): JSX.Element {
         : objectFormDirty
   const activeContext = useMemo(() => findActiveContext(contexts, steps), [contexts, steps])
   const navChildren = useMemo(() => directNavChildren(currentSchema), [currentSchema])
-  const searchIndex = useMemo(() => flattenSchemaDescendants(currentSchema), [currentSchema])
+  const searchIndex = useMemo(() => flattenSchemaDescendants(currentSchema, true), [currentSchema])
   const searchResults = useMemo(
     () => searchSchemaIndex(searchIndex, searchQuery, 80),
     [searchIndex, searchQuery]
@@ -850,8 +876,8 @@ export function ConfigSchemaPage(): JSX.Element {
     depth: number
   ): JSX.Element => {
     const attr = attrOf(node)
-    const label = fieldLabel(node, key)
-    const help = fieldHelpText(node)
+    const label = localizedFieldLabel(node, key)
+    const help = localizedFieldHelpText(node)
     const required = isRequiredNode(node)
     const sensitive = isSensitiveLeaf(key, attr)
     const hint = [help, constraintHintText(attr)].filter(Boolean).join(' · ') || undefined
@@ -904,8 +930,8 @@ export function ConfigSchemaPage(): JSX.Element {
     depth: number
   ): JSX.Element => {
     const attr = attrOf(node)
-    const label = fieldLabel(node, key)
-    const help = fieldHelpText(node)
+    const label = localizedFieldLabel(node, key)
+    const help = localizedFieldHelpText(node)
     const required = isRequiredNode(node)
     const present = Boolean(draft && findElementAtPath(draft, path))
     const isUnion = isUnionSchema(node)
@@ -934,9 +960,9 @@ export function ConfigSchemaPage(): JSX.Element {
   const renderChoice = (choiceNode: SchemaNode, parentPath: string[], depth: number): JSX.Element => {
     const attr = attrOf(choiceNode)
     const branches = getChoiceBranches(choiceNode)
-    const rawLabel = fieldLabel(choiceNode, 'choice')
+    const rawLabel = localizedFieldLabel(choiceNode, 'choice')
     const label = rawLabel === 'choice' ? attrString(attr, 'name') ?? '选择分支' : rawLabel
-    const help = fieldHelpText(choiceNode)
+    const help = localizedFieldHelpText(choiceNode)
     const required = isRequiredNode(choiceNode)
     const parentXml = draft ? findElementAtPath(draft, parentPath) : null
     const selected = branches.find((branch) =>
@@ -969,7 +995,7 @@ export function ConfigSchemaPage(): JSX.Element {
             <option value="">{defaultLabel}</option>
             {branches.map((branch) => (
               <option key={branch.key} value={branch.key}>
-                {fieldLabel(branch.node, branch.key)}
+                {localizedFieldLabel(branch.node, branch.key)}
               </option>
             ))}
           </SelectInput>
@@ -1001,8 +1027,8 @@ export function ConfigSchemaPage(): JSX.Element {
     depth = 0
   ): JSX.Element => {
     const attr = attrOf(node)
-    const label = fieldLabel(node, key)
-    const help = fieldHelpText(node)
+    const label = localizedFieldLabel(node, key)
+    const help = localizedFieldHelpText(node)
     const required = isRequiredNode(node)
     const element = draft ? findElementAtPath(draft, path) : null
     const present = Boolean(element)
@@ -1059,7 +1085,7 @@ export function ConfigSchemaPage(): JSX.Element {
               className="schema-add-item"
               onClick={() => addOptionalField(item.path)}
             >
-              <span>{fieldLabel(item.node, item.key)}</span>
+              <span>{localizedFieldLabel(item.node, item.key)}</span>
               <code>{item.key}</code>
             </button>
           ))}
@@ -1134,7 +1160,7 @@ export function ConfigSchemaPage(): JSX.Element {
                     value={value}
                     spellCheck={false}
                     autoComplete="off"
-                    placeholder={fieldLabel(memberSchema, 'member')}
+                    placeholder={localizedFieldLabel(memberSchema, 'member')}
                     onChange={(event) =>
                       setMemberDraft((previous) =>
                         previous.map((item, itemIndex) =>
@@ -1265,7 +1291,7 @@ export function ConfigSchemaPage(): JSX.Element {
             {visibleEntries.map((entryXml, index) => {
               const name = entryXml.attributes.name
               const label = named && name ? name : named ? '未命名条目' : `条目 ${index + 1}`
-              const summary = summarizeEntry(entrySchema, entryXml, 3)
+              const summary = summarizeEntry(entrySchema, entryXml, 3, true)
               return (
                 <div className="schema-entry-row" key={`entry-${name ?? index}-${index}`}>
                   <button
@@ -1322,8 +1348,8 @@ export function ConfigSchemaPage(): JSX.Element {
     const key = steps[steps.length - 1]?.key ?? 'leaf'
     const attr = attrOf(leafNode)
     const sensitive = isSensitiveLeaf(key, attr)
-    const label = fieldLabel(leafNode, key)
-    const help = fieldHelpText(leafNode)
+    const label = localizedFieldLabel(leafNode, key)
+    const help = localizedFieldHelpText(leafNode)
     const hint = [help, constraintHintText(attr)].filter(Boolean).join(' · ') || undefined
     const required = isRequiredNode(leafNode)
     const changed = sensitive ? leafInput !== '' : leafInput !== leafOriginal
@@ -1414,7 +1440,7 @@ export function ConfigSchemaPage(): JSX.Element {
         <div className="schema-main-head">
           <div className="schema-main-titles">
             <div className="schema-main-title-row">
-              <h2>{currentTitle(currentSchema, steps)}</h2>
+              <h2>{sameSteps(steps, initialSteps) && rootLabel ? rootLabel : currentTitle(currentSchema, steps)}</h2>
               <Badge tone="blue">{nodeTypeText(currentSchema)}</Badge>
             </div>
             <code className="schema-xpath">{currentXPath}</code>
@@ -1511,7 +1537,7 @@ export function ConfigSchemaPage(): JSX.Element {
     const last = pathSteps[pathSteps.length - 1]
     if (!last) return '配置根'
     if (last.key === 'entry' && last.name !== undefined) return last.name
-    return fieldLabel(node, last.key)
+    return localizedFieldLabel(node, last.key)
   }
 
   const renderSidebar = (): JSX.Element => (
@@ -1617,10 +1643,10 @@ export function ConfigSchemaPage(): JSX.Element {
                     type="button"
                     className="schema-nav-item"
                     onClick={() => handleSearchChild(child)}
-                    title={fieldLabel(child.node, child.key)}
+                    title={localizedFieldLabel(child.node, child.key)}
                   >
                     <span className="schema-nav-item-head">
-                      <span className="schema-nav-label">{fieldLabel(child.node, child.key)}</span>
+                      <span className="schema-nav-label">{localizedFieldLabel(child.node, child.key)}</span>
                       <Badge tone={child.viaChoice ? 'violet' : 'neutral'}>
                         {child.viaChoice ? '分支' : nodeTypeText(child.node)}
                       </Badge>
@@ -1639,6 +1665,14 @@ export function ConfigSchemaPage(): JSX.Element {
       </div>
     </aside>
   )
+
+  if (embedded) {
+    return (
+      <div className="schema-embed" data-revision={revision}>
+        {renderMain()}
+      </div>
+    )
+  }
 
   return (
     <div className="schema-page" data-revision={revision}>

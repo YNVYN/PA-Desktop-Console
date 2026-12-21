@@ -41,25 +41,30 @@ API 工作台还提供常用预设、XPath / XML 模板、原始响应展示与�
 | 类别 | 页面 | 能力 |
 | --- | --- | --- |
 | 概览 | 设备概览、待提交变更、设备信息 | 实时 API 数据与本地缓存 |
-| 对象 | 地址、地址组、服务、服务组、标签、应用程序、应用程序组、外部动态列表 | 列表、搜索、分页、新建、编辑、删除 |
-| 策略 | 安全策略、NAT 策略 | 完整表单、校验、新建、编辑、删除、排序 |
-| 网络 | 区域、以太网接口、回环接口、隧道接口、虚拟路由器、静态路由 | 搜索、分页、新建、编辑、删除；静态路由按虚拟路由器筛选 |
-| 设备 | 设备设置 | 主机名、DNS 域名、时区、登录横幅、主/备 DNS、主/备 NTP |
+| 策略 | 10 个 WebUI 策略页（Security 含 Default Rules、NAT、QoS、PBF、Decryption、Tunnel Inspection、Application Override、Authentication、DoS Protection、SD-WAN） | 独立原生页；规则列表、进入规则全字段编辑、新增/删除；保存到候选配置 |
+| 对象 | 37 个 WebUI 对象页（地址/地址组/区域/动态用户组/应用程序/应用程序组/应用程序过滤器/服务/服务组/标记/设备/GlobalProtect/Custom Objects/Security Profiles/Security Profile Groups/Log Forwarding/Authentication/Decryption Profile/SD-WAN/Schedules） | 地址、地址组、应用程序组、服务组复用精细页面；其余为 schema 生成的独立页面，标签页按 WebUI 分组 |
+| 网络 | 36 个 WebUI 网络页（Interfaces 六个标签页、Zones、VLANs、Virtual Wires、Virtual Routers、Routing/Logical Routers/Routing Profiles 七类、IPSec/GRE Tunnels、DHCP、DNS Proxy、Proxy、GlobalProtect 五页、QoS、LLDP、Network Profiles 十页、SD-WAN Interface Profile） | 独立原生页；数组条目与全字段表单；BGP/OSPF/OSPFv3/RIPv2/Filters/Multicast 的页内标签拆分为作用域 |
+| 设备 | 49 个 WebUI 设备页中 37 个配置页（Setup 34 个配置域、HA、密码配置档、管理员、管理角色、Authentication Profile/Sequence、User Identification、IoT DHCP 日志采集、Data Redistribution、VM 信息源、证书管理 7 页、Response Pages、Log Settings、Server Profiles 12 页、本地用户/用户组、Scheduled Log Export、Dynamic Updates、Master Key 自检等） | 独立原生页；Setup、User Identification 等复合页按 WebUI 标签拆分为多个作用域 |
+| 不纳入配置的原生菜单 | Software、GlobalProtect Client、Plugins、VM-Series、OpenConfig、Licenses、Support、Policy Recommendation（IoT/SaaS）、Config Audit、Device Quarantine、Troubleshooting（12 页） | 运营/状态/诊断页面；无对应 XML 候选配置节点，保留原版 Web UI 或 API 工具入口 |
 | 监控 | 日志查询 | 全部日志类型、条件、条数、跳过条数、排序方向、详情面板 |
 | 系统 | 提交、操作记录、PA Console 设置、SSH 终端、API 工作台、API 工具 | 提交/部分提交、本地历史、凭据与缓存、SSH、完整 API 能力 |
 
-其余 Web UI 配置项通过原生 **全部配置（Schema）** 页面覆盖：该页面由 WebUI 配置 schema 自动生成表单，支持全部非隐藏节点、数组条目、成员列表、choice/union 字段、搜索、敏感字段保护与合并保存。也可通过 **原版 Web UI** 使用完整表单，或通过 **API 工作台** 直接读写 XPath。经典风格仅改变界面组织与视觉，不改变 API 数据源。
+WebUI 菜单共 132 个叶页面：120 个配置页中，116 个由 schema 生成专用原生页、4 个复用精细原生页；另有 12 个运营/状态页不纳入。导航按 WebUI 层级生成，三层子分类均可折叠；原“全部配置”单页已移除。平台运行时把各页面的作用域、标签与配置集合映射到具体 XPath。
 
-### 全部配置页
+### 逐页 WebUI 映射
 
 | 项目 | 说明 |
 | --- | --- |
-| Schema 来源 | WebUI 配置 schema 快照（`panos-schema.json`，PA-VM / 11.1.4），过滤 hidden/internal 节点 |
-| 上下文 | 设备设置、网络、虚拟系统、共享配置、管理配置 |
-| 节点类型 | sequence 表单、array 条目/成员列表、choice 分支、union 字段 |
-| 字段类型 | bool、enum、rangedint、float、string、ipspec、iprange/rangelist 等 |
-| 写入 | 保存前重新读取并合并，保留未显示/未知/未编辑敏感字段；只写候选配置 |
-| 安全 | 加密、密码、密钥、哈希字段不回显；写前确认；不自动提交 |
+| 映射来源 | `docs/webui-pages/*.json`（WebUI 菜单叶 id、标题、路径、作用域、备注）；最终资源 `src/renderer/src/assets/webui-config-pages.json` |
+| 菜单来源 | 实际 WebUI 侧栏树（`webui-config-tree.json`），中文标签取 PAN-OS zh_CN 官方语言包 |
+| 页面数量 | 132 个叶页面：116 config、4 existing、12 exclude |
+| 作用域 | 204 个；每个均校验 schema 路径、设备/vsys entry 限制、非 hidden/internal |
+| 策略/日志直达 | 策略作用域直接定位 `rulebase.*.rules`，日志设置直接定位 `shared.log-settings.*.match-list`；等价/重复读取同一节点的页签合并为组合标签 |
+| Schema 与中文 | `panos-schema.json`（PA-VM / 11.1.4 快照，14k+ 节点）；`panos-schema-zh.json` 使用官方中文语言包为字段标签/帮助与简单字段键提供中文 |
+| 字段类型 | bool、enum、rangedint、float、string、ipspec、iprange/rangelist、sequence、array、choice、union |
+| 写入 | 保存前重新读取并合并，保留未显示/未知/未编辑敏感字段；只写候选配置；不自动提交 |
+| 安全 | 加密、密码、密钥、哈希字段不回显；写前确认 |
+| 已知边界 | WebUI 脚本引用但当前 schema 不存在的节点（PoE/Cellular/Fail-open、部分 Setup/日志类型等）不定向生成无效表单；需更新对应版本 schema 后再生成 |
 
 ## 语言与术语
 

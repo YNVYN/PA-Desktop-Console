@@ -1,0 +1,273 @@
+{
+  "category": "device",
+  "part": "rest",
+  "pages": [
+    {
+      "id": "device/server-profile/syslog",
+      "path": "Device > Server Profiles > Syslog",
+      "title": "Syslog",
+      "handling": "config",
+      "scopes": [
+        {
+          "label": "Syslog",
+          "schema": "shared.log-settings.syslog"
+        }
+      ],
+      "notes": "WebUI 该页的 readSchema 为 log-settings.syslog（shared）；schema 的 shared.server-profile 下没有 syslog 键，实际配置节点为 shared.log-settings.syslog（array）。"
+    },
+    {
+      "id": "device/server-profile/email",
+      "path": "Device > Server Profiles > Email",
+      "title": "Email",
+      "handling": "config",
+      "scopes": [
+        {
+          "label": "Email",
+          "schema": "shared.log-settings.email"
+        }
+      ],
+      "notes": "WebUI 该页的 readSchema 为 log-settings.email（shared/cms-private）；schema 的 shared.server-profile 下没有 email 键，实际配置节点为 shared.log-settings.email（array）。"
+    },
+    {
+      "id": "device/server-profile/http",
+      "path": "Device > Server Profiles > HTTP",
+      "title": "HTTP",
+      "handling": "config",
+      "scopes": [
+        {
+          "label": "HTTP",
+          "schema": "shared.log-settings.http"
+        }
+      ],
+      "notes": "WebUI 该页的 readSchema 为 log-settings.http（shared）；schema 的 shared.server-profile 下没有 http 键，实际配置节点为 shared.log-settings.http（array）。"
+    },
+    {
+      "id": "device/server-profile/netflow",
+      "path": "Device > Server Profiles > Netflow",
+      "title": "Netflow",
+      "handling": "config",
+      "scopes": [
+        {
+          "label": "Netflow",
+          "schema": "shared.server-profile.netflow"
+        }
+      ],
+      "notes": "schema 键名为 netflow；WebUI readSchema 为 server-profile.netflow（shared）。"
+    },
+    {
+      "id": "device/server-profile/radius",
+      "path": "Device > Server Profiles > RADIUS",
+      "title": "RADIUS",
+      "handling": "config",
+      "scopes": [
+        {
+          "label": "RADIUS",
+          "schema": "shared.server-profile.radius"
+        }
+      ]
+    },
+    {
+      "id": "device/server-profile/scp",
+      "path": "Device > Server Profiles > SCP",
+      "title": "SCP",
+      "handling": "config",
+      "scopes": [
+        {
+          "label": "SCP",
+          "schema": "shared.server-profile.scp"
+        }
+      ]
+    },
+    {
+      "id": "device/server-profile/tacplus",
+      "path": "Device > Server Profiles > TACACS+",
+      "title": "TACACS+",
+      "handling": "config",
+      "scopes": [
+        {
+          "label": "TACACS+",
+          "schema": "shared.server-profile.tacplus"
+        }
+      ],
+      "notes": "schema 键名为 tacplus（不是 tacacs-plus）；WebUI readSchema 为 server-profile.tacplus（shared）。"
+    },
+    {
+      "id": "device/server-profile/ldap",
+      "path": "Device > Server Profiles > LDAP",
+      "title": "LDAP",
+      "handling": "config",
+      "scopes": [
+        {
+          "label": "LDAP",
+          "schema": "shared.server-profile.ldap"
+        }
+      ]
+    },
+    {
+      "id": "device/server-profile/kerberos",
+      "path": "Device > Server Profiles > Kerberos",
+      "title": "Kerberos",
+      "handling": "config",
+      "scopes": [
+        {
+          "label": "Kerberos",
+          "schema": "shared.server-profile.kerberos"
+        }
+      ]
+    },
+    {
+      "id": "device/server-profile/saml_idp",
+      "path": "Device > Server Profiles > SAML Identity Provider",
+      "title": "SAML Identity Provider",
+      "handling": "config",
+      "scopes": [
+        {
+          "label": "SAML Identity Provider",
+          "schema": "shared.server-profile.saml-idp"
+        }
+      ],
+      "notes": "页面 id 使用 saml_idp，schema 键名为 saml-idp；WebUI readSchema 为 server-profile.saml-idp（shared）。"
+    },
+    {
+      "id": "device/server-profile/mfa",
+      "path": "Device > Server Profiles > Multi Factor Authentication",
+      "title": "Multi Factor Authentication",
+      "handling": "config",
+      "scopes": [
+        {
+          "label": "Multi Factor Authentication",
+          "schema": "shared.server-profile.mfa-server-profile"
+        }
+      ],
+      "notes": "页面 id 为 mfa，schema 键名为 mfa-server-profile；WebUI readSchema 为 server-profile.mfa-server-profile（shared）。"
+    },
+    {
+      "id": "device/local-user-database/users",
+      "path": "Device > Local User Database > Users",
+      "title": "Users",
+      "handling": "config",
+      "scopes": [
+        {
+          "label": "Local Users",
+          "schema": "shared.local-user-database.user"
+        }
+      ],
+      "notes": "页面 id 为 users，schema 键为单数 user；WebUI readSchema 为 local-user-database.user（shared）。"
+    },
+    {
+      "id": "device/local-user-database/user-groups",
+      "path": "Device > Local User Database > User Groups",
+      "title": "User Groups",
+      "handling": "config",
+      "scopes": [
+        {
+          "label": "Local User Groups",
+          "schema": "shared.local-user-database.user-group"
+        }
+      ],
+      "notes": "页面 id 为 user-groups，schema 键为单数 user-group；WebUI readSchema 为 local-user-database.user-group。"
+    },
+    {
+      "id": "device/scheduled-log-export",
+      "path": "Device > Scheduled Log Export",
+      "title": "Scheduled Log Export",
+      "handling": "config",
+      "scopes": [
+        {
+          "label": "Scheduled Log Export",
+          "schema": "devices.entry.deviceconfig.system.log-export-schedule"
+        }
+      ],
+      "notes": "WebUI readSchema 指向 devices.entry.deviceconfig.system.log-export-schedule.entry；按 scope 规则只取数组容器 devices.entry.deviceconfig.system.log-export-schedule，不包含 entry。"
+    },
+    {
+      "id": "device/software",
+      "path": "Device > Software",
+      "title": "Software",
+      "handling": "exclude",
+      "reason": "软件版本升级/安装及软件包管理，属于运营操作；当前 schema 中没有对应 Device > Software 的候选配置节点（update-schedule 仅是内容更新计划，不是 PAN-OS 软件版本配置）。"
+    },
+    {
+      "id": "device/global-protect-client",
+      "path": "Device > GlobalProtect Client",
+      "title": "GlobalProtect Client",
+      "handling": "exclude",
+      "reason": "GlobalProtect 客户端软件包的下载/安装等运营管理，不是 XML 候选配置表单；schema 中没有对应配置节点（GlobalProtect 门户/网关配置在 devices.entry.vsys.entry.global-protect，属于 Network > GlobalProtect，非本页）。"
+    },
+    {
+      "id": "device/dynamic-updates",
+      "path": "Device > Dynamic Updates",
+      "title": "Dynamic Updates",
+      "handling": "config",
+      "scopes": [
+        {
+          "label": "Update Schedule",
+          "schema": "devices.entry.deviceconfig.system.update-schedule"
+        }
+      ],
+      "notes": "页面同时包含配置与运营部分：更新计划映射到 devices.entry.deviceconfig.system.update-schedule；立即检查/下载/安装为运营操作，未映射。当前 schema 的 update-schedule 下没有 WebUI 的 iot、url-database 子键。"
+    },
+    {
+      "id": "device/plugins",
+      "path": "Device > Plugins",
+      "title": "Plugins",
+      "handling": "exclude",
+      "reason": "插件上传/安装/启用/卸载的运营页面；schema 中仅有 admin-role 的 UI 权限位，没有插件配置节点。"
+    },
+    {
+      "id": "plugins/VM Series",
+      "path": "Device > VM-Series",
+      "title": "VM-Series",
+      "handling": "exclude",
+      "reason": "VM-Series 插件/授权相关的运营页面；schema 中没有 vm-series 对应的候选配置节点。"
+    },
+    {
+      "id": "plugins/OpenConfig",
+      "path": "Device > OpenConfig",
+      "title": "OpenConfig",
+      "handling": "exclude",
+      "reason": "OpenConfig 插件页面的运营管理；schema 中没有 openconfig 配置节点。"
+    },
+    {
+      "id": "device/licenses",
+      "path": "Device > Licenses",
+      "title": "Licenses",
+      "handling": "exclude",
+      "reason": "许可证激活/停用/查询属运营操作；schema 中没有许可证配置节点（仅有平台/只读上限类字段）。"
+    },
+    {
+      "id": "device/support",
+      "path": "Device > Support",
+      "title": "Support",
+      "handling": "exclude",
+      "reason": "支持状态、支持文件与支持授权相关操作属运营功能；schema 中没有对应候选配置节点。"
+    },
+    {
+      "id": "device/master-key",
+      "path": "Device > Master Key and Diagnostics",
+      "title": "Master Key and Diagnostics",
+      "handling": "config",
+      "scopes": [
+        {
+          "label": "Scheduled Self-Tests",
+          "schema": "devices.entry.deviceconfig.setting.management.common-criteria.self-test-schedule"
+        }
+      ],
+      "notes": "页面同时包含配置与运营部分：主密钥部署/更换、运行自检为运营操作，未映射；自检计划映射到 devices.entry.deviceconfig.setting.management.common-criteria.self-test-schedule。另有 devices.entry.deviceconfig.system.auto-renew-mkey-lifetime（单个 rangedint，非 sequence/array 容器），因 scope 根容器约束未列为独立 scope，后续原生页面需单独处理该字段。"
+    },
+    {
+      "id": "device/policy-recommendations/iot",
+      "path": "Device > Policy Recommendation > IoT",
+      "title": "IoT",
+      "handling": "exclude",
+      "reason": "策略推荐（IoT）为基于流量的建议/采用视图，属于运营功能；schema 中没有对应候选配置节点（IoT Security 配置在 devices.entry.deviceconfig.setting.iot，属于 Device > IoT Security 页面，非策略推荐）。"
+    },
+    {
+      "id": "device/policy-recommendations/saas",
+      "path": "Device > Policy Recommendation > SaaS",
+      "title": "SaaS",
+      "handling": "exclude",
+      "reason": "策略推荐（SaaS）为基于流量的建议/采用视图，属于运营功能；schema 中没有对应候选配置节点。"
+    }
+  ]
+}

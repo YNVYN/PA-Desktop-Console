@@ -1,0 +1,506 @@
+{
+  "category": "objects",
+  "pages": [
+    {
+      "id": "objects/addresses",
+      "path": "Objects > Addresses",
+      "title": "Addresses",
+      "handling": "existing",
+      "route": "addresses",
+      "scopes": [
+        {
+          "label": "Addresses",
+          "schema": "devices.entry.vsys.entry.address"
+        }
+      ],
+      "notes": "现有原生 addresses 路由覆盖 ip-netmask、ip-range、ip-wildcard、fqdn 地址、描述与标签。"
+    },
+    {
+      "id": "objects/address-groups",
+      "path": "Objects > Address Groups",
+      "title": "Address Groups",
+      "handling": "existing",
+      "route": "addressGroups",
+      "scopes": [
+        {
+          "label": "Address Groups",
+          "schema": "devices.entry.vsys.entry.address-group"
+        }
+      ],
+      "notes": "现有原生 addressGroups 路由覆盖静态/动态地址组、描述与标签。"
+    },
+    {
+      "id": "objects/regions",
+      "path": "Objects > Regions",
+      "title": "Regions",
+      "handling": "config",
+      "scopes": [
+        {
+          "label": "Regions",
+          "schema": "devices.entry.vsys.entry.region"
+        }
+      ],
+      "notes": "管理自定义区域；predefined.region 为只读预定义区域。"
+    },
+    {
+      "id": "objects/dynamic-user-groups",
+      "path": "Objects > Dynamic User Groups",
+      "title": "Dynamic User Groups",
+      "handling": "config",
+      "scopes": [
+        {
+          "label": "Dynamic User Groups",
+          "schema": "devices.entry.vsys.entry.dynamic-user-group"
+        }
+      ],
+      "notes": "按标签过滤器匹配用户；配置位于 vsys 级 dynamic-user-group。"
+    },
+    {
+      "id": "objects/applications",
+      "path": "Objects > Applications",
+      "title": "Applications",
+      "handling": "existing",
+      "route": "applications",
+      "scopes": [
+        {
+          "label": "Applications",
+          "schema": "devices.entry.vsys.entry.application"
+        },
+        {
+          "label": "Application Tags",
+          "schema": "devices.entry.vsys.entry.application-tag"
+        },
+        {
+          "label": "Predefined Application Overrides",
+          "schema": "shared.override.application"
+        },
+        {
+          "label": "Application ALG Overrides",
+          "schema": "shared.alg-override.application"
+        }
+      ],
+      "notes": "WebUI Applications 页面同时展示只读预定义应用和可配置应用；schema 中可配置集合包括自定义应用 (devices.entry.vsys.entry.application)、应用标签 (devices.entry.vsys.entry.application-tag)、预定义应用覆盖 (shared.override.application) 与 ALG 覆盖 (shared.alg-override.application)。现有原生 applications 路由仅覆盖自定义应用条目。"
+    },
+    {
+      "id": "objects/application-groups",
+      "path": "Objects > Application Groups",
+      "title": "Application Groups",
+      "handling": "existing",
+      "route": "applicationGroups",
+      "scopes": [
+        {
+          "label": "Application Groups",
+          "schema": "devices.entry.vsys.entry.application-group"
+        }
+      ],
+      "notes": "现有原生 applicationGroups 路由覆盖应用组成员。"
+    },
+    {
+      "id": "objects/application-filters",
+      "path": "Objects > Application Filters",
+      "title": "Application Filters",
+      "handling": "config",
+      "scopes": [
+        {
+          "label": "Application Filters",
+          "schema": "devices.entry.vsys.entry.application-filter"
+        }
+      ],
+      "notes": "应用过滤器是独立对象集合，与自定义应用分开存储。"
+    },
+    {
+      "id": "objects/services",
+      "path": "Objects > Services",
+      "title": "Services",
+      "handling": "existing",
+      "route": "services",
+      "scopes": [
+        {
+          "label": "Services",
+          "schema": "devices.entry.vsys.entry.service"
+        }
+      ],
+      "notes": "现有原生 services 路由覆盖 tcp/udp 目的端口、源端口、描述与标签；protocol.tcp/udp.override 会话超时覆盖未在原生表单中提供。"
+    },
+    {
+      "id": "objects/service-groups",
+      "path": "Objects > Service Groups",
+      "title": "Service Groups",
+      "handling": "existing",
+      "route": "serviceGroups",
+      "scopes": [
+        {
+          "label": "Service Groups",
+          "schema": "devices.entry.vsys.entry.service-group"
+        }
+      ],
+      "notes": "现有原生 serviceGroups 路由覆盖成员与标签。"
+    },
+    {
+      "id": "objects/tags",
+      "path": "Objects > Tags",
+      "title": "Tags",
+      "handling": "existing",
+      "route": "tags",
+      "scopes": [
+        {
+          "label": "Tags",
+          "schema": "devices.entry.vsys.entry.tag"
+        }
+      ],
+      "notes": "现有原生 tags 路由当前仅支持名称的创建/删除；schema 中的 color、comments 字段未覆盖。"
+    },
+    {
+      "id": "objects/devices",
+      "path": "Objects > Devices",
+      "title": "Devices",
+      "handling": "config",
+      "scopes": [
+        {
+          "label": "Devices",
+          "schema": "devices.entry.vsys.entry.device-object"
+        }
+      ],
+      "notes": "Devices 对象用于 User-ID 终端识别，不是设备配置。"
+    },
+    {
+      "id": "objects/global-protect/hip-objects",
+      "path": "Objects > GlobalProtect > HIP Objects",
+      "title": "HIP Objects",
+      "handling": "config",
+      "scopes": [
+        {
+          "label": "HIP Objects",
+          "schema": "devices.entry.vsys.entry.profiles.hip-objects"
+        }
+      ],
+      "notes": "HIP Objects 位于 vsys profiles.hip-objects，不在 global-protect 容器下。"
+    },
+    {
+      "id": "objects/global-protect/hip-profiles",
+      "path": "Objects > GlobalProtect > HIP Profiles",
+      "title": "HIP Profiles",
+      "handling": "config",
+      "scopes": [
+        {
+          "label": "HIP Profiles",
+          "schema": "devices.entry.vsys.entry.profiles.hip-profiles"
+        }
+      ],
+      "notes": "HIP Profiles 位于 vsys profiles.hip-profiles。"
+    },
+    {
+      "id": "objects/dynamic-block-lists",
+      "path": "Objects > External Dynamic Lists",
+      "title": "External Dynamic Lists",
+      "handling": "existing",
+      "route": "externalLists",
+      "scopes": [
+        {
+          "label": "External Dynamic Lists",
+          "schema": "devices.entry.vsys.entry.external-list"
+        }
+      ],
+      "notes": "现有原生 externalLists 路由覆盖 IP/Domain/URL 列表的来源 URL、拉取时间和描述；predefined-*、IMSI/IMEI、auth、recurring、exception-list、expand-domain、certificate-profile 等字段未在原生表单中提供。"
+    },
+    {
+      "id": "objects/custom-objects/data-patterns",
+      "path": "Objects > Custom Objects > Data Patterns",
+      "title": "Data Patterns",
+      "handling": "config",
+      "scopes": [
+        {
+          "label": "Data Patterns",
+          "schema": "devices.entry.vsys.entry.profiles.data-objects"
+        }
+      ],
+      "notes": "自定义数据模式位于 profiles.data-objects；与 Security Profiles > Data Filtering (profiles.data-filtering) 不同。"
+    },
+    {
+      "id": "objects/custom-objects/spyware",
+      "path": "Objects > Custom Objects > Spyware",
+      "title": "Spyware",
+      "handling": "config",
+      "scopes": [
+        {
+          "label": "Spyware",
+          "schema": "devices.entry.vsys.entry.threats.spyware"
+        }
+      ],
+      "notes": "自定义 Spyware 签名位于 vsys threats.spyware；与 Security Profiles > Anti-Spyware (profiles.spyware) 不同。"
+    },
+    {
+      "id": "objects/custom-objects/vulnerability",
+      "path": "Objects > Custom Objects > Vulnerability",
+      "title": "Vulnerability",
+      "handling": "config",
+      "scopes": [
+        {
+          "label": "Vulnerability",
+          "schema": "devices.entry.vsys.entry.threats.vulnerability"
+        }
+      ],
+      "notes": "自定义 Vulnerability 签名位于 vsys threats.vulnerability；与 Security Profiles > Vulnerability Protection (profiles.vulnerability) 不同。"
+    },
+    {
+      "id": "objects/custom-objects/url-category",
+      "path": "Objects > Custom Objects > URL Category",
+      "title": "URL Category",
+      "handling": "config",
+      "scopes": [
+        {
+          "label": "URL Category",
+          "schema": "devices.entry.vsys.entry.profiles.custom-url-category"
+        }
+      ],
+      "notes": "自定义 URL Category 位于 profiles.custom-url-category。"
+    },
+    {
+      "id": "objects/security-profiles/antivirus",
+      "path": "Objects > Security Profiles > Antivirus",
+      "title": "Antivirus",
+      "handling": "config",
+      "scopes": [
+        {
+          "label": "Antivirus",
+          "schema": "devices.entry.vsys.entry.profiles.virus"
+        }
+      ]
+    },
+    {
+      "id": "objects/security-profiles/anti-spyware",
+      "path": "Objects > Security Profiles > Anti-Spyware",
+      "title": "Anti-Spyware",
+      "handling": "config",
+      "scopes": [
+        {
+          "label": "Anti-Spyware",
+          "schema": "devices.entry.vsys.entry.profiles.spyware"
+        }
+      ],
+      "notes": "安全配置文件；Custom Objects > Spyware 位于 threats.spyware。"
+    },
+    {
+      "id": "objects/security-profiles/vulnerability-protection",
+      "path": "Objects > Security Profiles > Vulnerability Protection",
+      "title": "Vulnerability Protection",
+      "handling": "config",
+      "scopes": [
+        {
+          "label": "Vulnerability Protection",
+          "schema": "devices.entry.vsys.entry.profiles.vulnerability"
+        }
+      ],
+      "notes": "安全配置文件；Custom Objects > Vulnerability 位于 threats.vulnerability。"
+    },
+    {
+      "id": "objects/security-profiles/url-filtering",
+      "path": "Objects > Security Profiles > URL Filtering",
+      "title": "URL Filtering",
+      "handling": "config",
+      "scopes": [
+        {
+          "label": "URL Filtering",
+          "schema": "devices.entry.vsys.entry.profiles.url-filtering"
+        }
+      ]
+    },
+    {
+      "id": "objects/security-profiles/file-blocking",
+      "path": "Objects > Security Profiles > File Blocking",
+      "title": "File Blocking",
+      "handling": "config",
+      "scopes": [
+        {
+          "label": "File Blocking",
+          "schema": "devices.entry.vsys.entry.profiles.file-blocking"
+        }
+      ]
+    },
+    {
+      "id": "objects/security-profiles/wildfire-analysis",
+      "path": "Objects > Security Profiles > WildFire Analysis",
+      "title": "WildFire Analysis",
+      "handling": "config",
+      "scopes": [
+        {
+          "label": "WildFire Analysis",
+          "schema": "devices.entry.vsys.entry.profiles.wildfire-analysis"
+        }
+      ]
+    },
+    {
+      "id": "objects/security-profiles/data-filtering",
+      "path": "Objects > Security Profiles > Data Filtering",
+      "title": "Data Filtering",
+      "handling": "config",
+      "scopes": [
+        {
+          "label": "Data Filtering",
+          "schema": "devices.entry.vsys.entry.profiles.data-filtering"
+        }
+      ],
+      "notes": "安全配置文件；自定义数据模式位于 profiles.data-objects。"
+    },
+    {
+      "id": "objects/security-profiles/dos-protection",
+      "path": "Objects > Security Profiles > DoS Protection",
+      "title": "DoS Protection",
+      "handling": "config",
+      "scopes": [
+        {
+          "label": "DoS Protection",
+          "schema": "devices.entry.vsys.entry.profiles.dos-protection"
+        }
+      ],
+      "notes": "DoS Protection Profile；DoS 规则位于 rulebase.dos。"
+    },
+    {
+      "id": "objects/security-profiles/gtp-protection",
+      "path": "Objects > Security Profiles > Mobile Network Protection",
+      "title": "Mobile Network Protection",
+      "handling": "config",
+      "scopes": [
+        {
+          "label": "Mobile Network Protection",
+          "schema": "devices.entry.vsys.entry.profiles.gtp"
+        }
+      ],
+      "notes": "WebUI 标题为 Mobile Network Protection，schema 路径为 profiles.gtp。"
+    },
+    {
+      "id": "objects/security-profiles/sctp-protection",
+      "path": "Objects > Security Profiles > SCTP Protection",
+      "title": "SCTP Protection",
+      "handling": "config",
+      "scopes": [
+        {
+          "label": "SCTP Protection",
+          "schema": "devices.entry.vsys.entry.profiles.sctp"
+        }
+      ],
+      "notes": "schema 路径为 profiles.sctp。"
+    },
+    {
+      "id": "objects/security-profile-groups",
+      "path": "Objects > Security Profile Groups",
+      "title": "Security Profile Groups",
+      "handling": "config",
+      "scopes": [
+        {
+          "label": "Security Profile Groups",
+          "schema": "devices.entry.vsys.entry.profile-group"
+        }
+      ],
+      "notes": "Security Profile Groups 位于 vsys profile-group，引用各安全配置文件。"
+    },
+    {
+      "id": "objects/log-forwarding",
+      "path": "Objects > Log Forwarding",
+      "title": "Log Forwarding",
+      "handling": "config",
+      "scopes": [
+        {
+          "label": "Log Forwarding",
+          "schema": "shared.log-settings.profiles"
+        }
+      ],
+      "notes": "Objects > Log Forwarding 配置 shared.log-settings.profiles；Device > Log Settings 的 shared.log-settings.system/config/userid 等设备日志设置不在此页。"
+    },
+    {
+      "id": "objects/authentication",
+      "path": "Objects > Authentication",
+      "title": "Authentication",
+      "handling": "config",
+      "scopes": [
+        {
+          "label": "Authentication Enforcement (vsys)",
+          "schema": "devices.entry.vsys.entry.authentication-object"
+        },
+        {
+          "label": "Authentication Enforcement (shared)",
+          "schema": "shared.authentication-object"
+        }
+      ],
+      "notes": "本页管理 Authentication Enforcement 对象，按位置存于 vsys 或 shared authentication-object；Device > Authentication Profile、Server Profiles、Local User Database 不是本页。"
+    },
+    {
+      "id": "objects/decryption/decryption-profile",
+      "path": "Objects > Decryption > Decryption Profile",
+      "title": "Decryption Profile",
+      "handling": "config",
+      "scopes": [
+        {
+          "label": "Decryption Profile",
+          "schema": "devices.entry.vsys.entry.profiles.decryption"
+        }
+      ],
+      "notes": "包含 SSL Forward Proxy、SSL Inbound Proxy、SSL Protocol Settings、SSL No Proxy、SSH Proxy 等页内标签，均落在 profiles.decryption 条目。"
+    },
+    {
+      "id": "objects/sdwan/sdwan-profile",
+      "path": "Objects > SD-WAN Link Management > Path Quality Profile",
+      "title": "Path Quality Profile",
+      "handling": "config",
+      "scopes": [
+        {
+          "label": "Path Quality Profile",
+          "schema": "devices.entry.vsys.entry.profiles.sdwan-path-quality"
+        }
+      ],
+      "notes": "位于 profiles.sdwan-path-quality。"
+    },
+    {
+      "id": "objects/sdwan/sdwan-saas-quality-profile",
+      "path": "Objects > SD-WAN Link Management > SaaS Quality Profile",
+      "title": "SaaS Quality Profile",
+      "handling": "config",
+      "scopes": [
+        {
+          "label": "SaaS Quality Profile",
+          "schema": "devices.entry.vsys.entry.profiles.sdwan-saas-quality"
+        }
+      ],
+      "notes": "位于 profiles.sdwan-saas-quality。"
+    },
+    {
+      "id": "objects/sdwan/sdwan-dist-profile",
+      "path": "Objects > SD-WAN Link Management > Traffic Distribution Profile",
+      "title": "Traffic Distribution Profile",
+      "handling": "config",
+      "scopes": [
+        {
+          "label": "Traffic Distribution Profile",
+          "schema": "devices.entry.vsys.entry.profiles.sdwan-traffic-distribution"
+        }
+      ],
+      "notes": "位于 profiles.sdwan-traffic-distribution。"
+    },
+    {
+      "id": "objects/sdwan/sdwan-error-correction-profile",
+      "path": "Objects > SD-WAN Link Management > Error Correction Profile",
+      "title": "Error Correction Profile",
+      "handling": "config",
+      "scopes": [
+        {
+          "label": "Error Correction Profile",
+          "schema": "devices.entry.vsys.entry.profiles.sdwan-error-correction"
+        }
+      ],
+      "notes": "位于 profiles.sdwan-error-correction。"
+    },
+    {
+      "id": "objects/schedules",
+      "path": "Objects > Schedules",
+      "title": "Schedules",
+      "handling": "config",
+      "scopes": [
+        {
+          "label": "Schedules",
+          "schema": "devices.entry.vsys.entry.schedule"
+        }
+      ],
+      "notes": "位于 vsys schedule。"
+    }
+  ]
+}

@@ -1,0 +1,543 @@
+{
+  "category": "device",
+  "part": "setup",
+  "pages": [
+    {
+      "id": "device/setup",
+      "path": "Device > Setup",
+      "title": "Setup",
+      "handling": "config",
+      "scopes": [
+        {
+          "label": "Management",
+          "schema": "devices.entry.deviceconfig.system"
+        },
+        {
+          "label": "General Settings",
+          "schema": "devices.entry.deviceconfig.setting"
+        },
+        {
+          "label": "Authentication",
+          "schema": "devices.entry.deviceconfig.setting.management"
+        },
+        {
+          "label": "Logging",
+          "schema": "devices.entry.deviceconfig.setting.management"
+        },
+        {
+          "label": "Panorama",
+          "schema": "devices.entry.deviceconfig.system.panorama"
+        },
+        {
+          "label": "Panorama (Management)",
+          "schema": "devices.entry.deviceconfig.setting.management"
+        },
+        {
+          "label": "Rulebase",
+          "schema": "devices.entry.deviceconfig.setting.management"
+        },
+        {
+          "label": "Services",
+          "schema": "devices.entry.deviceconfig.system"
+        },
+        {
+          "label": "Services (Virtual Systems)",
+          "schema": "devices.entry.vsys.entry.route.service"
+        },
+        {
+          "label": "Interfaces",
+          "schema": "devices.entry.deviceconfig.system"
+        },
+        {
+          "label": "Telemetry",
+          "schema": "devices.entry.deviceconfig.system.device-telemetry"
+        },
+        {
+          "label": "Content-ID",
+          "schema": "devices.entry.deviceconfig.setting.ctd"
+        },
+        {
+          "label": "Content-ID (PAN URL DB)",
+          "schema": "devices.entry.deviceconfig.setting.pan-url-db"
+        },
+        {
+          "label": "Content-ID (Configuration)",
+          "schema": "devices.entry.deviceconfig.setting.config"
+        },
+        {
+          "label": "Content-ID (Inline URL)",
+          "schema": "devices.entry.deviceconfig.setting.inline-url-setting"
+        },
+        {
+          "label": "Content-ID (Inline Spyware)",
+          "schema": "devices.entry.deviceconfig.setting.inline-spyware-setting"
+        },
+        {
+          "label": "Content-ID (Inline WildFire)",
+          "schema": "devices.entry.deviceconfig.setting.inline-wf-setting"
+        },
+        {
+          "label": "X-Forwarded-For",
+          "schema": "devices.entry.deviceconfig.setting.ctd"
+        },
+        {
+          "label": "WildFire",
+          "schema": "devices.entry.deviceconfig.setting.wildfire"
+        },
+        {
+          "label": "Session",
+          "schema": "devices.entry.deviceconfig.setting.session"
+        },
+        {
+          "label": "Session Timeouts",
+          "schema": "devices.entry.deviceconfig.setting.session"
+        },
+        {
+          "label": "TCP Settings",
+          "schema": "devices.entry.deviceconfig.setting.tcp"
+        },
+        {
+          "label": "VPN Session Settings",
+          "schema": "devices.entry.deviceconfig.setting.vpn.ikev2"
+        },
+        {
+          "label": "Jumbo Frame",
+          "schema": "devices.entry.deviceconfig.setting.jumbo-frame"
+        },
+        {
+          "label": "NAT",
+          "schema": "devices.entry.deviceconfig.setting.nat"
+        },
+        {
+          "label": "NAT64",
+          "schema": "devices.entry.deviceconfig.setting.nat64"
+        },
+        {
+          "label": "IPv6 Rate Limit",
+          "schema": "devices.entry.deviceconfig.setting.icmpv6-rate-limit"
+        },
+        {
+          "label": "SSL Decryption",
+          "schema": "devices.entry.deviceconfig.setting.ssl-decrypt"
+        },
+        {
+          "label": "CRL OCSP",
+          "schema": "devices.entry.deviceconfig.setting.ssl-decrypt"
+        },
+        {
+          "label": "SSL Forward Proxy",
+          "schema": "devices.entry.deviceconfig.setting.ssl-decrypt"
+        },
+        {
+          "label": "Service Route",
+          "schema": "devices.entry.deviceconfig.system.route"
+        },
+        {
+          "label": "SNMP Setup",
+          "schema": "devices.entry.deviceconfig.system.snmp-setting"
+        },
+        {
+          "label": "SSH Profile",
+          "schema": "devices.entry.deviceconfig.system.ssh.mgmt"
+        },
+        {
+          "label": "Accounting",
+          "schema": "devices.entry.deviceconfig.system"
+        },
+        {
+          "label": "Secure Communication",
+          "schema": "devices.entry.deviceconfig.setting.management.secure-conn-server"
+        },
+        {
+          "label": "Secure Communication (Client)",
+          "schema": "devices.entry.deviceconfig.setting.management.secure-conn-client"
+        },
+        {
+          "label": "Message and Banner",
+          "schema": "devices.entry.deviceconfig.system.motd-and-banner"
+        },
+        {
+          "label": "Password Complexity",
+          "schema": "mgt-config.password-complexity"
+        },
+        {
+          "label": "Edge Service Settings",
+          "schema": "devices.entry.deviceconfig.setting.iot"
+        },
+        {
+          "label": "Edge Service Settings (User Context)",
+          "schema": "devices.entry.deviceconfig.setting.cloud-userid"
+        },
+        {
+          "label": "AutoFocus",
+          "schema": "devices.entry.deviceconfig.setting.autofocus"
+        },
+        {
+          "label": "Logging Service",
+          "schema": "devices.entry.deviceconfig.setting.logging"
+        },
+        {
+          "label": "HSM",
+          "schema": "devices.entry.deviceconfig.system.hsm-settings"
+        },
+        {
+          "label": "ACE",
+          "schema": "devices.entry.deviceconfig.setting.cloudapp"
+        }
+      ],
+      "notes": "Setup 是复合页，已按 WebUI 脚本拆分 Management/General Settings/SSH Profile/Accounting/Secure Communication/Message and Banner/Password Complexity/Edge Service Settings/AutoFocus/Logging Service/Authentication/Logging/Panorama/Rulebase 等可配置子页，以及 Services、Interfaces、Telemetry、Content-ID、WildFire、Session、SSL Decryption、Service Route、SNMP Setup、HSM、ACE。省略项：Operations、Storage Partition 为运营/文件操作；Device Certificate 为运行期状态与取证；Data Protection 使用 DeviceDirect 数据过滤密码接口，无 XML 配置容器。当前 schema 缺少 WebUI 引用的 system.log-interface、setting.url 与 Aux/Aux-2 管理接口节点，因此未生成对应 scope。现有原生 deviceSettings 路由仅覆盖 Management/Services 的部分系统字段，不能视为 Setup 完整覆盖。"
+    },
+    {
+      "id": "device/high-availability",
+      "path": "Device > High Availability",
+      "title": "High Availability",
+      "handling": "config",
+      "scopes": [
+        {
+          "label": "General / HA Communications / Link and Path Monitoring / Active-Active Config",
+          "schema": "devices.entry.deviceconfig.high-availability"
+        },
+        {
+          "label": "Cluster Config",
+          "schema": "devices.entry.deviceconfig.high-availability.cluster"
+        }
+      ],
+      "notes": "高可用页面各配置页签（General、HA Communications、Link and Path Monitoring、Active-Active Config）共用 high-availability 容器；Cluster Config 独立配置 cluster 子容器。Operational Commands 页签仅执行运行时命令，未列为 scope。"
+    },
+    {
+      "id": "device/config-audit",
+      "path": "Device > Config Audit",
+      "title": "Config Audit",
+      "handling": "exclude",
+      "scopes": [],
+      "reason": "配置版本比较/审计视图，通过配置版本查询接口读取运行配置与历史提交版本，schema 中没有对应的 XML 配置容器。"
+    },
+    {
+      "id": "device/password-profiles",
+      "path": "Device > Password Profiles",
+      "title": "Password Profiles",
+      "handling": "config",
+      "scopes": [
+        {
+          "label": "Password Profiles",
+          "schema": "mgt-config.password-profile"
+        }
+      ],
+      "notes": "密码配置档对应 mgt-config.password-profile；全局密码复杂度在 Setup > Management > Password Complexity（mgt-config.password-complexity），不在本页。"
+    },
+    {
+      "id": "device/administrators",
+      "path": "Device > Administrators",
+      "title": "Administrators",
+      "handling": "config",
+      "scopes": [
+        {
+          "label": "Administrators",
+          "schema": "mgt-config.users"
+        }
+      ],
+      "notes": "管理员账号对应 mgt-config.users。WebUI 另有 Access Domain 页面（mgt-config.access-domain），不属于本叶页面。"
+    },
+    {
+      "id": "device/admin-roles",
+      "path": "Device > Admin Roles",
+      "title": "Admin Roles",
+      "handling": "config",
+      "scopes": [
+        {
+          "label": "Admin Roles",
+          "schema": "shared.admin-role"
+        }
+      ],
+      "notes": "Admin Role Profile 定义位于 shared.admin-role（array）。"
+    },
+    {
+      "id": "device/authentication-profile",
+      "path": "Device > Authentication Profile",
+      "title": "Authentication Profile",
+      "handling": "config",
+      "scopes": [
+        {
+          "label": "Authentication Profile",
+          "schema": "shared.authentication-profile"
+        }
+      ],
+      "notes": "Authentication Profile 定义位于 shared.authentication-profile（array）；SAML Metadata Export 为导出操作，无独立 XML 容器。"
+    },
+    {
+      "id": "device/authentication-sequence",
+      "path": "Device > Authentication Sequence",
+      "title": "Authentication Sequence",
+      "handling": "config",
+      "scopes": [
+        {
+          "label": "Authentication Sequence",
+          "schema": "shared.authentication-sequence"
+        }
+      ],
+      "notes": "Authentication Sequence 定义位于 shared.authentication-sequence（array），引用 shared.authentication-profile。"
+    },
+    {
+      "id": "device/user-identification",
+      "path": "Device > User Identification",
+      "title": "User Identification",
+      "handling": "config",
+      "scopes": [
+        {
+          "label": "User Mapping",
+          "schema": "devices.entry.vsys.entry.user-id-collector"
+        },
+        {
+          "label": "Connection Security",
+          "schema": "devices.entry.vsys.entry.user-id-ssl-auth"
+        },
+        {
+          "label": "Cloud Identity Engine",
+          "schema": "devices.entry.vsys.entry.cloud-identity-engine"
+        },
+        {
+          "label": "Terminal Server Agents",
+          "schema": "devices.entry.vsys.entry.ts-agent"
+        },
+        {
+          "label": "Group Mapping Settings",
+          "schema": "devices.entry.vsys.entry.group-mapping"
+        },
+        {
+          "label": "Trusted Source Address",
+          "schema": "devices.entry.vsys.entry.x-authenticated-user"
+        },
+        {
+          "label": "Authentication Portal Settings",
+          "schema": "devices.entry.vsys.entry.captive-portal"
+        }
+      ],
+      "notes": "页面按 vsys 组织，所有配置 scope 均位于 devices.entry.vsys.entry 下。User-ID Hub（shared.user-id-hub）不在本页页签中。"
+    },
+    {
+      "id": "device/iot-security/dhcp-syslog-server",
+      "path": "Device > IoT Security > DHCP Server Log Ingestion",
+      "title": "DHCP Server Log Ingestion",
+      "handling": "config",
+      "scopes": [
+        {
+          "label": "DHCP Server Log Ingestion",
+          "schema": "devices.entry.deviceconfig.setting.dhcp-syslog-server"
+        }
+      ],
+      "notes": "DHCP Servers 列表对应 deviceconfig.setting.dhcp-syslog-server（array），不是 vsys 或 shared 节点。"
+    },
+    {
+      "id": "device/data-redistribution",
+      "path": "Device > Data Redistribution",
+      "title": "Data Redistribution",
+      "handling": "config",
+      "scopes": [
+        {
+          "label": "Agents",
+          "schema": "devices.entry.vsys.entry.redistribution-agent"
+        },
+        {
+          "label": "Collector Settings",
+          "schema": "devices.entry.vsys.entry.redistribution-collector"
+        },
+        {
+          "label": "Include/Exclude Networks (IP-Tag)",
+          "schema": "devices.entry.vsys.entry.iptag-include-exclude-list"
+        },
+        {
+          "label": "Include/Exclude Networks (IP-User)",
+          "schema": "devices.entry.vsys.entry.ipuser-include-exclude-list"
+        }
+      ],
+      "notes": "Agents、Collector Settings、Include/Exclude Networks 位于 vsys.entry；Clients 页签与 Agent Statistics 窗口通过 DeviceDirect 运行期接口展示连接状态，无 XML 配置容器，已省略。"
+    },
+    {
+      "id": "device/device-quarantine",
+      "path": "Device > Device Quarantine",
+      "title": "Device Quarantine",
+      "handling": "exclude",
+      "scopes": [],
+      "reason": "设备隔离列表由 DeviceDirect 运行期接口维护（注入 schema 为 $.injected.quarantine，并非 $.config 节点），当前 schema 中没有对应的 XML 配置容器；该页面是动态隔离状态/操作列表。"
+    },
+    {
+      "id": "device/vm-info-source",
+      "path": "Device > VM Information Sources",
+      "title": "VM Information Sources",
+      "handling": "config",
+      "scopes": [
+        {
+          "label": "VM Information Sources",
+          "schema": "devices.entry.vsys.entry.vm-info-source"
+        }
+      ],
+      "notes": "VM Information Sources 位于 devices.entry.vsys.entry.vm-info-source（array）；页面按 vsys 选择。"
+    },
+    {
+      "id": "device/troubleshooting",
+      "path": "Device > Troubleshooting",
+      "title": "Troubleshooting",
+      "handling": "exclude",
+      "scopes": [],
+      "reason": "故障排查页为运行期诊断工具（策略测试、日志/任务诊断等，使用 Pan._schema.injected[\"op-schema\"] 与运行期 API），不写候选 XML 配置，schema 中没有对应配置容器。"
+    },
+    {
+      "id": "device/certificate-management/certificates",
+      "path": "Device > Certificate Management > Certificates",
+      "title": "Certificates",
+      "handling": "config",
+      "scopes": [
+        {
+          "label": "Device Certificates",
+          "schema": "shared.certificate"
+        },
+        {
+          "label": "Default Trusted Certificate Authorities",
+          "schema": "shared.certificate"
+        }
+      ],
+      "notes": "两个页签均读取 shared.certificate（array），分别按 certType device / trustedCA 过滤；转发信任/非信任、受信任根 CA、syslog 证书等用途标记也属于证书条目。吊销、续期、导入、导出、HA Key 导入导出为证书操作，不增加独立配置容器。"
+    },
+    {
+      "id": "device/certificate-management/certificate-profile",
+      "path": "Device > Certificate Management > Certificate Profile",
+      "title": "Certificate Profile",
+      "handling": "config",
+      "scopes": [
+        {
+          "label": "Certificate Profile",
+          "schema": "shared.certificate-profile"
+        }
+      ],
+      "notes": "Certificate Profile 定义位于 shared.certificate-profile（array）。"
+    },
+    {
+      "id": "device/certificate-management/ocsp-responder",
+      "path": "Device > Certificate Management > OCSP Responder",
+      "title": "OCSP Responder",
+      "handling": "config",
+      "scopes": [
+        {
+          "label": "OCSP Responder",
+          "schema": "shared.ocsp-responder"
+        }
+      ],
+      "notes": "OCSP Responder 定义位于 shared.ocsp-responder（array）。"
+    },
+    {
+      "id": "device/certificate-management/ssl-tls-service-profile",
+      "path": "Device > Certificate Management > SSL/TLS Service Profile",
+      "title": "SSL/TLS Service Profile",
+      "handling": "config",
+      "scopes": [
+        {
+          "label": "SSL/TLS Service Profile",
+          "schema": "shared.ssl-tls-service-profile"
+        }
+      ],
+      "notes": "SSL/TLS Service Profile 定义位于 shared.ssl-tls-service-profile（array）；deviceconfig.system.ssl-tls-service-profile 是管理界面引用该配置档的字段，不是配置档定义本身。"
+    },
+    {
+      "id": "device/certificate-management/scep",
+      "path": "Device > Certificate Management > SCEP",
+      "title": "SCEP",
+      "handling": "config",
+      "scopes": [
+        {
+          "label": "SCEP",
+          "schema": "shared.scep"
+        }
+      ],
+      "notes": "SCEP 配置位于 shared.scep（array）。"
+    },
+    {
+      "id": "device/certificate-management/ssl-decryption-exclusion",
+      "path": "Device > Certificate Management > SSL Decryption Exclusion",
+      "title": "SSL Decryption Exclusion",
+      "handling": "config",
+      "scopes": [
+        {
+          "label": "SSL Decryption Exclusion",
+          "schema": "shared.ssl-decrypt.ssl-exclude-cert"
+        }
+      ],
+      "notes": "页面配置的是 shared.ssl-decrypt.ssl-exclude-cert（array）。Local SSL Decryption Exclusion Cache 为运行期缓存（CertificateActions.getSslLocalExclusionCache），无 XML 配置 scope；forward-trust/untrust 等证书用途标记位于 shared.certificate，不在本页。"
+    },
+    {
+      "id": "device/certificate-management/ssh-service-profile",
+      "path": "Device > Certificate Management > SSH Service Profile",
+      "title": "SSH Service Profile",
+      "handling": "config",
+      "scopes": [
+        {
+          "label": "Management - Server Profiles",
+          "schema": "devices.entry.deviceconfig.system.ssh.profiles.mgmt-profiles.server-profiles"
+        },
+        {
+          "label": "HA Profiles",
+          "schema": "devices.entry.deviceconfig.system.ssh.profiles.ha-profiles"
+        }
+      ],
+      "notes": "SSH Service Profile 不在 shared，而位于 deviceconfig.system.ssh.profiles。页面组合包含 Management - Server Profiles，支持 HA 时再显示 HA Profiles；Client Profiles 组件虽在脚本中定义，但该页面 composite 未挂载。"
+    },
+    {
+      "id": "device/block-pages",
+      "path": "Device > Response Pages",
+      "title": "Response Pages",
+      "handling": "config",
+      "scopes": [
+        {
+          "label": "Response Pages",
+          "schema": "shared.response-page"
+        }
+      ],
+      "notes": "所有响应页类型（application/file/url/credential/virus/data-filter/safe-search block page、captive portal text、ssl-cert-status/ssl-optout、global-protect portal 页面等）统一位于 shared.response-page；各子节点保存页面文件内容。页面树中各类型各有自己的 viewer，但均为同一容器下的子节点。"
+    },
+    {
+      "id": "device/log-settings",
+      "path": "Device > Log Settings",
+      "title": "Log Settings",
+      "handling": "config",
+      "scopes": [
+        {
+          "label": "System",
+          "schema": "shared.log-settings.system"
+        },
+        {
+          "label": "Config",
+          "schema": "shared.log-settings.config"
+        },
+        {
+          "label": "User-ID",
+          "schema": "shared.log-settings.userid"
+        },
+        {
+          "label": "IP-Tag",
+          "schema": "shared.log-settings.iptag"
+        },
+        {
+          "label": "GlobalProtect",
+          "schema": "shared.log-settings.globalprotect"
+        },
+        {
+          "label": "HIP Match",
+          "schema": "shared.log-settings.hipmatch"
+        }
+      ],
+      "notes": "Device 版 Log Settings 页签的 readSchema 指向 shared.log-settings.<type>.match-list。Manage Logs 为日志存储清理/运营页签，无 XML 配置 scope；Correlation、CC Alarm 等为 CMS/CC 专用且当前 device schema 无对应容器。WebUI 还引用 traffic/threat/url/data/wildfire/gtp/tunnel/sctp/authentication 日志设置，但当前 schema 的 shared.log-settings 仅含 system/config/userid/iptag/globalprotect/hipmatch，未生成无效 scope；shared.log-settings.profiles 也不在本页页签中。"
+    },
+    {
+      "id": "device/server-profile/snmp-trap",
+      "path": "Device > Server Profiles > SNMP Trap",
+      "title": "SNMP Trap",
+      "handling": "config",
+      "scopes": [
+        {
+          "label": "SNMP Trap",
+          "schema": "shared.log-settings.snmptrap"
+        }
+      ],
+      "notes": "SNMP Trap 配置档位于 shared.log-settings.snmptrap（array），不在 shared.server-profile 下。"
+    }
+  ]
+}

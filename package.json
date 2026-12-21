@@ -1,8 +1,8 @@
 {
   "name": "pa-console",
-  "version": "0.0.3",
+  "version": "0.0.4",
   "private": true,
-  "description": "PA Console — Windows desktop client for PAN-OS firewalls with schema-driven native configuration, Classic Web UI style, per-use proxies, GitHub auto-update, English/Chinese UI, and SSH.",
+  "description": "PA Console — Windows desktop client for PAN-OS firewalls with per-page native Web UI configuration pages, Classic Web UI style, per-use proxies, GitHub auto-update, English/Chinese UI, and SSH.",
   "author": "YNVYN",
   "license": "GPL-3.0-only",
   "main": "./out/main/index.js",
@@ -17,7 +17,8 @@
     "pack:win": "npm run build && electron-builder --win dir --x64",
     "check": "npm run typecheck && npm test",
     "prepare:msi": "node scripts/prepare-msi.mjs",
-    "check:secrets": "node scripts/check-secrets.mjs"
+    "check:secrets": "node scripts/check-secrets.mjs",
+    "merge:webui": "python3 scripts/merge-webui-pages.py"
   },
   "dependencies": {
     "@xterm/addon-fit": "^0.11.0",

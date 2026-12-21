@@ -1,0 +1,141 @@
+{
+  "category": "policies",
+  "pages": [
+    {
+      "id": "policies/security-rulebase",
+      "path": "Policies > Security",
+      "title": "Security",
+      "handling": "existing",
+      "route": "policies",
+      "scopes": [
+        {
+          "label": "Security",
+          "schema": "devices.entry.vsys.entry.rulebase.security"
+        },
+        {
+          "label": "Default Rules",
+          "schema": "devices.entry.vsys.entry.rulebase.default-security-rules"
+        }
+      ],
+      "notes": "现有原生 policies 路由读取 devices.entry.vsys.entry.rulebase.security.rules，覆盖 Security 规则；Default Rules 标签对应 default-security-rules，尚无原生实现，需补齐或单独建页。Rules Without App Controls、New App Viewer、Unused Apps、Log Forwarding for Security Services 为基于规则用量的运营视图，不是独立 XML 配置域，未列入 scopes。"
+    },
+    {
+      "id": "policies/nat-rulebase",
+      "path": "Policies > NAT",
+      "title": "NAT",
+      "handling": "existing",
+      "route": "nat",
+      "scopes": [
+        {
+          "label": "NAT",
+          "schema": "devices.entry.vsys.entry.rulebase.nat"
+        }
+      ],
+      "notes": "现有原生 nat 路由读取 devices.entry.vsys.entry.rulebase.nat.rules。"
+    },
+    {
+      "id": "policies/qos-rulebase",
+      "path": "Policies > QoS",
+      "title": "QoS",
+      "handling": "config",
+      "scopes": [
+        {
+          "label": "QoS",
+          "schema": "devices.entry.vsys.entry.rulebase.qos"
+        }
+      ],
+      "notes": "防火墙配置中的 QoS 规则集中于 rulebase/qos/rules；WebUI 的 Pre Rules、Post Rules、Preview、Review 为同一规则集合的位置或只读视图，不是独立 XML 配置节点。"
+    },
+    {
+      "id": "policies/pbf-rulebase",
+      "path": "Policies > Policy Based Forwarding",
+      "title": "Policy Based Forwarding",
+      "handling": "config",
+      "scopes": [
+        {
+          "label": "Policy Based Forwarding",
+          "schema": "devices.entry.vsys.entry.rulebase.pbf"
+        }
+      ],
+      "notes": "防火墙配置中的 PBF 规则集中于 rulebase/pbf/rules；WebUI 的 Pre Rules、Post Rules、Preview、Review 为同一规则集合的位置或只读视图，不是独立 XML 配置节点。"
+    },
+    {
+      "id": "policies/ssl-decryption-rulebase",
+      "path": "Policies > Decryption",
+      "title": "Decryption",
+      "handling": "config",
+      "scopes": [
+        {
+          "label": "Decryption",
+          "schema": "devices.entry.vsys.entry.rulebase.decryption"
+        }
+      ],
+      "notes": "防火墙配置中的解密规则集中于 rulebase/decryption/rules（schema 标签为 SSL/SSH Decryption Rules）；WebUI 的 Pre Rules、Post Rules、Preview 为同一规则集合的位置或只读视图，不是独立 XML 配置节点。"
+    },
+    {
+      "id": "policies/tunnel-inspect-rulebase",
+      "path": "Policies > Tunnel Inspection",
+      "title": "Tunnel Inspection",
+      "handling": "config",
+      "scopes": [
+        {
+          "label": "Tunnel Inspection",
+          "schema": "devices.entry.vsys.entry.rulebase.tunnel-inspect"
+        }
+      ],
+      "notes": "防火墙配置中的隧道检查规则集中于 rulebase/tunnel-inspect/rules；WebUI 的 Pre Rules、Post Rules、Preview 为同一规则集合的位置或只读视图，不是独立 XML 配置节点。"
+    },
+    {
+      "id": "policies/application-override-rulebase",
+      "path": "Policies > Application Override",
+      "title": "Application Override",
+      "handling": "config",
+      "scopes": [
+        {
+          "label": "Application Override",
+          "schema": "devices.entry.vsys.entry.rulebase.application-override"
+        }
+      ],
+      "notes": "防火墙配置中的应用覆盖规则集中于 rulebase/application-override/rules；WebUI 的 Pre Rules、Post Rules、Preview 为同一规则集合的位置或只读视图，不是独立 XML 配置节点。"
+    },
+    {
+      "id": "policies/authentication-rulebase",
+      "path": "Policies > Authentication",
+      "title": "Authentication",
+      "handling": "config",
+      "scopes": [
+        {
+          "label": "Authentication",
+          "schema": "devices.entry.vsys.entry.rulebase.authentication"
+        }
+      ],
+      "notes": "防火墙配置中的认证规则集中于 rulebase/authentication/rules；WebUI 的 Pre Rules、Post Rules、Preview 为同一规则集合的位置或只读视图，不是独立 XML 配置节点。"
+    },
+    {
+      "id": "policies/dos-rulebase",
+      "path": "Policies > DoS Protection",
+      "title": "DoS Protection",
+      "handling": "config",
+      "scopes": [
+        {
+          "label": "DoS Protection",
+          "schema": "devices.entry.vsys.entry.rulebase.dos"
+        }
+      ],
+      "notes": "防火墙配置中的 DoS 防护规则集中于 rulebase/dos/rules；WebUI 的 Pre Rules、Post Rules、Preview 为同一规则集合的位置或只读视图，不是独立 XML 配置节点。"
+    },
+    {
+      "id": "policies/sdwan-rulebase",
+      "path": "Policies > SD-WAN",
+      "title": "SD-WAN",
+      "handling": "config",
+      "scopes": [
+        {
+          "label": "SD-WAN",
+          "schema": "devices.entry.vsys.entry.rulebase.sdwan"
+        }
+      ],
+      "notes": "防火墙配置中的 SD-WAN 规则集中于 rulebase/sdwan/rules；WebUI 的 Pre Rules、Post Rules、Preview、Review 为同一规则集合的位置或只读视图，不是独立 XML 配置节点。"
+    }
+  ]
+}

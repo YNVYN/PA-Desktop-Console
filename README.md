@@ -32,27 +32,24 @@
 
 ## 功能
 
-### 原生侧栏分类
+### 原生侧栏分类（按 WebUI 配置菜单逐页）
 
-原生侧栏参照 PAN-OS Web UI 的顺序与术语组织，支持折叠大类与子类：
+原生侧栏参照 PAN-OS Web UI 的 **Policies / Objects / Network / Device** 菜单与术语组织，三层子分类可折叠；每个菜单叶页面都是独立原生页面，不再提供单一的“全部配置”入口。四类共 132 个 WebUI 菜单叶页面：其中 120 个配置页（116 个 schema 生成页与 4 个既有精细对象页），12 个为不纳入原生配置菜单的运营/状态页。
 
-- **仪表盘**：设备概览。
-- **监视器**：ACC、日志查询。
-- **策略**：安全策略、NAT 策略。
-- **对象**：地址、地址组、应用程序、应用程序组、服务、服务组、标记、外部动态列表。
-- **网络**：接口（以太网、回环、隧道）、安全域、路由（虚拟路由器、静态路由）。
-- **设备**：设备设置。
+- **策略**：Security（含 Security 与 Default Rules 两个标签页）、NAT、QoS、Policy Based Forwarding、Decryption、Tunnel Inspection、Application Override、Authentication、DoS Protection、SD-WAN（10）。
+- **对象**：Addresses、Address Groups、Regions、Dynamic User Groups、Applications、Application Groups、Application Filters、Services、Service Groups、Tags、Devices、GlobalProtect（HIP Objects / HIP Profiles）、External Dynamic Lists、Custom Objects（Data Patterns / Spyware / Vulnerability / URL Category）、Security Profiles（Antivirus / Anti-Spyware / Vulnerability Protection / URL Filtering / File Blocking / WildFire Analysis / Data Filtering / DoS Protection / Mobile Network Protection / SCTP Protection）、Security Profile Groups、Log Forwarding、Authentication、Decryption Profile、SD-WAN Link Management（4 类配置文件）、Schedules（37）。
+- **网络**：Interfaces（以太网 / 聚合以太网 / VLAN / 回环 / 隧道 / SD-WAN 六个标签页）、Zones、VLANs、Virtual Wires、Virtual Routers、Routing（Logical Routers、Routing Profiles 下的 BGP / BFD / OSPF / OSPFv3 / RIPv2 / Filters / Multicast）、IPSec Tunnels、GRE Tunnels、DHCP、DNS Proxy、Proxy、GlobalProtect（Portals / Gateways / MDM / Clientless Apps / Clientless App Groups）、QoS、LLDP、Network Profiles（10 类）与 SD-WAN Interface Profile（36）。
+- **设备**：Setup（34 个配置域）、High Availability、Password Profiles、Administrators、Admin Roles、Authentication Profile、Authentication Sequence、User Identification、IoT Security DHCP Server Log Ingestion、Data Redistribution、VM Information Sources、Certificate Management（7 页）、Response Pages、Log Settings、Server Profiles（12 页）、Local User Database（Users / User Groups）、Scheduled Log Export、Dynamic Updates、Master Key and Diagnostics、GlobalProtect Client、Plugins、Licenses、Support、Policy Recommendation 等（49）。
+- **非配置/运营页（不纳入原生配置菜单）**：Software、GlobalProtect Client、Plugins、VM-Series、OpenConfig、Licenses、Support、Policy Recommendation（IoT / SaaS）、Config Audit、Device Quarantine、Troubleshooting 共 12 页仍可使用原版 Web UI 或对应 API 工具。
 - **工具**：SSH 终端、API 工作台、API 工具。
 - **PA Console**：提交变更、操作记录、PA Console 设置（应用自有功能单独归类）。
-- **全部配置**：按 WebUI 配置 schema 自动生成的原生表单，覆盖全部非隐藏配置节点与字段。
 
 ### 原生界面
 
 - **设备概览**：型号、PAN-OS 版本、运行时间、管理地址、CPU/内存、应用与威胁库版本、待提交变更。
-- **对象管理**：地址、地址组（静态/动态）、服务、服务组、标签；支持搜索、分页、新建、编辑、删除。
-- **安全策略 / NAT 策略**：完整表单、校验、创建、编辑、删除与顺序调整。
-- **扩展配置区块**：应用程序、应用程序组、外部动态列表、区域、以太网接口（L2/L3）、回环接口、隧道接口、虚拟路由器、静态路由；保存到候选配置，统一由 Commit 生效。
-- **设备设置**：主机名、DNS 域名、时区、登录横幅、主/备 DNS、主/备 NTP；保留未知字段。
+- **对象管理**：地址、地址组、应用程序组、服务组保留专用列表与表单；其余对象页面（含应用程序完整标签、标记颜色/注释、外部动态列表、区域、安全配置文件等）由字段 schema 生成专用表单。
+- **策略页面**：10 个策略页面均为独立原生页；Security 分为 Security 与 Default Rules 两个标签页；规则条目支持新增、删除、进入并编辑全部字段，修改写入候选配置。
+- **网络与设备页面**：接口、区域、VLAN、虚拟路由器与路由配置文件、隧道、DHCP、DNS 代理、代理、GlobalProtect、QoS、LLDP、网络配置文件、设备 Setup 各标签页、HA、证书、服务器配置文件、本地用户、日志设置等均按 WebUI 菜单逐页提供。
 - **日志查询**：系统、流量、威胁、配置、URL、WildFire、HIP Match、GlobalProtect、数据过滤、关联事件（含详情/类别）、User-ID、认证、GTP、外部、IP 标签、解密日志；支持查询条件、条数、`skip` 与 `dir`。
 - **提交**：完整提交、强制提交（`force`）与部分提交（`action=partial`，支持排除共享对象、排除设备与网络配置及按管理员提交）。
 - **操作记录**：记录本客户端发起的写操作与提交。
@@ -61,18 +58,15 @@
 - **常用命令**：保存在全局 `ssh-commands.json`，所有设备共享；在设置页维护，SSH 终端顶部可直接发送。
 - **本地缓存与弱网**：数据集缓存、离线查看、读取与幂等写入重试、创建结果核对、提交任务恢复、自动重连。
 
-### 全部配置（Schema 表单）
+### WebUI 配置页覆盖（每页独立原生页面）
 
-- 原生侧栏的 **全部配置 → 配置选项** 页面由 PAN-OS WebUI 配置 schema 自动生成，而不是只手写常用表单。
-- 提供设备设置、网络、虚拟系统、共享配置、管理配置五个上下文，并可继续逐级进入所有非隐藏节点。
-- 完整覆盖对象、策略、接口、路由、DHCP、DNS 代理、证书、管理员、HA、日志转发等配置域；支持：
-  - `sequence` 对象表单、`array` 条目列表（新增/删除/进入）、成员列表、`choice` 分支与 `union` 字段；
-  - 布尔、枚举、范围整数、文本与 IP/地址等输入类型，以及默认值/范围/格式提示；
-  - 字段搜索、返回上级、面包屑与未保存修改保护。
-- 读取时只加载当前节点，写入时重新读取并合并本次修改；保留未显示、未知字段及未编辑的敏感字段。
-- 密码、密钥、哈希等敏感字段不回显原值；留空保持不变，仅写入新输入值。
-- 写入只进入候选配置，不自动提交；所有写操作都有确认提示。
-- 预置 schema 为 WebUI 导出的完整结构快照（PA-VM / 11.1.4）；要求全部配置域时以该 schema 覆盖为准。
+- **页面范围**：132 个 WebUI 菜单叶页面全部有明确处理：**116 个**为按页面作用域生成的专用原生页，**4 个**复用原有精细原生页（Addresses、Address Groups、Application Groups、Service Groups），**12 个**为运营/状态页并在文档中列出原因。
+- **页面结构**：每个页面有独立路由、标题、WebUI 面包屑和标签页；页面直接定位到该功能的配置节点。大多数列表页（策略规则、地址、服务、BGP 配置文件、日志匹配列表等）直接显示条目列表；复合页（Interfaces、Setup、Routing Profiles、Server Profiles 等）按 WebUI 标签显示多个配置作用域。
+- **字段覆盖**：由设备 WebUI 的完整 schema 快照生成，共 **204 个作用域**（含合并的等价标签页）；支持 `sequence` 对象表单、`array` 条目列表（新增/删除/进入）、成员列表、`choice` 分支与 `union` 字段，以及布尔、枚举、范围整数、文本、IP/地址等字段类型。
+- **字段本地化**：字段标签、帮助文字与枚举提示优先使用 PAN-OS WebUI 官方中文语言包，英文模式保留 schema 原始英文；标签、帮助与动态提示均有中英处理。
+- **安全写入**：保存前重新读取当前节点并合并本次表单修改，保留未显示字段、未知字段与未编辑的敏感字段；密码、密钥、哈希等敏感字段不回显原值，留空保持不变，仅写入新输入值。
+- **候选配置**：新增/删除/保存只写入 PAN-OS Candidate Configuration，不自动提交；所有写操作有确认提示。
+- **已知边界**：当前 schema 快照来自 WebUI（PA-VM / 11.1.4），WebUI 脚本中存在但 schema 未包含的字段无法生成表单（例如 Interfaces 的 PoE/Cellular/Fail-open、Setup 的少数运行期/硬件相关页签、部分日志类型）；这类项目仍可通过原版 Web UI 或 API 工作台处理，需在对应 PAN-OS 版本 schema 更新后再生成。
 
 ### 网络代理
 
@@ -86,7 +80,7 @@
 - 通过 **GitHub Releases** 检查最新稳定版（[PA-Desktop-Console](https://github.com/YNVYN/PA-Desktop-Console)）。
 - 默认开启自动检查更新：启动后检查，并每 6 小时检查一次；可在设置中关闭自动检查，仍可手动检查。
 - 发现新版本后自动下载 Windows MSI，安装前由用户确认“安装并重启”。
-- 更新器同时支持在新的原生表单之外独立工作；关闭自动检查后仍可手动检查。
+- 关闭自动检查后仍可手动检查。
 - 下载使用 **Range 分段并发连接（最多 4 路）**，服务器不支持范围请求时自动回退单连接下载。
 - 下载完成后校验发布附带的 **SHA-256**，校验失败不会启动安装。
 - 更新检查和下载可单独选择是否走代理；版本比较、资产选择与校验逻辑有单元测试覆盖。
@@ -186,19 +180,20 @@ npm run check:secrets # 上传前敏感信息扫描
 │  ├─ preload/               contextBridge 安全桥接
 │  ├─ renderer/              React 19 + TypeScript 界面
 │  │  ├─ components/         PanosShell、SSH 终端、代理/更新卡片、表单等
-│  │  ├─ pages/              对象、策略、全部配置（Schema）、日志、API 工具等页面
-│  │  ├─ assets/panos-schema.json WebUI 配置 schema 快照
+│  │  ├─ pages/              对象、策略、逐页 WebUI 配置、日志、API 工具等页面
+│  │  ├─ assets/panos-schema.json / panos-schema-zh.json：WebUI 配置 schema 与官方中文标签
+│  │  ├─ assets/webui-config-tree.json / webui-config-pages.json：WebUI 菜单与逐页映射
 │  │  └─ lib/locales/en.json 英文本地化目录
 │  └─ shared/                共享类型、IPC 桥接、配置区块元数据
 ├─ tests/                    单元测试
 ├─ scripts/                  测试入口、敏感信息扫描、MSI 模板准备与集成脚本
 ├─ build/                    应用图标（PNG / ICO）
-├─ docs/                     功能覆盖矩阵
+├─ docs/                     功能覆盖矩阵与 WebUI 逐页映射清单（docs/webui-pages）
 └─ .github/workflows/        CI 与 Release 工作流
 ```
 
 ## 版本与许可
 
-- 当前版本：`0.0.3`。
+- 当前版本：`0.0.4`。
 - 采用 [GPL-3.0-only](LICENSE) 许可。
 - 变更记录见 [CHANGELOG.md](CHANGELOG.md)，安全问题报告方式见 [SECURITY.md](SECURITY.md)。

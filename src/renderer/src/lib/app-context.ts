@@ -12,6 +12,8 @@ import type {
   UpdateProfileRequest
 } from '@shared/types'
 
+export type WebUiRoute = `webui:${string}`
+
 export type Route =
   | 'dashboard'
   | 'acc'
@@ -38,8 +40,8 @@ export type Route =
   | 'virtualRouters'
   | 'staticRoutes'
   | 'deviceSettings'
-  | 'configSchema'
   | 'logs'
+  | WebUiRoute
 
 export type UiStyle = 'console' | 'panos'
 

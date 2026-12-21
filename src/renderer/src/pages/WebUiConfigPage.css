@@ -1,0 +1,76 @@
+.webui-feature-page {
+  min-width: 0;
+}
+
+.webui-feature-badges {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.webui-scope-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin: 0 0 12px;
+  padding: 8px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--panel);
+  box-shadow: var(--shadow-sm);
+}
+
+.webui-scope-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 6px 10px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--text-soft);
+  font: inherit;
+  font-size: 12px;
+  line-height: 1.3;
+  cursor: pointer;
+}
+
+.webui-scope-tab:hover {
+  border-color: var(--border);
+  background: var(--bg);
+}
+
+.webui-scope-tab.is-active {
+  border-color: var(--blue);
+  background: var(--blue-soft);
+  color: var(--blue-dark);
+  font-weight: 700;
+}
+
+.webui-feature-scope {
+  min-width: 0;
+}
+
+.webui-feature-scope .schema-embed {
+  min-width: 0;
+}
+
+.webui-feature-scope .schema-main {
+  border-radius: 14px;
+}
+
+.webui-feature-actions {
+  display: flex;
+  margin-top: 10px;
+}
+
+@media (max-width: 700px) {
+  .webui-scope-tabs {
+    padding: 6px;
+  }
+  .webui-scope-tab {
+    font-size: 11.5px;
+  }
+}

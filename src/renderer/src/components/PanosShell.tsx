@@ -34,6 +34,7 @@ import { useApp } from '../lib/app-context'
 import { timeAgo } from '../lib/format'
 import { translateText } from '../lib/i18n'
 import { ROUTE_TITLES } from './AppShell'
+import { findWebUiPageByRoute, getMappedWebUiNavigationGroups, type WebUiNavNode } from '../lib/webuiConfig'
 import mark from '../assets/images/panw-mark.png'
 
 interface SidebarItem {
@@ -51,7 +52,7 @@ interface ClassicSection {
   items?: SidebarItem[]
 }
 
-const TOOL_ROUTES: Route[] = ['api', 'apiTools', 'ssh', 'commit', 'activity', 'configSchema']
+const TOOL_ROUTES: Route[] = ['api', 'apiTools', 'ssh', 'commit', 'activity', 'settings']
 
 export function PanosShell({ children }: { children: ReactNode }): JSX.Element {
   const {
@@ -82,7 +83,13 @@ export function PanosShell({ children }: { children: ReactNode }): JSX.Element {
   const hostname = snapshot.info?.hostname || session.label || 'PA Console'
 
   useEffect(() => {
-    document.title = `PA Console · ${translateText(ROUTE_TITLES[route] ?? '')}`
+    const webUiPage = findWebUiPageByRoute(route)
+    const title = webUiPage
+      ? language === 'en'
+        ? webUiPage.title
+        : webUiPage.titleZh
+      : translateText(ROUTE_TITLES[route] ?? '')
+    document.title = `PA Console · ${title}`
   }, [route, language])
 
   useEffect(() => {
@@ -101,121 +108,48 @@ export function PanosShell({ children }: { children: ReactNode }): JSX.Element {
     return () => window.removeEventListener('keydown', onKey)
   }, [toolsOpen, langOpen])
 
+  const webUiGroups = getMappedWebUiNavigationGroups()
+  const webUiClassicIcon = (id: string): JSX.Element => {
+    if (id.startsWith('policies')) return <ShieldCheck size={15} />
+    if (id.startsWith('objects')) return <Boxes size={15} />
+    if (id.startsWith('network')) return <Network size={15} />
+    if (id.startsWith('device')) return <Server size={15} />
+    return <Braces size={15} />
+  }
+  const flattenWebUiClassic = (nodes: WebUiNavNode[]): SidebarItem[] => {
+    const out: SidebarItem[] = []
+    for (const node of nodes) {
+      if (node.route) {
+        out.push({
+          route: node.route,
+          zh: node.titleZh,
+          en: node.title,
+          icon: webUiClassicIcon(node.id)
+        })
+      }
+      if (node.children.length > 0) out.push(...flattenWebUiClassic(node.children))
+    }
+    return out
+  }
+  const webUiSections: ClassicSection[] = webUiGroups
+    .map((group): ClassicSection | null => {
+      const items = flattenWebUiClassic(group.nodes)
+      if (items.length === 0) return null
+      return {
+        key: group.id,
+        label: group.title.toUpperCase(),
+        routes: items.map((item) => item.route),
+        defaultRoute: items[0].route,
+        items
+      }
+    })
+    .filter((section): section is ClassicSection => section !== null)
+
   const sections: ClassicSection[] = [
     { key: 'dashboard', label: 'DASHBOARD', routes: ['dashboard'], defaultRoute: 'dashboard' },
     { key: 'acc', label: 'ACC', routes: ['acc'], defaultRoute: 'acc' },
     { key: 'monitor', label: 'MONITOR', routes: ['logs'], defaultRoute: 'logs' },
-    {
-      key: 'policies',
-      label: 'POLICIES',
-      routes: ['policies', 'nat'],
-      defaultRoute: 'policies',
-      items: [
-        { route: 'policies', zh: '安全', en: 'Security', icon: <ShieldCheck size={15} /> },
-        { route: 'nat', zh: 'NAT', en: 'NAT', icon: <Network size={15} /> }
-      ]
-    },
-    {
-      key: 'objects',
-      label: 'OBJECTS',
-      routes: [
-        'addresses',
-        'addressGroups',
-        'applications',
-        'applicationGroups',
-        'services',
-        'serviceGroups',
-        'tags',
-        'externalLists'
-      ],
-      defaultRoute: 'addresses',
-      items: [
-        { route: 'addresses', zh: '地址', en: 'Addresses', icon: <Map size={15} /> },
-        {
-          route: 'addressGroups',
-          zh: '地址组',
-          en: 'Address Groups',
-          icon: <Layers3 size={15} />
-        },
-        { route: 'applications', zh: '应用程序', en: 'Applications', icon: <AppWindow size={15} /> },
-        {
-          route: 'applicationGroups',
-          zh: '应用程序组',
-          en: 'Application Groups',
-          icon: <Boxes size={15} />
-        },
-        { route: 'services', zh: '服务', en: 'Services', icon: <Server size={15} /> },
-        { route: 'serviceGroups', zh: '服务组', en: 'Service Groups', icon: <Boxes size={15} /> },
-        { route: 'tags', zh: '标记', en: 'Tags', icon: <Tags size={15} /> },
-        {
-          route: 'externalLists',
-          zh: '外部动态列表',
-          en: 'External Dynamic Lists',
-          icon: <Globe size={15} />
-        }
-      ]
-    },
-    {
-      key: 'network',
-      label: 'NETWORK',
-      routes: [
-        'ethernetInterfaces',
-        'loopbackInterfaces',
-        'tunnelInterfaces',
-        'zones',
-        'virtualRouters',
-        'staticRoutes'
-      ],
-      defaultRoute: 'ethernetInterfaces',
-      items: [
-        {
-          route: 'ethernetInterfaces',
-          zh: '以太网',
-          en: 'Ethernet',
-          icon: <Cable size={15} />
-        },
-        {
-          route: 'loopbackInterfaces',
-          zh: '回环',
-          en: 'Loopback',
-          icon: <RefreshCw size={15} />
-        },
-        {
-          route: 'tunnelInterfaces',
-          zh: '隧道',
-          en: 'Tunnel',
-          icon: <Waypoints size={15} />
-        },
-        { route: 'zones', zh: '区域', en: 'Zones', icon: <Network size={15} /> },
-        {
-          route: 'virtualRouters',
-          zh: '虚拟路由器',
-          en: 'Virtual Routers',
-          icon: <Router size={15} />
-        },
-        {
-          route: 'staticRoutes',
-          zh: '静态路由',
-          en: 'Static Routes',
-          icon: <RouteIcon size={15} />
-        }
-      ]
-    },
-    {
-      key: 'device',
-      label: 'DEVICE',
-      routes: ['deviceSettings', 'settings'],
-      defaultRoute: 'deviceSettings',
-      items: [
-        { route: 'deviceSettings', zh: '设置', en: 'Setup', icon: <Settings2 size={15} /> },
-        {
-          route: 'settings',
-          zh: 'PA Console 设置',
-          en: 'PA Console Settings',
-          icon: <Settings size={15} />
-        }
-      ]
-    }
+    ...webUiSections
   ]
 
   const toolItems: Array<{ route: Route; zh: string; en: string; icon: JSX.Element }> = [
@@ -224,7 +158,7 @@ export function PanosShell({ children }: { children: ReactNode }): JSX.Element {
     { route: 'ssh', zh: 'SSH 终端', en: 'SSH Terminal', icon: <Terminal size={15} /> },
     { route: 'commit', zh: '提交变更', en: 'Commit Changes', icon: <CloudUpload size={15} /> },
     { route: 'activity', zh: '操作记录', en: 'Operation History', icon: <History size={15} /> },
-    { route: 'configSchema', zh: '全部配置', en: 'All Configuration', icon: <Braces size={15} /> }
+    { route: 'settings', zh: 'PA Console 设置', en: 'PA Console Settings', icon: <Settings size={15} /> }
   ]
 
   const activeSection = sections.find((section) => section.routes.includes(route))

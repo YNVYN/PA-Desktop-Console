@@ -6,6 +6,17 @@
  * time, so the main renderer bundle stays small.
  */
 
+import schemaZh from '../assets/panos-schema-zh.json'
+import { getActiveLanguage } from './i18n'
+
+const SCHEMA_ZH = schemaZh as Record<string, string>
+
+/** Official WebUI Chinese label/help dictionary for schema-generated forms. */
+export function localizeSchemaText(text: string): string {
+  if (getActiveLanguage() !== 'zh-CN' || !text) return text
+  return SCHEMA_ZH[text] ?? text
+}
+
 export interface SchemaEnumOption {
   value: string
   'help-string'?: string
@@ -315,6 +326,20 @@ export function fieldHelpText(node: SchemaNode | null | undefined): string | und
   return undefined
 }
 
+export function localizedFieldLabel(node: SchemaNode | null | undefined, key: string): string {
+  return localizeSchemaText(fieldLabel(node, key))
+}
+
+export function localizedFieldHelpText(node: SchemaNode | null | undefined): string | undefined {
+  const help = fieldHelpText(node)
+  return help ? localizeSchemaText(help) : undefined
+}
+
+export function localizedFieldHelp(node: SchemaNode | null | undefined): string | undefined {
+  const help = fieldHelp(node)
+  return help ? localizeSchemaText(help) : undefined
+}
+
 export interface FieldConstraintHint {
   range?: string
   length?: string
@@ -328,7 +353,9 @@ export function fieldConstraints(attr: SchemaAttr): FieldConstraintHint {
   const range = min !== undefined || max !== undefined ? `${min ?? '?'} – ${max ?? '?'}` : undefined
   const length =
     attr.minlen !== undefined || attr.maxlen !== undefined
-      ? `${attr.minlen ?? '0'} – ${attr.maxlen ?? '?'} 字符`
+      ? getActiveLanguage() === 'en'
+        ? `${attr.minlen ?? '0'} – ${attr.maxlen ?? '?'} chars`
+        : `${attr.minlen ?? '0'} – ${attr.maxlen ?? '?'} 字符`
       : undefined
   const defaultValue = attr.default !== undefined ? String(attr.default) : undefined
   const pattern = attr.regex
@@ -337,11 +364,14 @@ export function fieldConstraints(attr: SchemaAttr): FieldConstraintHint {
 
 export function constraintHintText(attr: SchemaAttr): string | undefined {
   const constraints = fieldConstraints(attr)
+  const english = getActiveLanguage() === 'en'
   const pieces: string[] = []
-  if (constraints.range) pieces.push(`范围 ${constraints.range}`)
-  if (constraints.length) pieces.push(`长度 ${constraints.length}`)
-  if (constraints.defaultValue !== undefined) pieces.push(`默认 ${constraints.defaultValue}`)
-  if (constraints.pattern) pieces.push(`格式 ${constraints.pattern}`)
+  if (constraints.range) pieces.push(`${english ? 'Range' : '范围'} ${constraints.range}`)
+  if (constraints.length) pieces.push(`${english ? 'Length' : '长度'} ${constraints.length}`)
+  if (constraints.defaultValue !== undefined) {
+    pieces.push(`${english ? 'Default' : '默认'} ${constraints.defaultValue}`)
+  }
+  if (constraints.pattern) pieces.push(`${english ? 'Format' : '格式'} ${constraints.pattern}`)
   return pieces.length > 0 ? pieces.join(' · ') : undefined
 }
 
@@ -414,8 +444,12 @@ export function directNavChildren(node: SchemaNode | null | undefined): NavChild
  * Array entries are included but marked with `blockedAt`, because an entry name
  * is only known after the array's real XML has been loaded.
  */
-export function flattenSchemaDescendants(node: SchemaNode | null | undefined): SchemaIndexEntry[] {
+export function flattenSchemaDescendants(
+  node: SchemaNode | null | undefined,
+  localizeLabels = false
+): SchemaIndexEntry[] {
   if (!node) return []
+  const localize = (text: string): string => (localizeLabels ? localizeSchemaText(text) : text)
   const out: SchemaIndexEntry[] = []
   const MAX_ENTRIES = 14000
 
@@ -723,8 +757,10 @@ export function emptyRootForSteps(steps: PathStep[]): XmlElement {
 export function summarizeEntry(
   entrySchema: SchemaNode | null,
   entryXml: XmlElement,
-  limit = 3
+  limit = 3,
+  localizeLabels = false
 ): Array<{ label: string; value: string }> {
+  const labelOf = (text: string): string => (localizeLabels ? localizeSchemaText(text) : text)
   if (!entrySchema) return []
   const out: Array<{ label: string; value: string }> = []
   const visit = (schema: SchemaNode, xml: XmlElement): void => {
@@ -740,7 +776,7 @@ export function summarizeEntry(
             if (isLeafSchema(branch.node)) {
               const attr = attrOf(branch.node)
               if (!isSensitiveLeaf(branch.key, attr) && branchXml.text) {
-                out.push({ label: fieldLabel(branch.node, branch.key), value: branchXml.text })
+                out.push({ label: labelOf(fieldLabel(branch.node, branch.key)), value: branchXml.text })
               }
             } else if (isSequenceSchema(branch.node) || isUnionSchema(branch.node)) {
               visit(branch.node, branchXml)
@@ -754,7 +790,7 @@ export function summarizeEntry(
       if (isLeafSchema(child)) {
         const attr = attrOf(child)
         if (!isSensitiveLeaf(key, attr) && childXml.text) {
-          out.push({ label: fieldLabel(child, key), value: childXml.text })
+          out.push({ label: labelOf(fieldLabel(child, key)), value: childXml.text })
         }
       } else if (isSequenceSchema(child) || isUnionSchema(child)) {
         visit(child, childXml)

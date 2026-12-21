@@ -2,6 +2,24 @@
 
 All notable changes to this project are documented here. The project follows [Semantic Versioning](https://semver.org/).
 
+## [0.0.4] - 2026-12-21
+
+### Changed
+
+- Removed the single generic “All Configuration” browser and replaced it with independent native pages for every PAN-OS WebUI configuration menu leaf across Policies, Objects, Network, and Device.
+- 132 configuration leaves are mapped: 116 schema-generated dedicated pages, 4 existing polished object pages (Addresses, Address Groups, Application Groups, Service Groups), and 12 operational/status pages explicitly excluded with reasons.
+- 204 page scopes cover 14k+ schema nodes; multi-tab WebUI pages (Interfaces, Setup, Routing Profiles, Server Profiles, Security, etc.) expose their subpages as native tabs, with equivalent labels merged into one tab.
+- Policy pages target `rulebase.*.rules` directly, including Security + Default Rules; Log Settings target `shared.log-settings.*.match-list` directly; Applications covers app tags, override, and ALG override collections.
+- Nested, collapsible WebUI navigation hierarchy in both the native sidebar and Classic style sidebars; the generic All Configuration entry is gone.
+- Schema-generated field labels/help and common field keys are shown in Chinese using the official PAN-OS zh_CN language pack; English mode keeps original schema English.
+- Pages with incomplete legacy forms (Applications, Services, Tags, EDL, Zones, Virtual Routers, Security, NAT) now use full-field generated forms so every API-supported schema option at those pages is editable.
+
+### Fixed
+
+- English mode no longer leaves Chinese fragments in generated field length/format hints.
+- All generated pages load cleanly across a full traversal of 129 navigation items; add/delete/edit saves verified on a real firewall candidate configuration.
+- Added unit tests for all 132 page mappings, 204 scopes, XPath construction, and navigation coverage.
+
 ## [0.0.3] - 2026-12-21
 
 ### Added

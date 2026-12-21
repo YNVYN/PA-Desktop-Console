@@ -1,0 +1,920 @@
+[
+ {
+  "id": "policies",
+  "title": "Policies",
+  "titleZh": "策略",
+  "children": [
+   {
+    "id": "policies/security-rulebase",
+    "title": "Security",
+    "titleZh": "安全",
+    "children": []
+   },
+   {
+    "id": "policies/nat-rulebase",
+    "title": "NAT",
+    "titleZh": "NAT",
+    "children": []
+   },
+   {
+    "id": "policies/qos-rulebase",
+    "title": "QoS",
+    "titleZh": "QoS",
+    "children": []
+   },
+   {
+    "id": "policies/pbf-rulebase",
+    "title": "Policy Based Forwarding",
+    "titleZh": "基于策略的转发",
+    "children": []
+   },
+   {
+    "id": "policies/ssl-decryption-rulebase",
+    "title": "Decryption",
+    "titleZh": "解密",
+    "children": []
+   },
+   {
+    "id": "policies/tunnel-inspect-rulebase",
+    "title": "Tunnel Inspection",
+    "titleZh": "隧道检测",
+    "children": []
+   },
+   {
+    "id": "policies/application-override-rulebase",
+    "title": "Application Override",
+    "titleZh": "应用程序替代",
+    "children": []
+   },
+   {
+    "id": "policies/authentication-rulebase",
+    "title": "Authentication",
+    "titleZh": "身份验证",
+    "children": []
+   },
+   {
+    "id": "policies/dos-rulebase",
+    "title": "DoS Protection",
+    "titleZh": "DoS 保护",
+    "children": []
+   },
+   {
+    "id": "policies/sdwan-rulebase",
+    "title": "SD-WAN",
+    "titleZh": "SD-WAN",
+    "children": []
+   }
+  ]
+ },
+ {
+  "id": "objects",
+  "title": "Objects",
+  "titleZh": "对象",
+  "children": [
+   {
+    "id": "objects/addresses",
+    "title": "Addresses",
+    "titleZh": "地址",
+    "children": []
+   },
+   {
+    "id": "objects/address-groups",
+    "title": "Address Groups",
+    "titleZh": "地址组",
+    "children": []
+   },
+   {
+    "id": "objects/regions",
+    "title": "Regions",
+    "titleZh": "区域",
+    "children": []
+   },
+   {
+    "id": "objects/dynamic-user-groups",
+    "title": "Dynamic User Groups",
+    "titleZh": "动态用户组",
+    "children": []
+   },
+   {
+    "id": "objects/applications",
+    "title": "Applications",
+    "titleZh": "应用程序",
+    "children": []
+   },
+   {
+    "id": "objects/application-groups",
+    "title": "Application Groups",
+    "titleZh": "应用程序组",
+    "children": []
+   },
+   {
+    "id": "objects/application-filters",
+    "title": "Application Filters",
+    "titleZh": "应用程序过滤器",
+    "children": []
+   },
+   {
+    "id": "objects/services",
+    "title": "Services",
+    "titleZh": "服务",
+    "children": []
+   },
+   {
+    "id": "objects/service-groups",
+    "title": "Service Groups",
+    "titleZh": "服务组",
+    "children": []
+   },
+   {
+    "id": "objects/tags",
+    "title": "Tags",
+    "titleZh": "标记",
+    "children": []
+   },
+   {
+    "id": "objects/devices",
+    "title": "Devices",
+    "titleZh": "设备",
+    "children": []
+   },
+   {
+    "id": "objects/global-protect",
+    "title": "GlobalProtect",
+    "titleZh": "GlobalProtect",
+    "children": [
+     {
+      "id": "objects/global-protect/hip-objects",
+      "title": "HIP Objects",
+      "titleZh": "HIP 对象",
+      "children": []
+     },
+     {
+      "id": "objects/global-protect/hip-profiles",
+      "title": "HIP Profiles",
+      "titleZh": "HIP 配置文件",
+      "children": []
+     }
+    ]
+   },
+   {
+    "id": "objects/dynamic-block-lists",
+    "title": "External Dynamic Lists",
+    "titleZh": "外部动态列表",
+    "children": []
+   },
+   {
+    "id": "objects/custom-objects",
+    "title": "Custom Objects",
+    "titleZh": "自定义对象",
+    "children": [
+     {
+      "id": "objects/custom-objects/data-patterns",
+      "title": "Data Patterns",
+      "titleZh": "数据模式",
+      "children": []
+     },
+     {
+      "id": "objects/custom-objects/spyware",
+      "title": "Spyware",
+      "titleZh": "间谍软件",
+      "children": []
+     },
+     {
+      "id": "objects/custom-objects/vulnerability",
+      "title": "Vulnerability",
+      "titleZh": "漏洞",
+      "children": []
+     },
+     {
+      "id": "objects/custom-objects/url-category",
+      "title": "URL Category",
+      "titleZh": "URL 类别",
+      "children": []
+     }
+    ]
+   },
+   {
+    "id": "objects/security-profiles",
+    "title": "Security Profiles",
+    "titleZh": "安全配置文件",
+    "children": [
+     {
+      "id": "objects/security-profiles/antivirus",
+      "title": "Antivirus",
+      "titleZh": "防病毒",
+      "children": []
+     },
+     {
+      "id": "objects/security-profiles/anti-spyware",
+      "title": "Anti-Spyware",
+      "titleZh": "防间谍软件",
+      "children": []
+     },
+     {
+      "id": "objects/security-profiles/vulnerability-protection",
+      "title": "Vulnerability Protection",
+      "titleZh": "漏洞保护",
+      "children": []
+     },
+     {
+      "id": "objects/security-profiles/url-filtering",
+      "title": "URL Filtering",
+      "titleZh": "URL 过滤",
+      "children": []
+     },
+     {
+      "id": "objects/security-profiles/file-blocking",
+      "title": "File Blocking",
+      "titleZh": "文件传送阻止",
+      "children": []
+     },
+     {
+      "id": "objects/security-profiles/wildfire-analysis",
+      "title": "WildFire Analysis",
+      "titleZh": "WildFire 分析",
+      "children": []
+     },
+     {
+      "id": "objects/security-profiles/data-filtering",
+      "title": "Data Filtering",
+      "titleZh": "数据过滤",
+      "children": []
+     },
+     {
+      "id": "objects/security-profiles/dos-protection",
+      "title": "DoS Protection",
+      "titleZh": "DoS 保护",
+      "children": []
+     },
+     {
+      "id": "objects/security-profiles/gtp-protection",
+      "title": "Mobile Network Protection",
+      "titleZh": "移动网络保护",
+      "children": []
+     },
+     {
+      "id": "objects/security-profiles/sctp-protection",
+      "title": "SCTP Protection",
+      "titleZh": "SCTP 保护",
+      "children": []
+     }
+    ]
+   },
+   {
+    "id": "objects/security-profile-groups",
+    "title": "Security Profile Groups",
+    "titleZh": "安全配置文件组",
+    "children": []
+   },
+   {
+    "id": "objects/log-forwarding",
+    "title": "Log Forwarding",
+    "titleZh": "日志转发",
+    "children": []
+   },
+   {
+    "id": "objects/authentication",
+    "title": "Authentication",
+    "titleZh": "身份验证",
+    "children": []
+   },
+   {
+    "id": "objects/decryption",
+    "title": "Decryption",
+    "titleZh": "解密",
+    "children": [
+     {
+      "id": "objects/decryption/decryption-profile",
+      "title": "Decryption Profile",
+      "titleZh": "解密配置文件",
+      "children": []
+     }
+    ]
+   },
+   {
+    "id": "objects/sdwan",
+    "title": "SD-WAN Link Management",
+    "titleZh": "SD-WAN 链接管理",
+    "children": [
+     {
+      "id": "objects/sdwan/sdwan-profile",
+      "title": "Path Quality Profile",
+      "titleZh": "路径质量配置文件",
+      "children": []
+     },
+     {
+      "id": "objects/sdwan/sdwan-saas-quality-profile",
+      "title": "SaaS Quality Profile",
+      "titleZh": "SaaS 质量配置文件",
+      "children": []
+     },
+     {
+      "id": "objects/sdwan/sdwan-dist-profile",
+      "title": "Traffic Distribution Profile",
+      "titleZh": "流量分发配置文件",
+      "children": []
+     },
+     {
+      "id": "objects/sdwan/sdwan-error-correction-profile",
+      "title": "Error Correction Profile",
+      "titleZh": "纠错配置文件",
+      "children": []
+     }
+    ]
+   },
+   {
+    "id": "objects/schedules",
+    "title": "Schedules",
+    "titleZh": "计划",
+    "children": []
+   }
+  ]
+ },
+ {
+  "id": "network",
+  "title": "Network",
+  "titleZh": "网络",
+  "children": [
+   {
+    "id": "network/interfaces",
+    "title": "Interfaces",
+    "titleZh": "接口",
+    "children": []
+   },
+   {
+    "id": "network/zones",
+    "title": "Zones",
+    "titleZh": "安全域",
+    "children": []
+   },
+   {
+    "id": "network/vlans",
+    "title": "VLANs",
+    "titleZh": "VLAN",
+    "children": []
+   },
+   {
+    "id": "network/virtual-wires",
+    "title": "Virtual Wires",
+    "titleZh": "虚拟线路",
+    "children": []
+   },
+   {
+    "id": "network/virtual-routers",
+    "title": "Virtual Routers",
+    "titleZh": "虚拟路由器",
+    "children": []
+   },
+   {
+    "id": "network/routing",
+    "title": "Routing",
+    "titleZh": "路由",
+    "children": [
+     {
+      "id": "network/routing/logical-routers",
+      "title": "Logical Routers",
+      "titleZh": "逻辑路由器",
+      "children": []
+     },
+     {
+      "id": "network/routing/routing-profiles",
+      "title": "Routing Profiles",
+      "titleZh": "路由配置文件",
+      "children": [
+       {
+        "id": "network/routing/routing-profiles/bgp",
+        "title": "BGP",
+        "titleZh": "BGP",
+        "children": []
+       },
+       {
+        "id": "network/routing/routing-profiles/bfd",
+        "title": "BFD",
+        "titleZh": "BFD",
+        "children": []
+       },
+       {
+        "id": "network/routing/routing-profiles/ospf",
+        "title": "OSPF",
+        "titleZh": "OSPF",
+        "children": []
+       },
+       {
+        "id": "network/routing/routing-profiles/ospfv3",
+        "title": "OSPFv3",
+        "titleZh": "OSPFv3",
+        "children": []
+       },
+       {
+        "id": "network/routing/routing-profiles/ripv2",
+        "title": "RIPv2",
+        "titleZh": "RIPv2",
+        "children": []
+       },
+       {
+        "id": "network/routing/routing-profiles/filters",
+        "title": "Filters",
+        "titleZh": "过滤器",
+        "children": []
+       },
+       {
+        "id": "network/routing/routing-profiles/multicast",
+        "title": "Multicast",
+        "titleZh": "多播",
+        "children": []
+       }
+      ]
+     }
+    ]
+   },
+   {
+    "id": "network/ipsec-tunnels",
+    "title": "IPSec Tunnels",
+    "titleZh": "IPSec 隧道",
+    "children": []
+   },
+   {
+    "id": "network/gre-tunnels",
+    "title": "GRE Tunnels",
+    "titleZh": "GRE 隧道",
+    "children": []
+   },
+   {
+    "id": "network/dhcp",
+    "title": "DHCP",
+    "titleZh": "DHCP",
+    "children": []
+   },
+   {
+    "id": "network/dns-proxy",
+    "title": "DNS Proxy",
+    "titleZh": "DNS 代理",
+    "children": []
+   },
+   {
+    "id": "network/secure-web-gateway",
+    "title": "Proxy",
+    "titleZh": "代理",
+    "children": []
+   },
+   {
+    "id": "network/global-protect",
+    "title": "GlobalProtect",
+    "titleZh": "GlobalProtect",
+    "children": [
+     {
+      "id": "network/global-protect/portals",
+      "title": "Portals",
+      "titleZh": "门户",
+      "children": []
+     },
+     {
+      "id": "network/global-protect/gateways",
+      "title": "Gateways",
+      "titleZh": "网关",
+      "children": []
+     },
+     {
+      "id": "network/global-protect/mdm",
+      "title": "MDM",
+      "titleZh": "MDM",
+      "children": []
+     },
+     {
+      "id": "network/global-protect/clientless-apps",
+      "title": "Clientless Apps",
+      "titleZh": "无客户端应用",
+      "children": []
+     },
+     {
+      "id": "network/global-protect/clientless-app-groups",
+      "title": "Clientless App Groups",
+      "titleZh": "无客户端应用组",
+      "children": []
+     }
+    ]
+   },
+   {
+    "id": "network/qos",
+    "title": "QoS",
+    "titleZh": "QoS",
+    "children": []
+   },
+   {
+    "id": "network/lldp",
+    "title": "LLDP",
+    "titleZh": "LLDP",
+    "children": []
+   },
+   {
+    "id": "network/network-profiles",
+    "title": "Network Profiles",
+    "titleZh": "网络配置文件",
+    "children": [
+     {
+      "id": "network/network-profiles/gp-app-ipsec-crypto",
+      "title": "GlobalProtect IPSec Crypto",
+      "titleZh": "GlobalProtect IPSec 加密",
+      "children": []
+     },
+     {
+      "id": "network/network-profiles/ike-gateways",
+      "title": "IKE Gateways",
+      "titleZh": "IKE 网关",
+      "children": []
+     },
+     {
+      "id": "network/network-profiles/ipsec-crypto",
+      "title": "IPSec Crypto",
+      "titleZh": "IPSec 加密",
+      "children": []
+     },
+     {
+      "id": "network/network-profiles/ike-crypto",
+      "title": "IKE Crypto",
+      "titleZh": "IKE 加密",
+      "children": []
+     },
+     {
+      "id": "network/network-profiles/tunnel-monitor",
+      "title": "Monitor",
+      "titleZh": "监视器",
+      "children": []
+     },
+     {
+      "id": "network/network-profiles/interface-mgmt",
+      "title": "Interface Mgmt",
+      "titleZh": "接口管理",
+      "children": []
+     },
+     {
+      "id": "network/network-profiles/zone-protection",
+      "title": "Zone Protection",
+      "titleZh": "区域保护",
+      "children": []
+     },
+     {
+      "id": "network/network-profiles/qos-profile",
+      "title": "QoS Profile",
+      "titleZh": "QoS 配置文件",
+      "children": []
+     },
+     {
+      "id": "network/network-profiles/lldp-profile",
+      "title": "LLDP Profile",
+      "titleZh": "LLDP 配置文件",
+      "children": []
+     },
+     {
+      "id": "network/network-profiles/bfd-profile",
+      "title": "BFD Profile",
+      "titleZh": "BFD 配置文件",
+      "children": []
+     }
+    ]
+   },
+   {
+    "id": "network/sdwan-interface-profile",
+    "title": "SD-WAN Interface Profile",
+    "titleZh": "SD-WAN 接口配置文件",
+    "children": []
+   }
+  ]
+ },
+ {
+  "id": "device",
+  "title": "Device",
+  "titleZh": "设备",
+  "children": [
+   {
+    "id": "device/setup",
+    "title": "Setup",
+    "titleZh": "设置",
+    "children": []
+   },
+   {
+    "id": "device/high-availability",
+    "title": "High Availability",
+    "titleZh": "高可用性",
+    "children": []
+   },
+   {
+    "id": "device/config-audit",
+    "title": "Config Audit",
+    "titleZh": "配置审核",
+    "children": []
+   },
+   {
+    "id": "device/password-profiles",
+    "title": "Password Profiles",
+    "titleZh": "密码配置文件",
+    "children": []
+   },
+   {
+    "id": "device/administrators",
+    "title": "Administrators",
+    "titleZh": "管理员",
+    "children": []
+   },
+   {
+    "id": "device/admin-roles",
+    "title": "Admin Roles",
+    "titleZh": "管理角色",
+    "children": []
+   },
+   {
+    "id": "device/authentication-profile",
+    "title": "Authentication Profile",
+    "titleZh": "身份验证配置文件",
+    "children": []
+   },
+   {
+    "id": "device/authentication-sequence",
+    "title": "Authentication Sequence",
+    "titleZh": "身份验证序列",
+    "children": []
+   },
+   {
+    "id": "device/user-identification",
+    "title": "User Identification",
+    "titleZh": "用户标识",
+    "children": []
+   },
+   {
+    "id": "device/iot-security",
+    "title": "IoT Security",
+    "titleZh": "IoT Security",
+    "children": [
+     {
+      "id": "device/iot-security/dhcp-syslog-server",
+      "title": "DHCP Server Log Ingestion",
+      "titleZh": "DHCP 服务器日志提取",
+      "children": []
+     }
+    ]
+   },
+   {
+    "id": "device/data-redistribution",
+    "title": "Data Redistribution",
+    "titleZh": "数据再分发",
+    "children": []
+   },
+   {
+    "id": "device/device-quarantine",
+    "title": "Device Quarantine",
+    "titleZh": "设备隔离",
+    "children": []
+   },
+   {
+    "id": "device/vm-info-source",
+    "title": "VM Information Sources",
+    "titleZh": "VM 信息源",
+    "children": []
+   },
+   {
+    "id": "device/troubleshooting",
+    "title": "Troubleshooting",
+    "titleZh": "故障排除",
+    "children": []
+   },
+   {
+    "id": "device/certificate-management",
+    "title": "Certificate Management",
+    "titleZh": "证书管理",
+    "children": [
+     {
+      "id": "device/certificate-management/certificates",
+      "title": "Certificates",
+      "titleZh": "证书",
+      "children": []
+     },
+     {
+      "id": "device/certificate-management/certificate-profile",
+      "title": "Certificate Profile",
+      "titleZh": "证书配置文件",
+      "children": []
+     },
+     {
+      "id": "device/certificate-management/ocsp-responder",
+      "title": "OCSP Responder",
+      "titleZh": "OCSP 响应者",
+      "children": []
+     },
+     {
+      "id": "device/certificate-management/ssl-tls-service-profile",
+      "title": "SSL/TLS Service Profile",
+      "titleZh": "SSL/TLS 服务配置文件",
+      "children": []
+     },
+     {
+      "id": "device/certificate-management/scep",
+      "title": "SCEP",
+      "titleZh": "SCEP",
+      "children": []
+     },
+     {
+      "id": "device/certificate-management/ssl-decryption-exclusion",
+      "title": "SSL Decryption Exclusion",
+      "titleZh": "SSL 解密排除",
+      "children": []
+     },
+     {
+      "id": "device/certificate-management/ssh-service-profile",
+      "title": "SSH Service Profile",
+      "titleZh": "SSH 服务配置文件",
+      "children": []
+     }
+    ]
+   },
+   {
+    "id": "device/block-pages",
+    "title": "Response Pages",
+    "titleZh": "响应页",
+    "children": []
+   },
+   {
+    "id": "device/log-settings",
+    "title": "Log Settings",
+    "titleZh": "日志设置",
+    "children": []
+   },
+   {
+    "id": "device/server-profile",
+    "title": "Server Profiles",
+    "titleZh": "服务器配置文件",
+    "children": [
+     {
+      "id": "device/server-profile/snmp-trap",
+      "title": "SNMP Trap",
+      "titleZh": "SNMP 陷阱",
+      "children": []
+     },
+     {
+      "id": "device/server-profile/syslog",
+      "title": "Syslog",
+      "titleZh": "Syslog",
+      "children": []
+     },
+     {
+      "id": "device/server-profile/email",
+      "title": "Email",
+      "titleZh": "电子邮件",
+      "children": []
+     },
+     {
+      "id": "device/server-profile/http",
+      "title": "HTTP",
+      "titleZh": "HTTP",
+      "children": []
+     },
+     {
+      "id": "device/server-profile/netflow",
+      "title": "Netflow",
+      "titleZh": "Netflow",
+      "children": []
+     },
+     {
+      "id": "device/server-profile/radius",
+      "title": "RADIUS",
+      "titleZh": "RADIUS",
+      "children": []
+     },
+     {
+      "id": "device/server-profile/scp",
+      "title": "SCP",
+      "titleZh": "SCP",
+      "children": []
+     },
+     {
+      "id": "device/server-profile/tacplus",
+      "title": "TACACS+",
+      "titleZh": "TACACS+",
+      "children": []
+     },
+     {
+      "id": "device/server-profile/ldap",
+      "title": "LDAP",
+      "titleZh": "LDAP",
+      "children": []
+     },
+     {
+      "id": "device/server-profile/kerberos",
+      "title": "Kerberos",
+      "titleZh": "Kerberos",
+      "children": []
+     },
+     {
+      "id": "device/server-profile/saml_idp",
+      "title": "SAML Identity Provider",
+      "titleZh": "SAML 标识提供商",
+      "children": []
+     },
+     {
+      "id": "device/server-profile/mfa",
+      "title": "Multi Factor Authentication",
+      "titleZh": "多重因素身份验证",
+      "children": []
+     }
+    ]
+   },
+   {
+    "id": "device/local-user-database",
+    "title": "Local User Database",
+    "titleZh": "本地用户数据库",
+    "children": [
+     {
+      "id": "device/local-user-database/users",
+      "title": "Users",
+      "titleZh": "用户",
+      "children": []
+     },
+     {
+      "id": "device/local-user-database/user-groups",
+      "title": "User Groups",
+      "titleZh": "用户组",
+      "children": []
+     }
+    ]
+   },
+   {
+    "id": "device/scheduled-log-export",
+    "title": "Scheduled Log Export",
+    "titleZh": "已计划的日志导出",
+    "children": []
+   },
+   {
+    "id": "device/software",
+    "title": "Software",
+    "titleZh": "软件",
+    "children": []
+   },
+   {
+    "id": "device/global-protect-client",
+    "title": "GlobalProtect Client",
+    "titleZh": "GlobalProtect 客户端",
+    "children": []
+   },
+   {
+    "id": "device/dynamic-updates",
+    "title": "Dynamic Updates",
+    "titleZh": "动态更新",
+    "children": []
+   },
+   {
+    "id": "device/plugins",
+    "title": "Plugins",
+    "titleZh": "插件",
+    "children": []
+   },
+   {
+    "id": "plugins/VM Series",
+    "title": "VM-Series",
+    "titleZh": "VM-Series",
+    "children": []
+   },
+   {
+    "id": "plugins/OpenConfig",
+    "title": "OpenConfig",
+    "titleZh": "OpenConfig",
+    "children": []
+   },
+   {
+    "id": "device/licenses",
+    "title": "Licenses",
+    "titleZh": "许可证",
+    "children": []
+   },
+   {
+    "id": "device/support",
+    "title": "Support",
+    "titleZh": "支持",
+    "children": []
+   },
+   {
+    "id": "device/master-key",
+    "title": "Master Key and Diagnostics",
+    "titleZh": "主密钥和诊断",
+    "children": []
+   },
+   {
+    "id": "device/policy-recommendations",
+    "title": "Policy Recommendation",
+    "titleZh": "策略建议",
+    "children": [
+     {
+      "id": "device/policy-recommendations/iot",
+      "title": "IoT",
+      "titleZh": "IoT",
+      "children": []
+     },
+     {
+      "id": "device/policy-recommendations/saas",
+      "title": "SaaS",
+      "titleZh": "SaaS",
+      "children": []
+     }
+    ]
+   }
+  ]
+ }
+]

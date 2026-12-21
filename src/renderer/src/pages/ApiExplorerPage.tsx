@@ -230,7 +230,7 @@ export function ApiExplorerPage(): JSX.Element {
       />
 
       <Notice tone="warning">
-        <ShieldAlert size={15} /> 高级工具：XML 写入跳过校验，直接进入候选配置；需另行 Commit。完整表单请用原版 Web UI。</Notice>
+        <ShieldAlert size={15} /> 高级工具：XML 写入跳过校验，直接进入候选配置；需另行 Commit。配置表单见逐页原生菜单。</Notice>
 
       <div className="api-explorer-layout">
         <section className="card api-request-card">
@@ -462,7 +462,7 @@ export function ApiExplorerPage(): JSX.Element {
         <span>
           <RefreshCw size={14} /> 写入成功后刷新本地缓存；运行命令后请手动刷新。</span>
         <span>
-          <FileCode2 size={14} /> 支持全部配置动作；完整表单请使用原版 Web UI。</span>
+          <FileCode2 size={14} /> 支持全部配置动作；配置菜单已提供逐页原生表单。</span>
       </div>
     </div>
   )

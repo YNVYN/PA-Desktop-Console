@@ -1,0 +1,2449 @@
+{
+ "schemaVersion": "11.1.4",
+ "pages": [
+  {
+   "id": "policies/security-rulebase",
+   "title": "Security",
+   "titleZh": "安全",
+   "path": "Policies > Security",
+   "pathZh": "策略 > 安全",
+   "handling": "config",
+   "scopes": [
+    {
+     "label": "Security",
+     "labelZh": "安全",
+     "schema": "devices.entry.vsys.entry.rulebase.security.rules"
+    },
+    {
+     "label": "Default Rules",
+     "labelZh": "默认规则",
+     "schema": "devices.entry.vsys.entry.rulebase.default-security-rules.rules"
+    }
+   ],
+   "notes": "现有原生 policies 路由读取 devices.entry.vsys.entry.rulebase.security.rules，覆盖 Security 规则；Default Rules 标签对应 default-security-rules，尚无原生实现，需补齐或单独建页。Rules Without App Controls、New App Viewer、Unused Apps、Log Forwarding for Security Services 为基于规则用量的运营视图，不是独立 XML 配置域，未列入 scopes。"
+  },
+  {
+   "id": "policies/nat-rulebase",
+   "title": "NAT",
+   "titleZh": "NAT",
+   "path": "Policies > NAT",
+   "pathZh": "策略 > NAT",
+   "handling": "config",
+   "scopes": [
+    {
+     "label": "NAT",
+     "labelZh": "NAT",
+     "schema": "devices.entry.vsys.entry.rulebase.nat.rules"
+    }
+   ],
+   "notes": "现有原生 nat 路由读取 devices.entry.vsys.entry.rulebase.nat.rules。"
+  },
+  {
+   "id": "policies/qos-rulebase",
+   "title": "QoS",
+   "titleZh": "QoS",
+   "path": "Policies > QoS",
+   "pathZh": "策略 > QoS",
+   "handling": "config",
+   "scopes": [
+    {
+     "label": "QoS",
+     "labelZh": "QoS",
+     "schema": "devices.entry.vsys.entry.rulebase.qos.rules"
+    }
+   ],
+   "notes": "防火墙配置中的 QoS 规则集中于 rulebase/qos/rules；WebUI 的 Pre Rules、Post Rules、Preview、Review 为同一规则集合的位置或只读视图，不是独立 XML 配置节点。"
+  },
+  {
+   "id": "policies/pbf-rulebase",
+   "title": "Policy Based Forwarding",
+   "titleZh": "基于策略的转发",
+   "path": "Policies > Policy Based Forwarding",
+   "pathZh": "策略 > 基于策略的转发",
+   "handling": "config",
+   "scopes": [
+    {
+     "label": "Policy Based Forwarding",
+     "labelZh": "基于策略的转发",
+     "schema": "devices.entry.vsys.entry.rulebase.pbf.rules"
+    }
+   ],
+   "notes": "防火墙配置中的 PBF 规则集中于 rulebase/pbf/rules；WebUI 的 Pre Rules、Post Rules、Preview、Review 为同一规则集合的位置或只读视图，不是独立 XML 配置节点。"
+  },
+  {
+   "id": "policies/ssl-decryption-rulebase",
+   "title": "Decryption",
+   "titleZh": "解密",
+   "path": "Policies > Decryption",
+   "pathZh": "策略 > 解密",
+   "handling": "config",
+   "scopes": [
+    {
+     "label": "Decryption",
+     "labelZh": "解密",
+     "schema": "devices.entry.vsys.entry.rulebase.decryption.rules"
+    }
+   ],
+   "notes": "防火墙配置中的解密规则集中于 rulebase/decryption/rules（schema 标签为 SSL/SSH Decryption Rules）；WebUI 的 Pre Rules、Post Rules、Preview 为同一规则集合的位置或只读视图，不是独立 XML 配置节点。"
+  },
+  {
+   "id": "policies/tunnel-inspect-rulebase",
+   "title": "Tunnel Inspection",
+   "titleZh": "隧道检测",
+   "path": "Policies > Tunnel Inspection",
+   "pathZh": "策略 > 隧道检测",
+   "handling": "config",
+   "scopes": [
+    {
+     "label": "Tunnel Inspection",
+     "labelZh": "隧道检测",
+     "schema": "devices.entry.vsys.entry.rulebase.tunnel-inspect.rules"
+    }
+   ],
+   "notes": "防火墙配置中的隧道检查规则集中于 rulebase/tunnel-inspect/rules；WebUI 的 Pre Rules、Post Rules、Preview 为同一规则集合的位置或只读视图，不是独立 XML 配置节点。"
+  },
+  {
+   "id": "policies/application-override-rulebase",
+   "title": "Application Override",
+   "titleZh": "应用程序替代",
+   "path": "Policies > Application Override",
+   "pathZh": "策略 > 应用程序替代",
+   "handling": "config",
+   "scopes": [
+    {
+     "label": "Application Override",
+     "labelZh": "应用程序替代",
+     "schema": "devices.entry.vsys.entry.rulebase.application-override.rules"
+    }
+   ],
+   "notes": "防火墙配置中的应用覆盖规则集中于 rulebase/application-override/rules；WebUI 的 Pre Rules、Post Rules、Preview 为同一规则集合的位置或只读视图，不是独立 XML 配置节点。"
+  },
+  {
+   "id": "policies/authentication-rulebase",
+   "title": "Authentication",
+   "titleZh": "身份验证",
+   "path": "Policies > Authentication",
+   "pathZh": "策略 > 身份验证",
+   "handling": "config",
+   "scopes": [
+    {
+     "label": "Authentication",
+     "labelZh": "身份验证",
+     "schema": "devices.entry.vsys.entry.rulebase.authentication.rules"
+    }
+   ],
+   "notes": "防火墙配置中的认证规则集中于 rulebase/authentication/rules；WebUI 的 Pre Rules、Post Rules、Preview 为同一规则集合的位置或只读视图，不是独立 XML 配置节点。"
+  },
+  {
+   "id": "policies/dos-rulebase",
+   "title": "DoS Protection",
+   "titleZh": "DoS 保护",
+   "path": "Policies > DoS Protection",
+   "pathZh": "策略 > DoS 保护",
+   "handling": "config",
+   "scopes": [
+    {
+     "label": "DoS Protection",
+     "labelZh": "DoS 保护",
+     "schema": "devices.entry.vsys.entry.rulebase.dos.rules"
+    }
+   ],
+   "notes": "防火墙配置中的 DoS 防护规则集中于 rulebase/dos/rules；WebUI 的 Pre Rules、Post Rules、Preview 为同一规则集合的位置或只读视图，不是独立 XML 配置节点。"
+  },
+  {
+   "id": "policies/sdwan-rulebase",
+   "title": "SD-WAN",
+   "titleZh": "SD-WAN",
+   "path": "Policies > SD-WAN",
+   "pathZh": "策略 > SD-WAN",
+   "handling": "config",
+   "scopes": [
+    {
+     "label": "SD-WAN",
+     "labelZh": "SD-WAN",
+     "schema": "devices.entry.vsys.entry.rulebase.sdwan.rules"
+    }
+   ],
+   "notes": "防火墙配置中的 SD-WAN 规则集中于 rulebase/sdwan/rules；WebUI 的 Pre Rules、Post Rules、Preview、Review 为同一规则集合的位置或只读视图，不是独立 XML 配置节点。"
+  },
+  {
+   "id": "objects/addresses",
+   "title": "Addresses",
+   "titleZh": "地址",
+   "path": "Objects > Addresses",
+   "pathZh": "对象 > 地址",
+   "handling": "existing",
+   "route": "addresses",
+   "scopes": [
+    {
+     "label": "Addresses",
+     "labelZh": "地址",
+     "schema": "devices.entry.vsys.entry.address"
+    }
+   ],
+   "notes": "现有原生 addresses 路由覆盖 ip-netmask、ip-range、ip-wildcard、fqdn 地址、描述与标签。"
+  },
+  {
+   "id": "objects/address-groups",
+   "title": "Address Groups",
+   "titleZh": "地址组",
+   "path": "Objects > Address Groups",
+   "pathZh": "对象 > 地址组",
+   "handling": "existing",
+   "route": "addressGroups",
+   "scopes": [
+    {
+     "label": "Address Groups",
+     "labelZh": "地址组",
+     "schema": "devices.entry.vsys.entry.address-group"
+    }
+   ],
+   "notes": "现有原生 addressGroups 路由覆盖静态/动态地址组、描述与标签。"
+  },
+  {
+   "id": "objects/regions",
+   "title": "Regions",
+   "titleZh": "区域",
+   "path": "Objects > Regions",
+   "pathZh": "对象 > 区域",
+   "handling": "config",
+   "scopes": [
+    {
+     "label": "Regions",
+     "labelZh": "区域",
+     "schema": "devices.entry.vsys.entry.region"
+    }
+   ],
+   "notes": "管理自定义区域；predefined.region 为只读预定义区域。"
+  },
+  {
+   "id": "objects/dynamic-user-groups",
+   "title": "Dynamic User Groups",
+   "titleZh": "动态用户组",
+   "path": "Objects > Dynamic User Groups",
+   "pathZh": "对象 > 动态用户组",
+   "handling": "config",
+   "scopes": [
+    {
+     "label": "Dynamic User Groups",
+     "labelZh": "动态用户组",
+     "schema": "devices.entry.vsys.entry.dynamic-user-group"
+    }
+   ],
+   "notes": "按标签过滤器匹配用户；配置位于 vsys 级 dynamic-user-group。"
+  },
+  {
+   "id": "objects/applications",
+   "title": "Applications",
+   "titleZh": "应用程序",
+   "path": "Objects > Applications",
+   "pathZh": "对象 > 应用程序",
+   "handling": "config",
+   "scopes": [
+    {
+     "label": "Applications",
+     "labelZh": "应用程序",
+     "schema": "devices.entry.vsys.entry.application"
+    },
+    {
+     "label": "Application Tags",
+     "labelZh": "应用程序标签",
+     "schema": "devices.entry.vsys.entry.application-tag"
+    },
+    {
+     "label": "Predefined Application Overrides",
+     "labelZh": "预定义应用程序覆盖",
+     "schema": "shared.override.application"
+    },
+    {
+     "label": "Application ALG Overrides",
+     "labelZh": "应用程序 ALG 覆盖",
+     "schema": "shared.alg-override.application"
+    }
+   ],
+   "notes": "WebUI Applications 页面同时展示只读预定义应用和可配置应用；schema 中可配置集合包括自定义应用 (devices.entry.vsys.entry.application)、应用标签 (devices.entry.vsys.entry.application-tag)、预定义应用覆盖 (shared.override.application) 与 ALG 覆盖 (shared.alg-override.application)。现有原生 applications 路由仅覆盖自定义应用条目。"
+  },
+  {
+   "id": "objects/application-groups",
+   "title": "Application Groups",
+   "titleZh": "应用程序组",
+   "path": "Objects > Application Groups",
+   "pathZh": "对象 > 应用程序组",
+   "handling": "existing",
+   "route": "applicationGroups",
+   "scopes": [
+    {
+     "label": "Application Groups",
+     "labelZh": "应用程序组",
+     "schema": "devices.entry.vsys.entry.application-group"
+    }
+   ],
+   "notes": "现有原生 applicationGroups 路由覆盖应用组成员。"
+  },
+  {
+   "id": "objects/application-filters",
+   "title": "Application Filters",
+   "titleZh": "应用程序过滤器",
+   "path": "Objects > Application Filters",
+   "pathZh": "对象 > 应用程序过滤器",
+   "handling": "config",
+   "scopes": [
+    {
+     "label": "Application Filters",
+     "labelZh": "应用程序过滤器",
+     "schema": "devices.entry.vsys.entry.application-filter"
+    }
+   ],
+   "notes": "应用过滤器是独立对象集合，与自定义应用分开存储。"
+  },
+  {
+   "id": "objects/services",
+   "title": "Services",
+   "titleZh": "服务",
+   "path": "Objects > Services",
+   "pathZh": "对象 > 服务",
+   "handling": "config",
+   "scopes": [
+    {
+     "label": "Services",
+     "labelZh": "服务",
+     "schema": "devices.entry.vsys.entry.service"
+    }
+   ],
+   "notes": "现有原生 services 路由覆盖 tcp/udp 目的端口、源端口、描述与标签；protocol.tcp/udp.override 会话超时覆盖未在原生表单中提供。"
+  },
+  {
+   "id": "objects/service-groups",
+   "title": "Service Groups",
+   "titleZh": "服务组",
+   "path": "Objects > Service Groups",
+   "pathZh": "对象 > 服务组",
+   "handling": "existing",
+   "route": "serviceGroups",
+   "scopes": [
+    {
+     "label": "Service Groups",
+     "labelZh": "服务组",
+     "schema": "devices.entry.vsys.entry.service-group"
+    }
+   ],
+   "notes": "现有原生 serviceGroups 路由覆盖成员与标签。"
+  },
+  {
+   "id": "objects/tags",
+   "title": "Tags",
+   "titleZh": "标记",
+   "path": "Objects > Tags",
+   "pathZh": "对象 > 标记",
+   "handling": "config",
+   "scopes": [
+    {
+     "label": "Tags",
+     "labelZh": "标记",
+     "schema": "devices.entry.vsys.entry.tag"
+    }
+   ],
+   "notes": "现有原生 tags 路由当前仅支持名称的创建/删除；schema 中的 color、comments 字段未覆盖。"
+  },
+  {
+   "id": "objects/devices",
+   "title": "Devices",
+   "titleZh": "设备",
+   "path": "Objects > Devices",
+   "pathZh": "对象 > 设备",
+   "handling": "config",
+   "scopes": [
+    {
+     "label": "Devices",
+     "labelZh": "设备",
+     "schema": "devices.entry.vsys.entry.device-object"
+    }
+   ],
+   "notes": "Devices 对象用于 User-ID 终端识别，不是设备配置。"
+  },
+  {
+   "id": "objects/global-protect/hip-objects",
+   "title": "HIP Objects",
+   "titleZh": "HIP 对象",
+   "path": "Objects > GlobalProtect > HIP Objects",
+   "pathZh": "对象 > GlobalProtect > HIP 对象",
+   "handling": "config",
+   "scopes": [
+    {
+     "label": "HIP Objects",
+     "labelZh": "HIP 对象",
+     "schema": "devices.entry.vsys.entry.profiles.hip-objects"
+    }
+   ],
+   "notes": "HIP Objects 位于 vsys profiles.hip-objects，不在 global-protect 容器下。"
+  },
+  {
+   "id": "objects/global-protect/hip-profiles",
+   "title": "HIP Profiles",
+   "titleZh": "HIP 配置文件",
+   "path": "Objects > GlobalProtect > HIP Profiles",
+   "pathZh": "对象 > GlobalProtect > HIP 配置文件",
+   "handling": "config",
+   "scopes": [
+    {
+     "label": "HIP Profiles",
+     "labelZh": "HIP 配置文件",
+     "schema": "devices.entry.vsys.entry.profiles.hip-profiles"
+    }
+   ],
+   "notes": "HIP Profiles 位于 vsys profiles.hip-profiles。"
+  },
+  {
+   "id": "objects/dynamic-block-lists",
+   "title": "External Dynamic Lists",
+   "titleZh": "外部动态列表",
+   "path": "Objects > External Dynamic Lists",
+   "pathZh": "对象 > 外部动态列表",
+   "handling": "config",
+   "scopes": [
+    {
+     "label": "External Dynamic Lists",
+     "labelZh": "外部动态列表",
+     "schema": "devices.entry.vsys.entry.external-list"
+    }
+   ],
+   "notes": "现有原生 externalLists 路由覆盖 IP/Domain/URL 列表的来源 URL、拉取时间和描述；predefined-*、IMSI/IMEI、auth、recurring、exception-list、expand-domain、certificate-profile 等字段未在原生表单中提供。"
+  },
+  {
+   "id": "objects/custom-objects/data-patterns",
+   "title": "Data Patterns",
+   "titleZh": "数据模式",
+   "path": "Objects > Custom Objects > Data Patterns",
+   "pathZh": "对象 > 自定义对象 > 数据模式",
+   "handling": "config",
+   "scopes": [
+    {
+     "label": "Data Patterns",
+     "labelZh": "数据模式",
+     "schema": "devices.entry.vsys.entry.profiles.data-objects"
+    }
+   ],
+   "notes": "自定义数据模式位于 profiles.data-objects；与 Security Profiles > Data Filtering (profiles.data-filtering) 不同。"
+  },
+  {
+   "id": "objects/custom-objects/spyware",
+   "title": "Spyware",
+   "titleZh": "间谍软件",
+   "path": "Objects > Custom Objects > Spyware",
+   "pathZh": "对象 > 自定义对象 > 间谍软件",
+   "handling": "config",
+   "scopes": [
+    {
+     "label": "Spyware",
+     "labelZh": "间谍软件",
+     "schema": "devices.entry.vsys.entry.threats.spyware"
+    }
+   ],
+   "notes": "自定义 Spyware 签名位于 vsys threats.spyware；与 Security Profiles > Anti-Spyware (profiles.spyware) 不同。"
+  },
+  {
+   "id": "objects/custom-objects/vulnerability",
+   "title": "Vulnerability",
+   "titleZh": "漏洞",
+   "path": "Objects > Custom Objects > Vulnerability",
+   "pathZh": "对象 > 自定义对象 > 漏洞",
+   "handling": "config",
+   "scopes": [
+    {
+     "label": "Vulnerability",
+     "labelZh": "漏洞",
+     "schema": "devices.entry.vsys.entry.threats.vulnerability"
+    }
+   ],
+   "notes": "自定义 Vulnerability 签名位于 vsys threats.vulnerability；与 Security Profiles > Vulnerability Protection (profiles.vulnerability) 不同。"
+  },
+  {
+   "id": "objects/custom-objects/url-category",
+   "title": "URL Category",
+   "titleZh": "URL 类别",
+   "path": "Objects > Custom Objects > URL Category",
+   "pathZh": "对象 > 自定义对象 > URL 类别",
+   "handling": "config",
+   "scopes": [
+    {
+     "label": "URL Category",
+     "labelZh": "URL 类别",
+     "schema": "devices.entry.vsys.entry.profiles.custom-url-category"
+    }
+   ],
+   "notes": "自定义 URL Category 位于 profiles.custom-url-category。"
+  },
+  {
+   "id": "objects/security-profiles/antivirus",
+   "title": "Antivirus",
+   "titleZh": "防病毒",
+   "path": "Objects > Security Profiles > Antivirus",
+   "pathZh": "对象 > 安全配置文件 > 防病毒",
+   "handling": "config",
+   "scopes": [
+    {
+     "label": "Antivirus",
+     "labelZh": "防病毒",
+     "schema": "devices.entry.vsys.entry.profiles.virus"
+    }
+   ]
+  },
+  {
+   "id": "objects/security-profiles/anti-spyware",
+   "title": "Anti-Spyware",
+   "titleZh": "防间谍软件",
+   "path": "Objects > Security Profiles > Anti-Spyware",
+   "pathZh": "对象 > 安全配置文件 > 防间谍软件",
+   "handling": "config",
+   "scopes": [
+    {
+     "label": "Anti-Spyware",
+     "labelZh": "防间谍软件",
+     "schema": "devices.entry.vsys.entry.profiles.spyware"
+    }
+   ],
+   "notes": "安全配置文件；Custom Objects > Spyware 位于 threats.spyware。"
+  },
+  {
+   "id": "objects/security-profiles/vulnerability-protection",
+   "title": "Vulnerability Protection",
+   "titleZh": "漏洞保护",
+   "path": "Objects > Security Profiles > Vulnerability Protection",
+   "pathZh": "对象 > 安全配置文件 > 漏洞保护",
+   "handling": "config",
+   "scopes": [
+    {
+     "label": "Vulnerability Protection",
+     "labelZh": "漏洞保护",
+     "schema": "devices.entry.vsys.entry.profiles.vulnerability"
+    }
+   ],
+   "notes": "安全配置文件；Custom Objects > Vulnerability 位于 threats.vulnerability。"
+  },
+  {
+   "id": "objects/security-profiles/url-filtering",
+   "title": "URL Filtering",
+   "titleZh": "URL 过滤",
+   "path": "Objects > Security Profiles > URL Filtering",
+   "pathZh": "对象 > 安全配置文件 > URL 过滤",
+   "handling": "config",
+   "scopes": [
+    {
+     "label": "URL Filtering",
+     "labelZh": "URL 过滤",
+     "schema": "devices.entry.vsys.entry.profiles.url-filtering"
+    }
+   ]
+  },
+  {
+   "id": "objects/security-profiles/file-blocking",
+   "title": "File Blocking",
+   "titleZh": "文件传送阻止",
+   "path": "Objects > Security Profiles > File Blocking",
+   "pathZh": "对象 > 安全配置文件 > 文件传送阻止",
+   "handling": "config",
+   "scopes": [
+    {
+     "label": "File Blocking",
+     "labelZh": "文件传送阻止",
+     "schema": "devices.entry.vsys.entry.profiles.file-blocking"
+    }
+   ]
+  },
+  {
+   "id": "objects/security-profiles/wildfire-analysis",
+   "title": "WildFire Analysis",
+   "titleZh": "WildFire 分析",
+   "path": "Objects > Security Profiles > WildFire Analysis",
+   "pathZh": "对象 > 安全配置文件 > WildFire 分析",
+   "handling": "config",
+   "scopes": [
+    {
+     "label": "WildFire Analysis",
+     "labelZh": "WildFire 分析",
+     "schema": "devices.entry.vsys.entry.profiles.wildfire-analysis"
+    }
+   ]
+  },
+  {
+   "id": "objects/security-profiles/data-filtering",
+   "title": "Data Filtering",
+   "titleZh": "数据过滤",
+   "path": "Objects > Security Profiles > Data Filtering",
+   "pathZh": "对象 > 安全配置文件 > 数据过滤",
+   "handling": "config",
+   "scopes": [
+    {
+     "label": "Data Filtering",
+     "labelZh": "数据过滤",
+     "schema": "devices.entry.vsys.entry.profiles.data-filtering"
+    }
+   ],
+   "notes": "安全配置文件；自定义数据模式位于 profiles.data-objects。"
+  },
+  {
+   "id": "objects/security-profiles/dos-protection",
+   "title": "DoS Protection",
+   "titleZh": "DoS 保护",
+   "path": "Objects > Security Profiles > DoS Protection",
+   "pathZh": "对象 > 安全配置文件 > DoS 保护",
+   "handling": "config",
+   "scopes": [
+    {
+     "label": "DoS Protection",
+     "labelZh": "DoS 保护",
+     "schema": "devices.entry.vsys.entry.profiles.dos-protection"
+    }
+   ],
+   "notes": "DoS Protection Profile；DoS 规则位于 rulebase.dos。"
+  },
+  {
+   "id": "objects/security-profiles/gtp-protection",
+   "title": "Mobile Network Protection",
+   "titleZh": "移动网络保护",
+   "path": "Objects > Security Profiles > Mobile Network Protection",
+   "pathZh": "对象 > 安全配置文件 > 移动网络保护",
+   "handling": "config",
+   "scopes": [
+    {
+     "label": "Mobile Network Protection",
+     "labelZh": "移动网络保护",
+     "schema": "devices.entry.vsys.entry.profiles.gtp"
+    }
+   ],
+   "notes": "WebUI 标题为 Mobile Network Protection，schema 路径为 profiles.gtp。"
+  },
+  {
+   "id": "objects/security-profiles/sctp-protection",
+   "title": "SCTP Protection",
+   "titleZh": "SCTP 保护",
+   "path": "Objects > Security Profiles > SCTP Protection",
+   "pathZh": "对象 > 安全配置文件 > SCTP 保护",
+   "handling": "config",
+   "scopes": [
+    {
+     "label": "SCTP Protection",
+     "labelZh": "SCTP 保护",
+     "schema": "devices.entry.vsys.entry.profiles.sctp"
+    }
+   ],
+   "notes": "schema 路径为 profiles.sctp。"
+  },
+  {
+   "id": "objects/security-profile-groups",
+   "title": "Security Profile Groups",
+   "titleZh": "安全配置文件组",
+   "path": "Objects > Security Profile Groups",
+   "pathZh": "对象 > 安全配置文件组",
+   "handling": "config",
+   "scopes": [
+    {
+     "label": "Security Profile Groups",
+     "labelZh": "安全配置文件组",
+     "schema": "devices.entry.vsys.entry.profile-group"
+    }
+   ],
+   "notes": "Security Profile Groups 位于 vsys profile-group，引用各安全配置文件。"
+  },
+  {
+   "id": "objects/log-forwarding",
+   "title": "Log Forwarding",
+   "titleZh": "日志转发",
+   "path": "Objects > Log Forwarding",
+   "pathZh": "对象 > 日志转发",
+   "handling": "config",
+   "scopes": [
+    {
+     "label": "Log Forwarding",
+     "labelZh": "日志转发",
+     "schema": "shared.log-settings.profiles"
+    }
+   ],
+   "notes": "Objects > Log Forwarding 配置 shared.log-settings.profiles；Device > Log Settings 的 shared.log-settings.system/config/userid 等设备日志设置不在此页。"
+  },
+  {
+   "id": "objects/authentication",
+   "title": "Authentication",
+   "titleZh": "身份验证",
+   "path": "Objects > Authentication",
+   "pathZh": "对象 > 身份验证",
+   "handling": "config",
+   "scopes": [
+    {
+     "label": "Authentication Enforcement (vsys)",
+     "labelZh": "身份验证强制（虚拟系统）",
+     "schema": "devices.entry.vsys.entry.authentication-object"
+    },
+    {
+     "label": "Authentication Enforcement (shared)",
+     "labelZh": "身份验证强制（共享）",
+     "schema": "shared.authentication-object"
+    }
+   ],
+   "notes": "本页管理 Authentication Enforcement 对象，按位置存于 vsys 或 shared authentication-object；Device > Authentication Profile、Server Profiles、Local User Database 不是本页。"
+  },
+  {
+   "id": "objects/decryption/decryption-profile",
+   "title": "Decryption Profile",
+   "titleZh": "解密配置文件",
+   "path": "Objects > Decryption > Decryption Profile",
+   "pathZh": "对象 > 解密 > 解密配置文件",
+   "handling": "config",
+   "scopes": [
+    {
+     "label": "Decryption Profile",
+     "labelZh": "解密配置文件",
+     "schema": "devices.entry.vsys.entry.profiles.decryption"
+    }
+   ],
+   "notes": "包含 SSL Forward Proxy、SSL Inbound Proxy、SSL Protocol Settings、SSL No Proxy、SSH Proxy 等页内标签，均落在 profiles.decryption 条目。"
+  },
+  {
+   "id": "objects/sdwan/sdwan-profile",
+   "title": "Path Quality Profile",
+   "titleZh": "路径质量配置文件",
+   "path": "Objects > SD-WAN Link Management > Path Quality Profile",
+   "pathZh": "对象 > SD-WAN 链接管理 > 路径质量配置文件",
+   "handling": "config",
+   "scopes": [
+    {
+     "label": "Path Quality Profile",
+     "labelZh": "路径质量配置文件",
+     "schema": "devices.entry.vsys.entry.profiles.sdwan-path-quality"
+    }
+   ],
+   "notes": "位于 profiles.sdwan-path-quality。"
+  },
+  {
+   "id": "objects/sdwan/sdwan-saas-quality-profile",
+   "title": "SaaS Quality Profile",
+   "titleZh": "SaaS 质量配置文件",
+   "path": "Objects > SD-WAN Link Management > SaaS Quality Profile",
+   "pathZh": "对象 > SD-WAN 链接管理 > SaaS 质量配置文件",
+   "handling": "config",
+   "scopes": [
+    {
+     "label": "SaaS Quality Profile",
+     "labelZh": "SaaS 质量配置文件",
+     "schema": "devices.entry.vsys.entry.profiles.sdwan-saas-quality"
+    }
+   ],
+   "notes": "位于 profiles.sdwan-saas-quality。"
+  },
+  {
+   "id": "objects/sdwan/sdwan-dist-profile",
+   "title": "Traffic Distribution Profile",
+   "titleZh": "流量分发配置文件",
+   "path": "Objects > SD-WAN Link Management > Traffic Distribution Profile",
+   "pathZh": "对象 > SD-WAN 链接管理 > 流量分发配置文件",
+   "handling": "config",
+   "scopes": [
+    {
+     "label": "Traffic Distribution Profile",
+     "labelZh": "流量分发配置文件",
+     "schema": "devices.entry.vsys.entry.profiles.sdwan-traffic-distribution"
+    }
+   ],
+   "notes": "位于 profiles.sdwan-traffic-distribution。"
+  },
+  {
+   "id": "objects/sdwan/sdwan-error-correction-profile",
+   "title": "Error Correction Profile",
+   "titleZh": "纠错配置文件",
+   "path": "Objects > SD-WAN Link Management > Error Correction Profile",
+   "pathZh": "对象 > SD-WAN 链接管理 > 纠错配置文件",
+   "handling": "config",
+   "scopes": [
+    {
+     "label": "Error Correction Profile",
+     "labelZh": "纠错配置文件",
+     "schema": "devices.entry.vsys.entry.profiles.sdwan-error-correction"
+    }
+   ],
+   "notes": "位于 profiles.sdwan-error-correction。"
+  },
+  {
+   "id": "objects/schedules",
+   "title": "Schedules",
+   "titleZh": "计划",
+   "path": "Objects > Schedules",
+   "pathZh": "对象 > 计划",
+   "handling": "config",
+   "scopes": [
+    {
+     "label": "Schedules",
+     "labelZh": "计划",
+     "schema": "devices.entry.vsys.entry.schedule"
+    }
+   ],
+   "notes": "位于 vsys schedule。"
+  },
+  {
+   "id": "network/interfaces",
+   "title": "Interfaces",
+   "titleZh": "接口",
+   "path": "Network > Interfaces",
+   "pathZh": "网络 > 接口",
+   "handling": "config",
+   "scopes": [
+    {
+     "label": "Ethernet",
+     "labelZh": "以太网",
+     "schema": "devices.entry.network.interface.ethernet"
+    },
+    {
+     "label": "Aggregate Ethernet",
+     "labelZh": "聚合以太网",
+     "schema": "devices.entry.network.interface.aggregate-ethernet"
+    },
+    {
+     "label": "VLAN",
+     "labelZh": "VLAN",
+     "schema": "devices.entry.network.interface.vlan"
+    },
+    {
+     "label": "Loopback",
+     "labelZh": "回环",
+     "schema": "devices.entry.network.interface.loopback"
+    },
+    {
+     "label": "Tunnel",
+     "labelZh": "隧道",
+     "schema": "devices.entry.network.interface.tunnel"
+    },
+    {
+     "label": "SD-WAN",
+     "labelZh": "SD-WAN",
+     "schema": "devices.entry.network.interface.sdwan"
+    }
+   ],
+   "notes": "WebUI Interfaces 是一级页签容器：脚本注册 Ethernet（其中 aggregate-ethernet 归入 Ethernet 的 Aggregate Group）、VLAN、Loopback、Tunnel、SD-WAN，另有 PoE、Cellular、Fail Open（Cluster 模式首标签为 Cluster Ethernet）。schema 的 devices.entry.network.interface 下仅有 ethernet/aggregate-ethernet/vlan/loopback/tunnel/sdwan。PoE 使用的是运行期注入 schema（无候选 XML 节点）；Cellular 脚本注入 schema 指向 devices.entry.network.interface.cellular，但当前 schema 只有 devices.entry.platform.interfaces.cellular（仅 @name 的平台节点，未选作接口配置）；Fail Open 脚本读 network.interface 下 $.fail-open，当前 schema 无此节点，因此三项无法按规则 3 建立有效 scope。原生 ethernetInterfaces/loopbackInterfaces/tunnelInterfaces 路由可作为对应页签的表单复用基础。"
+  },
+  {
+   "id": "network/zones",
+   "title": "Zones",
+   "titleZh": "安全域",
+   "path": "Network > Zones",
+   "pathZh": "网络 > 安全域",
+   "handling": "config",
+   "scopes": [
+    {
+     "label": "Zones",
+     "labelZh": "区域",
+     "schema": "devices.entry.vsys.entry.zone"
+    }
+   ],
+   "notes": "现有原生 zones 路由读取 devices.entry.vsys.entry.zone，覆盖安全域类型与接口成员；WebUI Zones 页还包含 enable-user-identification/enable-device-identification、zone protection profile、log-setting、user-acl/device-acl 等字段，当前原生表单未覆盖，若要求完整覆盖需扩展或另建页面。"
+  },
+  {
+   "id": "network/vlans",
+   "title": "VLANs",
+   "titleZh": "VLAN",
+   "path": "Network > VLANs",
+   "pathZh": "网络 > VLAN",
+   "handling": "config",
+   "scopes": [
+    {
+     "label": "VLANs",
+     "labelZh": "VLAN",
+     "schema": "devices.entry.network.vlan"
+    }
+   ],
+   "notes": "Network > VLANs 对应 devices.entry.network.vlan 数组；Interfaces > VLAN 页签对应 devices.entry.network.interface.vlan（单实例 sequence），两者不是同一节点。"
+  },
+  {
+   "id": "network/virtual-wires",
+   "title": "Virtual Wires",
+   "titleZh": "虚拟线路",
+   "path": "Network > Virtual Wires",
+   "pathZh": "网络 > 虚拟线路",
+   "handling": "config",
+   "scopes": [
+    {
+     "label": "Virtual Wires",
+     "labelZh": "虚拟线路",
+     "schema": "devices.entry.network.virtual-wire"
+    }
+   ],
+   "notes": "WebUI readSchema 使用 virtual-wire 数组。"
+  },
+  {
+   "id": "network/virtual-routers",
+   "title": "Virtual Routers",
+   "titleZh": "虚拟路由器",
+   "path": "Network > Virtual Routers",
+   "pathZh": "网络 > 虚拟路由器",
+   "handling": "config",
+   "scopes": [
+    {
+     "label": "Virtual Routers",
+     "labelZh": "虚拟路由器",
+     "schema": "devices.entry.network.virtual-router"
+    }
+   ],
+   "notes": "现有原生 virtualRouters 路由只覆盖名称与接口成员，staticRoutes 路由另覆盖 IPv4 静态路由；WebUI Virtual Routers 表单内部还包含 ECMP、OSPF/OSPFv3、BGP、RIP、Multicast 等页签。schema 根为 devices.entry.network.virtual-router；若需完整独立页面，应在复用现有路由的基础上补齐这些页签。"
+  },
+  {
+   "id": "network/routing/logical-routers",
+   "title": "Logical Routers",
+   "titleZh": "逻辑路由器",
+   "path": "Network > Routing > Logical Routers",
+   "pathZh": "网络 > 路由 > 逻辑路由器",
+   "handling": "config",
+   "scopes": [
+    {
+     "label": "Logical Routers",
+     "labelZh": "逻辑路由器",
+     "schema": "devices.entry.network.logical-router"
+    }
+   ],
+   "notes": "逻辑路由器记录表单页签为 General、Routing Table、OSPF、OSPFv3、RIP、BGP、Multicast，均位于单一数组 devices.entry.network.logical-router 的 entry.vrf 内；按仅允许 devices.entry/vsys.entry 这两个 entry 步骤的限制，不能把 vrf 内部路径作为 scope，故只定位根数组。"
+  },
+  {
+   "id": "network/routing/routing-profiles/bgp",
+   "title": "BGP",
+   "titleZh": "BGP",
+   "path": "Network > Routing > Routing Profiles > BGP",
+   "pathZh": "网络 > 路由 > 路由配置文件 > BGP",
+   "handling": "config",
+   "scopes": [
+    {
+     "label": "Auth Profile",
+     "labelZh": "身份验证配置文件",
+     "schema": "devices.entry.network.routing-profile.bgp.auth-profile"
+    },
+    {
+     "label": "Timer Profile",
+     "labelZh": "计时器配置文件",
+     "schema": "devices.entry.network.routing-profile.bgp.timer-profile"
+    },
+    {
+     "label": "AFI",
+     "labelZh": "AFI",
+     "schema": "devices.entry.network.routing-profile.bgp.address-family-profile"
+    },
+    {
+     "label": "Dampening Profile",
+     "labelZh": "抑制配置文件",
+     "schema": "devices.entry.network.routing-profile.bgp.dampening-profile"
+    },
+    {
+     "label": "Redistribution Profile",
+     "labelZh": "重新分发配置文件",
+     "schema": "devices.entry.network.routing-profile.bgp.redistribution-profile"
+    },
+    {
+     "label": "Filtering Profile",
+     "labelZh": "筛选配置文件",
+     "schema": "devices.entry.network.routing-profile.bgp.filtering-profile"
+    }
+   ],
+   "notes": "WebUI BGP 页为 PanCompositeViewer，包含六个子页：Auth Profile、Timer Profile、AFI（Address Family，schema 键为 address-family-profile）、Dampening Profile、Redistribution Profile、Filtering Profile。"
+  },
+  {
+   "id": "network/routing/routing-profiles/bfd",
+   "title": "BFD",
+   "titleZh": "BFD",
+   "path": "Network > Routing > Routing Profiles > BFD",
+   "pathZh": "网络 > 路由 > 路由配置文件 > BFD",
+   "handling": "config",
+   "scopes": [
+    {
+     "label": "BFD",
+     "labelZh": "BFD",
+     "schema": "devices.entry.network.routing-profile.bfd"
+    }
+   ],
+   "notes": "WebUI readSchema 为 routing-profile.bfd。"
+  },
+  {
+   "id": "network/routing/routing-profiles/ospf",
+   "title": "OSPF",
+   "titleZh": "OSPF",
+   "path": "Network > Routing > Routing Profiles > OSPF",
+   "pathZh": "网络 > 路由 > 路由配置文件 > OSPF",
+   "handling": "config",
+   "scopes": [
+    {
+     "label": "Global Profile",
+     "labelZh": "全局配置文件",
+     "schema": "devices.entry.network.routing-profile.ospf.spf-timer-profile"
+    },
+    {
+     "label": "Auth Profile",
+     "labelZh": "身份验证配置文件",
+     "schema": "devices.entry.network.routing-profile.ospf.auth-profile"
+    },
+    {
+     "label": "Interface Profile",
+     "labelZh": "接口配置文件",
+     "schema": "devices.entry.network.routing-profile.ospf.if-timer-profile"
+    },
+    {
+     "label": "Redistribution Profile",
+     "labelZh": "重新分发配置文件",
+     "schema": "devices.entry.network.routing-profile.ospf.redistribution-profile"
+    }
+   ],
+   "notes": "WebUI OSPF 页包含 Global Profile、Auth Profile、Interface Profile、Redistribution Profile；Global Profile 对应 spf-timer-profile，Interface Profile 对应 if-timer-profile。"
+  },
+  {
+   "id": "network/routing/routing-profiles/ospfv3",
+   "title": "OSPFv3",
+   "titleZh": "OSPFv3",
+   "path": "Network > Routing > Routing Profiles > OSPFv3",
+   "pathZh": "网络 > 路由 > 路由配置文件 > OSPFv3",
+   "handling": "config",
+   "scopes": [
+    {
+     "label": "Global Profile",
+     "labelZh": "全局配置文件",
+     "schema": "devices.entry.network.routing-profile.ospfv3.spf-timer-profile"
+    },
+    {
+     "label": "Auth Profile",
+     "labelZh": "身份验证配置文件",
+     "schema": "devices.entry.network.routing-profile.ospfv3.auth-profile"
+    },
+    {
+     "label": "Interface Profile",
+     "labelZh": "接口配置文件",
+     "schema": "devices.entry.network.routing-profile.ospfv3.if-timer-profile"
+    },
+    {
+     "label": "Redistribution Profile",
+     "labelZh": "重新分发配置文件",
+     "schema": "devices.entry.network.routing-profile.ospfv3.redistribution-profile"
+    }
+   ],
+   "notes": "WebUI OSPFv3 页包含 Global Profile、Auth Profile、Interface Profile、Redistribution Profile；Global Profile 对应 spf-timer-profile，Interface Profile 对应 if-timer-profile。"
+  },
+  {
+   "id": "network/routing/routing-profiles/ripv2",
+   "title": "RIPv2",
+   "titleZh": "RIPv2",
+   "path": "Network > Routing > Routing Profiles > RIPv2",
+   "pathZh": "网络 > 路由 > 路由配置文件 > RIPv2",
+   "handling": "config",
+   "scopes": [
+    {
+     "label": "Global Timer Profile",
+     "labelZh": "全局计时器配置文件",
+     "schema": "devices.entry.network.routing-profile.rip.global-timer-profile"
+    },
+    {
+     "label": "Authentication Profile",
+     "labelZh": "身份验证配置文件",
+     "schema": "devices.entry.network.routing-profile.rip.auth-profile"
+    },
+    {
+     "label": "Redistribution Profile",
+     "labelZh": "重新分发配置文件",
+     "schema": "devices.entry.network.routing-profile.rip.redistribution-profile"
+    }
+   ],
+   "notes": "WebUI RIPv2 页包含 Global Timer Profile、Authentication Profile、Redistribution Profile；schema 键为 rip.global-timer-profile/auth-profile/redistribution-profile。"
+  },
+  {
+   "id": "network/routing/routing-profiles/filters",
+   "title": "Filters",
+   "titleZh": "过滤器",
+   "path": "Network > Routing > Routing Profiles > Filters",
+   "pathZh": "网络 > 路由 > 路由配置文件 > 过滤器",
+   "handling": "config",
+   "scopes": [
+    {
+     "label": "Access List",
+     "labelZh": "访问列表",
+     "schema": "devices.entry.network.routing-profile.filters.access-list"
+    },
+    {
+     "label": "Prefix List",
+     "labelZh": "前缀列表",
+     "schema": "devices.entry.network.routing-profile.filters.prefix-list"
+    },
+    {
+     "label": "As Path Access List",
+     "labelZh": "As 路径访问列表",
+     "schema": "devices.entry.network.routing-profile.filters.as-path-access-list"
+    },
+    {
+     "label": "Community List",
+     "labelZh": "社区列表",
+     "schema": "devices.entry.network.routing-profile.filters.community-list"
+    },
+    {
+     "label": "Route Maps BGP",
+     "labelZh": "路由映射 BGP",
+     "schema": "devices.entry.network.routing-profile.filters.route-maps.bgp.bgp-entry"
+    },
+    {
+     "label": "Route Maps Redistribution",
+     "labelZh": "路由映射重分发",
+     "schema": "devices.entry.network.routing-profile.filters.route-maps.redistribution.redist-entry"
+    }
+   ],
+   "notes": "WebUI Filters 页包含 Access List、Prefix List、As Path Access List、Community List、Route Maps BGP、Route Maps Redistribution；Route Maps 分属 route-maps.bgp.bgp-entry 与 route-maps.redistribution.redist-entry 两个数组。"
+  },
+  {
+   "id": "network/routing/routing-profiles/multicast",
+   "title": "Multicast",
+   "titleZh": "多播",
+   "path": "Network > Routing > Routing Profiles > Multicast",
+   "pathZh": "网络 > 路由 > 路由配置文件 > 多播",
+   "handling": "config",
+   "scopes": [
+    {
+     "label": "IPv4 PIM Profile",
+     "labelZh": "IPv4 PIM 配置文件",
+     "schema": "devices.entry.network.routing-profile.multicast.pim-interface-timer-profile"
+    },
+    {
+     "label": "IPv4 IGMP Profile",
+     "labelZh": "IPv4 IGMP 配置文件",
+     "schema": "devices.entry.network.routing-profile.multicast.igmp-interface-query-profile"
+    },
+    {
+     "label": "MSDP Auth Profile",
+     "labelZh": "MSDP 身份验证配置文件",
+     "schema": "devices.entry.network.routing-profile.multicast.msdp-auth-profile"
+    },
+    {
+     "label": "MSDP Timer Profile",
+     "labelZh": "MSDP 定时器配置文件",
+     "schema": "devices.entry.network.routing-profile.multicast.msdp-timer-profile"
+    }
+   ],
+   "notes": "WebUI Multicast 页包含 IPv4 PIM Profile、IPv4 IGMP Profile、MSDP Auth Profile、MSDP Timer Profile。"
+  },
+  {
+   "id": "network/ipsec-tunnels",
+   "title": "IPSec Tunnels",
+   "titleZh": "IPSec 隧道",
+   "path": "Network > IPSec Tunnels",
+   "pathZh": "网络 > IPSec 隧道",
+   "handling": "config",
+   "scopes": [
+    {
+     "label": "IPSec Tunnels",
+     "labelZh": "IPSec 隧道",
+     "schema": "devices.entry.network.tunnel.ipsec"
+    }
+   ],
+   "notes": "配置位于 network.tunnel.ipsec；Tunnel Info/IKE Info 为运行状态弹窗，不是独立配置域。"
+  },
+  {
+   "id": "network/gre-tunnels",
+   "title": "GRE Tunnels",
+   "titleZh": "GRE 隧道",
+   "path": "Network > GRE Tunnels",
+   "pathZh": "网络 > GRE 隧道",
+   "handling": "config",
+   "scopes": [
+    {
+     "label": "GRE Tunnels",
+     "labelZh": "GRE 隧道",
+     "schema": "devices.entry.network.tunnel.gre"
+    }
+   ],
+   "notes": "配置位于 devices.entry.network.tunnel.gre。"
+  },
+  {
+   "id": "network/dhcp",
+   "title": "DHCP",
+   "titleZh": "DHCP",
+   "path": "Network > DHCP",
+   "pathZh": "网络 > DHCP",
+   "handling": "config",
+   "scopes": [
+    {
+     "label": "DHCP Server / DHCP Relay",
+     "labelZh": "DHCP 服务器 / DHCP 中继",
+     "schema": "devices.entry.network.dhcp.interface"
+    }
+   ],
+   "notes": "DHCP Server 与 DHCP Relay 两个页签都使用 devices.entry.network.dhcp.interface，分别以 dhcpType=server/relay 过滤；schema 只有一个数组，故两个页签映射同一 scope。IP Pools 是运行态租约查看器，不是独立配置域。"
+  },
+  {
+   "id": "network/dns-proxy",
+   "title": "DNS Proxy",
+   "titleZh": "DNS 代理",
+   "path": "Network > DNS Proxy",
+   "pathZh": "网络 > DNS 代理",
+   "handling": "config",
+   "scopes": [
+    {
+     "label": "DNS Proxy",
+     "labelZh": "DNS 代理",
+     "schema": "devices.entry.network.dns-proxy"
+    },
+    {
+     "label": "DNS Proxy (VSYS)",
+     "labelZh": "DNS 代理（虚拟系统）",
+     "schema": "devices.entry.vsys.entry.dns-proxy"
+    }
+   ],
+   "notes": "WebUI DNS Proxy 使用注入 schema；主对象是 devices.entry.network.dns-proxy，server-profile 及 domain-servers.server-profile 字段链接到 devices.entry.vsys.entry.dns-proxy。页面没有页签，按脚本同时列出两层数组。"
+  },
+  {
+   "id": "network/secure-web-gateway",
+   "title": "Proxy",
+   "titleZh": "代理",
+   "path": "Network > Proxy",
+   "pathZh": "网络 > 代理",
+   "handling": "config",
+   "scopes": [
+    {
+     "label": "Enablement",
+     "labelZh": "启用",
+     "schema": "devices.entry.network.secure-web-gateway"
+    },
+    {
+     "label": "Explicit Proxy",
+     "labelZh": "显式代理",
+     "schema": "devices.entry.network.secure-web-gateway.explicit-web-gateway"
+    },
+    {
+     "label": "Transparent Proxy",
+     "labelZh": "透明代理",
+     "schema": "devices.entry.network.secure-web-gateway.transparent-web-gateway"
+    },
+    {
+     "label": "Palo Alto Networks Service Proxy",
+     "labelZh": "Palo Alto Networks 服务代理",
+     "schema": "devices.entry.network.secure-web-gateway.paloalto-networks-service-gateway"
+    }
+   ],
+   "notes": "WebUI Proxy 页由四个子视图组成（chunk 21 ProxyViewer）：Enablement、Explicit Proxy、Transparent Proxy、Palo Alto Networks Service Proxy。Enablement viewer 的 readSchema 是 secure-web-gateway 根 sequence，其余分别对应 explicit-web-gateway、transparent-web-gateway、paloalto-networks-service-gateway；三者均位于同一页。"
+  },
+  {
+   "id": "network/global-protect/portals",
+   "title": "Portals",
+   "titleZh": "门户",
+   "path": "Network > GlobalProtect > Portals",
+   "pathZh": "网络 > GlobalProtect > 门户",
+   "handling": "config",
+   "scopes": [
+    {
+     "label": "Portals",
+     "labelZh": "门户",
+     "schema": "devices.entry.vsys.entry.global-protect.global-protect-portal"
+    }
+   ],
+   "notes": "GlobalProtect 配置位于 devices.entry.vsys.entry.global-protect；Portals 对应 global-protect-portal 数组。Portal 表单内部的页签属于同一 entry，不能作为独立 scope。"
+  },
+  {
+   "id": "network/global-protect/gateways",
+   "title": "Gateways",
+   "titleZh": "网关",
+   "path": "Network > GlobalProtect > Gateways",
+   "pathZh": "网络 > GlobalProtect > 网关",
+   "handling": "config",
+   "scopes": [
+    {
+     "label": "Gateways",
+     "labelZh": "网关",
+     "schema": "devices.entry.vsys.entry.global-protect.global-protect-gateway"
+    }
+   ],
+   "notes": "GlobalProtect 配置位于 devices.entry.vsys.entry.global-protect；Gateways 对应 global-protect-gateway 数组。"
+  },
+  {
+   "id": "network/global-protect/mdm",
+   "title": "MDM",
+   "titleZh": "MDM",
+   "path": "Network > GlobalProtect > MDM",
+   "pathZh": "网络 > GlobalProtect > MDM",
+   "handling": "config",
+   "scopes": [
+    {
+     "label": "MDM",
+     "labelZh": "MDM",
+     "schema": "devices.entry.vsys.entry.global-protect.global-protect-mdm"
+    }
+   ],
+   "notes": "MDM 对应 devices.entry.vsys.entry.global-protect.global-protect-mdm 数组。"
+  },
+  {
+   "id": "network/global-protect/clientless-apps",
+   "title": "Clientless Apps",
+   "titleZh": "无客户端应用",
+   "path": "Network > GlobalProtect > Clientless Apps",
+   "pathZh": "网络 > GlobalProtect > 无客户端应用",
+   "handling": "config",
+   "scopes": [
+    {
+     "label": "Clientless Apps",
+     "labelZh": "无客户端应用",
+     "schema": "devices.entry.vsys.entry.global-protect.clientless-app"
+    }
+   ],
+   "notes": "Clientless Apps 对应 devices.entry.vsys.entry.global-protect.clientless-app 数组。"
+  },
+  {
+   "id": "network/global-protect/clientless-app-groups",
+   "title": "Clientless App Groups",
+   "titleZh": "无客户端应用组",
+   "path": "Network > GlobalProtect > Clientless App Groups",
+   "pathZh": "网络 > GlobalProtect > 无客户端应用组",
+   "handling": "config",
+   "scopes": [
+    {
+     "label": "Clientless App Groups",
+     "labelZh": "无客户端应用组",
+     "schema": "devices.entry.vsys.entry.global-protect.clientless-app-group"
+    }
+   ],
+   "notes": "Clientless App Groups 对应 devices.entry.vsys.entry.global-protect.clientless-app-group 数组。"
+  },
+  {
+   "id": "network/qos",
+   "title": "QoS",
+   "titleZh": "QoS",
+   "path": "Network > QoS",
+   "pathZh": "网络 > QoS",
+   "handling": "config",
+   "scopes": [
+    {
+     "label": "QoS",
+     "labelZh": "QoS",
+     "schema": "devices.entry.network.qos.interface"
+    }
+   ],
+   "notes": "Network > QoS 页为 QoS 接口列表（NetworkDirect.getQoSInterfaces），读取 devices.entry.network.qos.interface；QoS Profile 在 Network Profiles > QoS Profile 页，对应 devices.entry.network.qos.profile。"
+  },
+  {
+   "id": "network/lldp",
+   "title": "LLDP",
+   "titleZh": "LLDP",
+   "path": "Network > LLDP",
+   "pathZh": "网络 > LLDP",
+   "handling": "config",
+   "scopes": [
+    {
+     "label": "General",
+     "labelZh": "常规",
+     "schema": "devices.entry.network.lldp"
+    }
+   ],
+   "notes": "Network > LLDP 的 General 区域读取 devices.entry.network.lldp（全局 sequence）；LLDP Runtime 的 Status/Peers 为运行态数据，不是候选 XML 配置。"
+  },
+  {
+   "id": "network/network-profiles/gp-app-ipsec-crypto",
+   "title": "GlobalProtect IPSec Crypto",
+   "titleZh": "GlobalProtect IPSec 加密",
+   "path": "Network > Network Profiles > GlobalProtect IPSec Crypto",
+   "pathZh": "网络 > 网络配置文件 > GlobalProtect IPSec 加密",
+   "handling": "config",
+   "scopes": [
+    {
+     "label": "GlobalProtect IPSec Crypto",
+     "labelZh": "GlobalProtect IPSec 加密",
+     "schema": "devices.entry.network.ike.crypto-profiles.global-protect-app-crypto-profiles"
+    }
+   ],
+   "notes": "配置位于 network.ike.crypto-profiles 下的 global-protect-app-crypto-profiles 数组。"
+  },
+  {
+   "id": "network/network-profiles/ike-gateways",
+   "title": "IKE Gateways",
+   "titleZh": "IKE 网关",
+   "path": "Network > Network Profiles > IKE Gateways",
+   "pathZh": "网络 > 网络配置文件 > IKE 网关",
+   "handling": "config",
+   "scopes": [
+    {
+     "label": "IKE Gateways",
+     "labelZh": "IKE 网关",
+     "schema": "devices.entry.network.ike.gateway"
+    }
+   ],
+   "notes": "IKE Gateways 对应 devices.entry.network.ike.gateway 数组。"
+  },
+  {
+   "id": "network/network-profiles/ipsec-crypto",
+   "title": "IPSec Crypto",
+   "titleZh": "IPSec 加密",
+   "path": "Network > Network Profiles > IPSec Crypto",
+   "pathZh": "网络 > 网络配置文件 > IPSec 加密",
+   "handling": "config",
+   "scopes": [
+    {
+     "label": "IPSec Crypto",
+     "labelZh": "IPSec 加密",
+     "schema": "devices.entry.network.ike.crypto-profiles.ipsec-crypto-profiles"
+    }
+   ],
+   "notes": "配置位于 network.ike.crypto-profiles 下的 ipsec-crypto-profiles 数组。"
+  },
+  {
+   "id": "network/network-profiles/ike-crypto",
+   "title": "IKE Crypto",
+   "titleZh": "IKE 加密",
+   "path": "Network > Network Profiles > IKE Crypto",
+   "pathZh": "网络 > 网络配置文件 > IKE 加密",
+   "handling": "config",
+   "scopes": [
+    {
+     "label": "IKE Crypto",
+     "labelZh": "IKE 加密",
+     "schema": "devices.entry.network.ike.crypto-profiles.ike-crypto-profiles"
+    }
+   ],
+   "notes": "配置位于 network.ike.crypto-profiles 下的 ike-crypto-profiles 数组。"
+  },
+  {
+   "id": "network/network-profiles/tunnel-monitor",
+   "title": "Monitor",
+   "titleZh": "监视器",
+   "path": "Network > Network Profiles > Monitor",
+   "pathZh": "网络 > 网络配置文件 > 监视器",
+   "handling": "config",
+   "scopes": [
+    {
+     "label": "Monitor",
+     "labelZh": "监视器",
+     "schema": "devices.entry.network.profiles.monitor-profile"
+    }
+   ],
+   "notes": "Monitor 对应 network.profiles.monitor-profile 数组。"
+  },
+  {
+   "id": "network/network-profiles/interface-mgmt",
+   "title": "Interface Mgmt",
+   "titleZh": "接口管理",
+   "path": "Network > Network Profiles > Interface Mgmt",
+   "pathZh": "网络 > 网络配置文件 > 接口管理",
+   "handling": "config",
+   "scopes": [
+    {
+     "label": "Interface Mgmt",
+     "labelZh": "接口管理",
+     "schema": "devices.entry.network.profiles.interface-management-profile"
+    }
+   ],
+   "notes": "Interface Mgmt 对应 network.profiles.interface-management-profile 数组。"
+  },
+  {
+   "id": "network/network-profiles/zone-protection",
+   "title": "Zone Protection",
+   "titleZh": "区域保护",
+   "path": "Network > Network Profiles > Zone Protection",
+   "pathZh": "网络 > 网络配置文件 > 区域保护",
+   "handling": "config",
+   "scopes": [
+    {
+     "label": "Zone Protection",
+     "labelZh": "区域保护",
+     "schema": "devices.entry.network.profiles.zone-protection-profile"
+    }
+   ],
+   "notes": "Zone Protection 对应 network.profiles.zone-protection-profile 数组。"
+  },
+  {
+   "id": "network/network-profiles/qos-profile",
+   "title": "QoS Profile",
+   "titleZh": "QoS 配置文件",
+   "path": "Network > Network Profiles > QoS Profile",
+   "pathZh": "网络 > 网络配置文件 > QoS 配置文件",
+   "handling": "config",
+   "scopes": [
+    {
+     "label": "QoS Profile",
+     "labelZh": "QoS 配置文件",
+     "schema": "devices.entry.network.qos.profile"
+    }
+   ],
+   "notes": "QoS Profile 对应 network.qos.profile 数组，与 Network > QoS 的 qos.interface 区分。"
+  },
+  {
+   "id": "network/network-profiles/lldp-profile",
+   "title": "LLDP Profile",
+   "titleZh": "LLDP 配置文件",
+   "path": "Network > Network Profiles > LLDP Profile",
+   "pathZh": "网络 > 网络配置文件 > LLDP 配置文件",
+   "handling": "config",
+   "scopes": [
+    {
+     "label": "LLDP Profile",
+     "labelZh": "LLDP 配置文件",
+     "schema": "devices.entry.network.profiles.lldp-profile"
+    }
+   ],
+   "notes": "LLDP Profile 对应 network.profiles.lldp-profile 数组。"
+  },
+  {
+   "id": "network/network-profiles/bfd-profile",
+   "title": "BFD Profile",
+   "titleZh": "BFD 配置文件",
+   "path": "Network > Network Profiles > BFD Profile",
+   "pathZh": "网络 > 网络配置文件 > BFD 配置文件",
+   "handling": "config",
+   "scopes": [
+    {
+     "label": "BFD Profile",
+     "labelZh": "BFD 配置文件",
+     "schema": "devices.entry.network.profiles.bfd-profile"
+    }
+   ],
+   "notes": "BFD Profile 对应 network.profiles.bfd-profile 数组。"
+  },
+  {
+   "id": "network/sdwan-interface-profile",
+   "title": "SD-WAN Interface Profile",
+   "titleZh": "SD-WAN 接口配置文件",
+   "path": "Network > SD-WAN Interface Profile",
+   "pathZh": "网络 > SD-WAN 接口配置文件",
+   "handling": "config",
+   "scopes": [
+    {
+     "label": "SD-WAN Interface Profile",
+     "labelZh": "SD-WAN 接口配置文件",
+     "schema": "devices.entry.vsys.entry.sdwan-interface-profile"
+    }
+   ],
+   "notes": "配置位于 devices.entry.vsys.entry.sdwan-interface-profile（vsys 下，不在 network 下）。"
+  },
+  {
+   "id": "device/setup",
+   "title": "Setup",
+   "titleZh": "设置",
+   "path": "Device > Setup",
+   "pathZh": "设备 > 设置",
+   "handling": "config",
+   "scopes": [
+    {
+     "label": "Management / Services / Interfaces / Accounting",
+     "labelZh": "管理 / 服务 / 接口 / 核算",
+     "schema": "devices.entry.deviceconfig.system"
+    },
+    {
+     "label": "General Settings",
+     "labelZh": "常规设置",
+     "schema": "devices.entry.deviceconfig.setting"
+    },
+    {
+     "label": "Authentication / Logging / Panorama (Management) / Rulebase",
+     "labelZh": "身份验证 / 记录 / Panorama（管理） / 规则基础",
+     "schema": "devices.entry.deviceconfig.setting.management"
+    },
+    {
+     "label": "Panorama",
+     "labelZh": "Panorama",
+     "schema": "devices.entry.deviceconfig.system.panorama"
+    },
+    {
+     "label": "Services (Virtual Systems)",
+     "labelZh": "服务（虚拟系统）",
+     "schema": "devices.entry.vsys.entry.route.service"
+    },
+    {
+     "label": "Telemetry",
+     "labelZh": "遥测",
+     "schema": "devices.entry.deviceconfig.system.device-telemetry"
+    },
+    {
+     "label": "Content-ID / X-Forwarded-For",
+     "labelZh": "内容 ID / X-Forwarded-For",
+     "schema": "devices.entry.deviceconfig.setting.ctd"
+    },
+    {
+     "label": "Content-ID (PAN URL DB)",
+     "labelZh": "Content-ID（PAN URL 数据库）",
+     "schema": "devices.entry.deviceconfig.setting.pan-url-db"
+    },
+    {
+     "label": "Content-ID (Configuration)",
+     "labelZh": "Content-ID（配置）",
+     "schema": "devices.entry.deviceconfig.setting.config"
+    },
+    {
+     "label": "Content-ID (Inline URL)",
+     "labelZh": "Content-ID（内联 URL）",
+     "schema": "devices.entry.deviceconfig.setting.inline-url-setting"
+    },
+    {
+     "label": "Content-ID (Inline Spyware)",
+     "labelZh": "Content-ID（内联间谍软件）",
+     "schema": "devices.entry.deviceconfig.setting.inline-spyware-setting"
+    },
+    {
+     "label": "Content-ID (Inline WildFire)",
+     "labelZh": "Content-ID（内联 WildFire）",
+     "schema": "devices.entry.deviceconfig.setting.inline-wf-setting"
+    },
+    {
+     "label": "WildFire",
+     "labelZh": "WildFire",
+     "schema": "devices.entry.deviceconfig.setting.wildfire"
+    },
+    {
+     "label": "Session / Session Timeouts",
+     "labelZh": "会话 / 会话超时",
+     "schema": "devices.entry.deviceconfig.setting.session"
+    },
+    {
+     "label": "TCP Settings",
+     "labelZh": "TCP 设置",
+     "schema": "devices.entry.deviceconfig.setting.tcp"
+    },
+    {
+     "label": "VPN Session Settings",
+     "labelZh": "VPN 会话设置",
+     "schema": "devices.entry.deviceconfig.setting.vpn.ikev2"
+    },
+    {
+     "label": "Jumbo Frame",
+     "labelZh": "巨帧",
+     "schema": "devices.entry.deviceconfig.setting.jumbo-frame"
+    },
+    {
+     "label": "NAT",
+     "labelZh": "NAT",
+     "schema": "devices.entry.deviceconfig.setting.nat"
+    },
+    {
+     "label": "NAT64",
+     "labelZh": "NAT64",
+     "schema": "devices.entry.deviceconfig.setting.nat64"
+    },
+    {
+     "label": "IPv6 Rate Limit",
+     "labelZh": "IPv6 速率限制",
+     "schema": "devices.entry.deviceconfig.setting.icmpv6-rate-limit"
+    },
+    {
+     "label": "SSL Decryption / CRL OCSP / SSL Forward Proxy",
+     "labelZh": "SSL 解密 / CRL OCSP / SSL 转发代理",
+     "schema": "devices.entry.deviceconfig.setting.ssl-decrypt"
+    },
+    {
+     "label": "Service Route",
+     "labelZh": "服务路由",
+     "schema": "devices.entry.deviceconfig.system.route"
+    },
+    {
+     "label": "SNMP Setup",
+     "labelZh": "SNMP 设置",
+     "schema": "devices.entry.deviceconfig.system.snmp-setting"
+    },
+    {
+     "label": "SSH Profile",
+     "labelZh": "SSH 配置文件",
+     "schema": "devices.entry.deviceconfig.system.ssh.mgmt"
+    },
+    {
+     "label": "Secure Communication",
+     "labelZh": "安全通信",
+     "schema": "devices.entry.deviceconfig.setting.management.secure-conn-server"
+    },
+    {
+     "label": "Secure Communication (Client)",
+     "labelZh": "安全通信（客户端）",
+     "schema": "devices.entry.deviceconfig.setting.management.secure-conn-client"
+    },
+    {
+     "label": "Message and Banner",
+     "labelZh": "消息和横幅",
+     "schema": "devices.entry.deviceconfig.system.motd-and-banner"
+    },
+    {
+     "label": "Password Complexity",
+     "labelZh": "密码复杂性",
+     "schema": "mgt-config.password-complexity"
+    },
+    {
+     "label": "Edge Service Settings",
+     "labelZh": "边缘服务设置",
+     "schema": "devices.entry.deviceconfig.setting.iot"
+    },
+    {
+     "label": "Edge Service Settings (User Context)",
+     "labelZh": "边缘服务设置（用户上下文）",
+     "schema": "devices.entry.deviceconfig.setting.cloud-userid"
+    },
+    {
+     "label": "AutoFocus",
+     "labelZh": "AutoFocus",
+     "schema": "devices.entry.deviceconfig.setting.autofocus"
+    },
+    {
+     "label": "Logging Service",
+     "labelZh": "日志记录服务",
+     "schema": "devices.entry.deviceconfig.setting.logging"
+    },
+    {
+     "label": "HSM",
+     "labelZh": "HSM",
+     "schema": "devices.entry.deviceconfig.system.hsm-settings"
+    },
+    {
+     "label": "ACE",
+     "labelZh": "ACE",
+     "schema": "devices.entry.deviceconfig.setting.cloudapp"
+    }
+   ],
+   "notes": "Setup 是复合页，已按 WebUI 脚本拆分 Management/General Settings/SSH Profile/Accounting/Secure Communication/Message and Banner/Password Complexity/Edge Service Settings/AutoFocus/Logging Service/Authentication/Logging/Panorama/Rulebase 等可配置子页，以及 Services、Interfaces、Telemetry、Content-ID、WildFire、Session、SSL Decryption、Service Route、SNMP Setup、HSM、ACE。省略项：Operations、Storage Partition 为运营/文件操作；Device Certificate 为运行期状态与取证；Data Protection 使用 DeviceDirect 数据过滤密码接口，无 XML 配置容器。当前 schema 缺少 WebUI 引用的 system.log-interface、setting.url 与 Aux/Aux-2 管理接口节点，因此未生成对应 scope。现有原生 deviceSettings 路由仅覆盖 Management/Services 的部分系统字段，不能视为 Setup 完整覆盖。"
+  },
+  {
+   "id": "device/high-availability",
+   "title": "High Availability",
+   "titleZh": "高可用性",
+   "path": "Device > High Availability",
+   "pathZh": "设备 > 高可用性",
+   "handling": "config",
+   "scopes": [
+    {
+     "label": "General / HA Communications / Link and Path Monitoring / Active-Active Config",
+     "labelZh": "常规 / HA 通信 / 链路和路径监控 / 主动-主动配置",
+     "schema": "devices.entry.deviceconfig.high-availability"
+    },
+    {
+     "label": "Cluster Config",
+     "labelZh": "集群配置",
+     "schema": "devices.entry.deviceconfig.high-availability.cluster"
+    }
+   ],
+   "notes": "高可用页面各配置页签（General、HA Communications、Link and Path Monitoring、Active-Active Config）共用 high-availability 容器；Cluster Config 独立配置 cluster 子容器。Operational Commands 页签仅执行运行时命令，未列为 scope。"
+  },
+  {
+   "id": "device/config-audit",
+   "title": "Config Audit",
+   "titleZh": "配置审核",
+   "path": "Device > Config Audit",
+   "pathZh": "设备 > 配置审核",
+   "handling": "exclude",
+   "reason": "配置版本比较/审计视图，通过配置版本查询接口读取运行配置与历史提交版本，schema 中没有对应的 XML 配置容器。"
+  },
+  {
+   "id": "device/password-profiles",
+   "title": "Password Profiles",
+   "titleZh": "密码配置文件",
+   "path": "Device > Password Profiles",
+   "pathZh": "设备 > 密码配置文件",
+   "handling": "config",
+   "scopes": [
+    {
+     "label": "Password Profiles",
+     "labelZh": "密码配置文件",
+     "schema": "mgt-config.password-profile"
+    }
+   ],
+   "notes": "密码配置档对应 mgt-config.password-profile；全局密码复杂度在 Setup > Management > Password Complexity（mgt-config.password-complexity），不在本页。"
+  },
+  {
+   "id": "device/administrators",
+   "title": "Administrators",
+   "titleZh": "管理员",
+   "path": "Device > Administrators",
+   "pathZh": "设备 > 管理员",
+   "handling": "config",
+   "scopes": [
+    {
+     "label": "Administrators",
+     "labelZh": "管理员",
+     "schema": "mgt-config.users"
+    }
+   ],
+   "notes": "管理员账号对应 mgt-config.users。WebUI 另有 Access Domain 页面（mgt-config.access-domain），不属于本叶页面。"
+  },
+  {
+   "id": "device/admin-roles",
+   "title": "Admin Roles",
+   "titleZh": "管理角色",
+   "path": "Device > Admin Roles",
+   "pathZh": "设备 > 管理角色",
+   "handling": "config",
+   "scopes": [
+    {
+     "label": "Admin Roles",
+     "labelZh": "管理角色",
+     "schema": "shared.admin-role"
+    }
+   ],
+   "notes": "Admin Role Profile 定义位于 shared.admin-role（array）。"
+  },
+  {
+   "id": "device/authentication-profile",
+   "title": "Authentication Profile",
+   "titleZh": "身份验证配置文件",
+   "path": "Device > Authentication Profile",
+   "pathZh": "设备 > 身份验证配置文件",
+   "handling": "config",
+   "scopes": [
+    {
+     "label": "Authentication Profile",
+     "labelZh": "身份验证配置文件",
+     "schema": "shared.authentication-profile"
+    }
+   ],
+   "notes": "Authentication Profile 定义位于 shared.authentication-profile（array）；SAML Metadata Export 为导出操作，无独立 XML 容器。"
+  },
+  {
+   "id": "device/authentication-sequence",
+   "title": "Authentication Sequence",
+   "titleZh": "身份验证序列",
+   "path": "Device > Authentication Sequence",
+   "pathZh": "设备 > 身份验证序列",
+   "handling": "config",
+   "scopes": [
+    {
+     "label": "Authentication Sequence",
+     "labelZh": "身份验证序列",
+     "schema": "shared.authentication-sequence"
+    }
+   ],
+   "notes": "Authentication Sequence 定义位于 shared.authentication-sequence（array），引用 shared.authentication-profile。"
+  },
+  {
+   "id": "device/user-identification",
+   "title": "User Identification",
+   "titleZh": "用户标识",
+   "path": "Device > User Identification",
+   "pathZh": "设备 > 用户标识",
+   "handling": "config",
+   "scopes": [
+    {
+     "label": "User Mapping",
+     "labelZh": "用户映射",
+     "schema": "devices.entry.vsys.entry.user-id-collector"
+    },
+    {
+     "label": "Connection Security",
+     "labelZh": "连接安全性",
+     "schema": "devices.entry.vsys.entry.user-id-ssl-auth"
+    },
+    {
+     "label": "Cloud Identity Engine",
+     "labelZh": "云身份引擎",
+     "schema": "devices.entry.vsys.entry.cloud-identity-engine"
+    },
+    {
+     "label": "Terminal Server Agents",
+     "labelZh": "终端服务器代理",
+     "schema": "devices.entry.vsys.entry.ts-agent"
+    },
+    {
+     "label": "Group Mapping Settings",
+     "labelZh": "组映射设置",
+     "schema": "devices.entry.vsys.entry.group-mapping"
+    },
+    {
+     "label": "Trusted Source Address",
+     "labelZh": "可信源地址",
+     "schema": "devices.entry.vsys.entry.x-authenticated-user"
+    },
+    {
+     "label": "Authentication Portal Settings",
+     "labelZh": "身份验证门户设置",
+     "schema": "devices.entry.vsys.entry.captive-portal"
+    }
+   ],
+   "notes": "页面按 vsys 组织，所有配置 scope 均位于 devices.entry.vsys.entry 下。User-ID Hub（shared.user-id-hub）不在本页页签中。"
+  },
+  {
+   "id": "device/iot-security/dhcp-syslog-server",
+   "title": "DHCP Server Log Ingestion",
+   "titleZh": "DHCP 服务器日志提取",
+   "path": "Device > IoT Security > DHCP Server Log Ingestion",
+   "pathZh": "设备 > IoT Security > DHCP 服务器日志提取",
+   "handling": "config",
+   "scopes": [
+    {
+     "label": "DHCP Server Log Ingestion",
+     "labelZh": "DHCP 服务器日志提取",
+     "schema": "devices.entry.deviceconfig.setting.dhcp-syslog-server"
+    }
+   ],
+   "notes": "DHCP Servers 列表对应 deviceconfig.setting.dhcp-syslog-server（array），不是 vsys 或 shared 节点。"
+  },
+  {
+   "id": "device/data-redistribution",
+   "title": "Data Redistribution",
+   "titleZh": "数据再分发",
+   "path": "Device > Data Redistribution",
+   "pathZh": "设备 > 数据再分发",
+   "handling": "config",
+   "scopes": [
+    {
+     "label": "Agents",
+     "labelZh": "代理",
+     "schema": "devices.entry.vsys.entry.redistribution-agent"
+    },
+    {
+     "label": "Collector Settings",
+     "labelZh": "收集器设置",
+     "schema": "devices.entry.vsys.entry.redistribution-collector"
+    },
+    {
+     "label": "Include/Exclude Networks (IP-Tag)",
+     "labelZh": "包括/排除网络（IP 标记）",
+     "schema": "devices.entry.vsys.entry.iptag-include-exclude-list"
+    },
+    {
+     "label": "Include/Exclude Networks (IP-User)",
+     "labelZh": "包括/排除网络（IP 用户）",
+     "schema": "devices.entry.vsys.entry.ipuser-include-exclude-list"
+    }
+   ],
+   "notes": "Agents、Collector Settings、Include/Exclude Networks 位于 vsys.entry；Clients 页签与 Agent Statistics 窗口通过 DeviceDirect 运行期接口展示连接状态，无 XML 配置容器，已省略。"
+  },
+  {
+   "id": "device/device-quarantine",
+   "title": "Device Quarantine",
+   "titleZh": "设备隔离",
+   "path": "Device > Device Quarantine",
+   "pathZh": "设备 > 设备隔离",
+   "handling": "exclude",
+   "reason": "设备隔离列表由 DeviceDirect 运行期接口维护（注入 schema 为 $.injected.quarantine，并非 $.config 节点），当前 schema 中没有对应的 XML 配置容器；该页面是动态隔离状态/操作列表。"
+  },
+  {
+   "id": "device/vm-info-source",
+   "title": "VM Information Sources",
+   "titleZh": "VM 信息源",
+   "path": "Device > VM Information Sources",
+   "pathZh": "设备 > VM 信息源",
+   "handling": "config",
+   "scopes": [
+    {
+     "label": "VM Information Sources",
+     "labelZh": "VM 信息源",
+     "schema": "devices.entry.vsys.entry.vm-info-source"
+    }
+   ],
+   "notes": "VM Information Sources 位于 devices.entry.vsys.entry.vm-info-source（array）；页面按 vsys 选择。"
+  },
+  {
+   "id": "device/troubleshooting",
+   "title": "Troubleshooting",
+   "titleZh": "故障排除",
+   "path": "Device > Troubleshooting",
+   "pathZh": "设备 > 故障排除",
+   "handling": "exclude",
+   "reason": "故障排查页为运行期诊断工具（策略测试、日志/任务诊断等，使用 Pan._schema.injected[\"op-schema\"] 与运行期 API），不写候选 XML 配置，schema 中没有对应配置容器。"
+  },
+  {
+   "id": "device/certificate-management/certificates",
+   "title": "Certificates",
+   "titleZh": "证书",
+   "path": "Device > Certificate Management > Certificates",
+   "pathZh": "设备 > 证书管理 > 证书",
+   "handling": "config",
+   "scopes": [
+    {
+     "label": "Device Certificates / Default Trusted Certificate Authorities",
+     "labelZh": "设备证书 / 默认可信证书颁发机构",
+     "schema": "shared.certificate"
+    }
+   ],
+   "notes": "两个页签均读取 shared.certificate（array），分别按 certType device / trustedCA 过滤；转发信任/非信任、受信任根 CA、syslog 证书等用途标记也属于证书条目。吊销、续期、导入、导出、HA Key 导入导出为证书操作，不增加独立配置容器。"
+  },
+  {
+   "id": "device/certificate-management/certificate-profile",
+   "title": "Certificate Profile",
+   "titleZh": "证书配置文件",
+   "path": "Device > Certificate Management > Certificate Profile",
+   "pathZh": "设备 > 证书管理 > 证书配置文件",
+   "handling": "config",
+   "scopes": [
+    {
+     "label": "Certificate Profile",
+     "labelZh": "证书配置文件",
+     "schema": "shared.certificate-profile"
+    }
+   ],
+   "notes": "Certificate Profile 定义位于 shared.certificate-profile（array）。"
+  },
+  {
+   "id": "device/certificate-management/ocsp-responder",
+   "title": "OCSP Responder",
+   "titleZh": "OCSP 响应者",
+   "path": "Device > Certificate Management > OCSP Responder",
+   "pathZh": "设备 > 证书管理 > OCSP 响应者",
+   "handling": "config",
+   "scopes": [
+    {
+     "label": "OCSP Responder",
+     "labelZh": "OCSP 响应者",
+     "schema": "shared.ocsp-responder"
+    }
+   ],
+   "notes": "OCSP Responder 定义位于 shared.ocsp-responder（array）。"
+  },
+  {
+   "id": "device/certificate-management/ssl-tls-service-profile",
+   "title": "SSL/TLS Service Profile",
+   "titleZh": "SSL/TLS 服务配置文件",
+   "path": "Device > Certificate Management > SSL/TLS Service Profile",
+   "pathZh": "设备 > 证书管理 > SSL/TLS 服务配置文件",
+   "handling": "config",
+   "scopes": [
+    {
+     "label": "SSL/TLS Service Profile",
+     "labelZh": "SSL/TLS 服务配置文件",
+     "schema": "shared.ssl-tls-service-profile"
+    }
+   ],
+   "notes": "SSL/TLS Service Profile 定义位于 shared.ssl-tls-service-profile（array）；deviceconfig.system.ssl-tls-service-profile 是管理界面引用该配置档的字段，不是配置档定义本身。"
+  },
+  {
+   "id": "device/certificate-management/scep",
+   "title": "SCEP",
+   "titleZh": "SCEP",
+   "path": "Device > Certificate Management > SCEP",
+   "pathZh": "设备 > 证书管理 > SCEP",
+   "handling": "config",
+   "scopes": [
+    {
+     "label": "SCEP",
+     "labelZh": "SCEP",
+     "schema": "shared.scep"
+    }
+   ],
+   "notes": "SCEP 配置位于 shared.scep（array）。"
+  },
+  {
+   "id": "device/certificate-management/ssl-decryption-exclusion",
+   "title": "SSL Decryption Exclusion",
+   "titleZh": "SSL 解密排除",
+   "path": "Device > Certificate Management > SSL Decryption Exclusion",
+   "pathZh": "设备 > 证书管理 > SSL 解密排除",
+   "handling": "config",
+   "scopes": [
+    {
+     "label": "SSL Decryption Exclusion",
+     "labelZh": "SSL 解密排除",
+     "schema": "shared.ssl-decrypt.ssl-exclude-cert"
+    }
+   ],
+   "notes": "页面配置的是 shared.ssl-decrypt.ssl-exclude-cert（array）。Local SSL Decryption Exclusion Cache 为运行期缓存（CertificateActions.getSslLocalExclusionCache），无 XML 配置 scope；forward-trust/untrust 等证书用途标记位于 shared.certificate，不在本页。"
+  },
+  {
+   "id": "device/certificate-management/ssh-service-profile",
+   "title": "SSH Service Profile",
+   "titleZh": "SSH 服务配置文件",
+   "path": "Device > Certificate Management > SSH Service Profile",
+   "pathZh": "设备 > 证书管理 > SSH 服务配置文件",
+   "handling": "config",
+   "scopes": [
+    {
+     "label": "Management - Server Profiles",
+     "labelZh": "管理 - 服务器配置文件",
+     "schema": "devices.entry.deviceconfig.system.ssh.profiles.mgmt-profiles.server-profiles"
+    },
+    {
+     "label": "HA Profiles",
+     "labelZh": "HA 配置文件",
+     "schema": "devices.entry.deviceconfig.system.ssh.profiles.ha-profiles"
+    }
+   ],
+   "notes": "SSH Service Profile 不在 shared，而位于 deviceconfig.system.ssh.profiles。页面组合包含 Management - Server Profiles，支持 HA 时再显示 HA Profiles；Client Profiles 组件虽在脚本中定义，但该页面 composite 未挂载。"
+  },
+  {
+   "id": "device/block-pages",
+   "title": "Response Pages",
+   "titleZh": "响应页",
+   "path": "Device > Response Pages",
+   "pathZh": "设备 > 响应页",
+   "handling": "config",
+   "scopes": [
+    {
+     "label": "Response Pages",
+     "labelZh": "响应页",
+     "schema": "shared.response-page"
+    }
+   ],
+   "notes": "所有响应页类型（application/file/url/credential/virus/data-filter/safe-search block page、captive portal text、ssl-cert-status/ssl-optout、global-protect portal 页面等）统一位于 shared.response-page；各子节点保存页面文件内容。页面树中各类型各有自己的 viewer，但均为同一容器下的子节点。"
+  },
+  {
+   "id": "device/log-settings",
+   "title": "Log Settings",
+   "titleZh": "日志设置",
+   "path": "Device > Log Settings",
+   "pathZh": "设备 > 日志设置",
+   "handling": "config",
+   "scopes": [
+    {
+     "label": "System",
+     "labelZh": "系统",
+     "schema": "shared.log-settings.system.match-list"
+    },
+    {
+     "label": "Config",
+     "labelZh": "配置",
+     "schema": "shared.log-settings.config.match-list"
+    },
+    {
+     "label": "User-ID",
+     "labelZh": "用户 ID",
+     "schema": "shared.log-settings.userid.match-list"
+    },
+    {
+     "label": "IP-Tag",
+     "labelZh": "IP 标记",
+     "schema": "shared.log-settings.iptag.match-list"
+    },
+    {
+     "label": "GlobalProtect",
+     "labelZh": "GlobalProtect",
+     "schema": "shared.log-settings.globalprotect.match-list"
+    },
+    {
+     "label": "HIP Match",
+     "labelZh": "HIP 匹配",
+     "schema": "shared.log-settings.hipmatch.match-list"
+    }
+   ],
+   "notes": "Device 版 Log Settings 页签的 readSchema 指向 shared.log-settings.<type>.match-list。Manage Logs 为日志存储清理/运营页签，无 XML 配置 scope；Correlation、CC Alarm 等为 CMS/CC 专用且当前 device schema 无对应容器。WebUI 还引用 traffic/threat/url/data/wildfire/gtp/tunnel/sctp/authentication 日志设置，但当前 schema 的 shared.log-settings 仅含 system/config/userid/iptag/globalprotect/hipmatch，未生成无效 scope；shared.log-settings.profiles 也不在本页页签中。"
+  },
+  {
+   "id": "device/server-profile/snmp-trap",
+   "title": "SNMP Trap",
+   "titleZh": "SNMP 陷阱",
+   "path": "Device > Server Profiles > SNMP Trap",
+   "pathZh": "设备 > 服务器配置文件 > SNMP 陷阱",
+   "handling": "config",
+   "scopes": [
+    {
+     "label": "SNMP Trap",
+     "labelZh": "SNMP 陷阱",
+     "schema": "shared.log-settings.snmptrap"
+    }
+   ],
+   "notes": "SNMP Trap 配置档位于 shared.log-settings.snmptrap（array），不在 shared.server-profile 下。"
+  },
+  {
+   "id": "device/server-profile/syslog",
+   "title": "Syslog",
+   "titleZh": "Syslog",
+   "path": "Device > Server Profiles > Syslog",
+   "pathZh": "设备 > 服务器配置文件 > Syslog",
+   "handling": "config",
+   "scopes": [
+    {
+     "label": "Syslog",
+     "labelZh": "Syslog",
+     "schema": "shared.log-settings.syslog"
+    }
+   ],
+   "notes": "WebUI 该页的 readSchema 为 log-settings.syslog（shared）；schema 的 shared.server-profile 下没有 syslog 键，实际配置节点为 shared.log-settings.syslog（array）。"
+  },
+  {
+   "id": "device/server-profile/email",
+   "title": "Email",
+   "titleZh": "电子邮件",
+   "path": "Device > Server Profiles > Email",
+   "pathZh": "设备 > 服务器配置文件 > 电子邮件",
+   "handling": "config",
+   "scopes": [
+    {
+     "label": "Email",
+     "labelZh": "电子邮件",
+     "schema": "shared.log-settings.email"
+    }
+   ],
+   "notes": "WebUI 该页的 readSchema 为 log-settings.email（shared/cms-private）；schema 的 shared.server-profile 下没有 email 键，实际配置节点为 shared.log-settings.email（array）。"
+  },
+  {
+   "id": "device/server-profile/http",
+   "title": "HTTP",
+   "titleZh": "HTTP",
+   "path": "Device > Server Profiles > HTTP",
+   "pathZh": "设备 > 服务器配置文件 > HTTP",
+   "handling": "config",
+   "scopes": [
+    {
+     "label": "HTTP",
+     "labelZh": "HTTP",
+     "schema": "shared.log-settings.http"
+    }
+   ],
+   "notes": "WebUI 该页的 readSchema 为 log-settings.http（shared）；schema 的 shared.server-profile 下没有 http 键，实际配置节点为 shared.log-settings.http（array）。"
+  },
+  {
+   "id": "device/server-profile/netflow",
+   "title": "Netflow",
+   "titleZh": "Netflow",
+   "path": "Device > Server Profiles > Netflow",
+   "pathZh": "设备 > 服务器配置文件 > Netflow",
+   "handling": "config",
+   "scopes": [
+    {
+     "label": "Netflow",
+     "labelZh": "Netflow",
+     "schema": "shared.server-profile.netflow"
+    }
+   ],
+   "notes": "schema 键名为 netflow；WebUI readSchema 为 server-profile.netflow（shared）。"
+  },
+  {
+   "id": "device/server-profile/radius",
+   "title": "RADIUS",
+   "titleZh": "RADIUS",
+   "path": "Device > Server Profiles > RADIUS",
+   "pathZh": "设备 > 服务器配置文件 > RADIUS",
+   "handling": "config",
+   "scopes": [
+    {
+     "label": "RADIUS",
+     "labelZh": "RADIUS",
+     "schema": "shared.server-profile.radius"
+    }
+   ]
+  },
+  {
+   "id": "device/server-profile/scp",
+   "title": "SCP",
+   "titleZh": "SCP",
+   "path": "Device > Server Profiles > SCP",
+   "pathZh": "设备 > 服务器配置文件 > SCP",
+   "handling": "config",
+   "scopes": [
+    {
+     "label": "SCP",
+     "labelZh": "SCP",
+     "schema": "shared.server-profile.scp"
+    }
+   ]
+  },
+  {
+   "id": "device/server-profile/tacplus",
+   "title": "TACACS+",
+   "titleZh": "TACACS+",
+   "path": "Device > Server Profiles > TACACS+",
+   "pathZh": "设备 > 服务器配置文件 > TACACS+",
+   "handling": "config",
+   "scopes": [
+    {
+     "label": "TACACS+",
+     "labelZh": "TACACS+",
+     "schema": "shared.server-profile.tacplus"
+    }
+   ],
+   "notes": "schema 键名为 tacplus（不是 tacacs-plus）；WebUI readSchema 为 server-profile.tacplus（shared）。"
+  },
+  {
+   "id": "device/server-profile/ldap",
+   "title": "LDAP",
+   "titleZh": "LDAP",
+   "path": "Device > Server Profiles > LDAP",
+   "pathZh": "设备 > 服务器配置文件 > LDAP",
+   "handling": "config",
+   "scopes": [
+    {
+     "label": "LDAP",
+     "labelZh": "LDAP",
+     "schema": "shared.server-profile.ldap"
+    }
+   ]
+  },
+  {
+   "id": "device/server-profile/kerberos",
+   "title": "Kerberos",
+   "titleZh": "Kerberos",
+   "path": "Device > Server Profiles > Kerberos",
+   "pathZh": "设备 > 服务器配置文件 > Kerberos",
+   "handling": "config",
+   "scopes": [
+    {
+     "label": "Kerberos",
+     "labelZh": "Kerberos",
+     "schema": "shared.server-profile.kerberos"
+    }
+   ]
+  },
+  {
+   "id": "device/server-profile/saml_idp",
+   "title": "SAML Identity Provider",
+   "titleZh": "SAML 标识提供商",
+   "path": "Device > Server Profiles > SAML Identity Provider",
+   "pathZh": "设备 > 服务器配置文件 > SAML 标识提供商",
+   "handling": "config",
+   "scopes": [
+    {
+     "label": "SAML Identity Provider",
+     "labelZh": "SAML 标识提供商",
+     "schema": "shared.server-profile.saml-idp"
+    }
+   ],
+   "notes": "页面 id 使用 saml_idp，schema 键名为 saml-idp；WebUI readSchema 为 server-profile.saml-idp（shared）。"
+  },
+  {
+   "id": "device/server-profile/mfa",
+   "title": "Multi Factor Authentication",
+   "titleZh": "多重因素身份验证",
+   "path": "Device > Server Profiles > Multi Factor Authentication",
+   "pathZh": "设备 > 服务器配置文件 > 多重因素身份验证",
+   "handling": "config",
+   "scopes": [
+    {
+     "label": "Multi Factor Authentication",
+     "labelZh": "多重因素身份验证",
+     "schema": "shared.server-profile.mfa-server-profile"
+    }
+   ],
+   "notes": "页面 id 为 mfa，schema 键名为 mfa-server-profile；WebUI readSchema 为 server-profile.mfa-server-profile（shared）。"
+  },
+  {
+   "id": "device/local-user-database/users",
+   "title": "Users",
+   "titleZh": "用户",
+   "path": "Device > Local User Database > Users",
+   "pathZh": "设备 > 本地用户数据库 > 用户",
+   "handling": "config",
+   "scopes": [
+    {
+     "label": "Local Users",
+     "labelZh": "本地用户",
+     "schema": "shared.local-user-database.user"
+    }
+   ],
+   "notes": "页面 id 为 users，schema 键为单数 user；WebUI readSchema 为 local-user-database.user（shared）。"
+  },
+  {
+   "id": "device/local-user-database/user-groups",
+   "title": "User Groups",
+   "titleZh": "用户组",
+   "path": "Device > Local User Database > User Groups",
+   "pathZh": "设备 > 本地用户数据库 > 用户组",
+   "handling": "config",
+   "scopes": [
+    {
+     "label": "Local User Groups",
+     "labelZh": "本地用户组",
+     "schema": "shared.local-user-database.user-group"
+    }
+   ],
+   "notes": "页面 id 为 user-groups，schema 键为单数 user-group；WebUI readSchema 为 local-user-database.user-group。"
+  },
+  {
+   "id": "device/scheduled-log-export",
+   "title": "Scheduled Log Export",
+   "titleZh": "已计划的日志导出",
+   "path": "Device > Scheduled Log Export",
+   "pathZh": "设备 > 已计划的日志导出",
+   "handling": "config",
+   "scopes": [
+    {
+     "label": "Scheduled Log Export",
+     "labelZh": "已计划的日志导出",
+     "schema": "devices.entry.deviceconfig.system.log-export-schedule"
+    }
+   ],
+   "notes": "WebUI readSchema 指向 devices.entry.deviceconfig.system.log-export-schedule.entry；按 scope 规则只取数组容器 devices.entry.deviceconfig.system.log-export-schedule，不包含 entry。"
+  },
+  {
+   "id": "device/software",
+   "title": "Software",
+   "titleZh": "软件",
+   "path": "Device > Software",
+   "pathZh": "设备 > 软件",
+   "handling": "exclude",
+   "reason": "软件版本升级/安装及软件包管理，属于运营操作；当前 schema 中没有对应 Device > Software 的候选配置节点（update-schedule 仅是内容更新计划，不是 PAN-OS 软件版本配置）。"
+  },
+  {
+   "id": "device/global-protect-client",
+   "title": "GlobalProtect Client",
+   "titleZh": "GlobalProtect 客户端",
+   "path": "Device > GlobalProtect Client",
+   "pathZh": "设备 > GlobalProtect 客户端",
+   "handling": "exclude",
+   "reason": "GlobalProtect 客户端软件包的下载/安装等运营管理，不是 XML 候选配置表单；schema 中没有对应配置节点（GlobalProtect 门户/网关配置在 devices.entry.vsys.entry.global-protect，属于 Network > GlobalProtect，非本页）。"
+  },
+  {
+   "id": "device/dynamic-updates",
+   "title": "Dynamic Updates",
+   "titleZh": "动态更新",
+   "path": "Device > Dynamic Updates",
+   "pathZh": "设备 > 动态更新",
+   "handling": "config",
+   "scopes": [
+    {
+     "label": "Update Schedule",
+     "labelZh": "更新调度",
+     "schema": "devices.entry.deviceconfig.system.update-schedule"
+    }
+   ],
+   "notes": "页面同时包含配置与运营部分：更新计划映射到 devices.entry.deviceconfig.system.update-schedule；立即检查/下载/安装为运营操作，未映射。当前 schema 的 update-schedule 下没有 WebUI 的 iot、url-database 子键。"
+  },
+  {
+   "id": "device/plugins",
+   "title": "Plugins",
+   "titleZh": "插件",
+   "path": "Device > Plugins",
+   "pathZh": "设备 > 插件",
+   "handling": "exclude",
+   "reason": "插件上传/安装/启用/卸载的运营页面；schema 中仅有 admin-role 的 UI 权限位，没有插件配置节点。"
+  },
+  {
+   "id": "plugins/VM Series",
+   "title": "VM-Series",
+   "titleZh": "VM-Series",
+   "path": "Device > VM-Series",
+   "pathZh": "设备 > VM-Series",
+   "handling": "exclude",
+   "reason": "VM-Series 插件/授权相关的运营页面；schema 中没有 vm-series 对应的候选配置节点。"
+  },
+  {
+   "id": "plugins/OpenConfig",
+   "title": "OpenConfig",
+   "titleZh": "OpenConfig",
+   "path": "Device > OpenConfig",
+   "pathZh": "设备 > OpenConfig",
+   "handling": "exclude",
+   "reason": "OpenConfig 插件页面的运营管理；schema 中没有 openconfig 配置节点。"
+  },
+  {
+   "id": "device/licenses",
+   "title": "Licenses",
+   "titleZh": "许可证",
+   "path": "Device > Licenses",
+   "pathZh": "设备 > 许可证",
+   "handling": "exclude",
+   "reason": "许可证激活/停用/查询属运营操作；schema 中没有许可证配置节点（仅有平台/只读上限类字段）。"
+  },
+  {
+   "id": "device/support",
+   "title": "Support",
+   "titleZh": "支持",
+   "path": "Device > Support",
+   "pathZh": "设备 > 支持",
+   "handling": "exclude",
+   "reason": "支持状态、支持文件与支持授权相关操作属运营功能；schema 中没有对应候选配置节点。"
+  },
+  {
+   "id": "device/master-key",
+   "title": "Master Key and Diagnostics",
+   "titleZh": "主密钥和诊断",
+   "path": "Device > Master Key and Diagnostics",
+   "pathZh": "设备 > 主密钥和诊断",
+   "handling": "config",
+   "scopes": [
+    {
+     "label": "Scheduled Self-Tests",
+     "labelZh": "计划自检",
+     "schema": "devices.entry.deviceconfig.setting.management.common-criteria.self-test-schedule"
+    }
+   ],
+   "notes": "页面同时包含配置与运营部分：主密钥部署/更换、运行自检为运营操作，未映射；自检计划映射到 devices.entry.deviceconfig.setting.management.common-criteria.self-test-schedule。另有 devices.entry.deviceconfig.system.auto-renew-mkey-lifetime（单个 rangedint，非 sequence/array 容器），因 scope 根容器约束未列为独立 scope，后续原生页面需单独处理该字段。"
+  },
+  {
+   "id": "device/policy-recommendations/iot",
+   "title": "IoT",
+   "titleZh": "IoT",
+   "path": "Device > Policy Recommendation > IoT",
+   "pathZh": "设备 > 策略建议 > IoT",
+   "handling": "exclude",
+   "reason": "策略推荐（IoT）为基于流量的建议/采用视图，属于运营功能；schema 中没有对应候选配置节点（IoT Security 配置在 devices.entry.deviceconfig.setting.iot，属于 Device > IoT Security 页面，非策略推荐）。"
+  },
+  {
+   "id": "device/policy-recommendations/saas",
+   "title": "SaaS",
+   "titleZh": "SaaS",
+   "path": "Device > Policy Recommendation > SaaS",
+   "pathZh": "设备 > 策略建议 > SaaS",
+   "handling": "exclude",
+   "reason": "策略推荐（SaaS）为基于流量的建议/采用视图，属于运营功能；schema 中没有对应候选配置节点。"
+  }
+ ]
+}

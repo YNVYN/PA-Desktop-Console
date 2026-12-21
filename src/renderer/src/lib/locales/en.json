@@ -1642,7 +1642,23 @@
   "重新加载当前节点？": "Reload current node?",
   "重试": "Retry",
   "重试加载": "Retry loading",
-  "项修改未保存": " unsaved changes"
+  "项修改未保存": " unsaved changes",
+  "修改写入 PAN-OS 候选配置，提交后生效。": "Changes go to the PAN-OS Candidate Configuration and take effect after commit.",
+  "打开": "Open",
+  "未找到对应的 WebUI 配置页面：": "WebUI configuration page not found: ",
+  "此 WebUI 页面已映射到原生页面。": "This WebUI page is mapped to a native page.",
+  "此页面不是 XML 配置表单。": "This page is not an XML configuration form.",
+  "该 WebUI 页面不对应可直接编辑的 PAN-OS 候选配置。": "This WebUI page has no directly editable PAN-OS Candidate Configuration.",
+  "该页面由现有的原生专用页面提供。": "This page is provided by an existing dedicated native page.",
+  "配置": "Configuration",
+  "配置子页面": "Configuration subpages",
+  "支持全部配置动作；配置菜单已提供逐页原生表单。": "All configuration actions supported; native per-page forms are available in the configuration menu.",
+  "格式": "Format",
+  "范围": "Range",
+  "长度": "Length",
+  "默认": "Default",
+  "高级工具：XML 写入跳过校验，直接进入候选配置；需另行 Commit。配置表单见逐页原生菜单。": "Advanced tool: XML writes bypass validation and go directly to the Candidate Configuration; commit separately. Use the per-page native configuration menu for forms.",
+  "高级工具：XML 写入会跳过表单校验并直接进入候选配置，需另行提交。配置表单见逐页原生菜单。": "Advanced tool: XML writes bypass form validation and go directly to the Candidate Configuration; commit separately. Use the per-page native configuration menu for forms."
  },
  "patterns": [
   {

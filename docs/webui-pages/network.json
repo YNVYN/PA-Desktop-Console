@@ -1,0 +1,599 @@
+{
+  "category": "network",
+  "pages": [
+    {
+      "id": "network/interfaces",
+      "path": "Network > Interfaces",
+      "title": "Interfaces",
+      "handling": "config",
+      "scopes": [
+        {
+          "label": "Ethernet",
+          "schema": "devices.entry.network.interface.ethernet"
+        },
+        {
+          "label": "Aggregate Ethernet",
+          "schema": "devices.entry.network.interface.aggregate-ethernet"
+        },
+        {
+          "label": "VLAN",
+          "schema": "devices.entry.network.interface.vlan"
+        },
+        {
+          "label": "Loopback",
+          "schema": "devices.entry.network.interface.loopback"
+        },
+        {
+          "label": "Tunnel",
+          "schema": "devices.entry.network.interface.tunnel"
+        },
+        {
+          "label": "SD-WAN",
+          "schema": "devices.entry.network.interface.sdwan"
+        }
+      ],
+      "notes": "WebUI Interfaces 是一级页签容器：脚本注册 Ethernet（其中 aggregate-ethernet 归入 Ethernet 的 Aggregate Group）、VLAN、Loopback、Tunnel、SD-WAN，另有 PoE、Cellular、Fail Open（Cluster 模式首标签为 Cluster Ethernet）。schema 的 devices.entry.network.interface 下仅有 ethernet/aggregate-ethernet/vlan/loopback/tunnel/sdwan。PoE 使用的是运行期注入 schema（无候选 XML 节点）；Cellular 脚本注入 schema 指向 devices.entry.network.interface.cellular，但当前 schema 只有 devices.entry.platform.interfaces.cellular（仅 @name 的平台节点，未选作接口配置）；Fail Open 脚本读 network.interface 下 $.fail-open，当前 schema 无此节点，因此三项无法按规则 3 建立有效 scope。原生 ethernetInterfaces/loopbackInterfaces/tunnelInterfaces 路由可作为对应页签的表单复用基础。"
+    },
+    {
+      "id": "network/zones",
+      "path": "Network > Zones",
+      "title": "Zones",
+      "handling": "existing",
+      "route": "zones",
+      "scopes": [
+        {
+          "label": "Zones",
+          "schema": "devices.entry.vsys.entry.zone"
+        }
+      ],
+      "notes": "现有原生 zones 路由读取 devices.entry.vsys.entry.zone，覆盖安全域类型与接口成员；WebUI Zones 页还包含 enable-user-identification/enable-device-identification、zone protection profile、log-setting、user-acl/device-acl 等字段，当前原生表单未覆盖，若要求完整覆盖需扩展或另建页面。"
+    },
+    {
+      "id": "network/vlans",
+      "path": "Network > VLANs",
+      "title": "VLANs",
+      "handling": "config",
+      "scopes": [
+        {
+          "label": "VLANs",
+          "schema": "devices.entry.network.vlan"
+        }
+      ],
+      "notes": "Network > VLANs 对应 devices.entry.network.vlan 数组；Interfaces > VLAN 页签对应 devices.entry.network.interface.vlan（单实例 sequence），两者不是同一节点。"
+    },
+    {
+      "id": "network/virtual-wires",
+      "path": "Network > Virtual Wires",
+      "title": "Virtual Wires",
+      "handling": "config",
+      "scopes": [
+        {
+          "label": "Virtual Wires",
+          "schema": "devices.entry.network.virtual-wire"
+        }
+      ],
+      "notes": "WebUI readSchema 使用 virtual-wire 数组。"
+    },
+    {
+      "id": "network/virtual-routers",
+      "path": "Network > Virtual Routers",
+      "title": "Virtual Routers",
+      "handling": "existing",
+      "route": "virtualRouters",
+      "scopes": [
+        {
+          "label": "Virtual Routers",
+          "schema": "devices.entry.network.virtual-router"
+        }
+      ],
+      "notes": "现有原生 virtualRouters 路由只覆盖名称与接口成员，staticRoutes 路由另覆盖 IPv4 静态路由；WebUI Virtual Routers 表单内部还包含 ECMP、OSPF/OSPFv3、BGP、RIP、Multicast 等页签。schema 根为 devices.entry.network.virtual-router；若需完整独立页面，应在复用现有路由的基础上补齐这些页签。"
+    },
+    {
+      "id": "network/routing/logical-routers",
+      "path": "Network > Routing > Logical Routers",
+      "title": "Logical Routers",
+      "handling": "config",
+      "scopes": [
+        {
+          "label": "Logical Routers",
+          "schema": "devices.entry.network.logical-router"
+        }
+      ],
+      "notes": "逻辑路由器记录表单页签为 General、Routing Table、OSPF、OSPFv3、RIP、BGP、Multicast，均位于单一数组 devices.entry.network.logical-router 的 entry.vrf 内；按仅允许 devices.entry/vsys.entry 这两个 entry 步骤的限制，不能把 vrf 内部路径作为 scope，故只定位根数组。"
+    },
+    {
+      "id": "network/routing/routing-profiles/bgp",
+      "path": "Network > Routing > Routing Profiles > BGP",
+      "title": "BGP",
+      "handling": "config",
+      "scopes": [
+        {
+          "label": "Auth Profile",
+          "schema": "devices.entry.network.routing-profile.bgp.auth-profile"
+        },
+        {
+          "label": "Timer Profile",
+          "schema": "devices.entry.network.routing-profile.bgp.timer-profile"
+        },
+        {
+          "label": "AFI",
+          "schema": "devices.entry.network.routing-profile.bgp.address-family-profile"
+        },
+        {
+          "label": "Dampening Profile",
+          "schema": "devices.entry.network.routing-profile.bgp.dampening-profile"
+        },
+        {
+          "label": "Redistribution Profile",
+          "schema": "devices.entry.network.routing-profile.bgp.redistribution-profile"
+        },
+        {
+          "label": "Filtering Profile",
+          "schema": "devices.entry.network.routing-profile.bgp.filtering-profile"
+        }
+      ],
+      "notes": "WebUI BGP 页为 PanCompositeViewer，包含六个子页：Auth Profile、Timer Profile、AFI（Address Family，schema 键为 address-family-profile）、Dampening Profile、Redistribution Profile、Filtering Profile。"
+    },
+    {
+      "id": "network/routing/routing-profiles/bfd",
+      "path": "Network > Routing > Routing Profiles > BFD",
+      "title": "BFD",
+      "handling": "config",
+      "scopes": [
+        {
+          "label": "BFD",
+          "schema": "devices.entry.network.routing-profile.bfd"
+        }
+      ],
+      "notes": "WebUI readSchema 为 routing-profile.bfd。"
+    },
+    {
+      "id": "network/routing/routing-profiles/ospf",
+      "path": "Network > Routing > Routing Profiles > OSPF",
+      "title": "OSPF",
+      "handling": "config",
+      "scopes": [
+        {
+          "label": "Global Profile",
+          "schema": "devices.entry.network.routing-profile.ospf.spf-timer-profile"
+        },
+        {
+          "label": "Auth Profile",
+          "schema": "devices.entry.network.routing-profile.ospf.auth-profile"
+        },
+        {
+          "label": "Interface Profile",
+          "schema": "devices.entry.network.routing-profile.ospf.if-timer-profile"
+        },
+        {
+          "label": "Redistribution Profile",
+          "schema": "devices.entry.network.routing-profile.ospf.redistribution-profile"
+        }
+      ],
+      "notes": "WebUI OSPF 页包含 Global Profile、Auth Profile、Interface Profile、Redistribution Profile；Global Profile 对应 spf-timer-profile，Interface Profile 对应 if-timer-profile。"
+    },
+    {
+      "id": "network/routing/routing-profiles/ospfv3",
+      "path": "Network > Routing > Routing Profiles > OSPFv3",
+      "title": "OSPFv3",
+      "handling": "config",
+      "scopes": [
+        {
+          "label": "Global Profile",
+          "schema": "devices.entry.network.routing-profile.ospfv3.spf-timer-profile"
+        },
+        {
+          "label": "Auth Profile",
+          "schema": "devices.entry.network.routing-profile.ospfv3.auth-profile"
+        },
+        {
+          "label": "Interface Profile",
+          "schema": "devices.entry.network.routing-profile.ospfv3.if-timer-profile"
+        },
+        {
+          "label": "Redistribution Profile",
+          "schema": "devices.entry.network.routing-profile.ospfv3.redistribution-profile"
+        }
+      ],
+      "notes": "WebUI OSPFv3 页包含 Global Profile、Auth Profile、Interface Profile、Redistribution Profile；Global Profile 对应 spf-timer-profile，Interface Profile 对应 if-timer-profile。"
+    },
+    {
+      "id": "network/routing/routing-profiles/ripv2",
+      "path": "Network > Routing > Routing Profiles > RIPv2",
+      "title": "RIPv2",
+      "handling": "config",
+      "scopes": [
+        {
+          "label": "Global Timer Profile",
+          "schema": "devices.entry.network.routing-profile.rip.global-timer-profile"
+        },
+        {
+          "label": "Authentication Profile",
+          "schema": "devices.entry.network.routing-profile.rip.auth-profile"
+        },
+        {
+          "label": "Redistribution Profile",
+          "schema": "devices.entry.network.routing-profile.rip.redistribution-profile"
+        }
+      ],
+      "notes": "WebUI RIPv2 页包含 Global Timer Profile、Authentication Profile、Redistribution Profile；schema 键为 rip.global-timer-profile/auth-profile/redistribution-profile。"
+    },
+    {
+      "id": "network/routing/routing-profiles/filters",
+      "path": "Network > Routing > Routing Profiles > Filters",
+      "title": "Filters",
+      "handling": "config",
+      "scopes": [
+        {
+          "label": "Access List",
+          "schema": "devices.entry.network.routing-profile.filters.access-list"
+        },
+        {
+          "label": "Prefix List",
+          "schema": "devices.entry.network.routing-profile.filters.prefix-list"
+        },
+        {
+          "label": "As Path Access List",
+          "schema": "devices.entry.network.routing-profile.filters.as-path-access-list"
+        },
+        {
+          "label": "Community List",
+          "schema": "devices.entry.network.routing-profile.filters.community-list"
+        },
+        {
+          "label": "Route Maps BGP",
+          "schema": "devices.entry.network.routing-profile.filters.route-maps.bgp.bgp-entry"
+        },
+        {
+          "label": "Route Maps Redistribution",
+          "schema": "devices.entry.network.routing-profile.filters.route-maps.redistribution.redist-entry"
+        }
+      ],
+      "notes": "WebUI Filters 页包含 Access List、Prefix List、As Path Access List、Community List、Route Maps BGP、Route Maps Redistribution；Route Maps 分属 route-maps.bgp.bgp-entry 与 route-maps.redistribution.redist-entry 两个数组。"
+    },
+    {
+      "id": "network/routing/routing-profiles/multicast",
+      "path": "Network > Routing > Routing Profiles > Multicast",
+      "title": "Multicast",
+      "handling": "config",
+      "scopes": [
+        {
+          "label": "IPv4 PIM Profile",
+          "schema": "devices.entry.network.routing-profile.multicast.pim-interface-timer-profile"
+        },
+        {
+          "label": "IPv4 IGMP Profile",
+          "schema": "devices.entry.network.routing-profile.multicast.igmp-interface-query-profile"
+        },
+        {
+          "label": "MSDP Auth Profile",
+          "schema": "devices.entry.network.routing-profile.multicast.msdp-auth-profile"
+        },
+        {
+          "label": "MSDP Timer Profile",
+          "schema": "devices.entry.network.routing-profile.multicast.msdp-timer-profile"
+        }
+      ],
+      "notes": "WebUI Multicast 页包含 IPv4 PIM Profile、IPv4 IGMP Profile、MSDP Auth Profile、MSDP Timer Profile。"
+    },
+    {
+      "id": "network/ipsec-tunnels",
+      "path": "Network > IPSec Tunnels",
+      "title": "IPSec Tunnels",
+      "handling": "config",
+      "scopes": [
+        {
+          "label": "IPSec Tunnels",
+          "schema": "devices.entry.network.tunnel.ipsec"
+        }
+      ],
+      "notes": "配置位于 network.tunnel.ipsec；Tunnel Info/IKE Info 为运行状态弹窗，不是独立配置域。"
+    },
+    {
+      "id": "network/gre-tunnels",
+      "path": "Network > GRE Tunnels",
+      "title": "GRE Tunnels",
+      "handling": "config",
+      "scopes": [
+        {
+          "label": "GRE Tunnels",
+          "schema": "devices.entry.network.tunnel.gre"
+        }
+      ],
+      "notes": "配置位于 devices.entry.network.tunnel.gre。"
+    },
+    {
+      "id": "network/dhcp",
+      "path": "Network > DHCP",
+      "title": "DHCP",
+      "handling": "config",
+      "scopes": [
+        {
+          "label": "DHCP Server",
+          "schema": "devices.entry.network.dhcp.interface"
+        },
+        {
+          "label": "DHCP Relay",
+          "schema": "devices.entry.network.dhcp.interface"
+        }
+      ],
+      "notes": "DHCP Server 与 DHCP Relay 两个页签都使用 devices.entry.network.dhcp.interface，分别以 dhcpType=server/relay 过滤；schema 只有一个数组，故两个页签映射同一 scope。IP Pools 是运行态租约查看器，不是独立配置域。"
+    },
+    {
+      "id": "network/dns-proxy",
+      "path": "Network > DNS Proxy",
+      "title": "DNS Proxy",
+      "handling": "config",
+      "scopes": [
+        {
+          "label": "DNS Proxy",
+          "schema": "devices.entry.network.dns-proxy"
+        },
+        {
+          "label": "DNS Proxy (VSYS)",
+          "schema": "devices.entry.vsys.entry.dns-proxy"
+        }
+      ],
+      "notes": "WebUI DNS Proxy 使用注入 schema；主对象是 devices.entry.network.dns-proxy，server-profile 及 domain-servers.server-profile 字段链接到 devices.entry.vsys.entry.dns-proxy。页面没有页签，按脚本同时列出两层数组。"
+    },
+    {
+      "id": "network/secure-web-gateway",
+      "path": "Network > Proxy",
+      "title": "Proxy",
+      "handling": "config",
+      "scopes": [
+        {
+          "label": "Enablement",
+          "schema": "devices.entry.network.secure-web-gateway"
+        },
+        {
+          "label": "Explicit Proxy",
+          "schema": "devices.entry.network.secure-web-gateway.explicit-web-gateway"
+        },
+        {
+          "label": "Transparent Proxy",
+          "schema": "devices.entry.network.secure-web-gateway.transparent-web-gateway"
+        },
+        {
+          "label": "Palo Alto Networks Service Proxy",
+          "schema": "devices.entry.network.secure-web-gateway.paloalto-networks-service-gateway"
+        }
+      ],
+      "notes": "WebUI Proxy 页由四个子视图组成（chunk 21 ProxyViewer）：Enablement、Explicit Proxy、Transparent Proxy、Palo Alto Networks Service Proxy。Enablement viewer 的 readSchema 是 secure-web-gateway 根 sequence，其余分别对应 explicit-web-gateway、transparent-web-gateway、paloalto-networks-service-gateway；三者均位于同一页。"
+    },
+    {
+      "id": "network/global-protect/portals",
+      "path": "Network > GlobalProtect > Portals",
+      "title": "Portals",
+      "handling": "config",
+      "scopes": [
+        {
+          "label": "Portals",
+          "schema": "devices.entry.vsys.entry.global-protect.global-protect-portal"
+        }
+      ],
+      "notes": "GlobalProtect 配置位于 devices.entry.vsys.entry.global-protect；Portals 对应 global-protect-portal 数组。Portal 表单内部的页签属于同一 entry，不能作为独立 scope。"
+    },
+    {
+      "id": "network/global-protect/gateways",
+      "path": "Network > GlobalProtect > Gateways",
+      "title": "Gateways",
+      "handling": "config",
+      "scopes": [
+        {
+          "label": "Gateways",
+          "schema": "devices.entry.vsys.entry.global-protect.global-protect-gateway"
+        }
+      ],
+      "notes": "GlobalProtect 配置位于 devices.entry.vsys.entry.global-protect；Gateways 对应 global-protect-gateway 数组。"
+    },
+    {
+      "id": "network/global-protect/mdm",
+      "path": "Network > GlobalProtect > MDM",
+      "title": "MDM",
+      "handling": "config",
+      "scopes": [
+        {
+          "label": "MDM",
+          "schema": "devices.entry.vsys.entry.global-protect.global-protect-mdm"
+        }
+      ],
+      "notes": "MDM 对应 devices.entry.vsys.entry.global-protect.global-protect-mdm 数组。"
+    },
+    {
+      "id": "network/global-protect/clientless-apps",
+      "path": "Network > GlobalProtect > Clientless Apps",
+      "title": "Clientless Apps",
+      "handling": "config",
+      "scopes": [
+        {
+          "label": "Clientless Apps",
+          "schema": "devices.entry.vsys.entry.global-protect.clientless-app"
+        }
+      ],
+      "notes": "Clientless Apps 对应 devices.entry.vsys.entry.global-protect.clientless-app 数组。"
+    },
+    {
+      "id": "network/global-protect/clientless-app-groups",
+      "path": "Network > GlobalProtect > Clientless App Groups",
+      "title": "Clientless App Groups",
+      "handling": "config",
+      "scopes": [
+        {
+          "label": "Clientless App Groups",
+          "schema": "devices.entry.vsys.entry.global-protect.clientless-app-group"
+        }
+      ],
+      "notes": "Clientless App Groups 对应 devices.entry.vsys.entry.global-protect.clientless-app-group 数组。"
+    },
+    {
+      "id": "network/qos",
+      "path": "Network > QoS",
+      "title": "QoS",
+      "handling": "config",
+      "scopes": [
+        {
+          "label": "QoS",
+          "schema": "devices.entry.network.qos.interface"
+        }
+      ],
+      "notes": "Network > QoS 页为 QoS 接口列表（NetworkDirect.getQoSInterfaces），读取 devices.entry.network.qos.interface；QoS Profile 在 Network Profiles > QoS Profile 页，对应 devices.entry.network.qos.profile。"
+    },
+    {
+      "id": "network/lldp",
+      "path": "Network > LLDP",
+      "title": "LLDP",
+      "handling": "config",
+      "scopes": [
+        {
+          "label": "General",
+          "schema": "devices.entry.network.lldp"
+        }
+      ],
+      "notes": "Network > LLDP 的 General 区域读取 devices.entry.network.lldp（全局 sequence）；LLDP Runtime 的 Status/Peers 为运行态数据，不是候选 XML 配置。"
+    },
+    {
+      "id": "network/network-profiles/gp-app-ipsec-crypto",
+      "path": "Network > Network Profiles > GlobalProtect IPSec Crypto",
+      "title": "GlobalProtect IPSec Crypto",
+      "handling": "config",
+      "scopes": [
+        {
+          "label": "GlobalProtect IPSec Crypto",
+          "schema": "devices.entry.network.ike.crypto-profiles.global-protect-app-crypto-profiles"
+        }
+      ],
+      "notes": "配置位于 network.ike.crypto-profiles 下的 global-protect-app-crypto-profiles 数组。"
+    },
+    {
+      "id": "network/network-profiles/ike-gateways",
+      "path": "Network > Network Profiles > IKE Gateways",
+      "title": "IKE Gateways",
+      "handling": "config",
+      "scopes": [
+        {
+          "label": "IKE Gateways",
+          "schema": "devices.entry.network.ike.gateway"
+        }
+      ],
+      "notes": "IKE Gateways 对应 devices.entry.network.ike.gateway 数组。"
+    },
+    {
+      "id": "network/network-profiles/ipsec-crypto",
+      "path": "Network > Network Profiles > IPSec Crypto",
+      "title": "IPSec Crypto",
+      "handling": "config",
+      "scopes": [
+        {
+          "label": "IPSec Crypto",
+          "schema": "devices.entry.network.ike.crypto-profiles.ipsec-crypto-profiles"
+        }
+      ],
+      "notes": "配置位于 network.ike.crypto-profiles 下的 ipsec-crypto-profiles 数组。"
+    },
+    {
+      "id": "network/network-profiles/ike-crypto",
+      "path": "Network > Network Profiles > IKE Crypto",
+      "title": "IKE Crypto",
+      "handling": "config",
+      "scopes": [
+        {
+          "label": "IKE Crypto",
+          "schema": "devices.entry.network.ike.crypto-profiles.ike-crypto-profiles"
+        }
+      ],
+      "notes": "配置位于 network.ike.crypto-profiles 下的 ike-crypto-profiles 数组。"
+    },
+    {
+      "id": "network/network-profiles/tunnel-monitor",
+      "path": "Network > Network Profiles > Monitor",
+      "title": "Monitor",
+      "handling": "config",
+      "scopes": [
+        {
+          "label": "Monitor",
+          "schema": "devices.entry.network.profiles.monitor-profile"
+        }
+      ],
+      "notes": "Monitor 对应 network.profiles.monitor-profile 数组。"
+    },
+    {
+      "id": "network/network-profiles/interface-mgmt",
+      "path": "Network > Network Profiles > Interface Mgmt",
+      "title": "Interface Mgmt",
+      "handling": "config",
+      "scopes": [
+        {
+          "label": "Interface Mgmt",
+          "schema": "devices.entry.network.profiles.interface-management-profile"
+        }
+      ],
+      "notes": "Interface Mgmt 对应 network.profiles.interface-management-profile 数组。"
+    },
+    {
+      "id": "network/network-profiles/zone-protection",
+      "path": "Network > Network Profiles > Zone Protection",
+      "title": "Zone Protection",
+      "handling": "config",
+      "scopes": [
+        {
+          "label": "Zone Protection",
+          "schema": "devices.entry.network.profiles.zone-protection-profile"
+        }
+      ],
+      "notes": "Zone Protection 对应 network.profiles.zone-protection-profile 数组。"
+    },
+    {
+      "id": "network/network-profiles/qos-profile",
+      "path": "Network > Network Profiles > QoS Profile",
+      "title": "QoS Profile",
+      "handling": "config",
+      "scopes": [
+        {
+          "label": "QoS Profile",
+          "schema": "devices.entry.network.qos.profile"
+        }
+      ],
+      "notes": "QoS Profile 对应 network.qos.profile 数组，与 Network > QoS 的 qos.interface 区分。"
+    },
+    {
+      "id": "network/network-profiles/lldp-profile",
+      "path": "Network > Network Profiles > LLDP Profile",
+      "title": "LLDP Profile",
+      "handling": "config",
+      "scopes": [
+        {
+          "label": "LLDP Profile",
+          "schema": "devices.entry.network.profiles.lldp-profile"
+        }
+      ],
+      "notes": "LLDP Profile 对应 network.profiles.lldp-profile 数组。"
+    },
+    {
+      "id": "network/network-profiles/bfd-profile",
+      "path": "Network > Network Profiles > BFD Profile",
+      "title": "BFD Profile",
+      "handling": "config",
+      "scopes": [
+        {
+          "label": "BFD Profile",
+          "schema": "devices.entry.network.profiles.bfd-profile"
+        }
+      ],
+      "notes": "BFD Profile 对应 network.profiles.bfd-profile 数组。"
+    },
+    {
+      "id": "network/sdwan-interface-profile",
+      "path": "Network > SD-WAN Interface Profile",
+      "title": "SD-WAN Interface Profile",
+      "handling": "config",
+      "scopes": [
+        {
+          "label": "SD-WAN Interface Profile",
+          "schema": "devices.entry.vsys.entry.sdwan-interface-profile"
+        }
+      ],
+      "notes": "配置位于 devices.entry.vsys.entry.sdwan-interface-profile（vsys 下，不在 network 下）。"
+    }
+  ]
+}
