@@ -82,6 +82,10 @@
         <Show Dialog="ModernInstallDlg" Before="ProgressDlg">NOT Installed</Show>
         <Show Dialog="ModernExitDlg" OnExit="success"/>
       </InstallUISequence>
+
+      <AdminUISequence>
+        <Show Dialog="ModernExitDlg" OnExit="success"/>
+      </AdminUISequence>
     </UI>
 
     <UIRef Id="WixUI_Common"/>
