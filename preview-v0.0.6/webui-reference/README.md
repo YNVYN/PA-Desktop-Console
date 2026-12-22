@@ -368,3 +368,11 @@
 - 列表：`NAME / MODE / SNMP SYSLOG NOTIFICATION / PORT DESCRIPTION / SYSTEM NAME / SYSTEM DESCRIPTION / SYSTEM CAPABILITIES / MANAGEMENT ADDRESS`。
 - Add 弹窗 400×588：Name、Mode（transmit-receive/transmit-only/receive-only）、SNMP Syslog Notification、Optional TLVS（Port Description、System Description、System Name、System Capabilities）、Management Address 表（NAME / INTERFACE / IP CHOICE，Add/Delete/Move Up/Move Down）。
 - 配置位于 `devices.entry.network.profiles.lldp-profile`；Management Address 的 IP 以 entry 直接子元素 `ipv4`/`ipv6` 写入（不是 `<choice>` 包装）；`interface` 必须是已配置接口，本次 E2E 临时 seed `ethernet1/8`。
+
+## Data Patterns 真实基线
+
+- 路由：`#objects::vsys1::objects/custom-objects/data-patterns`
+- 列表分组：Profile（NAME / LOCATION / TYPE）与 Pattern（NAME / DEFAULT FILE TYPE / PATTERN）。
+- Add 弹窗 750×498：Name、Description、Pattern Type；行内表格（File Properties：NAME/FILE TYPE/FILE PROPERTY/PROPERTY VALUE；Regular Expression：NAME/FILE TYPE/REGEX；Predefined Pattern：NAME/FILE TYPE），表格下方 Add/Delete/Clone。
+- 配置位于 `devices.entry.vsys.entry.profiles.data-objects`。File Properties 的 `file-property` 是内部引用名（如 `panav-rsp-pdf-dlp-author`，显示标签 Author），不是显示标签；映射来自真实 WebUI `predefined.php?init.js` 的 `<dlp-file-property>`。
+- Regex 的 file-type 由 member 组成；`.94` 上 `any`/`docx`/`doc` 可用，`pdf` 不被接受（本次实测）。

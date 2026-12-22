@@ -1,8 +1,8 @@
 # 经典模式（真实 PAN-OS WebUI 风格）迁移状态
 
 - 目标 ID：`goal-e49c0128-8733-4c36-82bb-68d60ca81f46`
-- 轮次：56/60
-- 状态：**未完全达成**。已完成 58 个专属 v2 页面（55 个 config 页 + 3 个 existing 原生路由拦截），其中 14 个优先页、9 个策略页、18 个对象/既有路由页、13 个设备页、4 个网络页；仍有 62 个 config 页在经典通用页内使用 schema 通用表单。
+- 轮次：57/60
+- 状态：**未完全达成**。已完成 59 个专属 v2 页面（56 个 config 页 + 3 个 existing 原生路由拦截），其中 14 个优先页、9 个策略页、19 个对象/既有路由页、13 个设备页、4 个网络页；仍有 61 个 config 页在经典通用页内使用 schema 通用表单。
 - 发布：按用户授权准备 0.0.6 的 commit / push / tag；经典页面工作未完全结束，仍有 63 个 config 页面使用 schema 通用表单，详见下方剩余列表。
 
 ## 覆盖范围
@@ -11,10 +11,10 @@
 
 | 类型 | 数量 | 经典模式处理 |
 | --- | ---: | --- |
-| `handling=config` | 117 | 全部进入经典模式；其中 55 页为专属 v2，其余 62 页走经典通用页 |
+| `handling=config` | 117 | 全部进入经典模式；其中 56 页为专属 v2，其余 61 页走经典通用页 |
 | `handling=existing` | 3 | 全部拦截原生路由，使用专属 v2（addresses / addressGroups / serviceGroups） |
 | `handling=exclude` | 12 | 不参与映射 |
-| 合计映射页 | 120 | 58 页专属 v2 + 62 页经典通用页 |
+| 合计映射页 | 120 | 59 页专属 v2 + 61 页经典通用页 |
 
 - `App.tsx` 的 `renderClassicRoute` 会把所有 `webui:*` config 页交给 `ClassicWebUiConfigPage` 或 `ClassicGenericWebUiPage`；`addresses`、`addressGroups`、`serviceGroups` 三个原生路由也被拦截。经典模式下不再回退到原生 WebUI 配置页。
 - 非 `webui:*` 路由（Dashboard/ACC/Monitor/控制台工具等）不在本次范围内。
@@ -26,7 +26,7 @@
 - 真实 WebUI 参考流程与截图：`preview-v0.0.6/webui-reference/` 与 `README.md`。
 - 逐页细节：`docs/webui-graphical-pages.md`。
 
-## 专属 v2 页面（58）
+## 专属 v2 页面（59）
 
 ### 14 个优先页
 
@@ -57,7 +57,7 @@
 - `policies/ssl-decryption-rulebase`（Decryption；5 页签，No Decrypt/Decrypt、SSL Forward Proxy/SSH Proxy、Profile）
 - `policies/dos-rulebase`（DoS Protection；4 页签，Deny/Allow/Protect、Aggregate/Classified Profile）
 
-### 对象 / 既有路由页（18）
+### 对象 / 既有路由页（19）
 
 - `objects/addresses`（拦截原生 `addresses`）
 - `objects/address-groups`（拦截原生 `addressGroups`）
@@ -77,6 +77,7 @@
 - `objects/security-profiles/data-filtering`（Data Filtering；Data Capture + 规则表；需引用 data-objects）
 - `objects/authentication`（Authentication Enforcement；vsys/shared，Method/Profile/Message）
 - `objects/custom-objects/url-category`（Custom URL Category；URL List/Category Match，站点文本）
+- `objects/custom-objects/data-patterns`（Data Patterns；File Properties 内部文件属性引用、Regular Expression、文件类型/正则校验；Predefined 未暴露）
 
 ### 设备页（13）
 
@@ -101,7 +102,7 @@
 - `network/network-profiles/bfd-profile`（BFD Profile；Active/Passive、计时器、multihop/TTL，内置 default 行）
 - `network/network-profiles/lldp-profile`（LLDP Profile；模式、Syslog 通知、Optional TLVs、Management Address）
 
-## 经典通用页（62 个 config 页）
+## 经典通用页（61 个 config 页）
 
 - `ClassicGenericWebUiPage.tsx` 列出页面作用域。
 - `WebUiScopeEditor.tsx` 的 `classic` 分支：

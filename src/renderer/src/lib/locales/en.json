@@ -4256,7 +4256,18 @@
     "系统名称": "System Name",
     "系统描述": "System Description",
     "系统能力": "System Capabilities",
-    "请输入 LLDP 配置文件名称。": "Enter an LLDP profile name."
+    "请输入 LLDP 配置文件名称。": "Enter an LLDP profile name.",
+    "Description 长度不能超过 255 个字符。": "Description must be 255 characters or fewer.",
+    "删除数据模式": "Delete Data Patterns",
+    "已存在同名数据模式配置文件。": "A data pattern profile with this name already exists.",
+    "当前数据模式配置文件的修改尚未保存，关闭后会丢失。": "Changes to this data pattern profile will be lost on close.",
+    "当前离线：数据模式编辑已禁用。": "Offline: editing is disabled.",
+    "数据模式读取失败：": "Failed to load data patterns: ",
+    "数据过滤配置文件可能引用这些数据模式。": "Data filtering profiles may reference these data patterns.",
+    "模式名称必须唯一。": "Pattern names must be unique.",
+    "模式类型": "Pattern Type",
+    "请至少添加一个模式。": "Add at least one pattern.",
+    "请输入数据模式配置文件名称。": "Enter a data pattern profile name."
   },
   "patterns": [
     {
@@ -7742,6 +7753,46 @@
     {
       "source": "第 __PA0__ 个管理地址：请输入有效接口名称。",
       "target": "Management row __PA0__: enter a valid interface name."
+    },
+    {
+      "source": "已保存数据模式配置文件“__PA0__”（尚未提交）。",
+      "target": "Data pattern profile “__PA0__” saved (not yet committed)."
+    },
+    {
+      "source": "已创建数据模式配置文件“__PA0__”（尚未提交）。",
+      "target": "Data pattern profile “__PA0__” created (not yet committed)."
+    },
+    {
+      "source": "已删除 __PA0__ 个数据模式配置文件（尚未提交）。",
+      "target": "__PA0__ data pattern profile(s) deleted (not yet committed)."
+    },
+    {
+      "source": "确定删除数据模式配置文件“__PA0__”吗？",
+      "target": "Delete data pattern profile “__PA0__”?"
+    },
+    {
+      "source": "确定删除选中的 __PA0__ 个数据模式配置文件吗？",
+      "target": "Delete __PA0__ selected data pattern profiles?"
+    },
+    {
+      "source": "第 __PA0__ 个模式：名称必填（最多 31 个安全字符）。",
+      "target": "Pattern row __PA0__: name is required (up to 31 safe characters)."
+    },
+    {
+      "source": "第 __PA0__ 个模式：属性值必填，且不超过 256 个字符。",
+      "target": "Pattern row __PA0__: property value is required and must be at most 256 characters."
+    },
+    {
+      "source": "第 __PA0__ 个模式：文件属性必填，且不超过 127 个字符。",
+      "target": "Pattern row __PA0__: file property is required and must be at most 127 characters."
+    },
+    {
+      "source": "第 __PA0__ 个模式：文件类型必填。",
+      "target": "Pattern row __PA0__: file type is required."
+    },
+    {
+      "source": "第 __PA0__ 个模式：正则必填，且不超过 1024 个字符。",
+      "target": "Pattern row __PA0__: regex is required and must be at most 1024 characters."
     }
   ]
 }

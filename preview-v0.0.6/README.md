@@ -262,6 +262,8 @@
 | 186 | LDAP Server Profile v2 弹窗 |
 | 187 | LLDP Profile v2 列表（含测试行） |
 | 188 | LLDP Profile v2 弹窗 |
+| 189 | Data Patterns v2 列表（含测试行） |
+| 190 | Data Patterns v2 弹窗 |
 
 ## 请确认
 

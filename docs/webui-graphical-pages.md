@@ -423,6 +423,12 @@
   - 弹窗 800px：Profile Name、Administrator Use Only、Server List（行内 NAME/LDAP SERVER/PORT，Add/删除）、Server Settings（Type active-directory/e-directory/sun/other、Base DN、Bind DN、Password、Confirm Password、Bind Timeout、Search Timeout、Retry Interval、Require SSL/TLS secured connection、Verify Server Certificate for SSL sessions）；
   - `.94` 验证 `ldap-v2-v06`（admin-use-only yes、active-directory、base dc=example,dc=com、bind dn cn=admin,dc=example,dc=com、password、Bind Timeout 10、Search Timeout 15、Retry 60、SSL/TLS no、server s1 192.168.13.94:389）创建、编辑回显、删除与清理；额外验证 SSL/TLS 关闭时写入 `<ssl>no</ssl>`；
   - 已知差异：Server List 为行内编辑，真实页面是 Add/Delete 表格；未限制 server 最多 4 个；Password 读回为加密值、页面不回显，编辑留空保留旧值（未测清除）；未联调 LDAP 认证配置文件或 User-ID；未实现真实页面的 certificate profile/证书校验细节。
+- 页面专属升级：`objects/custom-objects/data-patterns`（`ClassicDataPatternsPage.tsx`）：
+  - 列表：Profile 分组 `NAME / LOCATION / TYPE` 与 Pattern 分组 `NAME / DEFAULT FILE TYPE / PATTERN`；底部 `Add / Delete / Clone / PDF-CSV`；
+  - 弹窗 750px：Name、Description、Pattern Type（File Properties / Regular Expression）；行内表格 + Add/Clone/删除；
+  - File Properties 的 File Type 使用真实 DLP 文件类型（docx/pptx/xlsx/rtf/pdf/aip-encrypted-*），File Property 使用真实内部引用名与标签（如 pdf → `panav-rsp-pdf-dlp-author` / Author）；映射从 `.94` 真实 WebUI `predefined.php?init.js` 的 `<dlp-file-property>` 提取；
+  - `.94` 验证 `dp-v2-v06`（File Properties，p1/file-type pdf/Author=testvalue）与 `dpregex-v2-v06`（Regular Expression，r1/file-type any/regex `[0-9]+`）创建、列表回显、编辑回显、批量删除与清理；验证 API 拒绝标签 `Author`，只接受内部引用名；Regex 的 file-type `pdf` 在 `.94` 被拒绝，`any`/`docx`/`doc` 可用；
+  - 已知差异：**Predefined Pattern** 的 Pattern Type 未暴露（真实 UI 有；其 Name 需要预定义模式内部引用，当前未提取，读取时跳过 predefined 分支以免误改）；Regex 的 File Type 是逗号/空格分隔输入，真实页面是多选；File Properties 的 File Type/File Property 使用真实下拉（但仅包含 WebUI 提供的 8 种 DLP 文件类型）；未实现真实列表的搜索/内联过滤；未联调 Data Filtering 引用（但创建的模式可被数据过滤使用）。
 - 页面专属升级：`network/network-profiles/lldp-profile`（`ClassicLldpProfilePage.tsx`）：
   - 列表：`NAME / MODE / SNMP SYSLOG NOTIFICATION / PORT DESCRIPTION / SYSTEM NAME / SYSTEM DESCRIPTION / SYSTEM CAPABILITIES / MANAGEMENT ADDRESS`；底部 `Add / Delete / Clone / PDF-CSV`；
   - 弹窗 400px：Name、Mode（transmit-receive/transmit-only/receive-only）、SNMP Syslog Notification、Optional TLVS（Port Description、System Description、System Name、System Capabilities）、Management Address（enable 复选框 + 表 NAME/INTERFACE/IP CHOICE/Add/删除/上下移）；
