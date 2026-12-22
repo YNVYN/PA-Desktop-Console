@@ -1,6 +1,6 @@
 # 功能覆盖矩阵
 
-本页列出 PA Console 对 PAN-OS 官方 XML API 和小型原生界面的覆盖情况。测试设备为 PAN-OS 11.1.4（PA-VM，单 vsys）。
+本页列出 PA Desktop Console 对 PAN-OS 官方 XML API 和小型原生界面的覆盖情况。测试设备为 PAN-OS 11.1.4（PA-VM，单 vsys）。
 
 ## 官方 XML API 请求类型
 
@@ -47,9 +47,9 @@ API 工作台还提供常用预设、XPath / XML 模板、原始响应展示与�
 | 设备 | 49 个 WebUI 设备页中 37 个配置页（Setup 34 个配置域、HA、密码配置档、管理员、管理角色、Authentication Profile/Sequence、User Identification、IoT DHCP 日志采集、Data Redistribution、VM 信息源、证书管理 7 页、Response Pages、Log Settings、Server Profiles 12 页、本地用户/用户组、Scheduled Log Export、Dynamic Updates、Master Key 自检等） | 独立原生页；Setup、User Identification 等复合页按 WebUI 标签拆分为多个作用域 |
 | 不纳入配置的原生菜单 | Software、GlobalProtect Client、Plugins、VM-Series、OpenConfig、Licenses、Support、Policy Recommendation（IoT/SaaS）、Config Audit、Device Quarantine、Troubleshooting（12 页） | 运营/状态/诊断页面；无对应 XML 候选配置节点，保留原版 Web UI 或 API 工具入口 |
 | 监控 | 日志查询 | 全部日志类型、条件、条数、跳过条数、排序方向、详情面板 |
-| 系统 | 提交、操作记录、PA Console 设置、SSH 终端、API 工作台、API 工具 | 提交/部分提交、本地历史、凭据与缓存、SSH、完整 API 能力 |
+| 系统 | 提交、操作记录、PA Desktop Console 设置、终端（SSH / 串口）、API 工作台、API 工具 | 提交/部分提交、本地历史、凭据与缓存、SSH、完整 API 能力 |
 
-WebUI 菜单共 132 个叶页面：120 个配置页中，116 个由 schema 生成专用原生页、4 个复用精细原生页；另有 12 个运营/状态页不纳入。导航按 WebUI 层级生成，三层子分类均可折叠；原“全部配置”单页已移除。平台运行时把各页面的作用域、标签与配置集合映射到具体 XPath。
+WebUI 菜单共 132 个叶页面：120 个配置页中，117 个由 schema 生成专用原生页、3 个复用精细原生页；另有 12 个运营/状态页不纳入。导航按 WebUI 层级生成，三层子分类均可折叠；原“全部配置”单页已移除。平台运行时把各页面的作用域、标签与配置集合映射到具体 XPath。
 
 ### 逐页 WebUI 映射
 
@@ -57,7 +57,7 @@ WebUI 菜单共 132 个叶页面：120 个配置页中，116 个由 schema 生�
 | --- | --- |
 | 映射来源 | `docs/webui-pages/*.json`（WebUI 菜单叶 id、标题、路径、作用域、备注）；最终资源 `src/renderer/src/assets/webui-config-pages.json` |
 | 菜单来源 | 实际 WebUI 侧栏树（`webui-config-tree.json`），中文标签取 PAN-OS zh_CN 官方语言包 |
-| 页面数量 | 132 个叶页面：116 config、4 existing、12 exclude |
+| 页面数量 | 132 个叶页面：117 config、3 existing、12 exclude |
 | 作用域 | 204 个；每个均校验 schema 路径、设备/vsys entry 限制、非 hidden/internal |
 | 策略/日志直达 | 策略作用域直接定位 `rulebase.*.rules`，日志设置直接定位 `shared.log-settings.*.match-list`；等价/重复读取同一节点的页签合并为组合标签 |
 | Schema 与中文 | `panos-schema.json`（PA-VM / 11.1.4 快照，14k+ 节点）；`panos-schema-zh.json` 使用官方中文语言包为字段标签/帮助与简单字段键提供中文 |

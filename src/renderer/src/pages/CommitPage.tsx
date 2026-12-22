@@ -8,6 +8,7 @@ import {
   CloudUpload,
   Info,
   Loader2,
+  RotateCcw,
   RotateCw,
   ShieldAlert
 } from 'lucide-react'
@@ -31,6 +32,7 @@ export function CommitPage(): JSX.Element {
     pendingEdits,
     commitState,
     runCommit,
+    revertCandidateConfig,
     offline,
     confirm,
     notify,
@@ -44,9 +46,34 @@ export function CommitPage(): JSX.Element {
   const [excludeSharedObjects, setExcludeSharedObjects] = useState(false)
   const [admins, setAdmins] = useState('')
   const [expanded, setExpanded] = useState(false)
+  const [reverting, setReverting] = useState(false)
   const running = ['starting', 'queued', 'running'].includes(commitState.status)
   const finished = ['success', 'noop', 'error'].includes(commitState.status)
   const activeStep = stepIndex(commitState.status)
+
+  const revertCandidate = async (): Promise<void> => {
+    if (running || reverting || offline) return
+    const ok = await confirm({
+      title: '恢复到运行配置',
+      message: '确定丢弃候选配置中所有尚未提交的更改，恢复到当前运行配置吗？',
+      details: [
+        '将清除所有管理员在候选配置中的未提交修改，而不仅是本客户端的修改。',
+        '防火墙当前生效的运行配置不会改变；此操作不可撤销。'
+      ],
+      confirmLabel: '恢复到运行配置',
+      cancelLabel: '取消',
+      danger: true
+    })
+    if (!ok) return
+    setReverting(true)
+    try {
+      await revertCandidateConfig()
+    } catch {
+      // The app context already reports the failure.
+    } finally {
+      setReverting(false)
+    }
+  }
 
   const submit = async (): Promise<void> => {
     if (running) return
@@ -198,6 +225,36 @@ export function CommitPage(): JSX.Element {
             </div>
             {offline ? (
               <Notice tone="warning">设备不可达，离线状态下不会提交。</Notice>
+            ) : null}
+          </section>
+
+          <section className="card commit-revert-card">
+            <div className="card-heading">
+              <div>
+                <h3>恢复到运行配置</h3>
+                <p>丢弃候选配置中尚未提交的所有更改，不改变当前运行配置。</p>
+              </div>
+              <RotateCcw size={20} />
+            </div>
+            <div className="commit-revert-callout">
+              <AlertTriangle size={16} />
+              <div>
+                将清除候选配置里所有管理员的未提交修改，不仅是本客户端的修改；操作不可撤销。
+              </div>
+            </div>
+            <div className="settings-actions">
+              <Button
+                variant="danger"
+                icon={<RotateCcw size={16} />}
+                loading={reverting}
+                disabled={offline || running || reverting}
+                onClick={() => void revertCandidate()}
+              >
+                {reverting ? '正在恢复...' : '恢复到运行配置'}
+              </Button>
+            </div>
+            {offline ? (
+              <Notice tone="warning">设备不可达，离线状态下无法恢复配置。</Notice>
             ) : null}
           </section>
 

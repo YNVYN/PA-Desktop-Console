@@ -1,8 +1,8 @@
 {
   "name": "pa-console",
-  "version": "0.0.4",
+  "version": "0.0.5",
   "private": true,
-  "description": "PA Console — Windows desktop client for PAN-OS firewalls with per-page native Web UI configuration pages, Classic Web UI style, per-use proxies, GitHub auto-update, English/Chinese UI, and SSH.",
+  "description": "PA Desktop Console — Windows desktop client for PAN-OS firewalls with per-page native Web UI configuration pages, Classic Web UI style, per-use proxies, GitHub auto-update, English/Chinese UI, and SSH.",
   "author": "YNVYN",
   "license": "GPL-3.0-only",
   "main": "./out/main/index.js",
@@ -48,7 +48,7 @@
   },
   "build": {
     "appId": "com.paconsole.desktop",
-    "productName": "PA Console",
+    "productName": "PA Desktop Console",
     "copyright": "Copyright © 2026 YNVYN",
     "asar": true,
     "directories": {
@@ -62,7 +62,7 @@
     ],
     "win": {
       "icon": "build/icon.ico",
-      "executableName": "PA Console",
+      "executableName": "PA Desktop Console",
       "target": [
         {
           "target": "msi",
@@ -71,7 +71,7 @@
           ]
         }
       ],
-      "artifactName": "PA-Console-${version}-win-${arch}.${ext}",
+      "artifactName": "PA-Desktop-Console-${version}-win-${arch}.${ext}",
       "electronLanguages": [
         "en-US",
         "zh-CN"
@@ -89,7 +89,7 @@
       "createDesktopShortcut": true,
       "createStartMenuShortcut": true,
       "runAfterFinish": true,
-      "shortcutName": "PA Console",
+      "shortcutName": "PA Desktop Console",
       "additionalLightArgs": [
         "-cultures:zh-cn"
       ]

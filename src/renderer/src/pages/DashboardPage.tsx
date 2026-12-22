@@ -1,4 +1,5 @@
 import type { JSX } from 'react'
+import { useMemo } from 'react'
 import {
   Activity,
   ArrowRight,
@@ -20,6 +21,9 @@ import { PENDING_ACTION_LABELS } from '../lib/constants'
 import { formatDateTime, formatMemory, timeAgo } from '../lib/format'
 import { Badge, Button } from '../components/ui'
 import mark from '../assets/images/panw-mark.png'
+import type { DashboardCardId } from '../lib/dashboardPreferences'
+import { getHomeShortcutCatalog } from '../lib/homeShortcuts'
+import { getNativeWebUiPageIcon } from '../lib/webuiPageIcons'
 
 interface StatCardProps {
   label: string
@@ -43,11 +47,12 @@ function StatCard({ label, value, icon, tone, onClick }: StatCardProps): JSX.Ele
 }
 
 export function DashboardPage(): JSX.Element {
-  const { snapshot, pendingEdits, navigate, offline, lastSync, session, refreshing } = useApp()
+  const { snapshot, pendingEdits, navigate, offline, lastSync, session, refreshing, dashboardPrefs, language } = useApp()
   const info = snapshot.info
 
-  const stats: StatCardProps[] = [
+  const allStats: Array<StatCardProps & { id: DashboardCardId }> = [
     {
+      id: 'securityRules',
       label: '安全策略',
       value: snapshot.securityRules.length,
       icon: <ShieldCheck size={20} />,
@@ -55,6 +60,7 @@ export function DashboardPage(): JSX.Element {
       onClick: () => navigate('policies')
     },
     {
+      id: 'natRules',
       label: 'NAT 策略',
       value: snapshot.natRules.length,
       icon: <Network size={20} />,
@@ -62,6 +68,7 @@ export function DashboardPage(): JSX.Element {
       onClick: () => navigate('nat')
     },
     {
+      id: 'addresses',
       label: '地址对象',
       value: snapshot.addresses.length,
       icon: <Map size={20} />,
@@ -69,6 +76,7 @@ export function DashboardPage(): JSX.Element {
       onClick: () => navigate('addresses')
     },
     {
+      id: 'addressGroups',
       label: '地址组',
       value: snapshot.addressGroups.length,
       icon: <Layers3 size={20} />,
@@ -76,6 +84,7 @@ export function DashboardPage(): JSX.Element {
       onClick: () => navigate('addressGroups')
     },
     {
+      id: 'services',
       label: '服务对象',
       value: snapshot.services.length,
       icon: <Server size={20} />,
@@ -83,6 +92,7 @@ export function DashboardPage(): JSX.Element {
       onClick: () => navigate('services')
     },
     {
+      id: 'serviceGroups',
       label: '服务组',
       value: snapshot.serviceGroups.length,
       icon: <Boxes size={20} />,
@@ -90,6 +100,7 @@ export function DashboardPage(): JSX.Element {
       onClick: () => navigate('serviceGroups')
     },
     {
+      id: 'tags',
       label: '标签',
       value: snapshot.tags.length,
       icon: <Tags size={20} />,
@@ -97,6 +108,21 @@ export function DashboardPage(): JSX.Element {
       onClick: () => navigate('tags')
     }
   ]
+  const stats = allStats.filter((stat) => dashboardPrefs.cards.includes(stat.id))
+
+  const shortcutCatalog = useMemo(() => getHomeShortcutCatalog(), [])
+  const shortcuts = useMemo(() => {
+    const byId = new globalThis.Map(shortcutCatalog.map((item) => [item.id, item]))
+    return dashboardPrefs.shortcuts
+      .map((id) => byId.get(id))
+      .filter((item): item is NonNullable<typeof item> => Boolean(item))
+  }, [dashboardPrefs.shortcuts, shortcutCatalog])
+  const shortcutTone: Record<string, string> = {
+    policies: 'blue',
+    objects: 'green',
+    network: 'violet',
+    device: 'amber'
+  }
 
   return (
     <div className="page dashboard-page">
@@ -158,78 +184,61 @@ export function DashboardPage(): JSX.Element {
         </div>
       </section>
 
-      <section className="stat-grid">
-        {stats.map((stat) => (
-          <StatCard key={stat.label} {...stat} />
-        ))}
-      </section>
+      {stats.length > 0 ? (
+        <section className="stat-grid">
+          {stats.map((stat) => (
+            <StatCard key={stat.id} {...stat} />
+          ))}
+        </section>
+      ) : (
+        <section className="dashboard-pref-empty">
+          <span>首页未显示概览卡片。</span>
+          <button type="button" className="text-link" onClick={() => navigate('settings')}>
+            设置首页展示
+          </button>
+        </section>
+      )}
 
       <div className="dashboard-columns">
         <section className="card quick-actions-card">
           <div className="card-heading">
             <div>
-              <h3>快速操作</h3>
-              <p>直接进入常用管理流程</p>
+              <h3>快捷入口</h3>
+              <p>从首页直达选定配置页面，可在设置中自由增减</p>
             </div>
           </div>
-          <div className="quick-action-grid">
-            <button
-              type="button"
-              className="quick-action"
-              onClick={() => navigate('addresses')}
-              disabled={offline}
-            >
-              <span className="quick-action-icon blue">
-                <Plus size={19} />
-              </span>
-              <span>
-                <strong>新建地址对象</strong>
-                <small>IP / 网段 / FQDN</small>
-              </span>
-            </button>
-            <button
-              type="button"
-              className="quick-action"
-              onClick={() => navigate('policies')}
-              disabled={offline}
-            >
-              <span className="quick-action-icon green">
-                <ShieldCheck size={19} />
-              </span>
-              <span>
-                <strong>新建安全策略</strong>
-                <small>匹配区域、地址与应用</small>
-              </span>
-            </button>
-            <button
-              type="button"
-              className="quick-action"
-              onClick={() => navigate('services')}
-              disabled={offline}
-            >
-              <span className="quick-action-icon violet">
-                <Server size={19} />
-              </span>
-              <span>
-                <strong>新建服务对象</strong>
-                <small>TCP / UDP 端口</small>
-              </span>
-            </button>
-            <button
-              type="button"
-              className="quick-action"
-              onClick={() => navigate('nat')}
-              disabled={offline}
-            >
-              <span className="quick-action-icon amber">
-                <Network size={19} />
-              </span>
-              <span>
-                <strong>新建 NAT 策略</strong>
-                <small>源地址 / 目的地址转换</small>
-              </span>
-            </button>
-          </div>
+          {shortcuts.length > 0 ? (
+            <div className={`quick-action-grid ${shortcuts.length > 4 ? 'is-many' : ''}`}>
+              {shortcuts.map((item) => {
+                const Icon = getNativeWebUiPageIcon(item.id)
+                return (
+                  <button
+                    key={item.id}
+                    type="button"
+                    className="quick-action"
+                    onClick={() => navigate(item.route)}
+                    disabled={offline}
+                    title={language === 'en' ? item.path : item.pathZh}
+                  >
+                    <span className={`quick-action-icon ${shortcutTone[item.groupId] ?? 'blue'}`}>
+                      <Icon size={19} />
+                    </span>
+                    <span>
+                      <strong>{language === 'en' ? item.title : item.titleZh}</strong>
+                      <small>{language === 'en' ? item.path : item.pathZh}</small>
+                    </span>
+                  </button>
+                )
+              })}
+            </div>
+          ) : (
+            <div className="quick-actions-empty">
+              <span>未选择快捷入口。</span>
+              <button type="button" className="text-link" onClick={() => navigate('settings')}>
+                选择快捷入口
+              </button>
+            </div>
+          )}
         </section>
 
         <section className="card pending-card">

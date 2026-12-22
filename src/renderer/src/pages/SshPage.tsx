@@ -6,6 +6,7 @@ import { FitAddon } from '@xterm/addon-fit'
 import '@xterm/xterm/css/xterm.css'
 import {
   Check,
+  Cable,
   CheckCircle2,
   ChevronDown,
   ClipboardPaste,
@@ -28,6 +29,7 @@ import type {
   SshStatus
 } from '@shared/types'
 import { useApp } from '../lib/app-context'
+import { SerialTerminalPanel } from '../components/SerialTerminalPanel'
 import { messageOf, PaApiError, unwrap } from '../lib/api'
 import {
   Badge,
@@ -76,6 +78,7 @@ export function SshPage(): JSX.Element {
   const [commandQuery, setCommandQuery] = useState('')
   const [commonOpen, setCommonOpen] = useState(false)
   const [contextMenu, setContextMenu] = useState<TerminalContextMenu | null>(null)
+  const [mode, setMode] = useState<'ssh' | 'serial'>('ssh')
 
   const termHostRef = useRef<HTMLDivElement>(null)
   const terminalRef = useRef<XTerminal | null>(null)
@@ -528,11 +531,44 @@ export function SshPage(): JSX.Element {
     <div className="page ssh-page">
       <PageHeader
         eyebrow="工具"
-        title="SSH 终端"
-        description="直连防火墙 CLI，支持加密保存 SSH 凭据。"
-        actions={<Badge tone={stateTone}>{stateText}</Badge>}
+        title="终端"
+        description="SSH 登录防火墙 CLI，或通过串口访问设备 Console。"
+        actions={
+          mode === 'ssh' ? <Badge tone={stateTone}>{stateText}</Badge> : undefined
+        }
       />
 
+      <div className="terminal-mode-tabs" role="tablist" aria-label="终端连接方式">
+        <button
+          type="button"
+          role="tab"
+          aria-selected={mode === 'ssh'}
+          className={`terminal-mode-tab ${mode === 'ssh' ? 'is-active' : ''}`}
+          onClick={() => {
+            setMode('ssh')
+            setContextMenu(null)
+            window.setTimeout(fitTerminal, 60)
+          }}
+        >
+          <Terminal size={15} />
+          <span>SSH 登录</span>
+        </button>
+        <button
+          type="button"
+          role="tab"
+          aria-selected={mode === 'serial'}
+          className={`terminal-mode-tab ${mode === 'serial' ? 'is-active' : ''}`}
+          onClick={() => {
+            setMode('serial')
+            setContextMenu(null)
+          }}
+        >
+          <Cable size={15} />
+          <span>串口访问</span>
+        </button>
+      </div>
+
+      <div className={mode === 'ssh' ? 'terminal-mode-panel' : 'terminal-mode-panel is-hidden'}>
       <section className="ssh-terminal-card" aria-label="SSH 终端">
         <header className="ssh-term-head">
           <div className="ssh-term-identity">
@@ -772,7 +808,7 @@ export function SshPage(): JSX.Element {
         </div>
       </section>
 
-      {contextMenu
+      {mode === 'ssh' && contextMenu
         ? createPortal(
             <>
               <div
@@ -858,6 +894,9 @@ export function SshPage(): JSX.Element {
             document.body
           )
         : null}
+      </div>
+
+      {mode === 'serial' ? <SerialTerminalPanel /> : null}
     </div>
   )
 }

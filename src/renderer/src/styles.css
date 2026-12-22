@@ -6667,3 +6667,1023 @@ summary:focus-visible {
 .nav-subgroup .nav-subgroup-body .nav-subgroup-body .nav-subgroup-body .nav-subgroup-body .nav-item {
   padding-left: 70px;
 }
+
+/* ---------- v0.0.5 native shell: PDC brand, full-height sidebar, device switcher ---------- */
+.brand-copy {
+  min-width: 0;
+  flex: 1;
+}
+
+.pdc-brand-mark {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 38px;
+  height: 32px;
+  border: 1px solid rgba(255, 203, 6, 0.4);
+  border-radius: 9px;
+  background: linear-gradient(145deg, #ffd84d 0%, #ffcb06 48%, #e5a900 100%);
+  color: #1b2227;
+  font-size: 11px;
+  font-weight: 900;
+  letter-spacing: 0.04em;
+  line-height: 1;
+  box-shadow: 0 4px 12px rgba(255, 203, 6, 0.2);
+}
+
+.brand-name {
+  font-size: 13.5px;
+  font-weight: 800;
+  letter-spacing: 0.01em;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.nav-group.is-collapsed > .nav-group-title {
+  padding-top: 9px;
+  padding-bottom: 9px;
+  color: #d3dbe0;
+  font-size: 12.5px;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  text-transform: none;
+}
+
+.nav-group.is-collapsed > .nav-group-title:hover {
+  color: #fff;
+}
+
+.nav-subgroup.is-collapsed > .nav-subgroup-title {
+  padding-top: 7px;
+  padding-bottom: 7px;
+  color: #b8c4cc;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  text-transform: none;
+}
+
+.nav-subgroup.is-collapsed > .nav-subgroup-title:hover {
+  color: #fff;
+}
+
+.nav-action-button {
+  width: 100%;
+}
+
+.sidebar {
+  z-index: 30;
+  overflow: visible;
+}
+
+.sidebar-quickbar {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 7px;
+}
+
+.sidebar-mode-button,
+.sidebar-icon-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 30px;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 7px;
+  background: rgba(255, 255, 255, 0.035);
+  color: #c6d0d7;
+  font: inherit;
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+  transition:
+    background 0.15s ease,
+    border-color 0.15s ease,
+    color 0.15s ease;
+}
+
+.sidebar-mode-button {
+  flex: 1;
+  gap: 6px;
+}
+
+.sidebar-icon-button {
+  width: 30px;
+  flex-shrink: 0;
+}
+
+.sidebar-mode-button:hover,
+.sidebar-icon-button:hover:not(:disabled) {
+  border-color: rgba(255, 255, 255, 0.18);
+  background: rgba(255, 255, 255, 0.07);
+  color: #fff;
+}
+
+.sidebar-icon-button:disabled {
+  cursor: default;
+  opacity: 0.65;
+}
+
+.sidebar-connection {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 4px 8px;
+  color: #8a979f;
+  font-size: 10.5px;
+  line-height: 1.3;
+}
+
+.sidebar-connection .connection-dot {
+  width: 7px;
+  height: 7px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  background: #7d8991;
+}
+
+.sidebar-connection.is-online .connection-dot {
+  background: #42d392;
+  box-shadow: 0 0 0 3px rgba(66, 211, 146, 0.12);
+}
+
+.sidebar-connection.is-connecting .connection-dot {
+  background: #ffcb06;
+  box-shadow: 0 0 0 3px rgba(255, 203, 6, 0.13);
+}
+
+.sidebar-connection.is-offline .connection-dot {
+  background: #ff7a6b;
+  box-shadow: 0 0 0 3px rgba(255, 122, 107, 0.13);
+}
+
+.sidebar-connection-time {
+  margin-left: auto;
+  color: #707d85;
+}
+
+.device-switcher {
+  position: relative;
+}
+
+.device-mini.device-switch-button {
+  width: 100%;
+  padding: 6px 6px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition:
+    background 0.15s ease,
+    border-color 0.15s ease;
+}
+
+.device-mini.device-switch-button:hover,
+.device-mini.device-switch-button.is-open {
+  border-color: rgba(255, 255, 255, 0.09);
+  background: rgba(255, 255, 255, 0.055);
+}
+
+.device-switch-button .device-mini-text {
+  flex: 1;
+}
+
+.device-switch-chevron {
+  flex-shrink: 0;
+  color: #7f8c95;
+  transition: transform 0.15s ease;
+}
+
+.device-switch-chevron.is-open {
+  transform: rotate(180deg);
+}
+
+.device-menu-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 70;
+  border: 0;
+  background: transparent;
+  cursor: default;
+}
+
+.device-menu {
+  position: absolute;
+  left: 0;
+  bottom: calc(100% + 8px);
+  z-index: 80;
+  width: 286px;
+  overflow: hidden;
+  border: 1px solid rgba(255, 255, 255, 0.11);
+  border-radius: 11px;
+  background: #1d252b;
+  color: #d7dfe4;
+  box-shadow: 0 18px 45px rgba(0, 0, 0, 0.45);
+}
+
+.device-menu-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 12px 7px;
+  color: #7d8b94;
+  font-size: 9.5px;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.device-menu-list {
+  max-height: 276px;
+  overflow-y: auto;
+  padding: 0 6px 4px;
+}
+
+.device-menu-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 8px;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: #d7dfe4;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.device-menu-item:hover:not(:disabled) {
+  background: rgba(255, 255, 255, 0.065);
+}
+
+.device-menu-item.is-current {
+  background: rgba(255, 203, 6, 0.08);
+}
+
+.device-menu-item:disabled {
+  cursor: default;
+  opacity: 0.6;
+}
+
+.device-menu-item-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  flex-shrink: 0;
+  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.06);
+  color: #ffcb06;
+}
+
+.device-menu-item-copy {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.device-menu-item-copy strong {
+  color: #f1f5f7;
+  font-size: 11.5px;
+  font-weight: 700;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.device-menu-item-copy span {
+  margin-top: 1px;
+  color: #8d9aa3;
+  font-size: 10px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.device-menu-tag {
+  flex-shrink: 0;
+  padding: 2px 5px;
+  border: 1px solid rgba(66, 211, 146, 0.22);
+  border-radius: 999px;
+  color: #7de0b0;
+  font-size: 9px;
+  font-weight: 700;
+}
+
+.device-menu-tag.is-warning {
+  border-color: rgba(255, 203, 6, 0.25);
+  color: #f0c94d;
+}
+
+.device-menu-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 5px 6px 7px;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.device-menu-action {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 8px;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: #b9c5cd;
+  font: inherit;
+  font-size: 11.5px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.device-menu-action:hover {
+  background: rgba(255, 255, 255, 0.065);
+  color: #fff;
+}
+
+.panos-pdc-mark {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 5px;
+  background: #ffcb06;
+  color: #1f1f1f;
+  font-size: 10px;
+  font-weight: 900;
+  letter-spacing: 0.03em;
+  line-height: 1;
+}
+
+.panos-sidebar-webui-icon {
+  width: 16px;
+  height: 16px;
+  object-fit: contain;
+  display: block;
+}
+
+.panos-footer-pdc {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 20px;
+  border-radius: 4px;
+  background: #ffcb06;
+  color: #171c20;
+  font-size: 8.5px;
+  font-weight: 900;
+  letter-spacing: 0.03em;
+}
+
+/* ---------- PA Desktop Console settings: masonry columns + startup style ---------- */
+.settings-page .settings-grid {
+  display: block;
+  column-count: 2;
+  column-gap: 17px;
+}
+
+.settings-page .settings-grid > .settings-card {
+  display: flex;
+  break-inside: avoid;
+  margin: 0 0 17px;
+}
+
+.settings-page .settings-grid > .settings-card:last-child {
+  margin-bottom: 0;
+}
+
+@media (max-width: 1050px) {
+  .settings-page .settings-grid {
+    column-count: 1;
+  }
+}
+
+.style-choice-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.style-choice {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  padding: 10px;
+  border: 1px solid #dde6ec;
+  border-radius: 9px;
+  background: #fff;
+  color: #2b3943;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition:
+    border-color 0.15s ease,
+    box-shadow 0.15s ease,
+    background 0.15s ease;
+}
+
+.style-choice:hover {
+  border-color: #bfced8;
+  background: #fafcfd;
+}
+
+.style-choice.is-selected {
+  border-color: #e0b72f;
+  background: #fffdf4;
+  box-shadow: 0 0 0 2px rgba(255, 203, 6, 0.16);
+}
+
+.style-choice-preview {
+  position: relative;
+  display: block;
+  height: 58px;
+  overflow: hidden;
+  border: 1px solid #dce5eb;
+  border-radius: 6px;
+  background: #f5f8fa;
+}
+
+.style-choice-preview-native {
+  background: #f3f6f8;
+}
+
+.style-choice-sidebar {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 28%;
+  background: linear-gradient(180deg, #232c32, #182026);
+}
+
+.style-choice-sidebar::after {
+  content: '';
+  position: absolute;
+  top: 9px;
+  left: 7px;
+  width: 12px;
+  height: 4px;
+  border-radius: 2px;
+  background: #ffcb06;
+}
+
+.style-choice-main {
+  position: absolute;
+  inset: 0 0 0 28%;
+  background:
+    linear-gradient(#d8e0e6 0 0) 12px 11px / 55% 5px no-repeat,
+    linear-gradient(#e2e8ed 0 0) 12px 23px / 76% 4px no-repeat,
+    linear-gradient(#e2e8ed 0 0) 12px 34px / 64% 4px no-repeat,
+    #fff;
+}
+
+.style-choice-preview-panos {
+  background: #f7f7f7;
+}
+
+.style-choice-preview-top,
+.style-choice-preview-body {
+  position: absolute;
+  left: 0;
+  right: 0;
+  display: block;
+}
+
+.style-choice-preview-top {
+  top: 0;
+  height: 15px;
+  background: #1f1f1f;
+  border-bottom: 2px solid #f5b800;
+}
+
+.style-choice-preview-top::after {
+  content: '';
+  position: absolute;
+  top: 5px;
+  left: 8px;
+  width: 18px;
+  height: 3px;
+  border-radius: 2px;
+  background: #ffcb06;
+}
+
+.style-choice-preview-body {
+  top: 17px;
+  bottom: 0;
+  background:
+    linear-gradient(#1f1f1f 0 0) 0 0 / 26% 100% no-repeat,
+    linear-gradient(#d8e0e6 0 0) 36% 10px / 50% 4px no-repeat,
+    #fff;
+}
+
+.style-choice-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding-right: 16px;
+}
+
+.style-choice-copy strong {
+  color: #1e2a32;
+  font-size: 12.5px;
+  font-weight: 800;
+}
+
+.style-choice-copy small {
+  color: #6d7b85;
+  font-size: 10.5px;
+  line-height: 1.45;
+}
+
+.style-choice-radio {
+  position: absolute;
+  top: 12px;
+  right: 10px;
+  width: 14px;
+  height: 14px;
+  border: 1.5px solid #c5d1d9;
+  border-radius: 50%;
+  background: #fff;
+}
+
+.style-choice.is-selected .style-choice-radio {
+  border-color: #c99700;
+  background: #ffcb06;
+  box-shadow: inset 0 0 0 3px #fffdf4;
+}
+
+.commit-revert-card {
+  border-color: #f0d9d4;
+  background: #fffdfc;
+}
+
+.commit-revert-card > .card-heading > svg {
+  flex-shrink: 0;
+  margin-top: 2px;
+  color: #b45845;
+}
+
+.commit-revert-callout {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 10px 12px;
+  border: 1px solid #f1dcd5;
+  border-radius: 8px;
+  background: #fff7f4;
+  color: #80544a;
+  font-size: 11.5px;
+  line-height: 1.55;
+}
+
+.commit-revert-callout svg {
+  flex-shrink: 0;
+  margin-top: 1px;
+  color: #b45845;
+}
+
+/* ---------- PDC brand marks for splash/login ---------- */
+.login-brand {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.login-pdc-mark {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 78px;
+  height: 58px;
+  margin: 2px auto 14px;
+  border: 1px solid rgba(255, 203, 6, 0.55);
+  border-radius: 15px;
+  background: linear-gradient(145deg, #ffd84d 0%, #ffcb06 48%, #e2a700 100%);
+  color: #1b2227;
+  font-size: 21px;
+  font-weight: 900;
+  letter-spacing: 0.05em;
+  box-shadow: 0 12px 28px rgba(255, 203, 6, 0.28);
+}
+
+.splash-pdc {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 112px;
+  height: 82px;
+  margin-bottom: 17px;
+  border: 2px solid rgba(255, 203, 6, 0.7);
+  border-radius: 20px;
+  background: linear-gradient(145deg, #ffd84d 0%, #ffcb06 48%, #dfa300 100%);
+  color: #1b2227;
+  font-size: 29px;
+  font-weight: 900;
+  letter-spacing: 0.05em;
+  box-shadow: 0 16px 38px rgba(255, 203, 6, 0.3);
+}
+
+/* ---------- Provided app logo (transparent, rounded presentation) ---------- */
+.brand-logo {
+  width: 40px;
+  height: 40px;
+  flex-shrink: 0;
+  border-radius: 12px;
+  object-fit: contain;
+  filter: drop-shadow(0 4px 10px rgba(0, 0, 0, 0.22));
+}
+
+.brand-name {
+  font-size: 15px;
+  letter-spacing: 0.04em;
+}
+
+.login-app-logo {
+  width: 104px;
+  height: 104px;
+  margin: 2px auto 12px;
+  border-radius: 22px;
+  object-fit: contain;
+  filter: drop-shadow(0 10px 22px rgba(20, 32, 42, 0.2));
+}
+
+.splash-app-logo {
+  width: 126px;
+  height: 126px;
+  margin-bottom: 15px;
+  border-radius: 26px;
+  object-fit: contain;
+  filter: drop-shadow(0 14px 26px rgba(20, 32, 42, 0.24));
+}
+
+.panos-footer-logo {
+  width: 20px;
+  height: 20px;
+  border-radius: 5px;
+  object-fit: contain;
+}
+
+.panos-brand-mark {
+  width: 34px;
+  height: 34px;
+  border-radius: 8px;
+  object-fit: contain;
+  filter: drop-shadow(0 2px 5px rgba(0, 0, 0, 0.35));
+}
+
+/* ---------- Dashboard preferences + configurable home ---------- */
+
+.dashboard-pref-group {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.dashboard-pref-title {
+  color: #4e5d68;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.01em;
+}
+
+.dashboard-pref-options {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px 12px;
+}
+
+.dashboard-pref-options .checkbox {
+  padding: 7px 9px;
+  border: 1px solid #e3eaef;
+  border-radius: 7px;
+  background: #fbfcfd;
+  font-size: 11.5px;
+}
+
+.dashboard-pref-empty {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 17px;
+  padding: 12px 15px;
+  border: 1px dashed #cdd9e1;
+  border-radius: 10px;
+  background: #fafcfd;
+  color: #687781;
+  font-size: 12px;
+}
+
+.quick-actions-empty {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 14px;
+  border: 1px dashed #d4dfe6;
+  border-radius: 9px;
+  background: #fbfcfd;
+  color: #6f7c86;
+  font-size: 11.5px;
+}
+
+/* ---------- Unified Terminal page: SSH + serial mode tabs ---------- */
+.terminal-mode-tabs {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-bottom: 13px;
+  padding: 4px;
+  border: 1px solid #dfe7ed;
+  border-radius: 10px;
+  background: #f2f5f8;
+}
+
+.terminal-mode-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 13px;
+  border: 1px solid transparent;
+  border-radius: 7px;
+  background: transparent;
+  color: #566570;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  transition:
+    background 0.15s ease,
+    color 0.15s ease,
+    border-color 0.15s ease;
+}
+
+.terminal-mode-tab:hover {
+  color: #1e2d38;
+  background: rgba(255, 255, 255, 0.65);
+}
+
+.terminal-mode-tab.is-active {
+  border-color: #dbe3e9;
+  background: #fff;
+  color: #1d2a33;
+  box-shadow: 0 1px 3px rgba(20, 35, 47, 0.07);
+}
+
+.terminal-mode-panel.is-hidden {
+  display: none;
+}
+
+/* ---------- Full-catalog home shortcut picker ---------- */
+.dashboard-pref-heading {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.dashboard-pref-subtitle {
+  display: block;
+  margin-top: 2px;
+  color: #7a8791;
+  font-size: 10.5px;
+  line-height: 1.45;
+}
+
+.dashboard-shortcut-summary {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 9px 10px;
+  border: 1px solid #e3eaef;
+  border-radius: 8px;
+  background: #fbfcfd;
+}
+
+.dashboard-shortcut-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+
+.dashboard-shortcut-chip {
+  display: inline-flex;
+  align-items: center;
+  height: 21px;
+  padding: 0 7px;
+  border: 1px solid #dce6ed;
+  border-radius: 999px;
+  background: #fff;
+  color: #44535f;
+  font-size: 10.5px;
+  font-weight: 600;
+}
+
+.dashboard-shortcut-chip.is-more {
+  background: #f2f6f9;
+  color: #6c7a86;
+}
+
+.dashboard-pref-empty-text {
+  color: #8b98a1;
+  font-size: 11px;
+}
+
+.dashboard-pref-count {
+  flex-shrink: 0;
+  color: #6d7b86;
+  font-size: 10.5px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.shortcut-picker {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.shortcut-picker-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.shortcut-picker-toolbar .search-input {
+  flex: 1;
+}
+
+.shortcut-picker-count {
+  flex-shrink: 0;
+  color: #6d7b86;
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+}
+
+.shortcut-picker-body {
+  max-height: min(56vh, 520px);
+  overflow-y: auto;
+  padding-right: 4px;
+}
+
+.shortcut-picker-group + .shortcut-picker-group {
+  margin-top: 14px;
+}
+
+.shortcut-picker-group-title {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 6px;
+  color: #43525e;
+  font-size: 11px;
+  font-weight: 800;
+}
+
+.shortcut-picker-group-title span {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 18px;
+  height: 16px;
+  padding: 0 4px;
+  border-radius: 999px;
+  background: #eef3f6;
+  color: #72808b;
+  font-size: 9.5px;
+  font-weight: 700;
+}
+
+.shortcut-picker-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 4px 12px;
+}
+
+.shortcut-picker-option {
+  align-items: flex-start;
+  padding: 5px 6px;
+  border-radius: 6px;
+  font-size: 11.5px;
+  line-height: 1.4;
+}
+
+.shortcut-picker-option:hover {
+  background: #f6f9fb;
+}
+
+.shortcut-picker-option .checkbox-box {
+  margin-top: 1px;
+}
+
+.shortcut-picker-empty {
+  padding: 26px 0;
+  color: #7d8b95;
+  font-size: 12px;
+  text-align: center;
+}
+
+.quick-action-grid.is-many {
+  grid-template-columns: repeat(auto-fill, minmax(195px, 1fr));
+}
+
+/* ---------- Compact login card so the primary action stays above the fold ---------- */
+.login-column {
+  padding: 12px;
+}
+
+.login-card {
+  padding: 19px 34px 15px;
+}
+
+.login-brand {
+  margin-bottom: 12px;
+}
+
+.login-brand img.login-app-logo {
+  width: 72px;
+  height: 72px;
+  margin: 0 auto 8px;
+  border-radius: 16px;
+  filter: drop-shadow(0 7px 14px rgba(20, 32, 42, 0.16));
+}
+
+.login-brand-title {
+  font-size: 17px;
+}
+
+.login-brand-subtitle {
+  margin-top: 2px;
+  font-size: 11px;
+}
+
+.login-auth-tabs {
+  margin-bottom: 11px;
+}
+
+.login-auth-tabs button {
+  height: 29px;
+}
+
+.login-profile-select {
+  margin-bottom: 9px;
+  gap: 4px;
+}
+
+.login-profile-select select {
+  height: 32px;
+}
+
+.login-saved-key {
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 9px;
+  padding: 7px 10px;
+}
+
+.login-saved-key-text {
+  font-size: 11px;
+  white-space: nowrap;
+}
+
+.login-link-button {
+  align-self: auto;
+  font-size: 11px;
+  white-space: nowrap;
+}
+
+.login-form {
+  gap: 9px;
+}
+
+.login-field {
+  gap: 4px;
+}
+
+.login-input-wrap {
+  height: 35px;
+}
+
+.login-submit {
+  height: 37px;
+}
+
+.login-footer {
+  margin-top: 11px;
+  font-size: 9px;
+  line-height: 1.55;
+}

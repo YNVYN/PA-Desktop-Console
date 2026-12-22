@@ -1,5 +1,5 @@
 import type { JSX } from 'react'
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import {
   CheckCircle2,
   Database,
@@ -7,6 +7,10 @@ import {
   HardDrive,
   Info,
   KeyRound,
+  LayoutGrid,
+  LayoutTemplate,
+  RotateCcw,
+  PanelsTopLeft,
   Save,
   ShieldCheck,
   Trash2,
@@ -16,10 +20,26 @@ import type { DatasetName } from '@shared/types'
 import { useApp } from '../lib/app-context'
 import { API_DOCS_URL, DATASET_LABELS } from '../lib/constants'
 import { formatDateTime, timeAgo } from '../lib/format'
-import { Badge, Button, Checkbox, Field, Notice, PageHeader, TextInput } from '../components/ui'
+import { Badge, Button, Checkbox, Field, Modal, Notice, PageHeader, SearchInput, TextInput } from '../components/ui'
 import { SshCommandsCard } from '../components/SshCommandsCard'
 import { ProxySettingsCard } from '../components/ProxySettingsCard'
 import { UpdateSettingsCard } from '../components/UpdateSettingsCard'
+import {
+  DASHBOARD_CARD_IDS,
+  DEFAULT_DASHBOARD_PREFERENCES,
+  type DashboardCardId
+} from '../lib/dashboardPreferences'
+import { getHomeShortcutCatalog } from '../lib/homeShortcuts'
+
+const DASHBOARD_CARD_OPTIONS: Array<{ id: DashboardCardId; label: string }> = [
+  { id: 'securityRules', label: '安全策略' },
+  { id: 'natRules', label: 'NAT 策略' },
+  { id: 'addresses', label: '地址对象' },
+  { id: 'addressGroups', label: '地址组' },
+  { id: 'services', label: '服务对象' },
+  { id: 'serviceGroups', label: '服务组' },
+  { id: 'tags', label: '标签' }
+]
 
 const CACHE_DATASETS: DatasetName[] = [
   'info',
@@ -44,6 +64,10 @@ export function SettingsPage(): JSX.Element {
     updatedAt,
     pendingEdits,
     offline,
+    defaultUiStyle,
+    setDefaultUiStyle,
+    dashboardPrefs,
+    setDashboardPrefs,
     notify,
     confirm,
     updateProfileSettings,
@@ -60,6 +84,9 @@ export function SettingsPage(): JSX.Element {
   )
   const [retries, setRetries] = useState(String(session.retries))
   const [saving, setSaving] = useState(false)
+  const [shortcutPickerOpen, setShortcutPickerOpen] = useState(false)
+  const [shortcutQuery, setShortcutQuery] = useState('')
+  const shortcutCatalog = useMemo(() => getHomeShortcutCatalog(), [])
 
   const saveProfile = async (): Promise<void> => {
     setSaving(true)
@@ -145,6 +172,76 @@ export function SettingsPage(): JSX.Element {
     }
   }
 
+  const toggleDashboardCard = (id: DashboardCardId, checked: boolean): void => {
+    const selected = new Set(dashboardPrefs.cards)
+    if (checked) selected.add(id)
+    else selected.delete(id)
+    setDashboardPrefs({
+      cards: DASHBOARD_CARD_IDS.filter((cardId) => selected.has(cardId)),
+      shortcuts: dashboardPrefs.shortcuts
+    })
+  }
+
+  const toggleShortcut = (id: string, checked: boolean): void => {
+    const selected = new Set(dashboardPrefs.shortcuts)
+    if (checked) selected.add(id)
+    else selected.delete(id)
+    setDashboardPrefs({
+      cards: dashboardPrefs.cards,
+      shortcuts: shortcutCatalog.filter((item) => selected.has(item.id)).map((item) => item.id)
+    })
+  }
+
+  const clearShortcuts = (): void => {
+    setDashboardPrefs({ cards: dashboardPrefs.cards, shortcuts: [] })
+  }
+
+  const resetDashboardPreferences = (): void => {
+    setDashboardPrefs(DEFAULT_DASHBOARD_PREFERENCES)
+  }
+
+  const shortcutTitle = (item: (typeof shortcutCatalog)[number]): string =>
+    language === 'en' ? item.title : item.titleZh
+  const shortcutPath = (item: (typeof shortcutCatalog)[number]): string =>
+    language === 'en' ? item.path : item.pathZh
+
+  const selectedShortcuts = useMemo(() => {
+    const selected = new Set(dashboardPrefs.shortcuts)
+    return shortcutCatalog.filter((item) => selected.has(item.id))
+  }, [dashboardPrefs.shortcuts, shortcutCatalog])
+
+  const filteredShortcutCatalog = useMemo(() => {
+    const needle = shortcutQuery.trim().toLowerCase()
+    if (!needle) return shortcutCatalog
+    return shortcutCatalog.filter((item) =>
+      [item.title, item.titleZh, item.path, item.pathZh, item.id]
+        .join(' ')
+        .toLowerCase()
+        .includes(needle)
+    )
+  }, [shortcutCatalog, shortcutQuery])
+
+  const shortcutGroups = useMemo(() => {
+    const groups: Array<{
+      id: string
+      title: string
+      items: typeof shortcutCatalog
+    }> = []
+    for (const item of filteredShortcutCatalog) {
+      let group = groups.find((entry) => entry.id === item.groupId)
+      if (!group) {
+        group = {
+          id: item.groupId,
+          title: language === 'en' ? item.groupTitle : item.groupTitleZh,
+          items: []
+        }
+        groups.push(group)
+      }
+      group.items.push(item)
+    }
+    return groups
+  }, [filteredShortcutCatalog, language])
+
   const openDocs = async (): Promise<void> => {
     const result = await window.pa.openExternal(API_DOCS_URL)
     if (!result.ok) notify(result.error.message, 'error')
@@ -154,11 +251,134 @@ export function SettingsPage(): JSX.Element {
     <div className="page settings-page">
       <PageHeader
         eyebrow="系统"
-        title="PA Console 设置"
-        description="连接、SSH 命令、密钥、缓存与客户端信息。"
+        title="PA Desktop Console 设置"
+        description="界面风格、连接、SSH 命令、密钥、缓存与客户端信息。"
       />
 
       <div className="settings-grid">
+        <section className="card settings-card">
+          <div className="card-heading">
+            <div>
+              <h3>界面与启动</h3>
+              <p>选择每次打开应用时默认进入的界面风格。</p>
+            </div>
+            <LayoutTemplate size={20} />
+          </div>
+          <div className="style-choice-grid" role="radiogroup" aria-label="启动默认界面风格">
+            <button
+              type="button"
+              role="radio"
+              aria-checked={defaultUiStyle === 'console'}
+              className={`style-choice ${defaultUiStyle === 'console' ? 'is-selected' : ''}`}
+              onClick={() => setDefaultUiStyle('console')}
+            >
+              <span className="style-choice-preview style-choice-preview-native" aria-hidden="true">
+                <span className="style-choice-sidebar" />
+                <span className="style-choice-main" />
+              </span>
+              <span className="style-choice-copy">
+                <strong>原生风格</strong>
+                <small>PA Desktop Console 原生界面，加载快，操作集中</small>
+              </span>
+              <span className="style-choice-radio" aria-hidden="true" />
+            </button>
+            <button
+              type="button"
+              role="radio"
+              aria-checked={defaultUiStyle === 'panos'}
+              className={`style-choice ${defaultUiStyle === 'panos' ? 'is-selected' : ''}`}
+              onClick={() => setDefaultUiStyle('panos')}
+            >
+              <span className="style-choice-preview style-choice-preview-panos" aria-hidden="true">
+                <span className="style-choice-preview-top" />
+                <span className="style-choice-preview-body" />
+              </span>
+              <span className="style-choice-copy">
+                <strong>经典风格</strong>
+                <small>沿用 WebUI 布局与外观，适合熟悉 PAN-OS 的管理员</small>
+              </span>
+              <span className="style-choice-radio" aria-hidden="true" />
+            </button>
+          </div>
+          <div className="settings-hint">
+            默认风格将在下次启动应用时生效；当前界面不会立即切换。
+          </div>
+        </section>
+
+        <section className="card settings-card">
+          <div className="card-heading">
+            <div>
+              <h3>首页展示</h3>
+              <p>选择设备概览显示的数据卡片与快捷入口；全部配置页面均可加入快捷入口。</p>
+            </div>
+            <LayoutGrid size={20} />
+          </div>
+          <div className="dashboard-pref-group">
+            <div className="dashboard-pref-title">数据概览卡片</div>
+            <div className="dashboard-pref-options">
+              {DASHBOARD_CARD_OPTIONS.map((option) => (
+                <Checkbox
+                  key={option.id}
+                  checked={dashboardPrefs.cards.includes(option.id)}
+                  onChange={(event) => toggleDashboardCard(option.id, event.target.checked)}
+                  label={option.label}
+                />
+              ))}
+            </div>
+          </div>
+          <div className="dashboard-pref-group">
+            <div className="dashboard-pref-heading">
+              <div>
+                <div className="dashboard-pref-title">快捷入口</div>
+                <span className="dashboard-pref-subtitle">
+                  全部 {shortcutCatalog.length} 个配置页面均可加入首页
+                </span>
+              </div>
+              <Button
+                variant="secondary"
+                size="sm"
+                icon={<LayoutGrid size={14} />}
+                onClick={() => setShortcutPickerOpen(true)}
+              >
+                选择快捷入口
+              </Button>
+            </div>
+            <div className="dashboard-shortcut-summary">
+              {selectedShortcuts.length > 0 ? (
+                <div className="dashboard-shortcut-chips">
+                  {selectedShortcuts.slice(0, 8).map((item) => (
+                    <span className="dashboard-shortcut-chip" key={item.id}>
+                      {shortcutTitle(item)}
+                    </span>
+                  ))}
+                  {selectedShortcuts.length > 8 ? (
+                    <span className="dashboard-shortcut-chip is-more">
+                      +{selectedShortcuts.length - 8}
+                    </span>
+                  ) : null}
+                </div>
+              ) : (
+                <span className="dashboard-pref-empty-text">尚未选择快捷入口。</span>
+              )}
+              <span className="dashboard-pref-count">
+                已选 {selectedShortcuts.length} / {shortcutCatalog.length}
+              </span>
+            </div>
+          </div>
+          <div className="settings-actions">
+            <Button
+              variant="secondary"
+              icon={<RotateCcw size={15} />}
+              onClick={resetDashboardPreferences}
+            >
+              恢复默认
+            </Button>
+          </div>
+          <div className="settings-hint">
+            取消勾选即可隐藏；更改立即应用到设备概览。
+          </div>
+        </section>
+
         <section className="card settings-card">
           <div className="card-heading">
             <div>
@@ -229,7 +449,7 @@ export function SettingsPage(): JSX.Element {
           <div className="card-heading">
             <div>
               <h3>API 密钥与安全</h3>
-              <p>管理员密码不保存；SSH 凭据可单独加密保存。</p>
+              <p>用户名和密码仅用于获取 API 密钥；应用不保存管理员密码。</p>
             </div>
             <KeyRound size={20} />
           </div>
@@ -260,7 +480,8 @@ export function SettingsPage(): JSX.Element {
           </div>
           <div className="security-tip">
             <ShieldCheck size={16} />
-            API 密钥直达防火墙 /api/，不经过云端。</div>
+            API 密钥直达防火墙 /api/，不经过云端。同一管理员可同时持有多把有效 API 密钥；
+            再次用密码登录并获取新密钥，不会使本应用已保存的密钥失效。</div>
         </section>
 
         <ProxySettingsCard />
@@ -316,7 +537,7 @@ export function SettingsPage(): JSX.Element {
         <section className="card settings-card">
           <div className="card-heading">
             <div>
-              <h3>关于 PA Console</h3>
+              <h3>关于 PA Desktop Console</h3>
               <p>Windows 桌面客户端 · PAN-OS XML API</p>
             </div>
             <HardDrive size={20} />
@@ -387,6 +608,72 @@ export function SettingsPage(): JSX.Element {
           </div>
         </section>
       </div>
+
+      <Modal
+        open={shortcutPickerOpen}
+        title="选择首页快捷入口"
+        width={760}
+        onClose={() => setShortcutPickerOpen(false)}
+        footer={
+          <>
+            <Button
+              variant="secondary"
+              onClick={clearShortcuts}
+              disabled={selectedShortcuts.length === 0}
+            >
+              清空选择
+            </Button>
+            <Button
+              variant="secondary"
+              icon={<RotateCcw size={14} />}
+              onClick={() => setDashboardPrefs(DEFAULT_DASHBOARD_PREFERENCES)}
+            >
+              恢复默认
+            </Button>
+            <Button variant="primary" onClick={() => setShortcutPickerOpen(false)}>
+              完成
+            </Button>
+          </>
+        }
+      >
+        <div className="shortcut-picker">
+          <div className="shortcut-picker-toolbar">
+            <SearchInput
+              value={shortcutQuery}
+              onChange={setShortcutQuery}
+              placeholder="搜索配置页面名称或路径..."
+            />
+            <span className="shortcut-picker-count">
+              已选 {selectedShortcuts.length} / {shortcutCatalog.length}
+            </span>
+          </div>
+          <div className="shortcut-picker-body">
+            {shortcutGroups.length === 0 ? (
+              <div className="shortcut-picker-empty">没有匹配的配置页面。</div>
+            ) : (
+              shortcutGroups.map((group) => (
+                <section className="shortcut-picker-group" key={group.id}>
+                  <div className="shortcut-picker-group-title">
+                    {group.title}
+                    <span>{group.items.length}</span>
+                  </div>
+                  <div className="shortcut-picker-grid">
+                    {group.items.map((item) => (
+                      <Checkbox
+                        key={item.id}
+                        checked={dashboardPrefs.shortcuts.includes(item.id)}
+                        onChange={(event) => toggleShortcut(item.id, event.target.checked)}
+                        label={`${shortcutTitle(item)} · ${shortcutPath(item)}`}
+                        className="shortcut-picker-option"
+                      />
+                    ))}
+                  </div>
+                </section>
+              ))
+            )}
+          </div>
+        </div>
+      </Modal>
     </div>
   )
 }

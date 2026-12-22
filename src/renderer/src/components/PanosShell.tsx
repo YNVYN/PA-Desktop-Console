@@ -35,7 +35,8 @@ import { timeAgo } from '../lib/format'
 import { translateText } from '../lib/i18n'
 import { ROUTE_TITLES } from './AppShell'
 import { findWebUiPageByRoute, getMappedWebUiNavigationGroups, type WebUiNavNode } from '../lib/webuiConfig'
-import mark from '../assets/images/panw-mark.png'
+import { getWebUiMenuIconUrl } from '../lib/webuiPageIcons'
+import appLogo from '../assets/images/app-logo.png'
 
 interface SidebarItem {
   route: Route
@@ -53,6 +54,15 @@ interface ClassicSection {
 }
 
 const TOOL_ROUTES: Route[] = ['api', 'apiTools', 'ssh', 'commit', 'activity', 'settings']
+
+interface PanosToolItem {
+  key: string
+  route?: Route
+  zh: string
+  en: string
+  icon: JSX.Element
+  onSelect?: () => void
+}
 
 export function PanosShell({ children }: { children: ReactNode }): JSX.Element {
   const {
@@ -80,7 +90,7 @@ export function PanosShell({ children }: { children: ReactNode }): JSX.Element {
   const [langDraft, setLangDraft] = useState<Language>(language)
 
   const pick = (zh: string, en: string): string => (language === 'en' ? en : zh)
-  const hostname = snapshot.info?.hostname || session.label || 'PA Console'
+  const hostname = snapshot.info?.hostname || session.label || 'PA Desktop Console'
 
   useEffect(() => {
     const webUiPage = findWebUiPageByRoute(route)
@@ -89,7 +99,7 @@ export function PanosShell({ children }: { children: ReactNode }): JSX.Element {
         ? webUiPage.title
         : webUiPage.titleZh
       : translateText(ROUTE_TITLES[route] ?? '')
-    document.title = `PA Console · ${title}`
+    document.title = `PA Desktop Console · ${title}`
   }, [route, language])
 
   useEffect(() => {
@@ -110,6 +120,8 @@ export function PanosShell({ children }: { children: ReactNode }): JSX.Element {
 
   const webUiGroups = getMappedWebUiNavigationGroups()
   const webUiClassicIcon = (id: string): JSX.Element => {
+    const iconUrl = getWebUiMenuIconUrl(id)
+    if (iconUrl) return <img src={iconUrl} alt="" className="panos-sidebar-webui-icon" />
     if (id.startsWith('policies')) return <ShieldCheck size={15} />
     if (id.startsWith('objects')) return <Boxes size={15} />
     if (id.startsWith('network')) return <Network size={15} />
@@ -152,13 +164,20 @@ export function PanosShell({ children }: { children: ReactNode }): JSX.Element {
     ...webUiSections
   ]
 
-  const toolItems: Array<{ route: Route; zh: string; en: string; icon: JSX.Element }> = [
-    { route: 'api', zh: 'API 工作台', en: 'API Workbench', icon: <SquareTerminal size={15} /> },
-    { route: 'apiTools', zh: 'API 工具', en: 'API Tools', icon: <Wrench size={15} /> },
-    { route: 'ssh', zh: 'SSH 终端', en: 'SSH Terminal', icon: <Terminal size={15} /> },
-    { route: 'commit', zh: '提交变更', en: 'Commit Changes', icon: <CloudUpload size={15} /> },
-    { route: 'activity', zh: '操作记录', en: 'Operation History', icon: <History size={15} /> },
-    { route: 'settings', zh: 'PA Console 设置', en: 'PA Console Settings', icon: <Settings size={15} /> }
+  const toolItems: PanosToolItem[] = [
+    { key: 'ssh', route: 'ssh', zh: '终端', en: 'Terminal', icon: <Terminal size={15} /> },
+    {
+      key: 'original-webui',
+      zh: '原版 Web UI',
+      en: 'Original Web UI',
+      icon: <ExternalLink size={15} />,
+      onSelect: () => void enterWebUi()
+    },
+    { key: 'api', route: 'api', zh: 'API 工作台', en: 'API Workbench', icon: <SquareTerminal size={15} /> },
+    { key: 'apiTools', route: 'apiTools', zh: 'API 工具', en: 'API Tools', icon: <Wrench size={15} /> },
+    { key: 'commit', route: 'commit', zh: '提交变更', en: 'Commit Changes', icon: <CloudUpload size={15} /> },
+    { key: 'activity', route: 'activity', zh: '操作记录', en: 'Operation History', icon: <History size={15} /> },
+    { key: 'settings', route: 'settings', zh: 'PA Desktop Console 设置', en: 'PA Desktop Console Settings', icon: <Settings size={15} /> }
   ]
 
   const activeSection = sections.find((section) => section.routes.includes(route))
@@ -178,11 +197,11 @@ export function PanosShell({ children }: { children: ReactNode }): JSX.Element {
   return (
     <div className="panos-shell">
       <header className="panos-header">
-        <div className="panos-brand" title={`PA Console · ${session.host}`}>
-          <img src={mark} alt="" className="panos-brand-mark" />
+        <div className="panos-brand" title={`PA Desktop Console · ${session.host}`}>
+          <img src={appLogo} alt="" className="panos-brand-mark" />
           <div className="panos-brand-text">
             <strong>{hostname}</strong>
-            <span>PA Console · Classic</span>
+            <span>PDC · PA Desktop Console</span>
           </div>
         </div>
 
@@ -233,8 +252,8 @@ export function PanosShell({ children }: { children: ReactNode }): JSX.Element {
             <button
               type="button"
               className={`panos-icon-button ${toolsActive ? 'is-active' : ''}`}
-              title={pick('PA Console 工具', 'PA Console Tools')}
-              aria-label={pick('PA Console 工具', 'PA Console Tools')}
+              title={pick('PA Desktop Console 工具', 'PA Desktop Console Tools')}
+              aria-label={pick('PA Desktop Console 工具', 'PA Desktop Console Tools')}
               aria-haspopup="menu"
               aria-expanded={toolsOpen}
               onClick={() => setToolsOpen((open) => !open)}
@@ -245,13 +264,14 @@ export function PanosShell({ children }: { children: ReactNode }): JSX.Element {
               <div className="panos-tools-dropdown" role="menu">
                 {toolItems.map((item) => (
                   <button
-                    key={item.route}
+                    key={item.key}
                     type="button"
                     role="menuitem"
-                    className={`panos-tools-item ${route === item.route ? 'is-active' : ''}`}
+                    className={`panos-tools-item ${item.route && route === item.route ? 'is-active' : ''}`}
                     onClick={() => {
                       setToolsOpen(false)
-                      navigate(item.route)
+                      if (item.onSelect) item.onSelect()
+                      else if (item.route) navigate(item.route)
                     }}
                   >
                     <span className="panos-tools-icon">{item.icon}</span>
@@ -291,7 +311,7 @@ export function PanosShell({ children }: { children: ReactNode }): JSX.Element {
           <span className="panos-os-chip">
             {snapshot.info?.model || 'PAN-OS'}
             {snapshot.info?.swVersion ? ` · PAN-OS ${snapshot.info.swVersion}` : ''}
-            {` · PA Console v${appVersion}`}
+            {` · PA Desktop Console v${appVersion}`}
           </span>
         </div>
         <div className="panos-subbar-right">
@@ -299,27 +319,14 @@ export function PanosShell({ children }: { children: ReactNode }): JSX.Element {
             type="button"
             className="panos-style-switch"
             title={pick(
-              "返回 PA Console 原生样式",
-              'Return to PA Console native style (same API data)'
+              "返回 PA Desktop Console 原生样式",
+              'Return to PA Desktop Console native style (same API data)'
             )}
             onClick={() => setUiStyle('console')}
           >
             <PanelsTopLeft size={14} />
-            <span>{pick('PA Console 风格', 'PA Console Style')}</span>
-          </button>
-          <button
-            type="button"
-            className="panos-original-webui"
-            title={pick(
-              "打开原版 Web UI",
-              'Open the device Original Web UI (separate Web login)'
-            )}
-            onClick={() => void enterWebUi()}
-          >
-            <ExternalLink size={14} />
-            <span>{pick('原版 Web UI', 'Original Web UI')}</span>
-          </button>
-        </div>
+            <span>{pick('PA Desktop Console 风格', 'PA Desktop Console Style')}</span>
+          </button>        </div>
       </div>
 
       {offline ? (
@@ -392,8 +399,8 @@ export function PanosShell({ children }: { children: ReactNode }): JSX.Element {
           </button>
           <span className="panos-footer-divider">|</span>
           <span className="panos-footer-brand">
-            <img src={mark} alt="" />
-            <span>PA Console</span>
+            <img src={appLogo} alt="" className="panos-footer-logo" />
+            <span>PA Desktop Console</span>
           </span>
         </div>
       </footer>

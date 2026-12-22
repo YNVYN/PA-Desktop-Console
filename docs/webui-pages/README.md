@@ -16,7 +16,7 @@
 5. 12 个运营/状态页保留 `exclude` 及原因；它们没有对应的 XML 候选配置容器。
 6. 合并脚本逐项校验 schema 路径存在、根节点类型允许、不是 hidden/internal，且只能把 `devices.entry` 与 `devices.entry.vsys.entry` 作为 entry 名称步骤。
 
-当前最终统计：132 个页面（116 config、4 existing、12 exclude），204 个作用域。
+当前最终统计：132 个页面（117 config、3 existing、12 exclude），204 个作用域。
 
 重新生成（需要先同步 schema 与菜单树资源）：
 

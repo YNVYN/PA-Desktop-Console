@@ -78,6 +78,7 @@ const api: PaBridge = {
     destination?: string
   ) => invoke<DatasetUpdatedEvent>('rule:move', kind, name, where, destination),
   commit: (request?: CommitRequest | string) => invoke<CommitResult>('commit:run', request),
+  revertCandidateConfig: () => invoke<{ clearedEdits: number }>('commit:revert'),
   executeRawApi: (request: RawApiRequest) => invoke<RawApiResult>('api:raw', request),
   listExtraConfig: (section: ConfigSectionId, scope?: string) =>
     invoke<ConfigItem[]>('extra:list', section, scope),

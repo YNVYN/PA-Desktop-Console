@@ -1,4 +1,5 @@
 import { createContext, useContext } from 'react'
+import type { DashboardPreferences } from './dashboardPreferences'
 import type {
   Language,
   CommitRequest,
@@ -6,6 +7,7 @@ import type {
   DatasetName,
   DatasetUpdatedEvent,
   PendingEdit,
+  ProfileSummary,
   RefreshResult,
   SessionProfile,
   Snapshot,
@@ -88,7 +90,11 @@ export interface AppContextValue {
   refreshing: boolean
   route: Route
   uiStyle: UiStyle
+  defaultUiStyle: UiStyle
   setUiStyle: (style: UiStyle) => void
+  setDefaultUiStyle: (style: UiStyle) => void
+  dashboardPrefs: DashboardPreferences
+  setDashboardPrefs: (preferences: DashboardPreferences) => void
   language: Language
   setLanguage: (language: Language) => void
   intent: RouteIntent | null
@@ -114,9 +120,13 @@ export interface AppContextValue {
   pendingEdits: PendingEdit[]
   commitState: CommitUiState
   runCommit: (request?: CommitRequest) => Promise<void>
+  revertCandidateConfig: () => Promise<void>
   notify: (message: string, tone?: ToastItem['tone']) => void
   confirm: (options: ConfirmOptions) => Promise<boolean>
   logout: (forget?: boolean) => Promise<void>
+  profiles: ProfileSummary[]
+  switchDevice: (profileId: string) => Promise<void>
+  addDevice: () => Promise<void>
   updateSessionProfile: (profile: SessionProfile) => void
   updateProfileSettings: (patch: UpdateProfileRequest) => Promise<void>
   forgetKey: () => Promise<void>

@@ -1,5 +1,26 @@
 # Changelog
 
+## [0.0.5] - 2026-12-22
+
+### Added
+- Native navigation: all top-level groups collapsed by default; collapsed headings use menu-size text and switch to compact group typography when expanded; unique per-page Lucide icons, while Classic style uses each WebUI menu option's original icon.
+- Config pages: array scopes now render as dedicated list pages with search, pagination, drawers, row checkboxes, select-all (page/filtered), and bulk delete; Application Groups moved to the generated list flow. Addresses, Address Groups and Service Groups also gained multi-select bulk delete.
+- Device manager: multiple saved firewalls, bottom-left device switcher, add device without overwriting the current profile, per-device rename and real switching between saved API keys.
+- Terminal: renamed from SSH Terminal to Terminal, with SSH login and Serial Console access (Web Serial, selectable COM port, baud rate, data bits, stop bits, parity, flow control). Serial configuration is hidden by default and expands only on demand, keeping the terminal area primary.
+- Commit page: restore candidate configuration to running configuration via `type=op&cmd=<revert><config/></revert>` with destructive confirmation.
+- Settings: configurable startup default style (native/classic), home overview cards, and all 120 navigable configuration pages selectable as home shortcuts through a searchable, grouped multi-select picker; masonry settings columns avoid uneven card gaps.
+- Device Setup: grouped into WebUI-style top categories (Management, Services, Telemetry, Content-ID, WildFire, Session, HSM, ACE) with second-level sub-tabs.
+- API Key guidance: explains that account/password is only used to obtain an API key, passwords are not saved, and multiple concurrent API keys remain valid after re-keying unless the password changes or a key is revoked.
+- Rebranded to PA Desktop Console: PDC abbreviation in the native brand area, provided logo with transparent background and rounded corners, updated artifact/executable/shortcut names and user-data migration.
+- Native top bar removed: the left sidebar spans full height; style switch, refresh, connection state and device switcher live at the bottom of the sidebar. Original Web UI entry moved under Tools -> Terminal.
+- Modern MSI flow: single Simplified Chinese page with directory chooser and one Install action, branded completion page with run checkbox, and legacy maintenance/progress dialogs retained; the UI uses the provided logo/branding.
+- Compact login card: smaller transparent provided logo and tighter spacing keep the primary login action above the fold even with saved devices and a saved API key.
+
+### Changed
+- Release artifacts renamed to `PA-Desktop-Console-<version>-win-x64.msi` and `PA-Desktop-Console-<version>-win-x64-portable.zip`; updater prefers new names and keeps legacy fallback.
+- Page mapping: 132 leaves = 117 generated config pages + 3 existing polished pages + 12 excluded operational pages; 204 scopes.
+- Application Groups is now a schema-generated list page.
+
 All notable changes to this project are documented here. The project follows [Semantic Versioning](https://semver.org/).
 
 ## [0.0.4] - 2026-12-21
@@ -70,7 +91,7 @@ Initial public release.
 
 - Windows desktop client using the PAN-OS XML API for system information, address/address-group/service/service-group/tag CRUD, security and NAT policy CRUD/ordering, full-candidate commits, activity history, local caching, encrypted API Key storage, and offline cache fallback.
 - API Key login mode alongside administrator username/password login.
-- Embedded original PAN-OS Web UI mode with a top-bar switch back to the native PA Console layout.
+- Embedded original PAN-OS Web UI mode with a top-bar switch back to the native PA Desktop Console layout.
 - API workbench covering `get`, `show`, `complete`, `set`, `edit`, `delete`, `move`, `rename`, `clone`, and `op`.
 - SSH terminal for the current firewall, including interactive PTY, host-key confirmation, automatic `set cli pager off`, and saved commands with search, editing, and quick send.
 - Per-device request timeout and retry settings.

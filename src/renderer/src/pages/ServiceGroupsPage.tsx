@@ -1,7 +1,7 @@
 import type { JSX } from 'react'
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import type { ServiceGroup } from '@shared/types'
-import { Boxes, Pencil, Plus, Search, Trash2 } from 'lucide-react'
+import { Boxes, Check, Minus, Pencil, Plus, Search, Trash2 } from 'lucide-react'
 import { ServiceGroupForm } from '../components/forms/ServiceGroupForm'
 import { useApp } from '../lib/app-context'
 import { messageOf } from '../lib/api'
@@ -10,6 +10,7 @@ import { usePagedList } from '../lib/use-paged-list'
 import {
   Badge,
   Button,
+  Checkbox,
   EmptyState,
   IconButton,
   PageHeader,
@@ -17,6 +18,7 @@ import {
   SearchInput,
   SkeletonRows
 } from '../components/ui'
+import '../components/BulkSelection.css'
 
 function matches(group: ServiceGroup, query: string): boolean {
   const needle = query.trim().toLowerCase()
@@ -27,10 +29,54 @@ function matches(group: ServiceGroup, query: string): boolean {
     .includes(needle)
 }
 
+interface BulkCheckboxProps {
+  checked: boolean
+  indeterminate: boolean
+  disabled?: boolean
+  label?: string
+  ariaLabel?: string
+  title?: string
+  onChange: (checked: boolean) => void
+}
+
+function BulkCheckbox({
+  checked,
+  indeterminate,
+  disabled = false,
+  label,
+  ariaLabel,
+  title,
+  onChange
+}: BulkCheckboxProps): JSX.Element {
+  const ref = useRef<HTMLInputElement>(null)
+  useEffect(() => {
+    if (ref.current) ref.current.indeterminate = indeterminate
+  }, [indeterminate])
+  return (
+    <label className="checkbox bulk-checkbox" title={title}>
+      <input
+        ref={ref}
+        type="checkbox"
+        checked={checked}
+        disabled={disabled}
+        aria-label={ariaLabel ?? label}
+        onChange={(event) => onChange(event.target.checked)}
+      />
+      <span className="checkbox-box">
+        {indeterminate ? <Minus size={12} strokeWidth={3} /> : <Check size={12} strokeWidth={3} />}
+      </span>
+      {label ? <span>{label}</span> : null}
+    </label>
+  )
+}
+
 export function ServiceGroupsPage(): JSX.Element {
   const { snapshot, updatedAt, refreshing, offline, deleteRecord, notify, confirm } = useApp()
   const [query, setQuery] = useState('')
   const [form, setForm] = useState<{ record?: ServiceGroup } | null>(null)
+  const [selectedState, setSelectedState] = useState<Set<string>>(() => new Set())
+  const [bulkDeleting, setBulkDeleting] = useState(false)
+  const [bulkProgress, setBulkProgress] = useState<{ done: number; total: number } | null>(null)
 
   const filtered = useMemo(
     () => snapshot.serviceGroups.filter((item) => matches(item, query)),
@@ -38,6 +84,70 @@ export function ServiceGroupsPage(): JSX.Element {
   )
   const { page, setPage, pageCount, pageItems, total } = usePagedList(filtered, query)
   const loading = refreshing && !updatedAt.serviceGroups && snapshot.serviceGroups.length === 0
+  const selectionDisabled = offline || bulkDeleting
+
+  const filteredNames = useMemo(() => new Set(filtered.map((item) => item.name)), [filtered])
+  const selectedNames = useMemo(
+    () => new Set([...selectedState].filter((name) => filteredNames.has(name))),
+    [selectedState, filteredNames]
+  )
+
+  useEffect(() => {
+    setSelectedState((current) => {
+      if (current.size === 0) return current
+      let changed = false
+      const next = new Set<string>()
+      for (const name of current) {
+        if (filteredNames.has(name)) next.add(name)
+        else changed = true
+      }
+      return changed ? next : current
+    })
+  }, [filteredNames])
+
+  const allPageSelected =
+    pageItems.length > 0 && pageItems.every((item) => selectedNames.has(item.name))
+  const somePageSelected =
+    !allPageSelected && pageItems.some((item) => selectedNames.has(item.name))
+  const allFilteredSelected =
+    filtered.length > 0 && filtered.every((item) => selectedNames.has(item.name))
+  const someFilteredSelected = !allFilteredSelected && selectedNames.size > 0
+
+  const setRowSelected = (name: string, checked: boolean): void => {
+    setSelectedState((current) => {
+      if (checked ? current.has(name) : !current.has(name)) return current
+      const next = new Set(current)
+      if (checked) next.add(name)
+      else next.delete(name)
+      return next
+    })
+  }
+
+  const setPageSelected = (checked: boolean): void => {
+    setSelectedState((current) => {
+      const next = new Set(current)
+      for (const item of pageItems) {
+        if (checked) next.add(item.name)
+        else next.delete(item.name)
+      }
+      return next
+    })
+  }
+
+  const setFilteredSelected = (checked: boolean): void => {
+    setSelectedState((current) => {
+      const next = new Set(current)
+      for (const item of filtered) {
+        if (checked) next.add(item.name)
+        else next.delete(item.name)
+      }
+      return next
+    })
+  }
+
+  const clearSelection = (): void => {
+    setSelectedState((current) => (current.size === 0 ? current : new Set()))
+  }
 
   const remove = async (group: ServiceGroup): Promise<void> => {
     const usage = serviceGroupUsage(snapshot, group.name)
@@ -51,9 +161,72 @@ export function ServiceGroupsPage(): JSX.Element {
     if (!ok) return
     try {
       await deleteRecord('serviceGroups', group.name)
+      setSelectedState((current) => {
+        if (!current.has(group.name)) return current
+        const next = new Set(current)
+        next.delete(group.name)
+        return next
+      })
       notify(`已删除服务组“${group.name}”`, 'success')
     } catch (err) {
       notify(messageOf(err), 'error')
+    }
+  }
+
+  const removeSelected = async (): Promise<void> => {
+    if (offline || bulkDeleting) return
+    const targets = filtered.filter((item) => selectedNames.has(item.name))
+    if (targets.length === 0) return
+    const names = targets.map((item) => item.name)
+    const preview = names.slice(0, 3).map((name) => `“${name}”`).join('、')
+    const more = names.length > 3 ? ` 等共 ${names.length} 项` : ''
+    const ok = await confirm({
+      title: '删除所选服务组',
+      message: `确定删除所选的 ${targets.length} 个服务组吗？`,
+      details: [
+        `待删除：${preview + more}`,
+        '删除会立即写入防火墙候选配置，提交后生效。'
+      ],
+      confirmLabel: '删除',
+      danger: true
+    })
+    if (!ok) return
+    setBulkDeleting(true)
+    setBulkProgress({ done: 0, total: targets.length })
+    const succeeded: string[] = []
+    const failed: Array<{ name: string; message: string }> = []
+    try {
+      for (const [index, target] of targets.entries()) {
+        try {
+          await deleteRecord('serviceGroups', target.name)
+          succeeded.push(target.name)
+        } catch (err) {
+          failed.push({ name: target.name, message: messageOf(err) })
+        }
+        setBulkProgress({ done: index + 1, total: targets.length })
+      }
+    } finally {
+      setSelectedState((current) => {
+        if (succeeded.length === 0) return current
+        const next = new Set(current)
+        for (const name of succeeded) next.delete(name)
+        return next
+      })
+      setBulkDeleting(false)
+      setBulkProgress(null)
+    }
+    const failurePreview = failed
+      .slice(0, 2)
+      .map((item) => `${item.name}（${item.message}）`)
+      .join('；')
+    const failureSummary =
+      failed.length > 2 ? `${failurePreview} 等 ${failed.length} 项` : failurePreview
+    if (failed.length === 0) {
+      notify(`已删除 ${succeeded.length} 个服务组`, 'success')
+    } else if (succeeded.length === 0) {
+      notify(`删除所选失败：${failureSummary}`, 'error')
+    } else {
+      notify(`已删除 ${succeeded.length} 项，${failed.length} 项失败：${failureSummary}`, 'error')
     }
   }
 
@@ -64,7 +237,12 @@ export function ServiceGroupsPage(): JSX.Element {
         title="服务组"
         description="组合多个服务对象，便于策略复用。"
         actions={
-          <Button variant="primary" icon={<Plus size={17} />} onClick={() => setForm({})} disabled={offline}>
+          <Button
+            variant="primary"
+            icon={<Plus size={17} />}
+            onClick={() => setForm({})}
+            disabled={offline || bulkDeleting}
+          >
             新建服务组
           </Button>
         }
@@ -97,10 +275,59 @@ export function ServiceGroupsPage(): JSX.Element {
           />
         ) : (
           <>
+            <div className="bulk-bar">
+              <BulkCheckbox
+                checked={allFilteredSelected}
+                indeterminate={someFilteredSelected}
+                disabled={selectionDisabled}
+                label={`全选筛选结果（${total}）`}
+                ariaLabel="全选筛选结果"
+                onChange={setFilteredSelected}
+              />
+              <span className="bulk-count">{`已选 ${selectedNames.size} 项`}</span>
+              {bulkDeleting && bulkProgress ? (
+                <span className="bulk-progress" aria-live="polite">
+                  {`正在删除 ${bulkProgress.done}/${bulkProgress.total}`}
+                </span>
+              ) : null}
+              <div className="bulk-actions">
+                {selectedNames.size > 0 ? (
+                  <Button
+                    size="sm"
+                    variant="ghost"
+                    onClick={clearSelection}
+                    disabled={bulkDeleting}
+                  >
+                    清除选择
+                  </Button>
+                ) : null}
+                <Button
+                  size="sm"
+                  variant="danger"
+                  icon={<Trash2 size={15} />}
+                  onClick={() => void removeSelected()}
+                  disabled={offline || selectedNames.size === 0 || bulkDeleting}
+                  loading={bulkDeleting}
+                  title={offline ? '离线状态下无法修改配置' : undefined}
+                >
+                  删除所选
+                </Button>
+              </div>
+            </div>
             <div className="table-wrap">
-              <table className="data-table">
+              <table className="data-table bulk-table">
                 <thead>
                   <tr>
+                    <th className="bulk-select-col" scope="col">
+                      <BulkCheckbox
+                        checked={allPageSelected}
+                        indeterminate={somePageSelected}
+                        disabled={selectionDisabled}
+                        ariaLabel="全选当前页"
+                        title="全选当前页"
+                        onChange={setPageSelected}
+                      />
+                    </th>
                     <th style={{ width: '26%' }}>名称</th>
                     <th style={{ width: '34%' }}>成员</th>
                     <th>标签</th>
@@ -109,13 +336,27 @@ export function ServiceGroupsPage(): JSX.Element {
                 </thead>
                 <tbody>
                   {pageItems.map((group) => (
-                    <tr key={group.name}>
+                    <tr
+                      key={group.name}
+                      className={selectedNames.has(group.name) ? 'bulk-row-selected' : undefined}
+                    >
+                      <td
+                        className="bulk-select-col"
+                        onClick={(event) => event.stopPropagation()}
+                      >
+                        <Checkbox
+                          checked={selectedNames.has(group.name)}
+                          onChange={(event) => setRowSelected(group.name, event.target.checked)}
+                          disabled={selectionDisabled}
+                          aria-label={`选择 ${group.name}`}
+                        />
+                      </td>
                       <td>
                         <button
                           type="button"
                           className="link-cell"
                           onClick={() => setForm({ record: group })}
-                          disabled={offline}
+                          disabled={offline || bulkDeleting}
                         >
                           {group.name}
                         </button>
@@ -151,7 +392,7 @@ export function ServiceGroupsPage(): JSX.Element {
                           <IconButton
                             label="编辑"
                             onClick={() => setForm({ record: group })}
-                            disabled={offline}
+                            disabled={offline || bulkDeleting}
                           >
                             <Pencil size={16} />
                           </IconButton>
@@ -159,7 +400,7 @@ export function ServiceGroupsPage(): JSX.Element {
                             label="删除"
                             tone="danger"
                             onClick={() => void remove(group)}
-                            disabled={offline}
+                            disabled={offline || bulkDeleting}
                           >
                             <Trash2 size={16} />
                           </IconButton>

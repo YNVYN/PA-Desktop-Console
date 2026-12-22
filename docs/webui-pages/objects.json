@@ -85,8 +85,7 @@
       "id": "objects/application-groups",
       "path": "Objects > Application Groups",
       "title": "Application Groups",
-      "handling": "existing",
-      "route": "applicationGroups",
+      "handling": "config",
       "scopes": [
         {
           "label": "Application Groups",

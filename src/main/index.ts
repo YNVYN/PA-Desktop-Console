@@ -1,4 +1,5 @@
-import { app, BrowserWindow, Menu, shell } from 'electron'
+import { app, BrowserWindow, Menu, dialog, shell } from 'electron'
+import fs from 'node:fs'
 import path from 'node:path'
 import { DataStore } from './store'
 import { PaService } from './service'
@@ -21,7 +22,7 @@ function createWindow(currentService: PaService): void {
     minHeight: 720,
     show: false,
     backgroundColor: '#f3f5f7',
-    title: 'PA Console',
+    title: 'PA Desktop Console',
     autoHideMenuBar: true,
     icon: path.join(__dirname, '../../build/icon.png'),
     webPreferences: {
@@ -69,12 +70,73 @@ function createWindow(currentService: PaService): void {
   mainWindow.on('closed', () => {
     mainWindow = null
   })
+  const ses = mainWindow.webContents.session
+  ses.setPermissionCheckHandler((_webContents, permission) => permission === 'serial')
+  ses.setPermissionRequestHandler((_webContents, permission, callback) => {
+    callback(permission === 'serial')
+  })
+  ses.setDevicePermissionHandler((details) => details.deviceType === 'serial')
+  ses.removeAllListeners('select-serial-port')
+  ses.on('select-serial-port', (event, portList, webContents, callback) => {
+    event.preventDefault()
+    if (portList.length === 0) {
+      callback('')
+      return
+    }
+    if (portList.length === 1) {
+      callback(portList[0].portId)
+      return
+    }
+    const parent = BrowserWindow.fromWebContents(webContents) ?? undefined
+    const labels = portList.map((port) =>
+      port.displayName ? `${port.portName} — ${port.displayName}` : port.portName
+    )
+    const options = {
+      type: 'question' as const,
+      title: '选择串口',
+      message: '选择要连接的本机串口',
+      detail: '串口设备用于访问网络设备的 Console 端口。',
+      buttons: [...labels, '取消'],
+      defaultId: 0,
+      cancelId: labels.length,
+      noLink: true
+    }
+    const dialogPromise = parent
+      ? dialog.showMessageBox(parent, options)
+      : dialog.showMessageBox(options)
+    void dialogPromise.then(({ response }) => {
+      callback(response >= 0 && response < portList.length ? portList[response].portId : '')
+    })
+  })
 
+
+}
+
+const APP_DISPLAY_NAME = 'PA Desktop Console'
+const LEGACY_APP_NAME = 'PA Console'
+
+/** Carry existing profiles, encrypted secrets and caches across the rename. */
+function migrateLegacyUserData(currentUserData: string): void {
+  const appData = app.getPath('appData')
+  const legacyDirs = [LEGACY_APP_NAME, 'pa-console'].map((name) => path.join(appData, name))
+  for (const legacyDir of legacyDirs) {
+    if (legacyDir === currentUserData || !fs.existsSync(legacyDir)) continue
+    try {
+      fs.mkdirSync(currentUserData, { recursive: true })
+      for (const entry of fs.readdirSync(legacyDir)) {
+        const source = path.join(legacyDir, entry)
+        const target = path.join(currentUserData, entry)
+        if (!fs.existsSync(target)) fs.cpSync(source, target, { recursive: true })
+      }
+    } catch (error) {
+      console.error('Failed to migrate legacy user data:', error)
+    }
+  }
 }
 
 async function start(): Promise<void> {
   app.setAppUserModelId('com.paconsole.desktop')
-  app.setName('PA Console')
+  app.setName(APP_DISPLAY_NAME)
   Menu.setApplicationMenu(
     Menu.buildFromTemplate([
       {
@@ -107,7 +169,9 @@ async function start(): Promise<void> {
     ])
   )
 
-  const store = new DataStore(app.getPath('userData'))
+  const userDataPath = app.getPath('userData')
+  migrateLegacyUserData(userDataPath)
+  const store = new DataStore(userDataPath)
   service = new PaService(store, app.getVersion())
   await service.init()
   const webUi = new WebUiController(service)
@@ -120,7 +184,7 @@ async function start(): Promise<void> {
 
 if (gotTheLock) {
   app.whenReady().then(start).catch((error) => {
-    console.error('Failed to start PA Console', error)
+    console.error('Failed to start PA Desktop Console', error)
     app.quit()
   })
 

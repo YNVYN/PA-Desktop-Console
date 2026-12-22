@@ -152,7 +152,7 @@ function defaultExportName(category: string): string {
           ? 'pcap'
           : 'bin'
   const stamp = new Date().toISOString().replace(/[-:]/g, '').replace(/\.\d+Z$/, 'Z')
-  return `PA-Console-${category}-${stamp}.${ext}`
+  return `PA-Desktop-Console-${category}-${stamp}.${ext}`
 }
 
 function toRawApiRequest(value: unknown): RawApiRequest {
@@ -458,6 +458,7 @@ export function registerIpc(
   ipcMain.handle('commit:run', (_event, request: unknown) =>
     runIpc(() => service.commit(toCommitRequest(request)))
   )
+  ipcMain.handle('commit:revert', () => runIpc(() => service.revertCandidateConfig()))
   ipcMain.handle('api:raw', (_event, request: unknown) =>
     runIpc(() => service.executeRawApi(toRawApiRequest(request)))
   )

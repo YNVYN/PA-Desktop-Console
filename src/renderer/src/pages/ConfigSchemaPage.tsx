@@ -205,6 +205,10 @@ export interface ConfigSchemaPageProps {
   rootLabel?: string
   /** Hide the generic page header and sidebar. */
   embedded?: boolean
+  /** Called after a successful write to candidate configuration. */
+  onSaved?: () => void
+  /** Reports whether the embedded form currently has unsaved edits. */
+  onDirtyChange?: (dirty: boolean) => void
 }
 
 function sameSteps(left: PathStep[], right: PathStep[] | undefined): boolean {
@@ -214,7 +218,13 @@ function sameSteps(left: PathStep[], right: PathStep[] | undefined): boolean {
   )
 }
 
-export function ConfigSchemaPage({ initialSteps, rootLabel, embedded = false }: ConfigSchemaPageProps = {}): JSX.Element {
+export function ConfigSchemaPage({
+  initialSteps,
+  rootLabel,
+  embedded = false,
+  onSaved,
+  onDirtyChange
+}: ConfigSchemaPageProps = {}): JSX.Element {
   const { session, notify, confirm, offline } = useApp()
   const vsys = (session.vsys ?? '').trim() || 'vsys1'
   const contexts = useMemo(
@@ -271,6 +281,9 @@ export function ConfigSchemaPage({ initialSteps, rootLabel, embedded = false }: 
       : currentIsLeaf
         ? leafFormDirty
         : objectFormDirty
+  useEffect(() => {
+    onDirtyChange?.(hasPendingChanges)
+  }, [hasPendingChanges, onDirtyChange])
   const activeContext = useMemo(() => findActiveContext(contexts, steps), [contexts, steps])
   const navChildren = useMemo(() => directNavChildren(currentSchema), [currentSchema])
   const searchIndex = useMemo(() => flattenSchemaDescendants(currentSchema, true), [currentSchema])
@@ -598,6 +611,7 @@ export function ConfigSchemaPage({ initialSteps, rootLabel, embedded = false }: 
         })
       )
       notify('已写入候选配置（尚未提交）。', 'success')
+      onSaved?.()
       reload()
     } catch (saveFailure) {
       const message = messageOf(saveFailure)
@@ -606,7 +620,7 @@ export function ConfigSchemaPage({ initialSteps, rootLabel, embedded = false }: 
     } finally {
       setBusy(false)
     }
-  }, [busy, choiceEdits, confirm, currentSchema, currentXPath, leafEdits, notify, offline, reload, steps])
+  }, [busy, choiceEdits, confirm, currentSchema, currentXPath, leafEdits, notify, offline, onSaved, reload, steps])
 
   const handleSaveLeaf = useCallback(async (): Promise<void> => {
     if (!currentSchema || busy || offline) return
@@ -641,6 +655,7 @@ export function ConfigSchemaPage({ initialSteps, rootLabel, embedded = false }: 
         })
       )
       notify('已写入候选配置（尚未提交）。', 'success')
+      onSaved?.()
       reload()
     } catch (saveFailure) {
       const message = messageOf(saveFailure)
@@ -649,7 +664,7 @@ export function ConfigSchemaPage({ initialSteps, rootLabel, embedded = false }: 
     } finally {
       setBusy(false)
     }
-  }, [busy, confirm, currentSchema, currentXPath, leafInput, leafOriginal, notify, offline, reload, steps])
+  }, [busy, confirm, currentSchema, currentXPath, leafInput, leafOriginal, notify, offline, onSaved, reload, steps])
 
   const handleSaveMembers = useCallback(async (): Promise<void> => {
     if (!currentSchema || busy || offline) return
@@ -685,6 +700,7 @@ export function ConfigSchemaPage({ initialSteps, rootLabel, embedded = false }: 
         })
       )
       notify('已写入候选配置（尚未提交）。', 'success')
+      onSaved?.()
       reload()
     } catch (saveFailure) {
       const message = messageOf(saveFailure)
@@ -693,7 +709,7 @@ export function ConfigSchemaPage({ initialSteps, rootLabel, embedded = false }: 
     } finally {
       setBusy(false)
     }
-  }, [busy, confirm, currentSchema, currentXPath, memberDraft, memberOriginal, notify, offline, reload, steps])
+  }, [busy, confirm, currentSchema, currentXPath, memberDraft, memberOriginal, notify, offline, onSaved, reload, steps])
 
   const handleAddEntry = useCallback(async (): Promise<void> => {
     if (!currentSchema || busy || offline) return

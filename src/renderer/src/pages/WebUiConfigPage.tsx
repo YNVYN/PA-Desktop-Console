@@ -1,7 +1,6 @@
 import type { JSX } from 'react'
 import { useEffect, useMemo, useState } from 'react'
 import { ChevronRight, FileCog } from 'lucide-react'
-import { ConfigSchemaPage } from './ConfigSchemaPage'
 import { useApp } from '../lib/app-context'
 import {
   findWebUiPage,
@@ -10,6 +9,7 @@ import {
   type WebUiConfigScope
 } from '../lib/webuiConfig'
 import { Badge, Button, Notice, PageHeader } from '../components/ui'
+import { WebUiScopeEditor } from './WebUiScopeEditor'
 import './WebUiConfigPage.css'
 
 interface WebUiConfigPageProps {
@@ -20,10 +20,80 @@ interface ReadyScope {
   label: string
   schema: string
   steps: NonNullable<ReturnType<typeof schemaPathToSteps>>
+  groupKey?: string
 }
 
-function samePageId(left: string, right: string): boolean {
-  return left === right
+interface SetupTabGroup {
+  key: string
+  title: string
+  titleZh: string
+  match: (label: string) => boolean
+}
+
+/**
+ * The PAN-OS Device > Setup WebUI groups its sub-pages under top-level tabs.
+ * Keep the same grouping here instead of exposing one long flat tab list.
+ */
+const SETUP_TAB_GROUPS: SetupTabGroup[] = [
+  {
+    key: 'management',
+    title: 'Management',
+    titleZh: '管理',
+    match: (label) =>
+      /^(Management|General Settings|Authentication|Panorama|Service Route|SNMP Setup|SSH Profile|Secure Communication|Message and Banner|Password Complexity|AutoFocus|Logging Service|Edge Service Settings)/i.test(
+        label
+      )
+  },
+  {
+    key: 'services',
+    title: 'Services',
+    titleZh: '服务',
+    match: (label) => /^Services/i.test(label)
+  },
+  {
+    key: 'telemetry',
+    title: 'Telemetry',
+    titleZh: '遥测',
+    match: (label) => /^Telemetry/i.test(label)
+  },
+  {
+    key: 'content-id',
+    title: 'Content-ID',
+    titleZh: '内容识别',
+    match: (label) => /^Content-ID/i.test(label)
+  },
+  {
+    key: 'wildfire',
+    title: 'WildFire',
+    titleZh: 'WildFire',
+    match: (label) => /^WildFire/i.test(label)
+  },
+  {
+    key: 'session',
+    title: 'Session',
+    titleZh: '会话',
+    match: (label) =>
+      /^(Session|TCP Settings|VPN Session Settings|Jumbo Frame|NAT|NAT64|IPv6 Rate Limit|SSL Decryption)/i.test(
+        label
+      )
+  },
+  {
+    key: 'hsm',
+    title: 'HSM',
+    titleZh: 'HSM',
+    match: (label) => /^HSM/i.test(label)
+  },
+  {
+    key: 'ace',
+    title: 'ACE',
+    titleZh: 'ACE',
+    match: (label) => /^ACE/i.test(label)
+  }
+]
+
+function setupGroupKey(scope: WebUiConfigScope): string {
+  const matched = SETUP_TAB_GROUPS.find((group) => group.match(scope.label))
+  return matched?.key ?? 'management'
 }
 
 export function WebUiConfigPage({ pageId }: WebUiConfigPageProps): JSX.Element {
@@ -31,9 +101,11 @@ export function WebUiConfigPage({ pageId }: WebUiConfigPageProps): JSX.Element {
   const vsys = (session.vsys ?? '').trim() || 'vsys1'
   const page: WebUiConfigPageDef | undefined = useMemo(() => findWebUiPage(pageId), [pageId])
   const [selected, setSelected] = useState(0)
+  const [selectedGroup, setSelectedGroup] = useState('management')
 
   useEffect(() => {
     setSelected(0)
+    setSelectedGroup('management')
   }, [pageId])
 
   const scopes = useMemo<ReadyScope[]>(() => {
@@ -45,11 +117,28 @@ export function WebUiConfigPage({ pageId }: WebUiConfigPageProps): JSX.Element {
       ready.push({
         label: language === 'en' ? scope.label : scope.labelZh || scope.label,
         schema: scope.schema,
-        steps
+        steps,
+        groupKey: page.id === 'device/setup' ? setupGroupKey(scope) : undefined
       })
     }
     return ready
   }, [language, page, vsys])
+
+  const isGrouped = page?.id === 'device/setup'
+  const groups = useMemo(() => {
+    if (!isGrouped) return []
+    return SETUP_TAB_GROUPS.map((group) => ({
+      ...group,
+      scopes: scopes.filter((scope) => scope.groupKey === group.key)
+    })).filter((group) => group.scopes.length > 0)
+  }, [isGrouped, scopes])
+
+  useEffect(() => {
+    if (!isGrouped || groups.length === 0) return
+    if (!groups.some((group) => group.key === selectedGroup)) {
+      setSelectedGroup(groups[0].key)
+    }
+  }, [groups, isGrouped, selectedGroup])
 
   if (!page) {
     return (
@@ -94,7 +183,11 @@ export function WebUiConfigPage({ pageId }: WebUiConfigPageProps): JSX.Element {
     )
   }
 
-  const active = scopes[Math.min(selected, scopes.length - 1)]
+  const activeGroup = isGrouped
+    ? groups.find((group) => group.key === selectedGroup) ?? groups[0]
+    : null
+  const visibleScopes = activeGroup ? activeGroup.scopes : scopes
+  const active = visibleScopes[Math.min(selected, visibleScopes.length - 1)]
 
   return (
     <div className="page webui-feature-page">
@@ -109,9 +202,35 @@ export function WebUiConfigPage({ pageId }: WebUiConfigPageProps): JSX.Element {
           </div>
         }
       />
-      {scopes.length > 1 ? (
-        <div className="webui-scope-tabs" role="tablist" aria-label="配置子页面">
-          {scopes.map((scope, index) => {
+
+      {isGrouped ? (
+        <div className="webui-group-tabs" role="tablist" aria-label="设备设置分类">
+          {groups.map((group) => {
+            const isActive = group.key === selectedGroup
+            const title = language === 'en' ? group.title : group.titleZh
+            return (
+              <button
+                key={group.key}
+                type="button"
+                role="tab"
+                aria-selected={isActive}
+                className={`webui-group-tab ${isActive ? 'is-active' : ''}`}
+                onClick={() => {
+                  setSelectedGroup(group.key)
+                  setSelected(0)
+                }}
+              >
+                {title}
+                <span className="webui-group-tab-count">{group.scopes.length}</span>
+              </button>
+            )
+          })}
+        </div>
+      ) : null}
+
+      {visibleScopes.length > 1 ? (
+        <div className={`webui-scope-tabs ${isGrouped ? 'is-subtabs' : ''}`} role="tablist" aria-label="配置子页面">
+          {visibleScopes.map((scope, index) => {
             const isActive = scope === active
             return (
               <button
@@ -129,17 +248,18 @@ export function WebUiConfigPage({ pageId }: WebUiConfigPageProps): JSX.Element {
           })}
         </div>
       ) : null}
+
       <section
         className="webui-feature-scope"
         role="tabpanel"
         aria-label={active.label}
-        key={`${page.id}:${active.schema}`}
+        key={`${page.id}:${active.groupKey ?? ''}:${active.schema}`}
       >
-        <ConfigSchemaPage
+        <WebUiScopeEditor
           key={`${page.id}:${active.schema}:${vsys}`}
-          initialSteps={active.steps}
-          rootLabel={active.label}
-          embedded
+          pageId={page.id}
+          scopeLabel={active.label}
+          steps={active.steps}
         />
       </section>
     </div>

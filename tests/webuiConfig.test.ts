@@ -29,7 +29,7 @@ test('WebUI 配置页面映射覆盖全部 132 个叶页面且无重复', () => 
     acc[page.handling] = (acc[page.handling] ?? 0) + 1
     return acc
   }, {})
-  assert.deepEqual(counts, { config: 116, exclude: 12, existing: 4 })
+  assert.deepEqual(counts, { config: 117, exclude: 12, existing: 3 })
   assert.equal(getWebUiTree().length, 4)
 })
 

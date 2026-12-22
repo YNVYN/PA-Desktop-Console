@@ -154,7 +154,7 @@ export class UpdateManager extends EventEmitter {
           ...(agent ? { agent, rejectUnauthorized: true } : {}),
           headers: {
             Accept: 'application/vnd.github+json',
-            'User-Agent': `PA-Console/${this.currentVersion}`,
+            'User-Agent': `PA-Desktop-Console/${this.currentVersion}`,
             'Cache-Control': 'no-cache'
           }
         },
@@ -226,7 +226,7 @@ export class UpdateManager extends EventEmitter {
     if (!tag || !parseVersion(tag)) throw new PaError('API', '最新发布缺少有效版本号')
     return {
       tag,
-      name: typeof data.name === 'string' ? data.name : `PA Console ${tag.replace(/^v/i, '')}`,
+      name: typeof data.name === 'string' ? data.name : `PA Desktop Console ${tag.replace(/^v/i, '')}`,
       url: typeof data.html_url === 'string' ? data.html_url : '',
       publishedAt: typeof data.published_at === 'string' ? data.published_at : undefined,
       assets: data.assets
@@ -373,7 +373,7 @@ export class UpdateManager extends EventEmitter {
         {
           method: 'GET',
           ...(agent ? { agent, rejectUnauthorized: true } : {}),
-          headers: { 'User-Agent': `PA-Console/${this.currentVersion}` }
+          headers: { 'User-Agent': `PA-Desktop-Console/${this.currentVersion}` }
         },
         (res) => {
           const status = res.statusCode ?? 0
@@ -439,7 +439,7 @@ export class UpdateManager extends EventEmitter {
           ...(signal ? { signal } : {}),
           headers: {
             Accept: 'application/octet-stream',
-            'User-Agent': `PA-Console/${this.currentVersion}`,
+            'User-Agent': `PA-Desktop-Console/${this.currentVersion}`,
             ...extraHeaders
           }
         },

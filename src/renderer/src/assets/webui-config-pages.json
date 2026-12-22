@@ -269,8 +269,7 @@
    "titleZh": "应用程序组",
    "path": "Objects > Application Groups",
    "pathZh": "对象 > 应用程序组",
-   "handling": "existing",
-   "route": "applicationGroups",
+   "handling": "config",
    "scopes": [
     {
      "label": "Application Groups",

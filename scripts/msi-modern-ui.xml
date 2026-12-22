@@ -1,0 +1,88 @@
+===PRODUCT===
+      <Property Id="ARPNOMODIFY" Value="1"/>
+      <UIRef Id="PDCModernUI"/>
+{{ if (isRunAfterFinish) { }}
+      <Property Id="WIXUI_EXITDIALOGOPTIONALCHECKBOX" Value="1"/>
+      <Property Id="WIXUI_EXITDIALOGOPTIONALCHECKBOXTEXT" Value="运行 ${productName}"/>
+{{ } -}}
+===FRAGMENT===
+  <Fragment>
+    <Binary Id="PDCInstallBackdrop" SourceFile="__INSTALL_BACKDROP__"/>
+    <Binary Id="PDCExitBackdrop" SourceFile="__EXIT_BACKDROP__"/>
+
+    <UI Id="PDCModernUI">
+      <TextStyle Id="WixUI_Font_Normal" FaceName="Tahoma" Size="8"/>
+      <TextStyle Id="WixUI_Font_Bigger" FaceName="Tahoma" Size="12"/>
+      <TextStyle Id="WixUI_Font_Title" FaceName="Tahoma" Size="9" Bold="yes"/>
+      <Property Id="DefaultUIFont" Value="WixUI_Font_Normal"/>
+
+      <DialogRef Id="BrowseDlg"/>
+      <DialogRef Id="CancelDlg"/>
+      <DialogRef Id="DiskCostDlg"/>
+      <DialogRef Id="ErrorDlg"/>
+      <DialogRef Id="FatalError"/>
+      <DialogRef Id="FilesInUse"/>
+      <DialogRef Id="InvalidDirDlg"/>
+      <DialogRef Id="MaintenanceTypeDlg"/>
+      <DialogRef Id="MaintenanceWelcomeDlg"/>
+      <DialogRef Id="MsiRMFilesInUse"/>
+      <DialogRef Id="OutOfDiskDlg"/>
+      <DialogRef Id="OutOfRbDiskDlg"/>
+      <DialogRef Id="PrepareDlg"/>
+      <DialogRef Id="ProgressDlg"/>
+      <DialogRef Id="ResumeDlg"/>
+      <DialogRef Id="UserExit"/>
+      <DialogRef Id="VerifyReadyDlg"/>
+      <DialogRef Id="WaitForCostingDlg"/>
+
+      <Dialog Id="ModernInstallDlg" Width="360" Height="240" Title="安装 __PRODUCT_NAME__">
+        <Control Id="Backdrop" Type="Bitmap" X="0" Y="0" Width="360" Height="240" TabSkip="no" Text="PDCInstallBackdrop"/>
+        <Control Id="InstallDirEdit" Type="PathEdit" X="44" Y="156" Width="225" Height="17" Property="WIXUI_INSTALLDIR" Indirect="yes"/>
+        <Control Id="ChangeFolder" Type="PushButton" X="275" Y="156" Width="45" Height="17" Text="浏览...">
+          <Publish Property="_BrowseProperty" Value="[WIXUI_INSTALLDIR]" Order="1"/>
+          <Publish Event="SpawnDialog" Value="BrowseDlg" Order="2"/>
+        </Control>
+        <Control Id="Install" Type="PushButton" ElevationShield="yes" X="234" Y="214" Width="64" Height="18" Default="yes" Text="安装">
+          <Publish Event="SetTargetPath" Value="[WIXUI_INSTALLDIR]" Order="1"/>
+          <Publish Event="SpawnWaitDialog" Value="WaitForCostingDlg" Order="2">!(wix.WixUICostingPopupOptOut) OR CostingComplete = 1</Publish>
+          <Publish Event="EndDialog" Value="Return" Order="3">OutOfDiskSpace &lt;&gt; 1</Publish>
+          <Publish Event="SpawnDialog" Value="OutOfRbDiskDlg" Order="4">OutOfDiskSpace = 1 AND OutOfNoRbDiskSpace = 0 AND (PROMPTROLLBACKCOST=&quot;P&quot; OR NOT PROMPTROLLBACKCOST)</Publish>
+          <Publish Event="EndDialog" Value="Return" Order="5">OutOfDiskSpace = 1 AND OutOfNoRbDiskSpace = 0 AND PROMPTROLLBACKCOST=&quot;D&quot;</Publish>
+          <Publish Event="EnableRollback" Value="False" Order="6">OutOfDiskSpace = 1 AND OutOfNoRbDiskSpace = 0 AND PROMPTROLLBACKCOST=&quot;D&quot;</Publish>
+          <Publish Event="SpawnDialog" Value="OutOfDiskDlg" Order="7">(OutOfDiskSpace = 1 AND OutOfNoRbDiskSpace = 1) OR (OutOfDiskSpace = 1 AND PROMPTROLLBACKCOST = &quot;F&quot;)</Publish>
+        </Control>
+        <Control Id="Cancel" Type="PushButton" X="304" Y="214" Width="45" Height="18" Cancel="yes" Text="取消">
+          <Publish Event="SpawnDialog" Value="CancelDlg"/>
+        </Control>
+      </Dialog>
+
+      <Dialog Id="ModernExitDlg" Width="360" Height="240" Title="安装完成 - __PRODUCT_NAME__">
+        <Control Id="Backdrop" Type="Bitmap" X="0" Y="0" Width="360" Height="240" TabSkip="no" Text="PDCExitBackdrop"/>
+{{ if (isRunAfterFinish) { }}
+        <Control Id="RunApp" Type="CheckBox" X="80" Y="168" Width="230" Height="17" Property="WIXUI_EXITDIALOGOPTIONALCHECKBOX" CheckBoxValue="1" Text="[WIXUI_EXITDIALOGOPTIONALCHECKBOXTEXT]"/>
+{{ } -}}
+        <Control Id="Finish" Type="PushButton" X="299" Y="214" Width="50" Height="18" Default="yes" Cancel="yes" Text="完成">
+{{ if (isRunAfterFinish) { }}
+          <Publish Event="DoAction" Value="runAfterFinish" Order="1">WIXUI_EXITDIALOGOPTIONALCHECKBOX = 1 AND NOT Installed</Publish>
+{{ } -}}
+          <Publish Event="EndDialog" Value="Return" Order="999"/>
+        </Control>
+      </Dialog>
+
+      <Publish Dialog="BrowseDlg" Control="OK" Event="SetTargetPath" Value="[_BrowseProperty]" Order="3"/>
+      <Publish Dialog="BrowseDlg" Control="OK" Event="EndDialog" Value="Return" Order="4"/>
+
+      <Publish Dialog="MaintenanceWelcomeDlg" Control="Next" Event="NewDialog" Value="MaintenanceTypeDlg"/>
+      <Publish Dialog="MaintenanceTypeDlg" Control="RepairButton" Event="NewDialog" Value="VerifyReadyDlg"/>
+      <Publish Dialog="MaintenanceTypeDlg" Control="RemoveButton" Event="NewDialog" Value="VerifyReadyDlg"/>
+      <Publish Dialog="MaintenanceTypeDlg" Control="Back" Event="NewDialog" Value="MaintenanceWelcomeDlg"/>
+      <Publish Dialog="VerifyReadyDlg" Control="Back" Event="NewDialog" Value="MaintenanceTypeDlg" Order="2">Installed AND NOT PATCH</Publish>
+
+      <InstallUISequence>
+        <Show Dialog="ModernInstallDlg" Before="ProgressDlg">NOT Installed</Show>
+        <Show Dialog="ModernExitDlg" OnExit="success"/>
+      </InstallUISequence>
+    </UI>
+
+    <UIRef Id="WixUI_Common"/>
+  </Fragment>

@@ -330,7 +330,7 @@ export class PaService extends EventEmitter {
       apiKey,
       proxy: this.store.getProxyRuntime('api'),
       ...this.networkOptions(profile),
-      userAgent: `PA-Console/${this.appVersion}`
+      userAgent: `PA-Desktop-Console/${this.appVersion}`
     })
   }
 
@@ -379,7 +379,7 @@ export class PaService extends EventEmitter {
       tlsVerify: request.tlsVerify,
       proxy: this.store.getProxyRuntime('api'),
       ...this.networkOptions(existing),
-      userAgent: `PA-Console/${this.appVersion}`
+      userAgent: `PA-Desktop-Console/${this.appVersion}`
     })
 
     await client.keygen(username, request.password)
@@ -464,7 +464,7 @@ export class PaService extends EventEmitter {
       apiKey,
       proxy: this.store.getProxyRuntime('api'),
       ...this.networkOptions(existing),
-      userAgent: `PA-Console/${this.appVersion}`
+      userAgent: `PA-Desktop-Console/${this.appVersion}`
     })
     const info = await client.getSystemInfo()
 
@@ -1510,6 +1510,24 @@ export class PaService extends EventEmitter {
       '移动',
       `调整${KIND_LABELS[kind]}“${name}”顺序`
     )
+  }
+
+  async revertCandidateConfig(): Promise<{ clearedEdits: number }> {
+    const client = this.requireClient()
+    this.requireCache()
+    const clearedEdits = this.cache?.pendingEdits.length ?? 0
+    await client.op('<revert><config/></revert>', { retryable: false })
+    if (this.cache) {
+      this.cache.pendingEdits = []
+      await this.saveCache()
+    }
+    await this.recordActivity(
+      '恢复运行配置',
+      '已丢弃候选配置中的未提交更改，恢复到运行配置',
+      'success',
+      'commit'
+    )
+    return { clearedEdits }
   }
 
   async commit(input?: string | CommitRequest): Promise<CommitResult> {

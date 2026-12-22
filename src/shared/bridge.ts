@@ -71,6 +71,7 @@ export interface PaBridge {
     destination?: string
   ): Promise<IpcResult<DatasetUpdatedEvent>>
   commit(request?: CommitRequest | string): Promise<IpcResult<CommitResult>>
+  revertCandidateConfig(): Promise<IpcResult<{ clearedEdits: number }>>
   executeRawApi(request: RawApiRequest): Promise<IpcResult<RawApiResult>>
   listExtraConfig(section: ConfigSectionId, scope?: string): Promise<IpcResult<ConfigItem[]>>
   createExtraConfig(

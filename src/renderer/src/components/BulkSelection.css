@@ -1,0 +1,70 @@
+/* Bulk selection controls used by the object list pages. */
+
+.bulk-bar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+  padding: 9px 16px;
+  border-bottom: 1px solid var(--border);
+  background: #f9fbfc;
+  color: #4b5863;
+  font-size: 12px;
+}
+
+.bulk-bar .checkbox {
+  color: #3e4b56;
+  font-size: 12px;
+}
+
+.bulk-checkbox input:indeterminate + .checkbox-box {
+  background: var(--blue);
+  border-color: var(--blue);
+}
+
+.bulk-checkbox input:indeterminate + .checkbox-box svg {
+  opacity: 1;
+  transform: scale(1);
+}
+
+.bulk-count {
+  color: #5e6b76;
+  font-size: 11.5px;
+  font-variant-numeric: tabular-nums;
+}
+
+.bulk-progress {
+  color: var(--muted);
+  font-size: 11.5px;
+  font-variant-numeric: tabular-nums;
+}
+
+.bulk-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-left: auto;
+}
+
+.data-table.bulk-table {
+  min-width: 800px;
+}
+
+.data-table th.bulk-select-col,
+.data-table td.bulk-select-col {
+  width: 38px;
+  padding-right: 0;
+  padding-left: 14px;
+}
+
+.bulk-select-col .checkbox {
+  vertical-align: middle;
+}
+
+.data-table tbody tr.bulk-row-selected {
+  background: #f5fafe;
+}
+
+.data-table tbody tr.bulk-row-selected:hover {
+  background: #eef7fd;
+}

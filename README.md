@@ -1,10 +1,10 @@
-# PA Console
+# PA Desktop Console
 
-<img src="build/icon.png" width="88" alt="PA Console icon" />
+<img src="build/icon.png" width="88" alt="PA Desktop Console icon" />
 
-面向 Windows 的 Palo Alto Networks PAN-OS 防火墙桌面管理客户端。原生界面基于 **PAN-OS 官方 XML API**，提供常用对象与策略的直接操作、完整 API 工作台、日志查询、SSH 终端、网络代理、应用自动更新，以及可选的经典 Web UI 风格界面。
+PA Desktop Console（PDC）是面向 Windows 的 Palo Alto Networks PAN-OS 防火墙桌面管理客户端，使用应用提供的透明底圆角图标。原生界面基于 **PAN-OS 官方 XML API**，提供常用对象与策略的直接操作、完整 API 工作台、日志查询、终端（SSH / 串口）、网络代理、应用自动更新，以及可选的经典 Web UI 风格界面。
 
-> 第三方工具，非 Palo Alto Networks 官方产品。PAN-OS 登录页素材与品牌标识仅用于管理场景。
+> 第三方工具，非 Palo Alto Networks 官方产品。应用图标为项目提供的原始徽标（透明背景、圆角显示），仅用于管理场景。
 
 [![CI](https://github.com/YNVYN/PA-Desktop-Console/actions/workflows/ci.yml/badge.svg)](https://github.com/YNVYN/PA-Desktop-Console/actions/workflows/ci.yml)
 [![Release](https://img.shields.io/github/v/release/YNVYN/PA-Desktop-Console)](https://github.com/YNVYN/PA-Desktop-Console/releases/latest)
@@ -14,18 +14,18 @@
 
 | 模式 | 实现 | 适用场景 |
 | --- | --- | --- |
-| **PA Console** | 原生 React 界面，直接调用 XML API，使用本地缓存 | 日常管理、弱网、批量导航 |
+| **PA Desktop Console** | 原生 React 界面，直接调用 XML API，使用本地缓存 | 日常管理、弱网、批量导航 |
 | **经典风格** | 同样由 XML API 驱动，复刻 PAN-OS Web UI 的顶部导航、侧栏、工具栏和配色 | 习惯原版 Web UI 布局的用户 |
 | **原版 Web UI** | 在应用窗口内嵌设备自带的 Web UI | 需要设备版本的全部页面与表单 |
 
-- 原生界面支持“管理员账号 + 密码”和 **API Key** 两种登录方式。
-- 经典风格通过顶部 `PA Console 风格` 返回原生界面；“原版 Web UI”仍保留独立入口。
+- 原生界面支持“管理员账号 + 密码”和 **API Key** 两种登录方式；账号密码仅用于换取 API Key，后续 API 请求均使用 API Key，应用不保存管理员密码。
+- 原生侧栏底部可切换经典风格、刷新与设备；“原版 Web UI”入口位于原生侧栏 `工具 → 终端` 下方。
 - 原版 Web UI 由设备页面处理登录，API Key 不直接作为 Web UI 会话；首次使用或会话过期时在页面内登录即可。Web UI 会话仅保存在内存中。
-- 顶部提供模式切换；经典风格底部、PA Console 设置页和登录页均提供语言切换。
+- 原生界面的顶栏已融入左侧栏：左侧栏通栏显示，底部集中放置风格切换、刷新、连接状态与设备切换；经典风格底部、PA Desktop Console 设置页和登录页均提供语言切换。
 
 ## 语言支持
 
-- **简体中文** 与 **English**，可在登录页、PA Console 设置页和经典风格底部 `Language` 对话框中切换。
+- **简体中文** 与 **English**，可在登录页、PA Desktop Console 设置页和经典风格底部 `Language` 对话框中切换。
 - 字段名称、菜单术语和常用操作优先采用 PAN-OS Web UI 官方语言包中的英文术语与中文字段（如 Security Policy、Address、Zones、Interfaces、Virtual Routers、Static Routes、Commit、Logs 等）。
 - 应用自有说明文案按商业软件风格保持简短；动态标题与参数在英文模式下同步本地化。
 - 语言偏好保存在本机 `pa.language`，重启后保留。
@@ -34,33 +34,35 @@
 
 ### 原生侧栏分类（按 WebUI 配置菜单逐页）
 
-原生侧栏参照 PAN-OS Web UI 的 **Policies / Objects / Network / Device** 菜单与术语组织，三层子分类可折叠；每个菜单叶页面都是独立原生页面，不再提供单一的“全部配置”入口。四类共 132 个 WebUI 菜单叶页面：其中 120 个配置页（116 个 schema 生成页与 4 个既有精细对象页），12 个为不纳入原生配置菜单的运营/状态页。
+原生侧栏参照 PAN-OS Web UI 的 **Policies / Objects / Network / Device** 菜单与术语组织，三层子分类可折叠；每个菜单叶页面都是独立原生页面，不再提供单一的“全部配置”入口。四类共 132 个 WebUI 菜单叶页面：其中 120 个配置页（117 个 schema 生成页与 3 个既有精细对象页），12 个为不纳入原生配置菜单的运营/状态页。
 
 - **策略**：Security（含 Security 与 Default Rules 两个标签页）、NAT、QoS、Policy Based Forwarding、Decryption、Tunnel Inspection、Application Override、Authentication、DoS Protection、SD-WAN（10）。
 - **对象**：Addresses、Address Groups、Regions、Dynamic User Groups、Applications、Application Groups、Application Filters、Services、Service Groups、Tags、Devices、GlobalProtect（HIP Objects / HIP Profiles）、External Dynamic Lists、Custom Objects（Data Patterns / Spyware / Vulnerability / URL Category）、Security Profiles（Antivirus / Anti-Spyware / Vulnerability Protection / URL Filtering / File Blocking / WildFire Analysis / Data Filtering / DoS Protection / Mobile Network Protection / SCTP Protection）、Security Profile Groups、Log Forwarding、Authentication、Decryption Profile、SD-WAN Link Management（4 类配置文件）、Schedules（37）。
 - **网络**：Interfaces（以太网 / 聚合以太网 / VLAN / 回环 / 隧道 / SD-WAN 六个标签页）、Zones、VLANs、Virtual Wires、Virtual Routers、Routing（Logical Routers、Routing Profiles 下的 BGP / BFD / OSPF / OSPFv3 / RIPv2 / Filters / Multicast）、IPSec Tunnels、GRE Tunnels、DHCP、DNS Proxy、Proxy、GlobalProtect（Portals / Gateways / MDM / Clientless Apps / Clientless App Groups）、QoS、LLDP、Network Profiles（10 类）与 SD-WAN Interface Profile（36）。
 - **设备**：Setup（34 个配置域）、High Availability、Password Profiles、Administrators、Admin Roles、Authentication Profile、Authentication Sequence、User Identification、IoT Security DHCP Server Log Ingestion、Data Redistribution、VM Information Sources、Certificate Management（7 页）、Response Pages、Log Settings、Server Profiles（12 页）、Local User Database（Users / User Groups）、Scheduled Log Export、Dynamic Updates、Master Key and Diagnostics、GlobalProtect Client、Plugins、Licenses、Support、Policy Recommendation 等（49）。
 - **非配置/运营页（不纳入原生配置菜单）**：Software、GlobalProtect Client、Plugins、VM-Series、OpenConfig、Licenses、Support、Policy Recommendation（IoT / SaaS）、Config Audit、Device Quarantine、Troubleshooting 共 12 页仍可使用原版 Web UI 或对应 API 工具。
-- **工具**：SSH 终端、API 工作台、API 工具。
-- **PA Console**：提交变更、操作记录、PA Console 设置（应用自有功能单独归类）。
+- **工具**：终端（含 SSH 登录与串口 Console 访问）、原版 Web UI、API 工作台、API 工具。
+- **PA Desktop Console**：提交变更、操作记录、PA Desktop Console 设置（应用自有功能单独归类）。
+- **导航体验**：所有大类默认收起；收起时大类字号与菜单项一致，展开后切换为小号分组标题；原生风格每个菜单项使用独立图标，经典风格使用 WebUI 对应的原始菜单图标。
 
 ### 原生界面
 
-- **设备概览**：型号、PAN-OS 版本、运行时间、管理地址、CPU/内存、应用与威胁库版本、待提交变更。
-- **对象管理**：地址、地址组、应用程序组、服务组保留专用列表与表单；其余对象页面（含应用程序完整标签、标记颜色/注释、外部动态列表、区域、安全配置文件等）由字段 schema 生成专用表单。
+- **设备概览**：型号、PAN-OS 版本、运行时间、管理地址、CPU/内存、应用与威胁库版本、待提交变更；概览卡片与快捷入口可在设置中自由选择；快捷入口覆盖全部 120 个可导航配置页面，支持搜索和多选。
+- **对象管理**：地址、地址组、服务组保留专用列表与表单；应用程序组及其余对象页面由字段 schema 生成列表/表单；数组配置页统一提供搜索、分页、新建、编辑抽屉、行多选与批量删除。
+- **多设备管理**：可保存多个防火墙的地址、API 密钥与缓存；左下角设备卡片可展开切换、添加设备、重命名或退出登录；添加设备不会覆盖当前设备配置。
 - **策略页面**：10 个策略页面均为独立原生页；Security 分为 Security 与 Default Rules 两个标签页；规则条目支持新增、删除、进入并编辑全部字段，修改写入候选配置。
 - **网络与设备页面**：接口、区域、VLAN、虚拟路由器与路由配置文件、隧道、DHCP、DNS 代理、代理、GlobalProtect、QoS、LLDP、网络配置文件、设备 Setup 各标签页、HA、证书、服务器配置文件、本地用户、日志设置等均按 WebUI 菜单逐页提供。
 - **日志查询**：系统、流量、威胁、配置、URL、WildFire、HIP Match、GlobalProtect、数据过滤、关联事件（含详情/类别）、User-ID、认证、GTP、外部、IP 标签、解密日志；支持查询条件、条数、`skip` 与 `dir`。
-- **提交**：完整提交、强制提交（`force`）与部分提交（`action=partial`，支持排除共享对象、排除设备与网络配置及按管理员提交）。
+- **提交**：完整提交、强制提交（`force`）与部分提交（`action=partial`，支持排除共享对象、排除设备与网络配置及按管理员提交）；提交页支持“恢复到运行配置”，确认后调用 `type=op` 的 `<revert><config/></revert>` 丢弃候选配置中未提交的更改，不改变运行配置。
 - **操作记录**：记录本客户端发起的写操作与提交。
-- **SSH 终端**：全页交互终端；支持右键复制、粘贴、全选、清屏与 Ctrl+C；支持主机密钥确认与变更拦截、连接后自动关闭 CLI 分页。
+- **终端**：包含 SSH 登录与串口访问；SSH 支持右键复制、粘贴、全选、清屏与 Ctrl+C，支持主机密钥确认与变更拦截、连接后自动关闭 CLI 分页；串口通过 Web Serial 选择 COM 端口；串口配置默认收起，仅在展开“串口设置”时显示波特率、数据位、停止位、校验位与流控，连接后配置面板自动收起。
 - **SSH 凭据**：用户名与密码可选择在本机加密保存（Electron `safeStorage`，Windows 为 DPAPI）；未保存时仅用于当前会话。
-- **常用命令**：保存在全局 `ssh-commands.json`，所有设备共享；在设置页维护，SSH 终端顶部可直接发送。
+- **常用命令**：保存在全局 `ssh-commands.json`，所有设备共享；在设置页维护，终端顶部可直接发送。
 - **本地缓存与弱网**：数据集缓存、离线查看、读取与幂等写入重试、创建结果核对、提交任务恢复、自动重连。
 
 ### WebUI 配置页覆盖（每页独立原生页面）
 
-- **页面范围**：132 个 WebUI 菜单叶页面全部有明确处理：**116 个**为按页面作用域生成的专用原生页，**4 个**复用原有精细原生页（Addresses、Address Groups、Application Groups、Service Groups），**12 个**为运营/状态页并在文档中列出原因。
+- **页面范围**：132 个 WebUI 菜单叶页面全部有明确处理：**117 个**为按页面作用域生成的专用原生页，**3 个**复用原有精细原生页（Addresses、Address Groups、Service Groups），**12 个**为运营/状态页并在文档中列出原因。
 - **页面结构**：每个页面有独立路由、标题、WebUI 面包屑和标签页；页面直接定位到该功能的配置节点。大多数列表页（策略规则、地址、服务、BGP 配置文件、日志匹配列表等）直接显示条目列表；复合页（Interfaces、Setup、Routing Profiles、Server Profiles 等）按 WebUI 标签显示多个配置作用域。
 - **字段覆盖**：由设备 WebUI 的完整 schema 快照生成，共 **204 个作用域**（含合并的等价标签页）；支持 `sequence` 对象表单、`array` 条目列表（新增/删除/进入）、成员列表、`choice` 分支与 `union` 字段，以及布尔、枚举、范围整数、文本、IP/地址等字段类型。
 - **字段本地化**：字段标签、帮助文字与枚举提示优先使用 PAN-OS WebUI 官方中文语言包，英文模式保留 schema 原始英文；标签、帮助与动态提示均有中英处理。
@@ -112,10 +114,10 @@
 
 从 [GitHub Releases](https://github.com/YNVYN/PA-Desktop-Console/releases/latest) 下载：
 
-- **MSI 安装包**：`PA-Console-<version>-win-x64.msi`
-  - 简体中文安装界面；可自定义安装目录。
+- **MSI 安装包**：`PA-Desktop-Console-<version>-win-x64.msi`
+  - 简体中文现代化单页安装流程：选择安装目录后直接安装，完成页可立即运行。
   - 按所有用户安装（需要管理员权限），创建桌面与开始菜单快捷方式。
-- **免安装版**：`PA-Console-<version>-win-x64-portable.zip`，解压后运行 `PA Console.exe`。
+- **免安装版**：`PA-Desktop-Console-<version>-win-x64-portable.zip`，解压后运行 `PA Desktop Console.exe`。
 - 每个产物均提供同名 `.sha256` 文件。
 
 体积优化：发布包仅保留 Electron 的 `zh-CN` 与 `en-US` 语言资源，Windows 便携包使用最高压缩级别重新打包；相较早期版本可减少语言资源占用（完整安装仍需 Electron 运行时）。
@@ -124,6 +126,7 @@
 
 - 发布包未做代码签名，Windows SmartScreen 可能提示“未知发布者”。
 - 支持应用内检查更新与自动下载安装程序（见“应用更新”）。
+- 设置页提供“默认启动风格”（原生 / 经典，下次启动生效）与“首页展示”自定义；快捷入口可从全部 120 个配置页面中搜索选择，数据概览卡片可单独开关；卡片布局使用双列瀑布流，避免不同高度卡片留出空白。
 - 首次连接默认不校验自签名证书；生产环境应为设备安装受信任证书后开启证书校验。
 - 详情与校验值见对应 Release Notes。
 
@@ -179,7 +182,7 @@ npm run check:secrets # 上传前敏感信息扫描
 │  │  └─ validation.ts       输入校验
 │  ├─ preload/               contextBridge 安全桥接
 │  ├─ renderer/              React 19 + TypeScript 界面
-│  │  ├─ components/         PanosShell、SSH 终端、代理/更新卡片、表单等
+│  │  ├─ components/         PanosShell、终端、代理/更新卡片、表单等
 │  │  ├─ pages/              对象、策略、逐页 WebUI 配置、日志、API 工具等页面
 │  │  ├─ assets/panos-schema.json / panos-schema-zh.json：WebUI 配置 schema 与官方中文标签
 │  │  ├─ assets/webui-config-tree.json / webui-config-pages.json：WebUI 菜单与逐页映射

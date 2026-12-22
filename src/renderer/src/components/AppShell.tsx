@@ -6,8 +6,10 @@ import {
   Boxes,
   Braces,
   Cable,
+  Check,
   ChevronDown,
   ChevronRight,
+  ChevronUp,
   CloudUpload,
   ExternalLink,
   FileSearch,
@@ -15,9 +17,11 @@ import {
   History,
   Layers3,
   LayoutDashboard,
+  LogOut,
   Map,
   Network,
   PanelsTopLeft,
+  Plus,
   RefreshCw,
   Route as RouteIcon,
   Router,
@@ -41,7 +45,8 @@ import {
   getMappedWebUiNavigationGroups,
   type WebUiNavNode
 } from '../lib/webuiConfig'
-import mark from '../assets/images/panw-mark.png'
+import { getNativeWebUiPageIcon } from '../lib/webuiPageIcons'
+import appLogo from '../assets/images/app-logo.png'
 
 interface NavItem {
   route: Route
@@ -51,13 +56,28 @@ interface NavItem {
   accent?: 'commit'
 }
 
+interface NavAction {
+  key: string
+  label: string
+  icon: JSX.Element
+  onSelect: () => void
+}
+
 interface NavSubgroup {
   id: string
   title: string
   entries: NavEntry[]
 }
 
-type NavEntry = NavItem | NavSubgroup
+type NavEntry = NavItem | NavAction | NavSubgroup
+
+function isNavItem(entry: NavEntry): entry is NavItem {
+  return 'route' in entry
+}
+
+function isNavAction(entry: NavEntry): entry is NavAction {
+  return 'onSelect' in entry
+}
 
 interface NavGroup {
   id: string
@@ -79,8 +99,8 @@ export const ROUTE_TITLES: Partial<Record<Route, string>> = {
   activity: '操作记录',
   api: 'API 工作台',
   apiTools: 'API 工具',
-  ssh: 'SSH 终端',
-  settings: 'PA Console 设置',
+  ssh: '终端',
+  settings: 'PA Desktop Console 设置',
   applications: '应用程序',
   applicationGroups: '应用程序组',
   externalLists: '外部动态列表',
@@ -107,6 +127,9 @@ export function AppShell({ children }: { children: ReactNode }): JSX.Element {
     connecting,
     pendingEdits,
     logout,
+    profiles,
+    switchDevice,
+    addDevice,
     retryConnection,
     reconnectAttempt,
     enterWebUi,
@@ -115,26 +138,20 @@ export function AppShell({ children }: { children: ReactNode }): JSX.Element {
   } = useApp()
 
   const webUiNavGroups = getMappedWebUiNavigationGroups()
-  const webUiIcon = (id: string): JSX.Element => {
-    if (id.startsWith('policies')) return <ShieldCheck size={18} />
-    if (id.startsWith('objects')) return <Boxes size={18} />
-    if (id.startsWith('network')) return <Network size={18} />
-    if (id.startsWith('device')) return <Server size={18} />
-    return <Braces size={18} />
-  }
-  const mapWebUiNodes = (nodes: WebUiNavNode[], depth: number): NavEntry[] =>
+  const mapWebUiNodes = (nodes: WebUiNavNode[]): NavEntry[] =>
     nodes.map((node): NavEntry => {
       if (node.route) {
+        const PageIcon = getNativeWebUiPageIcon(node.id)
         return {
           route: node.route,
           label: language === 'en' ? node.title : node.titleZh,
-          icon: webUiIcon(node.id)
+          icon: <PageIcon size={18} />
         }
       }
       return {
         id: `webui-sub-${node.id.replace(/[^a-zA-Z0-9]+/g, '-')}`,
         title: language === 'en' ? node.title : node.titleZh,
-        entries: mapWebUiNodes(node.children, depth + 1)
+        entries: mapWebUiNodes(node.children)
       }
     })
 
@@ -157,20 +174,26 @@ export function AppShell({ children }: { children: ReactNode }): JSX.Element {
     ...webUiNavGroups.map((group): NavGroup => ({
       id: `webui-${group.id}`,
       title: language === 'en' ? group.title : group.titleZh,
-      entries: mapWebUiNodes(group.nodes, 0)
+      entries: mapWebUiNodes(group.nodes)
     })),
     {
       id: 'tools',
       title: '工具',
       entries: [
-        { route: 'ssh', label: 'SSH 终端', icon: <Terminal size={18} /> },
+        { route: 'ssh', label: '终端', icon: <Terminal size={18} /> },
+        {
+          key: 'original-webui',
+          label: '原版 Web UI',
+          icon: <ExternalLink size={18} />,
+          onSelect: () => void enterWebUi()
+        },
         { route: 'api', label: 'API 工作台', icon: <SquareTerminal size={18} /> },
         { route: 'apiTools', label: 'API 工具', icon: <Wrench size={18} /> }
       ]
     },
     {
       id: 'console',
-      title: 'PA Console',
+      title: 'PA Desktop Console',
       entries: [
         {
           route: 'commit',
@@ -180,17 +203,18 @@ export function AppShell({ children }: { children: ReactNode }): JSX.Element {
           accent: 'commit'
         },
         { route: 'activity', label: '操作记录', icon: <History size={18} /> },
-        { route: 'settings', label: 'PA Console 设置', icon: <Settings size={18} /> }
+        { route: 'settings', label: 'PA Desktop Console 设置', icon: <Settings size={18} /> }
       ]
     }
   ]
 
-  const isGroupCollapsed = (id: string): boolean =>
-    collapsedGroups[id] ?? id.startsWith('webui-')
+  const isGroupCollapsed = (id: string): boolean => collapsedGroups[id] ?? true
 
+  const [deviceMenuOpen, setDeviceMenuOpen] = useState(false)
+  const [switchingProfileId, setSwitchingProfileId] = useState<string | null>(null)
   const [collapsedGroups, setCollapsedGroups] = useState<Record<string, boolean>>(() => {
     try {
-      const raw = window.localStorage.getItem('pa.nav.collapsed')
+      const raw = window.localStorage.getItem('pa.nav.collapsed.v3')
       const parsed = raw ? (JSON.parse(raw) as unknown) : null
       return parsed && typeof parsed === 'object' && !Array.isArray(parsed)
         ? (parsed as Record<string, boolean>)
@@ -202,10 +226,10 @@ export function AppShell({ children }: { children: ReactNode }): JSX.Element {
 
   const toggleGroup = (id: string): void => {
     setCollapsedGroups((previous) => {
-      const current = previous[id] ?? id.startsWith('webui-')
+      const current = previous[id] ?? true
       const next = { ...previous, [id]: !current }
       try {
-        window.localStorage.setItem('pa.nav.collapsed', JSON.stringify(next))
+        window.localStorage.setItem('pa.nav.collapsed.v3', JSON.stringify(next))
       } catch {
         // Navigation still works when storage is unavailable.
       }
@@ -214,40 +238,13 @@ export function AppShell({ children }: { children: ReactNode }): JSX.Element {
   }
 
   useEffect(() => {
-    const activeIds: string[] = []
-    const visit = (entries: NavEntry[], chain: string[]): void => {
-      for (const entry of entries) {
-        if ('route' in entry) {
-          if (entry.route === route) activeIds.push(...chain)
-        } else {
-          visit(entry.entries, [...chain, entry.id])
-        }
-      }
-    }
-    for (const group of groups) visit(group.entries, [group.id])
-    if (!activeIds.length) return
-    setCollapsedGroups((previous) => {
-      if (activeIds.every((id) => previous[id] === false)) return previous
-      const next = { ...previous }
-      for (const id of activeIds) next[id] = false
-      try {
-        window.localStorage.setItem('pa.nav.collapsed', JSON.stringify(next))
-      } catch {
-        // Ignore storage failures.
-      }
-      return next
-    })
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [route, webUiNavGroups.length])
-
-  useEffect(() => {
     const webUiPage = findWebUiPageByRoute(route)
     const title = webUiPage
       ? language === 'en'
         ? webUiPage.title
         : webUiPage.titleZh
       : translateText(ROUTE_TITLES[route] ?? '')
-    document.title = `PA Console · ${title}`
+    document.title = `PA Desktop Console · ${title}`
   }, [route, language])
 
   const renderNavItem = (item: NavItem): JSX.Element => {
@@ -272,7 +269,20 @@ export function AppShell({ children }: { children: ReactNode }): JSX.Element {
   }
 
   const renderEntry = (entry: NavEntry, depth: number): JSX.Element => {
-    if ('route' in entry) return renderNavItem(entry)
+    if (isNavItem(entry)) return renderNavItem(entry)
+    if (isNavAction(entry)) {
+      return (
+        <button
+          type="button"
+          key={entry.key}
+          className="nav-item"
+          onClick={entry.onSelect}
+        >
+          <span className="nav-icon">{entry.icon}</span>
+          <span className="nav-label">{entry.label}</span>
+        </button>
+      )
+    }
     const collapsed = isGroupCollapsed(entry.id)
     return (
       <div
@@ -301,10 +311,10 @@ export function AppShell({ children }: { children: ReactNode }): JSX.Element {
     <div className="app-shell">
       <aside className="sidebar">
         <div className="brand">
-          <img src={mark} alt="" className="brand-mark" />
-          <div>
-            <div className="brand-name">PA Console</div>
-            <div className="brand-sub">PAN-OS desktop</div>
+          <img src={appLogo} alt="" className="brand-logo" />
+          <div className="brand-copy">
+            <div className="brand-name">PDC</div>
+            <div className="brand-sub">PA Desktop Console</div>
           </div>
         </div>
 
@@ -333,96 +343,169 @@ export function AppShell({ children }: { children: ReactNode }): JSX.Element {
         </nav>
 
         <div className="sidebar-footer">
-          <div className="device-mini">
-            <div className="device-mini-icon">
-              <Activity size={16} />
-            </div>
-            <div className="device-mini-text">
-              <strong title={session.label}>{session.label}</strong>
-              <span title={`${session.host}:${session.port}`}>
-                {session.host}:{session.port}
-              </span>
-            </div>
-          </div>
-          <button type="button" className="sidebar-logout" onClick={() => void logout()}>
-            <span>退出登录</span>
-            <span className="logout-arrow">→</span>
-          </button>
-        </div>
-      </aside>
-
-      <div className="app-main">
-        <header className="topbar">
-          <div className="topbar-device">
-            <div className="topbar-device-mark">
-              <ShieldCheck size={18} />
-            </div>
-            <div>
-              <div className="topbar-device-name">{snapshot.info?.hostname || session.label}</div>
-              <div className="topbar-device-meta">
-                {session.host}
-                {snapshot.info?.swVersion ? ` · PAN-OS ${snapshot.info.swVersion}` : ''}
-              </div>
-            </div>
-          </div>
-
-          <div className="topbar-actions">
+          <div className="sidebar-quickbar">
             <button
               type="button"
-              className="topbar-style-button"
+              className="sidebar-mode-button"
               title="切换到经典风格"
               onClick={() => setUiStyle('panos')}
             >
-              <PanelsTopLeft size={17} />
+              <PanelsTopLeft size={15} />
               <span>经典风格</span>
             </button>
             <button
               type="button"
-              className="topbar-webui-button"
-              title="打开原版 Web UI"
-              onClick={() => void enterWebUi()}
-            >
-              <ExternalLink size={17} />
-              <span>原版 Web UI</span>
-            </button>
-            <div
-              className={`connection-pill ${offline ? 'is-offline' : connecting ? 'is-connecting' : 'is-online'}`}
-              title={
-                offline
-                  ? '当前显示本地缓存，设备不可达'
-                  : connecting
-                    ? '正在验证与设备的连接'
-                    : `上次同步：${timeAgo(lastSync)}`
-              }
-            >
-              <span className="connection-dot" />
-              <span>{offline ? '离线' : connecting ? '连接中' : '已连接'}</span>
-              <span className="connection-time">{timeAgo(lastSync)}</span>
-            </div>
-            <button
-              type="button"
-              className="topbar-icon-button"
+              className="sidebar-icon-button"
               title="刷新全部数据"
               aria-label="刷新全部数据"
               onClick={() => void refresh()}
               disabled={refreshing}
             >
-              <RefreshCw size={18} className={refreshing ? 'spin' : ''} />
-            </button>
-            <button
-              type="button"
-              className="topbar-commit-button"
-              onClick={() => navigate('commit')}
-            >
-              <CloudUpload size={17} />
-              <span>提交</span>
-              {pendingEdits.length > 0 ? (
-                <span className="topbar-commit-count">{pendingEdits.length}</span>
-              ) : null}
+              <RefreshCw size={15} className={refreshing ? 'spin' : ''} />
             </button>
           </div>
-        </header>
+          <div
+            className={`sidebar-connection ${offline ? 'is-offline' : connecting ? 'is-connecting' : 'is-online'}`}
+            title={
+              offline
+                ? '当前显示本地缓存，设备不可达'
+                : connecting
+                  ? '正在验证与设备的连接'
+                  : `上次同步：${timeAgo(lastSync)}`
+            }
+          >
+            <span className="connection-dot" />
+            <span>{offline ? '离线' : connecting ? '连接中' : '已连接'}</span>
+            <span className="sidebar-connection-time">{lastSync ? timeAgo(lastSync) : ''}</span>
+          </div>
+          {deviceMenuOpen ? (
+            <button
+              type="button"
+              className="device-menu-backdrop"
+              aria-label="关闭设备菜单"
+              onClick={() => setDeviceMenuOpen(false)}
+            />
+          ) : null}
+          <div className="device-switcher">
+            <button
+              type="button"
+              className={`device-mini device-switch-button ${deviceMenuOpen ? 'is-open' : ''}`}
+              title="切换设备"
+              aria-haspopup="menu"
+              aria-expanded={deviceMenuOpen}
+              onClick={() => setDeviceMenuOpen((open) => !open)}
+            >
+              <span className="device-mini-icon">
+                <Server size={16} />
+              </span>
+              <span className="device-mini-text">
+                <strong title={session.label}>{session.label}</strong>
+                <span title={`${session.host}:${session.port}`}>
+                  {session.host}:{session.port}
+                </span>
+              </span>
+              <ChevronUp size={14} className={`device-switch-chevron ${deviceMenuOpen ? 'is-open' : ''}`} />
+            </button>
+            {deviceMenuOpen ? (
+              <div className="device-menu" role="menu" aria-label="设备切换">
+                <div className="device-menu-heading">
+                  <span>已保存设备</span>
+                  <span>{profiles.length}</span>
+                </div>
+                <div className="device-menu-list">
+                  {(profiles.some((profile) => profile.id === session.id)
+                    ? profiles
+                    : [session, ...profiles]
+                  ).map((profile) => {
+                    const current = profile.id === session.id
+                    const canSwitch = profile.hasSavedKey || current
+                    const switching = switchingProfileId === profile.id
+                    return (
+                      <button
+                        key={profile.id}
+                        type="button"
+                        role="menuitem"
+                        className={`device-menu-item ${current ? 'is-current' : ''}`}
+                        disabled={!canSwitch || switchingProfileId !== null}
+                        aria-current={current ? 'true' : undefined}
+                        title={
+                          profile.hasSavedKey
+                            ? `${profile.host}:${profile.port}`
+                            : current
+                              ? `${profile.host}:${profile.port}`
+                              : '未保存 API 密钥，需重新登录'
+                        }
+                        onClick={() => {
+                          if (current) {
+                            setDeviceMenuOpen(false)
+                            return
+                          }
+                          if (!canSwitch || switchingProfileId !== null) return
+                          setSwitchingProfileId(profile.id)
+                          void switchDevice(profile.id).finally(() => {
+                            setSwitchingProfileId(null)
+                            setDeviceMenuOpen(false)
+                          })
+                        }}
+                      >
+                        <span className="device-menu-item-icon">
+                          {switching ? (
+                            <RefreshCw size={14} className="spin" />
+                          ) : current ? (
+                            <Check size={14} />
+                          ) : (
+                            <Server size={14} />
+                          )}
+                        </span>
+                        <span className="device-menu-item-copy">
+                          <strong>{profile.label}</strong>
+                          <span>
+                            {profile.host}:{profile.port}
+                            {profile.username ? ` · ${profile.username}` : ''}
+                          </span>
+                        </span>
+                        {current ? (
+                          <span className="device-menu-tag">当前</span>
+                        ) : !profile.hasSavedKey ? (
+                          <span className="device-menu-tag is-warning">需密钥</span>
+                        ) : null}
+                      </button>
+                    )
+                  })}
+                </div>
+                <div className="device-menu-actions">
+                  <button
+                    type="button"
+                    role="menuitem"
+                    className="device-menu-action"
+                    onClick={() => {
+                      setDeviceMenuOpen(false)
+                      void addDevice()
+                    }}
+                  >
+                    <Plus size={14} />
+                    <span>添加设备</span>
+                  </button>
+                  <button
+                    type="button"
+                    role="menuitem"
+                    className="device-menu-action"
+                    onClick={() => {
+                      setDeviceMenuOpen(false)
+                      void logout()
+                    }}
+                  >
+                    <LogOut size={14} />
+                    <span>退出登录</span>
+                  </button>
+                </div>
+              </div>
+            ) : null}
+          </div>
+        </div>
+      </aside>
 
+      <div className="app-main">
         {offline ? (
           <div className="offline-banner" role="status">
             <div>

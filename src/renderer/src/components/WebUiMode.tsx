@@ -19,7 +19,7 @@ interface WebUiModeProps {
 
 export function WebUiMode({ session, status, onBack, onReload }: WebUiModeProps): JSX.Element {
   useEffect(() => {
-    document.title = 'PA Console · Web UI'
+    document.title = 'PA Desktop Console · Web UI'
     // The embedded view is owned by the main process. If this React tree
     // unmounts because the API session ended, make sure the view is hidden.
     return () => {

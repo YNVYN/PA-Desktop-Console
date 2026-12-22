@@ -53,6 +53,7 @@ export function pickUpdateAsset(
       size: Number(asset.size) > 0 ? Number(asset.size) : 0
     }))
   const preferred =
+    normalized.find((asset) => asset.name === `PA-Desktop-Console-${latestVersion}-win-x64.msi`) ??
     normalized.find((asset) => asset.name === `PA-Console-${latestVersion}-win-x64.msi`) ??
     normalized.find((asset) => /win-x64\.msi$/i.test(asset.name)) ??
     normalized[0]

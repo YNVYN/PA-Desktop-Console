@@ -20,6 +20,7 @@ import type {
 } from '@shared/types'
 import { AppContext, type AppContextValue, type CommitUiState, type ConfirmOptions, type Route, type RouteIntent, type ToastItem, type UiStyle } from './lib/app-context'
 import { messageOf, unwrap, PaApiError } from './lib/api'
+import appLogo from './assets/images/app-logo.png'
 import { setActiveLanguage } from './lib/i18n'
 import { AppShell } from './components/AppShell'
 import { UpdateCenter } from './components/UpdateCenter'
@@ -45,8 +46,13 @@ import { DeviceSettingsPage } from './pages/DeviceSettingsPage'
 import { LogsPage } from './pages/LogsPage'
 import { WebUiConfigPage } from './pages/WebUiConfigPage'
 import { isWebUiRoute, pageIdFromWebUiRoute } from './lib/webuiConfig'
+import {
+  loadDashboardPreferences,
+  normalizeDashboardPreferences,
+  saveDashboardPreferences,
+  type DashboardPreferences
+} from './lib/dashboardPreferences'
 import { WebUiMode } from './components/WebUiMode'
-import logo from './assets/images/panw-logo.png'
 
 function emptySnapshot(): Snapshot {
   return {
@@ -85,8 +91,8 @@ function SplashScreen(): JSX.Element {
     <div className="splash-screen">
       <div className="splash-pattern" aria-hidden="true" />
       <div className="splash-content">
-        <img src={logo} alt="Palo Alto Networks" />
-        <div className="splash-name">PA Console</div>
+        <img src={appLogo} alt="" className="splash-app-logo" />
+        <div className="splash-name">PA Desktop Console</div>
         <div className="splash-subtitle">正在加载设备配置...</div>
       </div>
     </div>
@@ -94,6 +100,16 @@ function SplashScreen(): JSX.Element {
 }
 
 const NETWORK_ERROR_CODES = new Set(['NETWORK', 'TLS', 'TIMEOUT', 'OFFLINE'])
+
+function readStartupUiStyle(): UiStyle {
+  try {
+    const storedDefault = window.localStorage.getItem('pa.defaultUiStyle')
+    if (storedDefault === 'panos' || storedDefault === 'console') return storedDefault
+    return window.localStorage.getItem('pa.uiStyle') === 'panos' ? 'panos' : 'console'
+  } catch {
+    return 'console'
+  }
+}
 
 export function App(): JSX.Element {
   const [booting, setBooting] = useState(true)
@@ -109,13 +125,9 @@ export function App(): JSX.Element {
   const [offline, setOffline] = useState(false)
   const [reconnectAttempt, setReconnectAttempt] = useState(0)
   const [uiMode, setUiMode] = useState<'native' | 'webui'>('native')
-  const [uiStyle, setUiStyleState] = useState<UiStyle>(() => {
-    try {
-      return window.localStorage.getItem('pa.uiStyle') === 'panos' ? 'panos' : 'console'
-    } catch {
-      return 'console'
-    }
-  })
+  const [defaultUiStyle, setDefaultUiStyleState] = useState<UiStyle>(() => readStartupUiStyle())
+  const [uiStyle, setUiStyleState] = useState<UiStyle>(() => readStartupUiStyle())
+  const [dashboardPrefs, setDashboardPrefsState] = useState<DashboardPreferences>(() => loadDashboardPreferences())
   const [webUiStatus, setWebUiStatus] = useState<WebUiStatus>({ state: 'hidden' })
   const [language, setLanguageState] = useState<Language>(() => {
     try {
@@ -252,7 +264,11 @@ export function App(): JSX.Element {
   refreshRef.current = refresh
 
   const goToLogin = useCallback(
-    async (message: string, knownProfiles?: ProfileSummary[]): Promise<void> => {
+    async (
+      message: string,
+      knownProfiles?: ProfileSummary[],
+      preferNewConnection = false
+    ): Promise<void> => {
       let nextProfiles = knownProfiles
       if (!nextProfiles) {
         try {
@@ -263,6 +279,7 @@ export function App(): JSX.Element {
         }
       }
       if (nextProfiles) setProfiles(nextProfiles)
+      if (preferNewConnection) setActiveProfileId(null)
       setSession(null)
       applyCache(null)
       setOffline(false)
@@ -424,6 +441,70 @@ export function App(): JSX.Element {
     },
     [rememberProfile, applyCache]
   )
+
+  const switchDevice = useCallback(
+    async (profileId: string): Promise<void> => {
+      if (!profileId || profileId === session?.id) return
+      if (commitRunningRef.current) {
+        notify('提交任务正在进行，请等待完成后再切换设备', 'error')
+        return
+      }
+      try {
+        const result = await unwrap(window.pa.connect(profileId))
+        rememberProfile(result.profile)
+        applyCache(result.cache)
+        setOffline(false)
+        setConnecting(false)
+        setReconnectAttempt(0)
+        setAuthError('')
+        setCommitState({ status: 'idle', progress: 0 })
+        setWebUiStatus({ state: 'hidden' })
+        setUiMode('native')
+        try {
+          await window.pa.hideWebUi()
+        } catch {
+          // Hidden Web UI is best-effort while leaving that mode.
+        }
+        setRoute('dashboard')
+        setIntent(null)
+        void refreshRef.current()
+      } catch (error) {
+        if (error instanceof PaApiError && error.code === 'AUTH') {
+          await goToLogin(messageOf(error))
+          return
+        }
+        notify(messageOf(error), 'error')
+      }
+    },
+    [applyCache, goToLogin, notify, rememberProfile, session?.id]
+  )
+
+  const addDevice = useCallback(async (): Promise<void> => {
+    if (commitRunningRef.current) {
+      notify('提交任务正在进行，请等待完成后再添加设备', 'error')
+      return
+    }
+    await goToLogin('', undefined, true)
+  }, [goToLogin, notify])
+
+  const revertCandidateConfig = useCallback(async (): Promise<void> => {
+    try {
+      const result = await unwrap(window.pa.revertCandidateConfig())
+      const cacheResult = await window.pa.getCache()
+      applyCache(cacheResult.ok ? cacheResult.data : null)
+      setCommitState({ status: 'idle', progress: 0 })
+      await refreshRef.current()
+      notify(
+        result.clearedEdits > 0
+          ? `已恢复到运行配置，清除 ${result.clearedEdits} 条本地待提交记录`
+          : '已恢复到运行配置',
+        'success'
+      )
+    } catch (error) {
+      notify(messageOf(error), 'error')
+      throw error
+    }
+  }, [applyCache, notify])
 
   const retryConnection = useCallback(
     async (): Promise<void> => {
@@ -701,6 +782,21 @@ export function App(): JSX.Element {
     }
   }, [])
 
+  const setDefaultUiStyle = useCallback((style: UiStyle): void => {
+    setDefaultUiStyleState(style)
+    try {
+      window.localStorage.setItem('pa.defaultUiStyle', style)
+    } catch {
+      // The preference still applies until the next launch in this session.
+    }
+  }, [])
+
+  const setDashboardPrefs = useCallback((preferences: DashboardPreferences): void => {
+    const normalized = normalizeDashboardPreferences(preferences)
+    setDashboardPrefsState(normalized)
+    saveDashboardPreferences(normalized)
+  }, [])
+
   // Keep the JSX localization layer in sync before any UI is created this render.
   setActiveLanguage(language)
 
@@ -831,7 +927,11 @@ export function App(): JSX.Element {
     refreshing,
     route,
     uiStyle,
+    defaultUiStyle,
     setUiStyle,
+    setDefaultUiStyle,
+    dashboardPrefs,
+    setDashboardPrefs,
     language,
     setLanguage,
     intent,
@@ -848,9 +948,13 @@ export function App(): JSX.Element {
     pendingEdits,
     commitState,
     runCommit,
+    revertCandidateConfig,
     notify,
     confirm,
     logout,
+    profiles,
+    switchDevice,
+    addDevice,
     updateSessionProfile,
     updateProfileSettings,
     forgetKey,

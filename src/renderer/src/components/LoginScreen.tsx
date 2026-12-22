@@ -14,7 +14,7 @@ import {
   ShieldCheck
 } from 'lucide-react'
 import { messageOf } from '../lib/api'
-import logo from '../assets/images/panw-logo.png'
+import appLogo from '../assets/images/app-logo.png'
 
 interface LoginScreenProps {
   profiles: ProfileSummary[]
@@ -152,9 +152,9 @@ export function LoginScreen({
       <div className="login-column">
         <div className="login-card">
           <div className="login-brand">
-            <img src={logo} alt="Palo Alto Networks" />
-            <div className="login-brand-title">防火墙桌面控制台</div>
-            <div className="login-brand-subtitle">通过 PAN-OS XML API 管理设备</div>
+            <img src={appLogo} alt="" className="login-app-logo" />
+            <div className="login-brand-title">PA Desktop Console</div>
+            <div className="login-brand-subtitle">防火墙桌面控制台 · 通过 PAN-OS XML API 管理设备</div>
           </div>
 
           <div className="login-auth-tabs" role="tablist" aria-label="登录方式">
@@ -362,8 +362,13 @@ export function LoginScreen({
           </form>
 
           <div className="login-footer">
-            管理员密码不自动保存；API 密钥使用 Windows DPAPI 加密存储。<br />
-            非 Palo Alto Networks 官方产品。
+            {authMode === 'password'
+              ? '账号密码仅用于向防火墙换取 API 密钥，不会保存；后续操作使用 API 密钥。'
+              : '仅使用 API 密钥访问防火墙 /api/；无需输入管理员密码。'}
+            <br />
+            同一管理员可同时持有多把有效 API 密钥；重新获取新密钥不会使已保存密钥失效。
+            密码修改、密钥被吊销或删除管理员账号后，需要重新登录。<br />
+            API 密钥使用 Windows DPAPI 加密存储；非 Palo Alto Networks 官方产品。
           </div>
         </div>
       </div>

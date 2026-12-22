@@ -195,7 +195,7 @@ export class PanosClient {
     this.timeoutMs = options.timeoutMs ?? 30_000
     this.maxRetries = Math.max(0, Math.min(8, options.maxRetries ?? 2))
     this.retryBaseDelayMs = options.retryBaseDelayMs ?? 300
-    this.userAgent = options.userAgent ?? 'PA-Console/1.0'
+    this.userAgent = options.userAgent ?? 'PA-Desktop-Console/1.0'
     this.apiKey = options.apiKey
     this.agent = createHttpsAgent(options.proxy ?? null, options.tlsVerify)
   }

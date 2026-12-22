@@ -25,20 +25,20 @@ test('compares versions numerically rather than lexically', () => {
 
 test('selects the MSI installer and its SHA-256 asset', () => {
   const assets = [
-    { name: 'PA-Console-0.0.3-win-x64-portable.zip', browser_download_url: 'https://example.test/portable.zip', size: 10 },
-    { name: 'PA-Console-0.0.3-win-x64.msi', browser_download_url: 'https://example.test/app.msi', size: 20 },
-    { name: 'PA-Console-0.0.3-win-x64.msi.sha256', browser_download_url: 'https://example.test/app.msi.sha256', size: 99 }
+    { name: 'PA-Desktop-Console-0.0.3-win-x64-portable.zip', browser_download_url: 'https://example.test/portable.zip', size: 10 },
+    { name: 'PA-Desktop-Console-0.0.3-win-x64.msi', browser_download_url: 'https://example.test/app.msi', size: 20 },
+    { name: 'PA-Desktop-Console-0.0.3-win-x64.msi.sha256', browser_download_url: 'https://example.test/app.msi.sha256', size: 99 }
   ]
   const picked = pickUpdateAsset(assets, '0.0.3')
   assert.ok(picked)
-  assert.equal(picked?.msi.name, 'PA-Console-0.0.3-win-x64.msi')
+  assert.equal(picked?.msi.name, 'PA-Desktop-Console-0.0.3-win-x64.msi')
   assert.equal(picked?.checksum.url, 'https://example.test/app.msi.sha256')
 })
 
 test('requires both the installer and checksum assets', () => {
   assert.equal(
     pickUpdateAsset(
-      [{ name: 'PA-Console-0.0.3-win-x64.msi', browser_download_url: 'https://example.test/app.msi' }],
+      [{ name: 'PA-Desktop-Console-0.0.3-win-x64.msi', browser_download_url: 'https://example.test/app.msi' }],
       '0.0.3'
     ),
     null
@@ -48,7 +48,7 @@ test('requires both the installer and checksum assets', () => {
 
 test('extracts a checksum from sha256sum output and rejects invalid text', () => {
   const digest = 'a'.repeat(64)
-  assert.equal(parseChecksum(`${digest}  PA-Console-0.0.3-win-x64.msi`), digest)
+  assert.equal(parseChecksum(`${digest}  PA-Desktop-Console-0.0.3-win-x64.msi`), digest)
   assert.equal(parseChecksum('not a checksum'), null)
   assert.equal(parseChecksum('a'.repeat(63)), null)
 })
