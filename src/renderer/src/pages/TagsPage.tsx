@@ -1,8 +1,9 @@
 import type { FormEvent, JSX } from 'react'
 import { useMemo, useState } from 'react'
-import { Plus, Search, Tags, Trash2 } from 'lucide-react'
+import { Copy, Plus, Search, Tags, Trash2 } from 'lucide-react'
 import { useApp } from '../lib/app-context'
 import { messageOf } from '../lib/api'
+import { uniqueCopyName } from '../lib/copyName'
 import { referenceList, tagUsage } from '../lib/references'
 import { usePagedList } from '../lib/use-paged-list'
 import {
@@ -60,6 +61,17 @@ export function TagsPage(): JSX.Element {
     } catch (err) {
       setCreateError(messageOf(err))
       setSaving(false)
+    }
+  }
+
+  const duplicate = async (tag: string): Promise<void> => {
+    if (offline) return
+    const name = uniqueCopyName(tag, snapshot.tags, 63)
+    try {
+      await createRecord('tags', name)
+      notify(`已复制标签“${tag}”为“${name}”`, 'success')
+    } catch (err) {
+      notify(`复制失败：${messageOf(err)}`, 'error')
     }
   }
 
@@ -156,6 +168,13 @@ export function TagsPage(): JSX.Element {
                         <td className="muted">可被地址、服务与策略引用</td>
                         <td className="col-actions">
                           <div className="row-actions">
+                            <IconButton
+                              label="复制"
+                              onClick={() => void duplicate(tag)}
+                              disabled={offline}
+                            >
+                              <Copy size={15} />
+                            </IconButton>
                             <IconButton
                               label="删除"
                               tone="danger"

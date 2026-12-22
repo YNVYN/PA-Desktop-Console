@@ -1,0 +1,677 @@
+import type { JSX } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
+import {
+  ArrowDown,
+  ArrowUp,
+  CircleCheck,
+  CircleMinus,
+  CirclePlus,
+  CircleSlash,
+  Copy,
+  FileDown
+} from 'lucide-react'
+import type { PathStep, XmlElement } from '../lib/configSchema'
+import {
+  cloneElement,
+  emptyElement,
+  isMissingNodeError,
+  parseConfigResponse,
+  serializeElement
+} from '../lib/configSchema'
+import { useApp } from '../lib/app-context'
+import { messageOf, unwrap } from '../lib/api'
+import { uniqueCopyName } from '../lib/copyName'
+import {
+  CwActionBar,
+  CwDialog,
+  CwFormRow,
+  CwGrid,
+  CwSearchBar,
+  CwTagInput
+} from './classic/CwKit'
+import './classic/cwui.css'
+
+const DEVICE_NAME = 'localhost.localdomain'
+const RULE_TYPES = ['universal', 'intrazone', 'interzone'] as const
+const ACTIONS = ['allow', 'deny', 'drop', 'reset-client', 'reset-server', 'reset-both'] as const
+type RuleType = (typeof RULE_TYPES)[number]
+type RuleAction = (typeof ACTIONS)[number]
+type TabKey = 'general' | 'source' | 'destination' | 'application' | 'service' | 'actions'
+type RuleRow = {
+  entry: XmlElement
+  key: string
+  name: string
+  isDefault: boolean
+  index: number
+  tags: string[]
+  ruleType: RuleType
+  from: string[]
+  to: string[]
+  source: string[]
+  destination: string[]
+  sourceUser: string[]
+  sourceHip: string[]
+  destinationHip: string[]
+  application: string[]
+  service: string[]
+  category: string[]
+  action: RuleAction
+  description: string
+  logSetting: string
+  schedule: string
+  disabled: boolean
+  negateSource: boolean
+  negateDestination: boolean
+  profile: string
+  options: string
+}
+type RuleEditor = {
+  isNew: boolean
+  originalName: string
+  name: string
+  ruleType: RuleType
+  tags: string[]
+  from: string[]
+  to: string[]
+  source: string[]
+  destination: string[]
+  sourceUser: string[]
+  sourceHip: string[]
+  destinationHip: string[]
+  application: string[]
+  service: string[]
+  category: string[]
+  action: RuleAction
+  description: string
+  logSetting: string
+  schedule: string
+  disabled: boolean
+  negateSource: boolean
+  negateDestination: boolean
+  entry: XmlElement | null
+}
+type OptionKey = 'zone' | 'address' | 'service' | 'application' | 'tag' | 'schedule'
+type Options = Record<OptionKey, string[]>
+const EMPTY_OPTIONS: Options = { zone: ['any'], address: ['any'], service: ['any', 'application-default'], application: ['any'], tag: [], schedule: [] }
+const EMPTY_EDITOR: RuleEditor = {
+  isNew: true,
+  originalName: '',
+  name: '',
+  ruleType: 'universal',
+  tags: [],
+  from: ['any'],
+  to: ['any'],
+  source: ['any'],
+  destination: ['any'],
+  sourceUser: ['any'],
+  sourceHip: ['any'],
+  destinationHip: ['any'],
+  application: ['any'],
+  service: ['application-default'],
+  category: ['any'],
+  action: 'allow',
+  description: '',
+  logSetting: '',
+  schedule: '',
+  disabled: false,
+  negateSource: false,
+  negateDestination: false,
+  entry: null
+}
+
+function childOf(parent: XmlElement | null | undefined, tag: string): XmlElement | null {
+  return parent?.children.find((child) => child.tag === tag) ?? null
+}
+function readText(parent: XmlElement | null | undefined, tag: string, fallback = ''): string {
+  return parent?.children.find((child) => child.tag === tag)?.text?.trim() || fallback
+}
+function readMembers(entry: XmlElement, tag: string, fallback: string[]): string[] {
+  const node = childOf(entry, tag)
+  if (!node) return [...fallback]
+  const values = node.children.filter((child) => child.tag === 'member').map((child) => child.text?.trim() ?? '').filter(Boolean)
+  return values.length > 0 ? values : [...fallback]
+}
+function readBool(entry: XmlElement, tag: string): boolean {
+  return readText(entry, tag) === 'yes'
+}
+function profileSummary(entry: XmlElement): string {
+  const setting = childOf(entry, 'profile-setting')
+  if (!setting) return ''
+  const names: string[] = []
+  const group = childOf(setting, 'group')
+  for (const member of group?.children ?? []) if (member.tag === 'member' && member.text?.trim()) names.push(member.text.trim())
+  const profiles = childOf(setting, 'profiles')
+  for (const profile of profiles?.children ?? []) {
+    const member = profile.children.find((child) => child.tag === 'member')
+    if (member?.text?.trim()) names.push(member.text.trim())
+  }
+  return names.join(', ')
+}
+function readRule(entry: XmlElement, isDefault: boolean, index: number): RuleRow {
+  const name = entry.attributes.name ?? ''
+  return {
+    entry,
+    key: `${isDefault ? 'default' : 'rule'}:${name}`,
+    name,
+    isDefault,
+    index,
+    tags: readMembers(entry, 'tag', []),
+    ruleType: (readText(entry, 'rule-type', 'universal') as RuleType) ?? 'universal',
+    from: readMembers(entry, 'from', ['any']),
+    to: readMembers(entry, 'to', ['any']),
+    source: readMembers(entry, 'source', ['any']),
+    destination: readMembers(entry, 'destination', ['any']),
+    sourceUser: readMembers(entry, 'source-user', ['any']),
+    sourceHip: readMembers(entry, 'source-hip', ['any']),
+    destinationHip: readMembers(entry, 'destination-hip', ['any']),
+    application: readMembers(entry, 'application', ['any']),
+    service: readMembers(entry, 'service', ['application-default']),
+    category: readMembers(entry, 'category', ['any']),
+    action: (readText(entry, 'action', 'allow') as RuleAction) ?? 'allow',
+    description: readText(entry, 'description'),
+    logSetting: readText(entry, 'log-setting'),
+    schedule: readText(entry, 'schedule'),
+    disabled: readBool(entry, 'disabled'),
+    negateSource: readBool(entry, 'negate-source'),
+    negateDestination: readBool(entry, 'negate-destination'),
+    profile: profileSummary(entry),
+    options: [readBool(entry, 'disabled') ? 'disabled' : '', readBool(entry, 'negate-source') ? 'negate source' : '', readBool(entry, 'negate-destination') ? 'negate destination' : ''].filter(Boolean).join(', ')
+  }
+}
+function toEditor(row: RuleRow): RuleEditor {
+  return {
+    isNew: false,
+    originalName: row.name,
+    name: row.name,
+    ruleType: row.ruleType,
+    tags: [...row.tags],
+    from: [...row.from],
+    to: [...row.to],
+    source: [...row.source],
+    destination: [...row.destination],
+    sourceUser: [...row.sourceUser],
+    sourceHip: [...row.sourceHip],
+    destinationHip: [...row.destinationHip],
+    application: [...row.application],
+    service: [...row.service],
+    category: [...row.category],
+    action: row.action,
+    description: row.description,
+    logSetting: row.logSetting,
+    schedule: row.schedule,
+    disabled: row.disabled,
+    negateSource: row.negateSource,
+    negateDestination: row.negateDestination,
+    entry: cloneElement(row.entry)
+  }
+}
+function setMembers(entry: XmlElement, tag: string, values: string[]): void {
+  entry.children = entry.children.filter((child) => child.tag !== tag)
+  if (values.length === 0) return
+  const node = emptyElement(tag)
+  for (const value of values) {
+    const member = emptyElement('member')
+    member.text = value
+    node.children.push(member)
+  }
+  entry.children.push(node)
+}
+function setLeaf(entry: XmlElement, tag: string, value: string): void {
+  entry.children = entry.children.filter((child) => child.tag !== tag)
+  if (!value) return
+  const node = emptyElement(tag)
+  node.text = value
+  entry.children.push(node)
+}
+function setBool(entry: XmlElement, tag: string, value: boolean): void {
+  setLeaf(entry, tag, value ? 'yes' : '')
+}
+function applyRule(editor: RuleEditor): XmlElement {
+  const entry = editor.isNew ? emptyElement('entry', { name: editor.name.trim() }) : cloneElement(editor.entry ?? emptyElement('entry', { name: editor.originalName }))
+  entry.attributes.name = editor.name.trim()
+  setMembers(entry, 'from', editor.from.length > 0 ? editor.from : ['any'])
+  setMembers(entry, 'to', editor.to.length > 0 ? editor.to : ['any'])
+  setMembers(entry, 'source', editor.source.length > 0 ? editor.source : ['any'])
+  setMembers(entry, 'destination', editor.destination.length > 0 ? editor.destination : ['any'])
+  setMembers(entry, 'source-user', editor.sourceUser.length > 0 ? editor.sourceUser : ['any'])
+  setMembers(entry, 'source-hip', editor.sourceHip.length > 0 ? editor.sourceHip : ['any'])
+  setMembers(entry, 'destination-hip', editor.destinationHip.length > 0 ? editor.destinationHip : ['any'])
+  setMembers(entry, 'application', editor.application.length > 0 ? editor.application : ['any'])
+  setMembers(entry, 'service', editor.service.length > 0 ? editor.service : ['application-default'])
+  setMembers(entry, 'category', editor.category.length > 0 ? editor.category : ['any'])
+  setMembers(entry, 'tag', editor.tags)
+  setLeaf(entry, 'action', editor.action)
+  setLeaf(entry, 'rule-type', editor.ruleType)
+  setLeaf(entry, 'description', editor.description.trim())
+  setLeaf(entry, 'log-setting', editor.logSetting.trim())
+  setLeaf(entry, 'schedule', editor.schedule.trim())
+  setBool(entry, 'disabled', editor.disabled)
+  setBool(entry, 'negate-source', editor.negateSource)
+  setBool(entry, 'negate-destination', editor.negateDestination)
+  return entry
+}
+function validName(value: string): boolean {
+  return /^[A-Za-z0-9._-]{1,63}$/.test(value)
+}
+function displayList(values: string[]): string {
+  return values.join(', ')
+}
+
+export function ClassicSecurityPolicyPage(): JSX.Element {
+  const { offline, language, notify, confirm, session } = useApp()
+  const isEnglish = language === 'en'
+  const vsysName = (session.vsys ?? '').trim() || 'vsys1'
+  const [entries, setEntries] = useState<RuleRow[]>([])
+  const [options, setOptions] = useState<Options>(EMPTY_OPTIONS)
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState('')
+  const [reloadKey, setReloadKey] = useState(0)
+  const [query, setQuery] = useState('')
+  const [selectedKeys, setSelectedKeys] = useState<string[]>([])
+  const [editor, setEditor] = useState<RuleEditor | null>(null)
+  const [dialogTab, setDialogTab] = useState<TabKey>('general')
+  const [dirty, setDirty] = useState(false)
+  const [saving, setSaving] = useState(false)
+  const [formError, setFormError] = useState('')
+
+  const ruleBase = `/config/devices/entry[@name='${DEVICE_NAME}']/vsys/entry[@name='${vsysName}']/rulebase/security/rules`
+  const defaultBase = `/config/devices/entry[@name='${DEVICE_NAME}']/vsys/entry[@name='${vsysName}']/rulebase/default-security-rules/rules`
+  const customSteps: PathStep[] = useMemo(
+    () => [{ key: 'devices' }, { key: 'entry', name: DEVICE_NAME }, { key: 'vsys' }, { key: 'entry', name: vsysName }, { key: 'rulebase' }, { key: 'security' }, { key: 'rules' }],
+    [vsysName]
+  )
+  const defaultSteps: PathStep[] = useMemo(
+    () => [{ key: 'devices' }, { key: 'entry', name: DEVICE_NAME }, { key: 'vsys' }, { key: 'entry', name: vsysName }, { key: 'rulebase' }, { key: 'default-security-rules' }, { key: 'rules' }],
+    [vsysName]
+  )
+
+  const reload = useCallback((): void => setReloadKey((value) => value + 1), [])
+  useEffect(() => {
+    let cancelled = false
+    setLoading(true)
+    setError('')
+    void (async () => {
+      try {
+        const base = `/config/devices/entry[@name='${DEVICE_NAME}']/vsys/entry[@name='${vsysName}']`
+        const emptyIfMissing = (failure: unknown) => {
+          if (isMissingNodeError(failure)) return { raw: '' } as { raw: string }
+          throw failure
+        }
+        const optionSpecs: Array<{ key: OptionKey; path: string; prefix: string[] }> = [
+          { key: 'zone', path: `${base}/zone`, prefix: [] },
+          { key: 'address', path: `${base}/address`, prefix: [] },
+          { key: 'service', path: `${base}/service`, prefix: [] },
+          { key: 'application', path: `${base}/application`, prefix: [] },
+          { key: 'tag', path: `${base}/tag`, prefix: [] },
+          { key: 'schedule', path: `${base}/schedule`, prefix: [] }
+        ]
+        const [customResult, defaultResult, ...optionResults] = await Promise.all([
+          unwrap(window.pa.executeRawApi({ action: 'get', xpath: ruleBase })).catch(emptyIfMissing),
+          unwrap(window.pa.executeRawApi({ action: 'get', xpath: defaultBase })).catch(emptyIfMissing),
+          ...optionSpecs.map((spec) => unwrap(window.pa.executeRawApi({ action: 'get', xpath: spec.path })).catch(emptyIfMissing))
+        ])
+        if (cancelled) return
+        const custom = parseConfigResponse(customResult.raw, customSteps)
+        const defaults = parseConfigResponse(defaultResult.raw, defaultSteps)
+        const customEntries = (custom?.children ?? []).filter((child): child is XmlElement => child.tag === 'entry' && Boolean(child.attributes.name))
+        const defaultEntries = (defaults?.children ?? []).filter((child): child is XmlElement => child.tag === 'entry' && Boolean(child.attributes.name))
+        for (const implied of [{ name: 'intrazone-default', type: 'intrazone' }, { name: 'interzone-default', type: 'interzone' }]) {
+          if (defaultEntries.some((entry) => entry.attributes.name === implied.name)) continue
+          const synthetic = emptyElement('entry', { name: implied.name })
+          const ruleType = emptyElement('rule-type')
+          ruleType.text = implied.type
+          synthetic.children.push(ruleType)
+          const service = emptyElement('service')
+          const member = emptyElement('member')
+          member.text = 'any'
+          service.children.push(member)
+          synthetic.children.push(service)
+          defaultEntries.push(synthetic)
+        }
+        const all: RuleRow[] = []
+        let index = 0
+        for (const entry of customEntries) all.push(readRule(entry, false, ++index))
+        for (const entry of defaultEntries) all.push(readRule(entry, true, ++index))
+        setEntries(all)
+        const nextOptions: Options = { zone: ['any'], address: ['any'], service: ['any', 'application-default'], application: ['any'], tag: [], schedule: [] }
+        optionSpecs.forEach((spec, optionIndex) => {
+          const tree = parseConfigResponse(optionResults[optionIndex].raw, [
+            { key: 'devices' }, { key: 'entry', name: DEVICE_NAME }, { key: 'vsys' }, { key: 'entry', name: vsysName }, { key: spec.path.split('/').pop() ?? spec.key }
+          ])
+          const names = (tree?.children ?? []).filter((child) => child.tag === 'entry' && Boolean(child.attributes.name)).map((child) => child.attributes.name ?? '').sort((left, right) => left.localeCompare(right, undefined, { numeric: true }))
+          if (spec.key === 'zone') nextOptions.zone = [...new Set([...nextOptions.zone, ...names])]
+          else if (spec.key === 'address') nextOptions.address = [...new Set([...nextOptions.address, ...names])]
+          else if (spec.key === 'service') nextOptions.service = [...new Set([...nextOptions.service, ...names])]
+          else if (spec.key === 'application') nextOptions.application = [...new Set([...nextOptions.application, ...names])]
+          else if (spec.key === 'tag') nextOptions.tag = names
+          else if (spec.key === 'schedule') nextOptions.schedule = names
+        })
+        setOptions(nextOptions)
+      } catch (loadError) {
+        if (cancelled) return
+        if (isMissingNodeError(loadError)) setEntries([])
+        else {
+          setError(messageOf(loadError))
+          setEntries([])
+        }
+      } finally {
+        if (!cancelled) setLoading(false)
+      }
+    })()
+    return () => { cancelled = true }
+  }, [defaultBase, defaultSteps, customSteps, ruleBase, reloadKey, vsysName])
+
+  const rows = useMemo(() => {
+    const needle = query.trim().toLowerCase()
+    if (!needle) return entries
+    return entries.filter((row) => [
+      row.name, row.ruleType, row.description, row.action, row.tags.join(' '),
+      row.from.join(' '), row.to.join(' '), row.source.join(' '), row.destination.join(' '),
+      row.sourceUser.join(' '), row.sourceHip.join(' '), row.destinationHip.join(' '),
+      row.application.join(' '), row.service.join(' '), row.category.join(' '), row.logSetting, row.schedule
+    ].join(' ').toLowerCase().includes(needle))
+  }, [entries, query])
+  const selectedRows = useMemo(() => rows.filter((row) => selectedKeys.includes(row.key)), [rows, selectedKeys])
+  const selectedCustom = useMemo(() => selectedRows.filter((row) => !row.isDefault), [selectedRows])
+  const hasSelection = selectedRows.length > 0
+  const hasCustomSelection = selectedCustom.length > 0
+
+  const openCreate = (): void => {
+    setEditor({ ...EMPTY_EDITOR, tags: [], from: ['any'], to: ['any'], source: ['any'], destination: ['any'], sourceUser: ['any'], sourceHip: ['any'], destinationHip: ['any'], application: ['any'], service: ['application-default'], category: ['any'] })
+    setDialogTab('general')
+    setFormError('')
+    setDirty(false)
+  }
+  const openEdit = (row: RuleRow): void => {
+    if (row.isDefault) return
+    setEditor(toEditor(row))
+    setDialogTab('general')
+    setFormError('')
+    setDirty(false)
+  }
+  const cloneSelected = (): void => {
+    if (selectedCustom.length !== 1) return
+    const row = selectedCustom[0]
+    const editor = toEditor(row)
+    setEditor({ ...editor, isNew: true, originalName: '', name: uniqueCopyName(row.name, entries.filter((item) => !item.isDefault).map((item) => item.name), 63), entry: null })
+    setDialogTab('general')
+    setFormError('')
+    setDirty(false)
+  }
+  const updateEditor = (patch: Partial<RuleEditor>): void => {
+    setEditor((current) => (current ? { ...current, ...patch } : current))
+    setDirty(true)
+    setFormError('')
+  }
+  const requestClose = async (): Promise<void> => {
+    if (saving) return
+    if (dirty) {
+      const ok = await confirm({
+        title: isEnglish ? 'Discard unsaved changes?' : '放弃未保存的修改？',
+        message: isEnglish ? 'Changes to this security policy will be lost on close.' : '当前安全策略的修改尚未保存，关闭后会丢失。',
+        confirmLabel: isEnglish ? 'Discard' : '放弃修改',
+        danger: true
+      })
+      if (!ok) return
+    }
+    setEditor(null)
+    setDirty(false)
+    setFormError('')
+  }
+  const okDisabled = !editor || saving || !editor.name.trim()
+  const save = async (): Promise<void> => {
+    if (!editor || saving || offline) return
+    const name = editor.name.trim()
+    if (!name) {
+      setFormError(isEnglish ? 'Enter a rule name.' : '请输入策略名称。')
+      return
+    }
+    if (!validName(name)) {
+      setFormError(isEnglish ? 'Name may contain up to 63 letters, numbers, dots, underscores or hyphens.' : '名称最多 63 个字符，仅支持字母、数字、点、下划线和短横线。')
+      return
+    }
+    if (editor.isNew && entries.some((row) => row.name.toLowerCase() === name.toLowerCase())) {
+      setFormError(isEnglish ? 'A security policy with this name already exists.' : '已存在同名安全策略。')
+      return
+    }
+    for (const [label, values] of [['Source Zone', editor.from], ['Destination Zone', editor.to], ['Source Address', editor.source], ['Destination Address', editor.destination], ['Application', editor.application], ['Service', editor.service]] as const) {
+      if (values.length === 0) {
+        setFormError(isEnglish ? `${label} requires at least one value.` : `${label === 'Source Zone' ? '源区域' : label === 'Destination Zone' ? '目的区域' : label === 'Source Address' ? '源地址' : label === 'Destination Address' ? '目的地址' : label === 'Application' ? '应用程序' : '服务'}至少需要一个值。`)
+        return
+      }
+    }
+    setSaving(true)
+    setFormError('')
+    try {
+      const entry = applyRule(editor)
+      await unwrap(window.pa.executeRawApi(editor.isNew
+        ? { action: 'set', xpath: ruleBase, element: serializeElement(entry) }
+        : { action: 'edit', xpath: `${ruleBase}/entry[@name='${editor.originalName.replace(/'/g, '&apos;')}']`, element: serializeElement(entry) }))
+      notify(editor.isNew
+        ? isEnglish ? `Security policy “${name}” created (not yet committed).` : `已创建安全策略“${name}”（尚未提交）。`
+        : isEnglish ? `Security policy “${name}” saved (not yet committed).` : `已保存安全策略“${name}”（尚未提交）。`, 'success')
+      setEditor(null)
+      setDirty(false)
+      setSelectedKeys([])
+      reload()
+    } catch (saveError) {
+      setFormError(`${isEnglish ? 'Save failed: ' : '保存失败：'}${messageOf(saveError)}`)
+    } finally {
+      setSaving(false)
+    }
+  }
+  const toggleSelected = async (disabled: boolean): Promise<void> => {
+    if (offline || selectedCustom.length === 0) return
+    try {
+      for (const row of selectedCustom) {
+        const entry = cloneElement(row.entry)
+        setBool(entry, 'disabled', disabled)
+        await unwrap(window.pa.executeRawApi({ action: 'edit', xpath: `${ruleBase}/entry[@name='${row.name.replace(/'/g, '&apos;')}']`, element: serializeElement(entry) }))
+      }
+      notify(isEnglish ? `${selectedCustom.length} security polic${selectedCustom.length === 1 ? 'y' : 'ies'} ${disabled ? 'disabled' : 'enabled'} (not yet committed).` : `已${disabled ? '停用' : '启用'} ${selectedCustom.length} 条安全策略（尚未提交）。`, 'success')
+      setSelectedKeys([])
+      reload()
+    } catch (toggleError) {
+      notify(`${isEnglish ? 'Operation failed: ' : '操作失败：'}${messageOf(toggleError)}`, 'error')
+    }
+  }
+  const moveSelected = async (direction: 'up' | 'down'): Promise<void> => {
+    if (offline || selectedCustom.length !== 1) return
+    const row = selectedCustom[0]
+    const custom = entries.filter((item) => !item.isDefault)
+    const currentIndex = custom.findIndex((item) => item.key === row.key)
+    const target = custom[direction === 'up' ? currentIndex - 1 : currentIndex + 1]
+    if (currentIndex < 0 || !target) return
+    try {
+      await unwrap(window.pa.executeRawApi({ action: 'move', xpath: `${ruleBase}/entry[@name='${row.name.replace(/'/g, '&apos;')}']`, where: direction === 'up' ? 'before' : 'after', dst: target.name }))
+      notify(isEnglish ? `Moved security policy “${row.name}” ${direction}.` : `已将安全策略“${row.name}”${direction === 'up' ? '上移' : '下移'}。`, 'success')
+      setSelectedKeys([])
+      reload()
+    } catch (moveError) {
+      notify(`${isEnglish ? 'Move failed: ' : '移动失败：'}${messageOf(moveError)}`, 'error')
+    }
+  }
+  const deleteSelected = async (): Promise<void> => {
+    if (offline || selectedCustom.length === 0) return
+    const ok = await confirm({
+      title: isEnglish ? 'Delete Security Policy' : '删除安全策略',
+      message: selectedCustom.length === 1
+        ? isEnglish ? `Delete security policy “${selectedCustom[0].name}”?` : `确定删除安全策略“${selectedCustom[0].name}”吗？`
+        : isEnglish ? `Delete ${selectedCustom.length} selected security policies?` : `确定删除选中的 ${selectedCustom.length} 条安全策略吗？`,
+      confirmLabel: isEnglish ? 'Delete' : '删除',
+      details: isEnglish ? ['Deletion is written to the candidate configuration and takes effect after commit.', 'Rule order matters; check references before deleting.'] : ['删除会写入候选配置，提交后生效。', '规则顺序会影响匹配结果，删除前请确认依赖。'],
+      danger: true
+    })
+    if (!ok) return
+    try {
+      for (const row of selectedCustom) {
+        await unwrap(window.pa.executeRawApi({ action: 'delete', xpath: `${ruleBase}/entry[@name='${row.name.replace(/'/g, '&apos;')}']` }))
+      }
+      notify(isEnglish ? `${selectedCustom.length} security polic${selectedCustom.length === 1 ? 'y' : 'ies'} deleted (not yet committed).` : `已删除 ${selectedCustom.length} 条安全策略（尚未提交）。`, 'success')
+      setSelectedKeys([])
+      reload()
+    } catch (deleteError) {
+      notify(`${isEnglish ? 'Delete failed: ' : '删除失败：'}${messageOf(deleteError)}`, 'error')
+    }
+  }
+  const exportCsv = (): void => {
+    const header = ['Name', 'Tags', 'Type', 'Source Zone', 'Source Address', 'Source User', 'Source Device', 'Destination Zone', 'Destination Address', 'Destination Device', 'Application', 'Service', 'Action', 'Profile', 'Options']
+    const lines = rows.map((row) => [row.name, row.tags.join('; '), row.ruleType, row.from.join('; '), row.source.join('; '), row.sourceUser.join('; '), row.sourceHip.join('; '), row.to.join('; '), row.destination.join('; '), row.destinationHip.join('; '), row.application.join('; '), row.service.join('; '), row.action, row.profile, row.options].map((value) => `"${String(value).replace(/"/g, '""')}"`).join(','))
+    const blob = new Blob([[header.join(','), ...lines].join('\r\n')], { type: 'text/csv;charset=utf-8' })
+    const url = URL.createObjectURL(blob)
+    const anchor = document.createElement('a')
+    anchor.href = url
+    anchor.download = 'security-policies.csv'
+    anchor.click()
+    URL.revokeObjectURL(url)
+  }
+
+  const columns = [
+    { key: 'index', label: isEnglish ? '#' : '#', width: 40, render: (row: RuleRow) => String(row.index) },
+    { key: 'name', label: isEnglish ? 'NAME' : '名称', width: 150, render: (row: RuleRow) => row.isDefault ? <span className="cwui-default-rule-name">{row.name}</span> : <button type="button" className="cwui-link" title={row.name} onClick={(event) => { event.stopPropagation(); openEdit(row) }}>{row.name}</button> },
+    { key: 'tags', label: isEnglish ? 'TAGS' : '标记', width: 100, render: (row: RuleRow) => row.tags.join(', ') || '—' },
+    { key: 'type', label: isEnglish ? 'TYPE' : '类型', width: 90, render: (row: RuleRow) => row.ruleType },
+    { key: 'sourceZone', label: isEnglish ? 'ZONE' : '区域', width: 100, render: (row: RuleRow) => displayList(row.from) },
+    { key: 'sourceAddress', label: isEnglish ? 'ADDRESS' : '地址', width: 120, render: (row: RuleRow) => displayList(row.source) },
+    { key: 'sourceUser', label: isEnglish ? 'USER' : '用户', width: 100, render: (row: RuleRow) => displayList(row.sourceUser) },
+    { key: 'sourceDevice', label: isEnglish ? 'DEVICE' : '设备', width: 100, render: (row: RuleRow) => displayList(row.sourceHip) },
+    { key: 'destinationZone', label: isEnglish ? 'ZONE' : '区域', width: 100, render: (row: RuleRow) => displayList(row.to) },
+    { key: 'destinationAddress', label: isEnglish ? 'ADDRESS' : '地址', width: 120, render: (row: RuleRow) => displayList(row.destination) },
+    { key: 'destinationDevice', label: isEnglish ? 'DEVICE' : '设备', width: 100, render: (row: RuleRow) => displayList(row.destinationHip) },
+    { key: 'application', label: isEnglish ? 'APPLICATION' : '应用程序', width: 120, render: (row: RuleRow) => displayList(row.application) },
+    { key: 'service', label: isEnglish ? 'SERVICE' : '服务', width: 120, render: (row: RuleRow) => displayList(row.service) },
+    { key: 'action', label: isEnglish ? 'ACTION' : '操作', width: 90, render: (row: RuleRow) => row.action },
+    { key: 'profile', label: isEnglish ? 'PROFILE' : '配置文件', width: 140, render: (row: RuleRow) => row.profile || '—' },
+    { key: 'options', label: isEnglish ? 'OPTIONS' : '选项', width: 130, render: (row: RuleRow) => row.options || '—' }
+  ]
+  const groups = [
+    { columns: columns.slice(0, 4) },
+    { label: isEnglish ? 'Source' : '源', columns: columns.slice(4, 8) },
+    { label: isEnglish ? 'Destination' : '目的', columns: columns.slice(8, 11) },
+    { columns: columns.slice(11) }
+  ]
+  const actions = [
+    { key: 'add', label: isEnglish ? 'Add' : '添加', icon: <CirclePlus size={14} />, onClick: openCreate, disabled: offline },
+    { key: 'delete', label: isEnglish ? 'Delete' : '删除', icon: <CircleMinus size={14} />, onClick: () => void deleteSelected(), disabled: offline || !hasCustomSelection },
+    { key: 'clone', label: isEnglish ? 'Clone' : '克隆', icon: <Copy size={14} />, onClick: cloneSelected, disabled: offline || selectedCustom.length !== 1 },
+    { key: 'enable', label: isEnglish ? 'Enable' : '启用', icon: <CircleCheck size={14} />, onClick: () => void toggleSelected(false), disabled: offline || !hasCustomSelection },
+    { key: 'disable', label: isEnglish ? 'Disable' : '停用', icon: <CircleSlash size={14} />, onClick: () => void toggleSelected(true), disabled: offline || !hasCustomSelection },
+    { key: 'up', label: isEnglish ? 'Move Up' : '上移', icon: <ArrowUp size={14} />, onClick: () => void moveSelected('up'), disabled: offline || selectedCustom.length !== 1 },
+    { key: 'down', label: isEnglish ? 'Move Down' : '下移', icon: <ArrowDown size={14} />, onClick: () => void moveSelected('down'), disabled: offline || selectedCustom.length !== 1 },
+    { key: 'export', label: 'PDF/CSV', icon: <FileDown size={14} />, onClick: exportCsv }
+  ]
+  const tabItems: Array<{ key: TabKey; label: string }> = [
+    { key: 'general', label: isEnglish ? 'General' : '常规' },
+    { key: 'source', label: isEnglish ? 'Source' : '源' },
+    { key: 'destination', label: isEnglish ? 'Destination' : '目的' },
+    { key: 'application', label: isEnglish ? 'Application' : '应用程序' },
+    { key: 'service', label: isEnglish ? 'Service/URL Category' : '服务/URL 类别' },
+    { key: 'actions', label: isEnglish ? 'Actions' : '操作' }
+  ]
+
+  return (
+    <div className="cwui-page cwui-security-page">
+      {offline ? <div className="cwui-banner cwui-banner-warn">{isEnglish ? 'Offline: editing is disabled.' : '当前离线：安全策略编辑已禁用。'}</div> : null}
+      {error ? (
+        <div className="cwui-banner cwui-banner-error">
+          {isEnglish ? 'Failed to load security policies: ' : '安全策略读取失败：'}{error}
+          <button type="button" className="cwui-link" onClick={reload}>{isEnglish ? 'Retry' : '重试'}</button>
+        </div>
+      ) : null}
+      <div className="cwui-topline">
+        <CwSearchBar value={query} onChange={setQuery} count={rows.length} isEnglish={isEnglish} />
+      </div>
+      <CwGrid groups={groups} rows={rows} rowKey={(row) => row.key} selectedKeys={selectedKeys} onSelectKeys={(keys) => setSelectedKeys(keys.filter((key) => !key.startsWith('default:')))} loading={loading} isEnglish={isEnglish} />
+      <CwActionBar actions={actions} />
+      {editor ? (
+        <CwDialog
+          title={isEnglish ? 'Security Policy Rule' : '安全策略规则'}
+          isEnglish={isEnglish}
+          onCancel={() => void requestClose()}
+          onConfirm={() => void save()}
+          confirmDisabled={okDisabled}
+          width={1080}
+        >
+          <div className="cwui-dialog-tabs" role="tablist">
+            {tabItems.map((item) => (
+              <button key={item.key} type="button" role="tab" aria-selected={dialogTab === item.key} className={`cwui-dialog-tab ${dialogTab === item.key ? 'is-active' : ''}`} onClick={() => setDialogTab(item.key)}>{item.label}</button>
+            ))}
+          </div>
+          {dialogTab === 'general' ? (
+            <div className="cwui-form">
+              <CwFormRow label={isEnglish ? 'Name' : '名称'}>
+                <input id="cw-sp-name" className={`cwui-input ${!editor.name.trim() ? 'is-invalid' : ''}`} value={editor.name} disabled={!editor.isNew} maxLength={63} spellCheck={false} autoComplete="off" onChange={(event) => updateEditor({ name: event.target.value })} />
+              </CwFormRow>
+              <CwFormRow label={isEnglish ? 'Rule Type' : '规则类型'}>
+                <select id="cw-sp-type" className="cwui-select" value={editor.ruleType} onChange={(event) => updateEditor({ ruleType: event.target.value as RuleType })}>
+                  {RULE_TYPES.map((type) => <option key={type} value={type}>{type}</option>)}
+                </select>
+              </CwFormRow>
+              <CwFormRow label={isEnglish ? 'Description' : '描述'}>
+                <input id="cw-sp-description" className="cwui-input" value={editor.description} maxLength={1024} spellCheck={false} onChange={(event) => updateEditor({ description: event.target.value })} />
+              </CwFormRow>
+              <CwFormRow label={isEnglish ? 'Tags' : '标记'}>
+                <CwTagInput value={editor.tags} onChange={(tags) => updateEditor({ tags })} suggestions={options.tag} isEnglish={isEnglish} inputId="cw-sp-tags-input" />
+              </CwFormRow>
+              <div className="cwui-form-note">{editor.isNew ? (isEnglish ? 'Rule order: new rules are appended at the end of the rulebase.' : '规则顺序：新规则会追加到规则库末尾。') : (isEnglish ? 'Rule order is controlled by Move Up / Move Down.' : '规则顺序通过上移/下移调整。')}</div>
+            </div>
+          ) : null}
+          {dialogTab === 'source' ? (
+            <div className="cwui-form">
+              <CwFormRow label={isEnglish ? 'Zone' : '区域'}><CwTagInput value={editor.from} onChange={(from) => updateEditor({ from })} suggestions={options.zone} isEnglish={isEnglish} inputId="cw-sp-source-zone-input" /></CwFormRow>
+              <CwFormRow label={isEnglish ? 'Address' : '地址'}><CwTagInput value={editor.source} onChange={(source) => updateEditor({ source })} suggestions={options.address} isEnglish={isEnglish} inputId="cw-sp-source-address-input" /></CwFormRow>
+              <CwFormRow label={isEnglish ? 'User' : '用户'}><CwTagInput value={editor.sourceUser} onChange={(sourceUser) => updateEditor({ sourceUser })} suggestions={['any']} isEnglish={isEnglish} inputId="cw-sp-source-user-input" /></CwFormRow>
+              <CwFormRow label={isEnglish ? 'Device' : '设备'}><CwTagInput value={editor.sourceHip} onChange={(sourceHip) => updateEditor({ sourceHip })} suggestions={['any']} isEnglish={isEnglish} inputId="cw-sp-source-device-input" /></CwFormRow>
+            </div>
+          ) : null}
+          {dialogTab === 'destination' ? (
+            <div className="cwui-form">
+              <CwFormRow label={isEnglish ? 'Zone' : '区域'}><CwTagInput value={editor.to} onChange={(to) => updateEditor({ to })} suggestions={options.zone} isEnglish={isEnglish} inputId="cw-sp-destination-zone-input" /></CwFormRow>
+              <CwFormRow label={isEnglish ? 'Address' : '地址'}><CwTagInput value={editor.destination} onChange={(destination) => updateEditor({ destination })} suggestions={options.address} isEnglish={isEnglish} inputId="cw-sp-destination-address-input" /></CwFormRow>
+              <CwFormRow label={isEnglish ? 'Device' : '设备'}><CwTagInput value={editor.destinationHip} onChange={(destinationHip) => updateEditor({ destinationHip })} suggestions={['any']} isEnglish={isEnglish} inputId="cw-sp-destination-device-input" /></CwFormRow>
+            </div>
+          ) : null}
+          {dialogTab === 'application' ? (
+            <div className="cwui-form">
+              <CwFormRow label={isEnglish ? 'Application' : '应用程序'}><CwTagInput value={editor.application} onChange={(application) => updateEditor({ application })} suggestions={options.application} isEnglish={isEnglish} inputId="cw-sp-application-input" /></CwFormRow>
+              <div className="cwui-form-note">{isEnglish ? 'Only custom applications from this device are suggested; predefined applications can still be typed.' : '下拉仅建议设备上的自定义应用程序；预定义应用可直接输入。'}</div>
+            </div>
+          ) : null}
+          {dialogTab === 'service' ? (
+            <div className="cwui-form">
+              <CwFormRow label={isEnglish ? 'Service' : '服务'}><CwTagInput value={editor.service} onChange={(service) => updateEditor({ service })} suggestions={options.service} isEnglish={isEnglish} inputId="cw-sp-service-input" /></CwFormRow>
+              <CwFormRow label={isEnglish ? 'URL Category' : 'URL 类别'}><CwTagInput value={editor.category} onChange={(category) => updateEditor({ category })} suggestions={['any']} isEnglish={isEnglish} inputId="cw-sp-category-input" /></CwFormRow>
+            </div>
+          ) : null}
+          {dialogTab === 'actions' ? (
+            <div className="cwui-form">
+              <CwFormRow label={isEnglish ? 'Action' : '操作'}>
+                <select id="cw-sp-action" className="cwui-select" value={editor.action} onChange={(event) => updateEditor({ action: event.target.value as RuleAction })}>
+                  {ACTIONS.map((action) => <option key={action} value={action}>{action}</option>)}
+                </select>
+              </CwFormRow>
+              <CwFormRow label={isEnglish ? 'Log Setting' : '日志转发配置文件'}>
+                <input id="cw-sp-log-setting" className="cwui-input" value={editor.logSetting} spellCheck={false} placeholder={isEnglish ? 'Optional' : '可选'} onChange={(event) => updateEditor({ logSetting: event.target.value })} />
+              </CwFormRow>
+              <CwFormRow label={isEnglish ? 'Schedule' : '时间计划'}>
+                <select id="cw-sp-schedule" className="cwui-select" value={editor.schedule} onChange={(event) => updateEditor({ schedule: event.target.value })}>
+                  <option value="">{isEnglish ? 'None' : '无'}</option>
+                  {[...new Set([...(editor.schedule ? [editor.schedule] : []), ...options.schedule])].map((name) => <option key={name} value={name}>{name}</option>)}
+                </select>
+              </CwFormRow>
+              <CwFormRow label="">
+                <div className="cwui-check-column">
+                  <label className="cwui-check"><input id="cw-sp-disabled" type="checkbox" checked={editor.disabled} onChange={(event) => updateEditor({ disabled: event.target.checked })} /><span>{isEnglish ? 'Disable this rule' : '停用此策略'}</span></label>
+                  <label className="cwui-check"><input id="cw-sp-negate-source" type="checkbox" checked={editor.negateSource} onChange={(event) => updateEditor({ negateSource: event.target.checked })} /><span>{isEnglish ? 'Negate source address' : '源地址取反'}</span></label>
+                  <label className="cwui-check"><input id="cw-sp-negate-destination" type="checkbox" checked={editor.negateDestination} onChange={(event) => updateEditor({ negateDestination: event.target.checked })} /><span>{isEnglish ? 'Negate destination address' : '目的地址取反'}</span></label>
+                </div>
+              </CwFormRow>
+              <div className="cwui-form-note">{isEnglish ? 'Existing Security Profile settings are preserved when editing this rule.' : '编辑时会保留已有的安全配置文件设置。'}</div>
+            </div>
+          ) : null}
+          {formError ? <div className="cwui-form-error">{formError}</div> : null}
+        </CwDialog>
+      ) : null}
+    </div>
+  )
+}

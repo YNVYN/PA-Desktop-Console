@@ -1,0 +1,326 @@
+/* ---------- DoS protection profiles ---------- */
+.dos-protection-toolbar {
+  align-items: center;
+  gap: 12px;
+}
+
+.dos-protection-toolbar .search-input {
+  flex: 1;
+  max-width: 430px;
+}
+
+.dos-protection-toolbar-meta {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-left: auto;
+}
+
+.dos-protection-retry {
+  margin-left: 8px;
+}
+
+.dos-protection-table {
+  min-width: 860px;
+}
+
+.dos-protection-table th:nth-child(1) { width: 25%; }
+.dos-protection-table th:nth-child(2) { width: 14%; }
+.dos-protection-table th:nth-child(3) { width: 45%; }
+.dos-protection-table th:nth-child(4) { width: 114px; }
+
+.dos-protection-name {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-width: 0;
+}
+
+.dos-protection-name strong {
+  overflow: hidden;
+  color: #24333e;
+  font-size: 12.5px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.dos-protection-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 29px;
+  height: 29px;
+  flex-shrink: 0;
+  border-radius: 7px;
+  background: #fff1ef;
+  color: #be5a4b;
+}
+
+.dos-protection-summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 5px;
+}
+
+.dos-protection-summary > span {
+  color: #5c6f7b;
+  font-size: 10.5px;
+  line-height: 1.45;
+}
+
+.dos-protection-editor {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.dos-protection-section {
+  padding: 14px 15px;
+  border: 1px solid #e1e9ee;
+  border-radius: 9px;
+  background: #fff;
+}
+
+.dos-protection-section-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+.dos-protection-section-head h3 {
+  margin: 0;
+  color: #273743;
+  font-size: 12.5px;
+}
+
+.dos-protection-section-head p {
+  margin: 3px 0 0;
+  color: #7c8b95;
+  font-size: 10.5px;
+  line-height: 1.5;
+}
+
+.dos-protection-basic-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.15fr);
+  gap: 12px;
+  align-items: start;
+}
+
+.dos-protection-type-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.dos-protection-type-card {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 10px;
+  border: 1px solid #dfe7ed;
+  border-radius: 8px;
+  background: #fff;
+  color: #40515e;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 0.15s ease, background 0.15s ease, box-shadow 0.15s ease;
+}
+
+.dos-protection-type-card:hover {
+  border-color: #b6cbd8;
+}
+
+.dos-protection-type-card.is-selected {
+  border-color: #65b5d6;
+  background: #f1fafd;
+  box-shadow: 0 0 0 2px rgba(28, 154, 204, 0.1);
+}
+
+.dos-protection-radio {
+  width: 15px;
+  height: 15px;
+  flex-shrink: 0;
+  margin-top: 1px;
+  border: 1.5px solid #b6c4ce;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: inset 0 0 0 3px #fff;
+}
+
+.dos-protection-type-card.is-selected .dos-protection-radio {
+  border-color: #0b8ec0;
+  background: #0b8ec0;
+}
+
+.dos-protection-type-card > span:last-child {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.dos-protection-type-card strong {
+  color: #2a3a46;
+  font-size: 11.5px;
+}
+
+.dos-protection-type-card small {
+  color: #80909b;
+  font-size: 10px;
+  line-height: 1.45;
+}
+
+.dos-flood-wrap {
+  overflow-x: auto;
+  border: 1px solid #dfe8ee;
+  border-radius: 8px;
+  background: #fff;
+}
+
+.dos-flood-table {
+  width: 100%;
+  min-width: 760px;
+  border-collapse: collapse;
+  table-layout: fixed;
+}
+
+.dos-flood-table th {
+  padding: 7px 8px;
+  border-bottom: 1px solid #dfe8ee;
+  background: #f4f8fa;
+  color: #6b7c87;
+  font-size: 9.5px;
+  font-weight: 700;
+  text-align: left;
+  white-space: nowrap;
+}
+
+.dos-flood-table th:nth-child(1) { width: 23%; }
+.dos-flood-table th:nth-child(2) { width: 7%; }
+.dos-flood-table th:nth-child(3) { width: 16%; }
+.dos-flood-table th:nth-child(4) { width: 18%; }
+.dos-flood-table th:nth-child(5) { width: 18%; }
+.dos-flood-table th:nth-child(6) { width: 18%; }
+
+.dos-flood-table td {
+  padding: 7px 8px;
+  border-bottom: 1px solid #eff3f6;
+  vertical-align: middle;
+}
+
+.dos-flood-table tr:last-child td {
+  border-bottom: 0;
+}
+
+.dos-flood-table tbody tr.is-enabled td {
+  background: #fbfdfe;
+}
+
+.dos-flood-table td:first-child {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.dos-flood-table td:first-child strong {
+  color: #334955;
+  font-size: 11px;
+}
+
+.dos-flood-table td:first-child small {
+  color: #8a98a2;
+  font-size: 9px;
+  line-height: 1.35;
+}
+
+.dos-flood-table .checkbox {
+  margin: 0;
+}
+
+.dos-flood-table .input,
+.dos-flood-table .select {
+  width: 100%;
+  height: 29px;
+  padding: 0 6px;
+  border-radius: 5px;
+  font-size: 10.5px;
+}
+
+.dos-flood-fixed-mode {
+  display: inline-flex;
+  align-items: center;
+  height: 29px;
+  color: #75858f;
+  font-size: 10.5px;
+}
+
+.dos-flood-table .input:disabled,
+.dos-flood-table .select:disabled {
+  background: #f4f6f8;
+  color: #a2adb5;
+}
+
+.dos-session-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 24px;
+}
+
+.dos-session-row > .checkbox {
+  margin-top: 24px;
+  font-size: 11.5px;
+  font-weight: 600;
+}
+
+.dos-session-limit {
+  width: 220px;
+}
+
+.dos-protection-editor-note {
+  color: #8b99a3;
+  font-size: 10.5px;
+  line-height: 1.5;
+}
+
+.dos-protection-editor-footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  width: 100%;
+}
+
+@media (max-width: 900px) {
+  .dos-protection-toolbar {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .dos-protection-toolbar .search-input {
+    max-width: none;
+  }
+
+  .dos-protection-toolbar-meta {
+    justify-content: space-between;
+    margin-left: 0;
+  }
+
+  .dos-protection-basic-grid,
+  .dos-protection-type-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .dos-session-row {
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .dos-session-row > .checkbox {
+    margin-top: 0;
+  }
+}

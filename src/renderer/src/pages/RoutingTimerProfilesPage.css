@@ -1,0 +1,32 @@
+/* ---------- Routing timer profiles (OSPF/OSPFv3/RIPv2/Multicast) ---------- */
+.routing-timer-page .webui-scope-tabs { margin-bottom: 10px; }
+.routing-timer-tab-mark { color: #e4a700; font-size: 10px; margin-left: 4px; }
+.routing-timer-toolbar { align-items: center; gap: 12px; }
+.routing-timer-toolbar .search-input { flex: 1; max-width: 400px; }
+.routing-timer-toolbar-meta { display: flex; align-items: center; gap: 10px; margin-left: auto; }
+.routing-timer-retry { margin-left: 8px; }
+.routing-timer-table { min-width: 760px; }
+.routing-timer-table th:nth-child(1) { width: 25%; }
+.routing-timer-table th:nth-child(2) { width: 62%; }
+.routing-timer-table th:nth-child(3) { width: 114px; }
+.routing-timer-name { display: flex; align-items: center; gap: 9px; }
+.routing-timer-name strong { color: #24333e; font-size: 12.5px; }
+.routing-timer-icon { display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 28px; flex-shrink: 0; border-radius: 7px; background: #eef6f5; color: #2f8b81; }
+.routing-timer-summary { color: #586e7c; font-size: 10.5px; line-height: 1.5; }
+.routing-timer-editor { display: flex; flex-direction: column; gap: 13px; }
+.routing-timer-section { padding: 14px 15px; border: 1px solid #e1e9ee; border-radius: 9px; background: #fff; }
+.routing-timer-section-head { margin-bottom: 11px; }
+.routing-timer-section-head h3 { margin: 0; color: #273743; font-size: 12.5px; }
+.routing-timer-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; align-items: start; }
+.routing-timer-grid .input { height: 31px; font-size: 10.5px; }
+.routing-timer-bool { padding-top: 21px; }
+.routing-timer-bool .checkbox { font-size: 11px; font-weight: 600; }
+.routing-timer-editor .notice { padding: 8px 10px; font-size: 10.5px; }
+.routing-timer-note { color: #8b99a3; font-size: 10.5px; line-height: 1.5; }
+.routing-timer-editor-footer { display: flex; justify-content: flex-end; gap: 8px; width: 100%; }
+@media (max-width: 900px) {
+  .routing-timer-toolbar { align-items: stretch; flex-direction: column; }
+  .routing-timer-toolbar .search-input { max-width: none; }
+  .routing-timer-toolbar-meta { justify-content: space-between; margin-left: 0; }
+  .routing-timer-grid { grid-template-columns: 1fr; }
+}

@@ -1,6 +1,6 @@
 import type { JSX } from 'react'
 import { useEffect, useState } from 'react'
-import { CloudDownload, Download, ExternalLink, RefreshCw } from 'lucide-react'
+import { CloudDownload, Download, ExternalLink, RefreshCw, X } from 'lucide-react'
 import type { UpdateState, UpdateStatus } from '@shared/types'
 import { useApp } from '../lib/app-context'
 import { messageOf, unwrap } from '../lib/api'
@@ -14,7 +14,7 @@ const STATUS_LABELS: Record<UpdateStatus, string> = {
   downloading: '正在下载更新',
   ready: '更新已就绪',
   installing: '正在安装',
-  error: '检查失败'
+  error: '更新失败'
 }
 
 const STATUS_TONES: Record<UpdateStatus, 'neutral' | 'blue' | 'green' | 'amber' | 'red'> = {
@@ -28,11 +28,21 @@ const STATUS_TONES: Record<UpdateStatus, 'neutral' | 'blue' | 'green' | 'amber' 
   error: 'red'
 }
 
+function formatBytes(bytes: number): string {
+  if (!Number.isFinite(bytes) || bytes <= 0) return '0 B'
+  if (bytes >= 1024 * 1024 * 1024) return `${(bytes / (1024 * 1024 * 1024)).toFixed(2)} GB`
+  if (bytes >= 1024 * 1024) return `${(bytes / (1024 * 1024)).toFixed(1)} MB`
+  if (bytes >= 1024) return `${Math.round(bytes / 1024)} KB`
+  return `${bytes} B`
+}
+
 export function UpdateSettingsCard(): JSX.Element {
   const { appVersion, notify } = useApp()
   const [state, setState] = useState<UpdateState | null>(null)
   const [checking, setChecking] = useState(false)
   const [installing, setInstalling] = useState(false)
+  const [startingDownload, setStartingDownload] = useState(false)
+  const [cancelling, setCancelling] = useState(false)
   const [savingToggle, setSavingToggle] = useState(false)
   const [localError, setLocalError] = useState('')
 
@@ -80,6 +90,32 @@ export function UpdateSettingsCard(): JSX.Element {
     }
   }
 
+  const startDownload = async (): Promise<void> => {
+    setStartingDownload(true)
+    setLocalError('')
+    try {
+      const next = await unwrap(window.pa.downloadUpdate())
+      setState(next)
+    } catch (error) {
+      setLocalError(messageOf(error))
+    } finally {
+      setStartingDownload(false)
+    }
+  }
+
+  const cancelDownload = async (): Promise<void> => {
+    setCancelling(true)
+    setLocalError('')
+    try {
+      const next = await unwrap(window.pa.cancelUpdateDownload())
+      setState(next)
+    } catch (error) {
+      setLocalError(messageOf(error))
+    } finally {
+      setCancelling(false)
+    }
+  }
+
   const install = async (): Promise<void> => {
     setInstalling(true)
     setLocalError('')
@@ -94,7 +130,9 @@ export function UpdateSettingsCard(): JSX.Element {
   const status = state?.status ?? 'idle'
   const statusBusy = status === 'checking' || status === 'downloading' || status === 'installing'
   const autoCheck = state?.autoCheck ?? true
-  const progress = state?.progress ?? 0
+  const progress = Math.max(0, Math.min(100, state?.progress ?? 0))
+  const downloadedBytes = state?.downloadedBytes ?? 0
+  const totalBytes = state?.totalBytes
   const error = localError || state?.error || ''
 
   return (
@@ -117,11 +155,33 @@ export function UpdateSettingsCard(): JSX.Element {
         <div className="update-meta">
           <span>最新版本</span>
           <strong>v{state.latestVersion}</strong>
-          {state.status === 'downloading' ? <span>{progress}%</span> : null}
         </div>
       ) : null}
 
-      {status === 'ready' ? <div className="settings-hint">更新已下载，重启后安装。</div> : null}
+      {status === 'downloading' ? (
+        <div className="update-download-progress">
+          <div
+            className="update-progress"
+            role="progressbar"
+            aria-label="更新下载进度"
+            aria-valuemin={0}
+            aria-valuemax={100}
+            aria-valuenow={progress}
+          >
+            <span style={{ width: `${progress}%` }} />
+          </div>
+          <div className="update-progress-meta">
+            <span>{progress}%</span>
+            <span>
+              {formatBytes(downloadedBytes)}
+              {totalBytes && totalBytes > 0 ? ` / ${formatBytes(totalBytes)}` : ''}
+            </span>
+          </div>
+        </div>
+      ) : null}
+      {status === 'ready' ? (
+        <div className="settings-hint">更新已下载并通过 SHA-256 校验，可安装并重启。</div>
+      ) : null}
       {status === 'installing' ? <div className="settings-hint">正在启动安装程序…</div> : null}
       {error ? <Notice tone="danger">{error}</Notice> : null}
 
@@ -129,11 +189,11 @@ export function UpdateSettingsCard(): JSX.Element {
         <Checkbox
           checked={autoCheck}
           onChange={(event) => void toggleAutoCheck(event.target.checked)}
-          disabled={savingToggle || status === 'installing'}
+          disabled={savingToggle || status === 'installing' || status === 'downloading'}
           label="自动检查更新"
         />
       </div>
-      <div className="settings-hint">启动时及每 6 小时检查；发现更新后自动下载，确认后安装。</div>
+      <div className="settings-hint">启动时及每 6 小时检查；发现新版本后可手动下载，下载完成并校验后确认安装。</div>
 
       <div className="settings-actions">
         <Button
@@ -145,6 +205,28 @@ export function UpdateSettingsCard(): JSX.Element {
         >
           检查更新
         </Button>
+        {status === 'available' ? (
+          <Button
+            variant="primary"
+            icon={<Download size={16} />}
+            loading={startingDownload}
+            disabled={startingDownload || statusBusy}
+            onClick={() => void startDownload()}
+          >
+            下载更新
+          </Button>
+        ) : null}
+        {status === 'downloading' ? (
+          <Button
+            variant="secondary"
+            icon={<X size={16} />}
+            loading={cancelling}
+            disabled={cancelling}
+            onClick={() => void cancelDownload()}
+          >
+            取消下载
+          </Button>
+        ) : null}
         {status === 'ready' ? (
           <Button
             variant="primary"

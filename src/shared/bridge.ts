@@ -113,6 +113,8 @@ export interface PaBridge {
   getUpdateState(): Promise<IpcResult<UpdateState>>
   setUpdateAutoCheck(enabled: boolean): Promise<IpcResult<UpdateSettings>>
   checkForUpdates(): Promise<IpcResult<UpdateState>>
+  downloadUpdate(): Promise<IpcResult<UpdateState>>
+  cancelUpdateDownload(): Promise<IpcResult<UpdateState>>
   installUpdate(): Promise<IpcResult<void>>
   onUpdateState(callback: (state: UpdateState) => void): () => void
 

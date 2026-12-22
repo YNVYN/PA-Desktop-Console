@@ -9,6 +9,8 @@
   <Fragment>
     <Binary Id="PDCInstallBackdrop" SourceFile="__INSTALL_BACKDROP__"/>
     <Binary Id="PDCExitBackdrop" SourceFile="__EXIT_BACKDROP__"/>
+    <Binary Id="PDCFolderPicker" SourceFile="__FOLDER_PICKER_DLL__"/>
+    <CustomAction Id="PDCBrowseForFolder" BinaryKey="PDCFolderPicker" DllEntry="BrowseFolder" Execute="immediate" Return="check"/>
 
     <UI Id="PDCModernUI">
       <TextStyle Id="WixUI_Font_Normal" FaceName="Tahoma" Size="8"/>
@@ -16,7 +18,6 @@
       <TextStyle Id="WixUI_Font_Title" FaceName="Tahoma" Size="9" Bold="yes"/>
       <Property Id="DefaultUIFont" Value="WixUI_Font_Normal"/>
 
-      <DialogRef Id="BrowseDlg"/>
       <DialogRef Id="CancelDlg"/>
       <DialogRef Id="DiskCostDlg"/>
       <DialogRef Id="ErrorDlg"/>
@@ -39,8 +40,8 @@
         <Control Id="Backdrop" Type="Bitmap" X="0" Y="0" Width="360" Height="240" TabSkip="no" Text="PDCInstallBackdrop"/>
         <Control Id="InstallDirEdit" Type="PathEdit" X="44" Y="156" Width="225" Height="17" Property="WIXUI_INSTALLDIR" Indirect="yes"/>
         <Control Id="ChangeFolder" Type="PushButton" X="275" Y="156" Width="45" Height="17" Text="浏览...">
-          <Publish Property="_BrowseProperty" Value="[WIXUI_INSTALLDIR]" Order="1"/>
-          <Publish Event="SpawnDialog" Value="BrowseDlg" Order="2"/>
+          <Publish Event="DoAction" Value="PDCBrowseForFolder" Order="1"/>
+          <Publish Event="SetTargetPath" Value="[WIXUI_INSTALLDIR]" Order="2"/>
         </Control>
         <Control Id="Install" Type="PushButton" ElevationShield="yes" X="234" Y="214" Width="64" Height="18" Default="yes" Text="安装">
           <Publish Event="SetTargetPath" Value="[WIXUI_INSTALLDIR]" Order="1"/>
@@ -68,9 +69,6 @@
           <Publish Event="EndDialog" Value="Return" Order="999"/>
         </Control>
       </Dialog>
-
-      <Publish Dialog="BrowseDlg" Control="OK" Event="SetTargetPath" Value="[_BrowseProperty]" Order="3"/>
-      <Publish Dialog="BrowseDlg" Control="OK" Event="EndDialog" Value="Return" Order="4"/>
 
       <Publish Dialog="MaintenanceWelcomeDlg" Control="Next" Event="NewDialog" Value="MaintenanceTypeDlg"/>
       <Publish Dialog="MaintenanceTypeDlg" Control="RepairButton" Event="NewDialog" Value="VerifyReadyDlg"/>

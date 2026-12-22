@@ -2,10 +2,13 @@ import type { JSX } from 'react'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
   Check,
+  Copy,
   Layers,
   Minus,
   Pencil,
   Plus,
+  Power,
+  PowerOff,
   RefreshCw,
   Search,
   Trash2
@@ -14,21 +17,28 @@ import type { PathStep, SchemaNode, XmlElement } from '../lib/configSchema'
 import {
   arrayKind,
   asSchemaNode,
+  attrOf,
   attrString,
   buildXPath,
+  cloneElement,
   emptyElement,
   entryNameAttr,
   entrySupportsName,
   findSchemaChild,
   getArrayEntrySchema,
   isArraySchema,
+  isLeafSchema,
   isMissingNodeError,
+  isSensitiveLeaf,
+  localizedFieldLabel,
   parseConfigResponse,
+  schemaChildList,
   serializeElement,
   stripSensitiveValues,
   summarizeEntry
 } from '../lib/configSchema'
 import { useApp } from '../lib/app-context'
+import { uniqueCopyName } from '../lib/copyName'
 import { messageOf, unwrap } from '../lib/api'
 import { usePagedList } from '../lib/use-paged-list'
 import {
@@ -48,6 +58,13 @@ import {
   TextInput
 } from '../components/ui'
 import { ConfigSchemaPage } from './ConfigSchemaPage'
+import {
+  CwActionBar,
+  CwDialog,
+  CwFormRow,
+  CwGrid,
+  CwSearchBar
+} from './classic/CwKit'
 import '../components/BulkSelection.css'
 import './WebUiScopeEditor.css'
 
@@ -55,6 +72,7 @@ interface WebUiScopeEditorProps {
   pageId: string
   scopeLabel: string
   steps: PathStep[]
+  classic?: boolean
 }
 
 type ArrayView =
@@ -104,6 +122,16 @@ function BulkCheckbox({
   )
 }
 
+function scopeEntrySupportsDisable(entrySchema: SchemaNode | null): boolean {
+  if (!entrySchema) return false
+  const node = findSchemaChild(entrySchema, 'disabled')
+  return Boolean(node && isLeafSchema(node) && attrString(attrOf(node), 'type') === 'bool')
+}
+
+function scopeEntryDisabled(entry: XmlElement): boolean {
+  return entry.children.find((child) => child.tag === 'disabled')?.text?.trim() === 'yes'
+}
+
 function collectText(element: XmlElement): string {
   const parts: string[] = [element.tag, ...Object.values(element.attributes), element.text]
   for (const child of element.children) parts.push(collectText(child))
@@ -113,9 +141,11 @@ function collectText(element: XmlElement): string {
 export function WebUiScopeEditor({
   pageId,
   scopeLabel,
-  steps
+  steps,
+  classic = false
 }: WebUiScopeEditorProps): JSX.Element {
-  const { offline, notify, confirm } = useApp()
+  const { offline, notify, confirm, language } = useApp()
+  const isEnglish = language === 'en'
   const [view, setView] = useState<ArrayView>({ kind: 'loading' })
   const [entries, setEntries] = useState<XmlElement[]>([])
   const [loading, setLoading] = useState(true)
@@ -128,6 +158,7 @@ export function WebUiScopeEditor({
   const [bulkProgress, setBulkProgress] = useState<{ done: number; total: number } | null>(null)
   const [newOpen, setNewOpen] = useState(false)
   const [newName, setNewName] = useState('')
+  const [nameError, setNameError] = useState('')
   const [creating, setCreating] = useState(false)
   const [editor, setEditor] = useState<{ name: string; isNew: boolean } | null>(null)
   const [editorDirty, setEditorDirty] = useState(false)
@@ -182,6 +213,7 @@ export function WebUiScopeEditor({
 
   const arraySchema = view.kind === 'array' ? view.schema : null
   const entrySchema = view.kind === 'array' ? view.entrySchema : null
+  const supportsDisable = scopeEntrySupportsDisable(entrySchema)
 
   useEffect(() => {
     if (view.kind !== 'array') return
@@ -487,6 +519,91 @@ export function WebUiScopeEditor({
     }
   }
 
+  const validateEntryName = (value: string): string => {
+    const trimmed = value.trim()
+    if (!trimmed) return '请输入名称。'
+    if (/[\r\n]/.test(trimmed)) return '名称不能包含换行。'
+    if (trimmed.length > maxNameLength) return `名称不能超过 ${maxNameLength} 个字符。`
+    const nameAttr = entrySchema ? entryNameAttr(entrySchema) : null
+    if (!nameAttr) return ''
+    const subtype = attrString(nameAttr, 'subtype')
+    const regex = attrString(nameAttr, 'regex')
+    if (regex) {
+      try {
+        if (!new RegExp(regex).test(trimmed)) return '名称格式不正确，请检查是否包含不允许的字符。'
+      } catch {
+        // Fall through to the generic subtype check when a schema regex is not usable in JS.
+      }
+    } else if (subtype === 'object-name' && !/^[A-Za-z0-9._-]+$/.test(trimmed)) {
+      return '名称只能包含字母、数字、点、下划线和短横线。'
+    }
+    return ''
+  }
+
+  const toggleDisabled = async (entry: XmlElement): Promise<void> => {
+    if (writingDisabled || busy || !supportsDisable) return
+    const name = entry.attributes.name ?? ''
+    if (!name) return
+    const nextDisabled = !scopeEntryDisabled(entry)
+    const updated = cloneElement(entry)
+    updated.children = updated.children.filter((child) => child.tag !== 'disabled')
+    if (nextDisabled) {
+      const disabledNode = emptyElement('disabled')
+      disabledNode.text = 'yes'
+      updated.children.push(disabledNode)
+    }
+    setBusy(true)
+    try {
+      await unwrap(
+        window.pa.executeRawApi({
+          action: 'edit',
+          xpath: entryXPath(name),
+          element: serializeElement(updated)
+        })
+      )
+      notify(nextDisabled ? `已禁用“${name}”（尚未提交）。` : `已启用“${name}”（尚未提交）。`, 'success')
+      setLoadVersion((value) => value + 1)
+    } catch (toggleError) {
+      notify(`切换条目状态失败：${messageOf(toggleError)}`, 'error')
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  const copyEntry = async (source: XmlElement): Promise<void> => {
+    if (writingDisabled || busy) return
+    const sourceName = source.attributes.name ?? ''
+    if (!sourceName) return
+    const copyName = uniqueCopyName(
+      sourceName,
+      entries.map((entry) => entry.attributes.name ?? '').filter(Boolean),
+      maxNameLength
+    )
+    const nameProblem = validateEntryName(copyName)
+    if (nameProblem) {
+      notify(nameProblem, 'error')
+      return
+    }
+    setBusy(true)
+    try {
+      const copy = cloneElement(source)
+      copy.attributes.name = copyName
+      await unwrap(
+        window.pa.executeRawApi({
+          action: 'set',
+          xpath: baseXPath,
+          element: serializeElement(copy)
+        })
+      )
+      notify(`已复制“${sourceName}”为“${copyName}”（尚未提交）。`, 'success')
+      setLoadVersion((value) => value + 1)
+    } catch (copyError) {
+      notify(`复制失败：${messageOf(copyError)}`, 'error')
+    } finally {
+      setBusy(false)
+    }
+  }
+
   const createEntry = async (): Promise<void> => {
     if (writingDisabled || creating) return
     const name = newName.trim()
@@ -498,12 +615,13 @@ export function WebUiScopeEditor({
       notify(`条目名称不能超过 ${maxNameLength} 个字符。`, 'error')
       return
     }
-    if (/[\r\n]/.test(name)) {
-      notify('条目名称不能包含换行。', 'error')
+    const problem = validateEntryName(name)
+    if (problem) {
+      setNameError(problem)
       return
     }
     if (entries.some((entry) => entry.attributes.name === name)) {
-      notify(`条目“${name}”已存在。`, 'error')
+      setNameError(`名称“${name}”已存在。`)
       return
     }
     setCreating(true)
@@ -523,6 +641,116 @@ export function WebUiScopeEditor({
     } finally {
       setCreating(false)
     }
+  }
+
+  if (classic) {
+    const label = (zh: string, en: string): string => (isEnglish ? en : zh)
+    if (view.kind === 'loading') {
+      return <div className="cwui-banner">{label('正在加载配置表单…', 'Loading configuration form…')}</div>
+    }
+    if (view.kind === 'error') {
+      return <div className="cwui-banner cwui-banner-error">{label('加载配置 schema 失败：', 'Failed to load configuration schema: ')}{view.message}</div>
+    }
+    if (view.kind === 'fallback') {
+      return <ConfigSchemaPage key={`${pageId}:${stepsKey}`} initialSteps={steps} rootLabel={scopeLabel} embedded />
+    }
+    const singleSelected = selectedNames.size === 1 ? entries.find((entry) => selectedNames.has(entry.attributes.name ?? '')) : undefined
+    const leafFields = entrySchema
+      ? schemaChildList(entrySchema)
+          .filter(({ key, node }) => key !== 'disabled' && !key.startsWith('@') && key !== 'choice' && isLeafSchema(node) && !isSensitiveLeaf(key, attrOf(node)))
+          .slice(0, 3)
+      : []
+    const columns = [
+      { key: 'name', label: isEnglish ? 'NAME' : '名称', width: 220, render: (entry: XmlElement) => {
+        const name = entry.attributes.name ?? ''
+        return <button type="button" className="cwui-link" title={name} onClick={(event) => { event.stopPropagation(); openEditor(name, false) }}>{name}</button>
+      } },
+      ...leafFields.map(({ key, node }) => ({
+        key: `field-${key}`,
+        label: localizedFieldLabel(node, key).toUpperCase(),
+        width: 180,
+        render: (entry: XmlElement) => entry.children.find((child) => child.tag === key)?.text?.trim() || '—'
+      })),
+      { key: 'summary', label: isEnglish ? 'CONFIGURATION SUMMARY' : '配置摘要', width: leafFields.length > 0 ? 480 : 760, render: (entry: XmlElement) => {
+        const summary = entrySchema ? summarizeEntry(entrySchema, entry, 4, true) : []
+        return summary.length > 0 ? summary.map((item) => `${item.label}: ${item.value === '' ? '—' : item.value}`).join(' · ') : '—'
+      } }
+    ]
+    const actions = [
+      { key: 'add', label: isEnglish ? 'Add' : '添加', icon: <Plus size={14} />, onClick: () => { setNameError(''); setNewOpen(true) }, disabled: writingDisabled || loading },
+      { key: 'delete', label: isEnglish ? 'Delete' : '删除', icon: <Trash2 size={14} />, onClick: () => void removeSelected(), disabled: writingDisabled || selectedNames.size === 0 },
+      { key: 'clone', label: isEnglish ? 'Clone' : '克隆', icon: <Copy size={14} />, onClick: () => { if (singleSelected) void copyEntry(singleSelected) }, disabled: writingDisabled || !singleSelected },
+      { key: 'toggle', label: singleSelected && scopeEntryDisabled(singleSelected) ? (isEnglish ? 'Enable' : '启用') : (isEnglish ? 'Disable' : '禁用'), icon: <Power size={14} />, onClick: () => { if (singleSelected) void toggleDisabled(singleSelected) }, disabled: writingDisabled || !supportsDisable || !singleSelected, hidden: !supportsDisable },
+      { key: 'export', label: 'PDF/CSV', icon: <Layers size={14} />, onClick: () => {
+        const header = ['Name', 'Configuration Summary']
+        const lines = filtered.map((entry) => {
+          const summary = entrySchema ? summarizeEntry(entrySchema, entry, 3, true).map((item) => `${item.label}: ${item.value}`).join('; ') : ''
+          return [entry.attributes.name ?? '', summary].map((value) => `"${String(value).replace(/"/g, '""')}"`).join(',')
+        })
+        const blob = new Blob([[header.join(','), ...lines].join('\r\n')], { type: 'text/csv;charset=utf-8' })
+        const url = URL.createObjectURL(blob)
+        const anchor = document.createElement('a')
+        anchor.href = url
+        anchor.download = `${pageId.replace(/[^a-z0-9]+/gi, '-')}.csv`
+        anchor.click()
+        URL.revokeObjectURL(url)
+      } }
+    ]
+    return (
+      <div className="cwui-classic-scope">
+        {offline ? <div className="cwui-banner cwui-banner-warn">{isEnglish ? 'Offline: editing is disabled.' : '当前离线：配置编辑已禁用。'}</div> : null}
+        {error ? (
+          <div className="cwui-banner cwui-banner-error">
+            {isEnglish ? 'Failed to load entries: ' : '条目读取失败：'}{error}
+            <button type="button" className="cwui-link" onClick={reload}>{isEnglish ? 'Retry' : '重试'}</button>
+          </div>
+        ) : null}
+        <div className="cwui-topline">
+          <CwSearchBar value={query} onChange={setQuery} count={filtered.length} isEnglish={isEnglish} />
+        </div>
+        <CwGrid groups={[{ columns }]} rows={filtered} rowKey={(entry) => entry.attributes.name ?? ''} selectedKeys={[...selectedNames]} onSelectKeys={(keys) => setSelectedState(new Set(keys))} loading={loading} isEnglish={isEnglish} />
+        <CwActionBar actions={actions} />
+        {newOpen ? (
+          <CwDialog
+            title={`${isEnglish ? 'Add' : '新增'} ${scopeLabel}`}
+            isEnglish={isEnglish}
+            onCancel={() => { setNewOpen(false); setNameError('') }}
+            onConfirm={() => void createEntry()}
+            confirmDisabled={creating || offline || !newName.trim()}
+            width={400}
+          >
+            <div className="cwui-form">
+              <CwFormRow label={isEnglish ? 'Name' : '名称'}>
+                <input id="cw-scope-new-name" className={`cwui-input ${nameError ? 'is-invalid' : ''}`} value={newName} autoFocus spellCheck={false} autoComplete="off" maxLength={maxNameLength} placeholder={isEnglish ? 'Enter a name' : '输入名称'} onChange={(event) => { setNewName(event.target.value); if (nameError) setNameError('') }} onKeyDown={(event) => { if (event.key === 'Enter') { event.preventDefault(); void createEntry() } }} />
+              </CwFormRow>
+              {nameError ? <div className="cwui-form-error">{nameError}</div> : null}
+              <div className="cwui-form-note">{isEnglish ? 'Create and continue filling in details; only the candidate configuration is changed.' : '创建后可继续填写详细字段；仅写入候选配置，提交后生效。'}</div>
+            </div>
+          </CwDialog>
+        ) : null}
+        {editor ? (
+          <CwDialog
+            title={`${editor.isNew ? (isEnglish ? 'Add' : '新建') : (isEnglish ? 'Edit' : '编辑')} “${editor.name}”`}
+            isEnglish={isEnglish}
+            onCancel={() => void closeEditor()}
+            onConfirm={() => void closeEditor()}
+            width={760}
+            footer={<button type="button" className="cwui-btn" onClick={() => void closeEditor()}>{isEnglish ? 'Close' : '关闭'}</button>}
+          >
+            <div className="webui-entry-editor">
+              <ConfigSchemaPage
+                key={`${editor.name}:${editor.isNew ? 'new' : 'edit'}`}
+                initialSteps={[...steps, { key: 'entry', name: editor.name }]}
+                rootLabel={editor.name}
+                embedded
+                onSaved={handleEditorSaved}
+                onDirtyChange={handleEditorDirty}
+              />
+            </div>
+          </CwDialog>
+        ) : null}
+      </div>
+    )
   }
 
   if (view.kind === 'loading') {
@@ -581,7 +809,7 @@ export function WebUiScopeEditor({
             disabled={writingDisabled || loading}
             title={offline ? '离线状态下无法修改配置' : undefined}
           >
-            新建条目
+            添加
           </Button>
         </div>
       </div>
@@ -626,7 +854,7 @@ export function WebUiScopeEditor({
                 }}
                 disabled={writingDisabled}
               >
-                新建条目
+                添加
               </Button>
             )
           }
@@ -697,8 +925,9 @@ export function WebUiScopeEditor({
                   const name = entry.attributes.name ?? ''
                   const summary = summarizeEntry(entrySchema, entry, 3, true)
                   const selected = selectedNames.has(name)
+                  const disabled = supportsDisable && scopeEntryDisabled(entry)
                   return (
-                    <tr key={name} className={selected ? 'bulk-row-selected' : undefined}>
+                    <tr key={name} className={[selected ? 'bulk-row-selected' : '', disabled ? 'row-disabled' : ''].filter(Boolean).join(' ') || undefined}>
                       <td
                         className="bulk-select-col"
                         onClick={(event) => event.stopPropagation()}
@@ -719,6 +948,7 @@ export function WebUiScopeEditor({
                         >
                           {name}
                         </button>
+                        {disabled ? <Badge tone="amber">已禁用</Badge> : null}
                       </td>
                       <td>
                         {summary.length > 0 ? (
@@ -736,6 +966,22 @@ export function WebUiScopeEditor({
                       </td>
                       <td className="col-actions">
                         <div className="row-actions">
+                          {supportsDisable ? (
+                            <IconButton
+                              label={disabled ? `启用条目 ${name}` : `禁用条目 ${name}`}
+                              onClick={() => void toggleDisabled(entry)}
+                              disabled={writingDisabled || busy}
+                            >
+                              {disabled ? <Power size={15} /> : <PowerOff size={15} />}
+                            </IconButton>
+                          ) : null}
+                          <IconButton
+                            label={`复制 ${name}`}
+                            onClick={() => void copyEntry(entry)}
+                            disabled={writingDisabled || busy}
+                          >
+                            <Copy size={15} />
+                          </IconButton>
                           <IconButton
                             label="编辑"
                             onClick={() => openEditor(name, false)}
@@ -765,11 +1011,12 @@ export function WebUiScopeEditor({
 
       <Modal
         open={newOpen}
-        title="新建条目"
+        title="添加"
         onClose={() => {
           if (creating) return
           setNewOpen(false)
           setNewName('')
+          setNameError('')
         }}
         footer={
           <>
@@ -778,6 +1025,7 @@ export function WebUiScopeEditor({
               onClick={() => {
                 setNewOpen(false)
                 setNewName('')
+                setNameError('')
               }}
               disabled={creating}
             >
@@ -790,14 +1038,15 @@ export function WebUiScopeEditor({
               loading={creating}
               disabled={creating || !newName.trim()}
             >
-              创建并编辑
+              创建
             </Button>
           </>
         }
       >
         <Field
-          label="条目名称"
-          hint={`名称将作为条目主键；最多 ${maxNameLength} 个字符。`}
+          label="名称"
+          hint={`名称用于唯一标识当前对象；最多 ${maxNameLength} 个字符。`}
+          error={nameError || undefined}
         >
           <TextInput
             value={newName}
@@ -805,8 +1054,11 @@ export function WebUiScopeEditor({
             spellCheck={false}
             autoComplete="off"
             maxLength={maxNameLength}
-            placeholder="输入条目名称"
-            onChange={(event) => setNewName(event.target.value)}
+            placeholder="输入名称"
+            onChange={(event) => {
+              setNewName(event.target.value)
+              if (nameError) setNameError('')
+            }}
             onKeyDown={(event) => {
               if (event.key === 'Enter') {
                 event.preventDefault()
@@ -816,7 +1068,7 @@ export function WebUiScopeEditor({
           />
         </Field>
         <div className="webui-array-modal-hint">
-          创建后可在右侧抽屉填写字段；保存前不会出现在列表中，取消后空条目会自动清理。
+          创建后可继续填写详细字段；仅写入候选配置，提交后生效。
         </div>
       </Modal>
 

@@ -2,6 +2,7 @@ import type { JSX } from 'react'
 import { useMemo, useState } from 'react'
 import type { SecurityRule } from '@shared/types'
 import {
+  Copy,
   ArrowDown,
   ArrowUp,
   Pencil,
@@ -15,6 +16,7 @@ import {
 import { RuleForm } from '../components/forms/RuleForm'
 import { useApp } from '../lib/app-context'
 import { messageOf } from '../lib/api'
+import { uniqueCopyName } from '../lib/copyName'
 import { RULE_ACTION_LABELS, RULE_ACTION_OPTIONS } from '../lib/constants'
 import { usePagedList } from '../lib/use-paged-list'
 import {
@@ -65,13 +67,14 @@ function matches(rule: SecurityRule, query: string): boolean {
     .includes(needle)
 }
 
-export function SecurityPoliciesPage(): JSX.Element {
+export function SecurityPoliciesPage({ embedded = false }: { embedded?: boolean } = {}): JSX.Element {
   const {
     snapshot,
     updatedAt,
     refreshing,
     offline,
     updateRecord,
+    createRecord,
     deleteRecord,
     moveRule,
     notify,
@@ -91,6 +94,17 @@ export function SecurityPoliciesPage(): JSX.Element {
   )
   const { page, setPage, pageCount, pageItems, total } = usePagedList(filtered, query)
   const loading = refreshing && !updatedAt.securityRules && snapshot.securityRules.length === 0
+
+  const duplicate = async (rule: SecurityRule): Promise<void> => {
+    if (offline) return
+    const name = uniqueCopyName(rule.name, snapshot.securityRules.map((item) => item.name), 63)
+    try {
+      await createRecord('securityRules', { ...rule, name })
+      notify(`已复制安全策略“${rule.name}”为“${name}”`, 'success')
+    } catch (err) {
+      notify(`复制失败：${messageOf(err)}`, 'error')
+    }
+  }
 
   const remove = async (rule: SecurityRule): Promise<void> => {
     const ok = await confirm({
@@ -141,22 +155,36 @@ export function SecurityPoliciesPage(): JSX.Element {
   }
 
   return (
-    <div className="page">
-      <PageHeader
-        eyebrow="策略"
-        title="安全策略"
-        description="规则按从上到下匹配；列表顺序即规则顺序。"
-        actions={
+    <div className={embedded ? 'security-policy-embedded' : 'page'}>
+      {!embedded ? (
+        <PageHeader
+          eyebrow="策略"
+          title="安全策略"
+          description="规则按从上到下匹配；列表顺序即规则顺序。"
+          actions={
+            <Button
+              variant="primary"
+              icon={<Plus size={17} />}
+              onClick={() => setForm({})}
+              disabled={offline}
+            >
+              新建安全策略
+            </Button>
+          }
+        />
+      ) : (
+        <div className="security-policy-embedded-actions">
+          <span>规则按从上到下匹配；列表顺序即规则顺序。</span>
           <Button
             variant="primary"
-            icon={<Plus size={17} />}
+            icon={<Plus size={16} />}
             onClick={() => setForm({})}
             disabled={offline}
           >
             新建安全策略
           </Button>
-        }
-      />
+        </div>
+      )}
 
       <div className="panel">
         <div className="panel-toolbar">
@@ -303,6 +331,13 @@ export function SecurityPoliciesPage(): JSX.Element {
                               onClick={() => void toggle(rule)}
                             >
                               {rule.disabled ? <Power size={15} /> : <PowerOff size={15} />}
+                            </IconButton>
+                            <IconButton
+                              label="复制"
+                              disabled={offline}
+                              onClick={() => void duplicate(rule)}
+                            >
+                              <Copy size={15} />
                             </IconButton>
                             <IconButton
                               label="编辑"

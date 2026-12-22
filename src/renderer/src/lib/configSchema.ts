@@ -789,6 +789,7 @@ export function summarizeEntry(
       if (!childXml) continue
       if (isLeafSchema(child)) {
         const attr = attrOf(child)
+        if (key === 'disabled' && attrString(attr, 'type') === 'bool') continue
         if (!isSensitiveLeaf(key, attr) && childXml.text) {
           out.push({ label: labelOf(fieldLabel(child, key)), value: childXml.text })
         }

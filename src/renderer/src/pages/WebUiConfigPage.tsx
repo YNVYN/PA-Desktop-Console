@@ -10,6 +10,39 @@ import {
 } from '../lib/webuiConfig'
 import { Badge, Button, Notice, PageHeader } from '../components/ui'
 import { WebUiScopeEditor } from './WebUiScopeEditor'
+import { InterfacesPage } from './InterfacesPage'
+import { ZonesPage } from './ZonesPage'
+import { NatPoliciesPage } from './NatPoliciesPage'
+import { ServicesPage } from './ServicesPage'
+import { TagsPage } from './TagsPage'
+import { SecurityRulesPage } from './SecurityRulesPage'
+import { VirtualRoutersPage } from './VirtualRoutersPage'
+import { FileBlockingProfilesPage, WildfireAnalysisProfilesPage } from './SecurityProfileRulesPage'
+import { SecurityProfileGroupsPage } from './SecurityProfileGroupsPage'
+import { UrlFilteringProfilesPage } from './UrlFilteringProfilesPage'
+import { SchedulesPage } from './SchedulesPage'
+import { DataFilteringProfilesPage } from './DataFilteringProfilesPage'
+import { DosProtectionProfilesPage } from './DosProtectionProfilesPage'
+import { RegionsPage } from './RegionsPage'
+import { ApplicationGroupsPage } from './ApplicationGroupsPage'
+import { ExternalDynamicListsPage } from './ExternalDynamicListsPage'
+import { AntivirusProfilesPage } from './AntivirusProfilesPage'
+import { SctpProtectionProfilesPage } from './SctpProtectionProfilesPage'
+import { VulnerabilityProtectionProfilesPage } from './VulnerabilityProtectionProfilesPage'
+import { AntiSpywareProfilesPage } from './AntiSpywareProfilesPage'
+import { GtpProtectionProfilesPage } from './GtpProtectionProfilesPage'
+import { VirtualWiresPage } from './VirtualWiresPage'
+import { VlansPage } from './VlansPage'
+import { IkeCryptoProfilesPage, IpsecCryptoProfilesPage } from './CryptoProfilesPage'
+import { BfdProfilesPage } from './BfdProfilesPage'
+import { IkeGatewaysPage } from './IkeGatewaysPage'
+import { IpsecTunnelsPage } from './IpsecTunnelsPage'
+import { GlobalProtectGatewaysPage } from './GlobalProtectGatewaysPage'
+import { GlobalProtectPortalsPage } from './GlobalProtectPortalsPage'
+import { RoutingTimerProfilesPage } from './RoutingTimerProfilesPage'
+import { TunnelMonitorProfilesPage } from './TunnelMonitorProfilesPage'
+import { LogicalRoutersPage } from './LogicalRoutersPage'
+import { GreTunnelsPage } from './GreTunnelsPage'
 import './WebUiConfigPage.css'
 
 interface WebUiConfigPageProps {
@@ -96,7 +129,46 @@ function setupGroupKey(scope: WebUiConfigScope): string {
   return matched?.key ?? 'management'
 }
 
-export function WebUiConfigPage({ pageId }: WebUiConfigPageProps): JSX.Element {
+export function WebUiConfigPage(props: WebUiConfigPageProps): JSX.Element {
+  if (props.pageId === 'network/interfaces') return <InterfacesPage />
+  if (props.pageId === 'network/zones') return <ZonesPage />
+  if (props.pageId === 'network/virtual-routers') return <VirtualRoutersPage />
+  if (props.pageId === 'objects/security-profiles/file-blocking') return <FileBlockingProfilesPage />
+  if (props.pageId === 'objects/security-profiles/wildfire-analysis') return <WildfireAnalysisProfilesPage />
+  if (props.pageId === 'objects/security-profile-groups') return <SecurityProfileGroupsPage />
+  if (props.pageId === 'objects/security-profiles/url-filtering') return <UrlFilteringProfilesPage />
+  if (props.pageId === 'objects/schedules') return <SchedulesPage />
+  if (props.pageId === 'objects/security-profiles/data-filtering') return <DataFilteringProfilesPage />
+  if (props.pageId === 'objects/security-profiles/dos-protection') return <DosProtectionProfilesPage />
+  if (props.pageId === 'objects/regions') return <RegionsPage />
+  if (props.pageId === 'objects/application-groups') return <ApplicationGroupsPage />
+  if (props.pageId === 'objects/dynamic-block-lists') return <ExternalDynamicListsPage />
+  if (props.pageId === 'objects/security-profiles/antivirus') return <AntivirusProfilesPage />
+  if (props.pageId === 'objects/security-profiles/sctp-protection') return <SctpProtectionProfilesPage />
+  if (props.pageId === 'objects/security-profiles/vulnerability-protection') return <VulnerabilityProtectionProfilesPage />
+  if (props.pageId === 'objects/security-profiles/anti-spyware') return <AntiSpywareProfilesPage />
+  if (props.pageId === 'objects/security-profiles/gtp-protection') return <GtpProtectionProfilesPage />
+  if (props.pageId === 'network/virtual-wires') return <VirtualWiresPage />
+  if (props.pageId === 'network/vlans') return <VlansPage />
+  if (props.pageId === 'network/network-profiles/ike-crypto') return <IkeCryptoProfilesPage />
+  if (props.pageId === 'network/network-profiles/ipsec-crypto') return <IpsecCryptoProfilesPage />
+  if (props.pageId === 'network/routing/routing-profiles/bfd') return <BfdProfilesPage />
+  if (props.pageId === 'network/network-profiles/ike-gateways') return <IkeGatewaysPage />
+  if (props.pageId === 'network/ipsec-tunnels') return <IpsecTunnelsPage />
+  if (props.pageId === 'network/global-protect/gateways') return <GlobalProtectGatewaysPage />
+  if (props.pageId === 'network/global-protect/portals') return <GlobalProtectPortalsPage />
+  if (['network/routing/routing-profiles/ospf', 'network/routing/routing-profiles/ospfv3', 'network/routing/routing-profiles/ripv2', 'network/routing/routing-profiles/multicast', 'network/routing/routing-profiles/bgp'].includes(props.pageId)) return <RoutingTimerProfilesPage pageId={props.pageId} />
+  if (props.pageId === 'network/network-profiles/tunnel-monitor') return <TunnelMonitorProfilesPage />
+  if (props.pageId === 'network/routing/logical-routers') return <LogicalRoutersPage />
+  if (props.pageId === 'network/gre-tunnels') return <GreTunnelsPage />
+  if (props.pageId === 'objects/services') return <ServicesPage />
+  if (props.pageId === 'objects/tags') return <TagsPage />
+  if (props.pageId === 'policies/nat-rulebase') return <NatPoliciesPage />
+  if (props.pageId === 'policies/security-rulebase') return <SecurityRulesPage />
+  return <GenericWebUiConfigPage {...props} />
+}
+
+function GenericWebUiConfigPage({ pageId }: WebUiConfigPageProps): JSX.Element {
   const { session, language, navigate, offline } = useApp()
   const vsys = (session.vsys ?? '').trim() || 'vsys1'
   const page: WebUiConfigPageDef | undefined = useMemo(() => findWebUiPage(pageId), [pageId])

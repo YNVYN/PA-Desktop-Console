@@ -1,0 +1,422 @@
+import type { JSX } from 'react'
+import { KeyRound, Plus, Trash2 } from 'lucide-react'
+import type { XmlElement } from '../lib/configSchema'
+import {
+  cloneElement,
+  emptyElement
+} from '../lib/configSchema'
+import {
+  Button,
+  Checkbox,
+  Field,
+  IconButton,
+  Notice,
+  SelectInput,
+  TextInput
+} from '../components/ui'
+import './gpShared.css'
+
+export const GP_OS_OPTIONS = ['Any', 'Windows', 'macOS', 'Linux', 'Android', 'iOS', 'Chrome OS']
+
+export interface GpClientAuthRow {
+  originalName: string
+  name: string
+  os: string
+  authProfile: string
+  autoRetrievePasscode: boolean
+  useDefaultBrowser: boolean
+  credentialOrCert: 'no' | 'yes'
+  usernameLabel?: string
+  passwordLabel?: string
+  authMessage?: string
+  entry: XmlElement | null
+}
+
+export interface GpTunnelConfigRow {
+  originalName: string
+  name: string
+  sourceUser: string
+  os: string
+  dnsServer: string
+  dnsSuffix: string
+  ipPool: string
+  noDirectAccess: boolean
+  entry: XmlElement | null
+}
+
+export function gpChild(parent: XmlElement | null | undefined, tag: string): XmlElement | null {
+  return parent?.children.find((child) => child.tag === tag) ?? null
+}
+
+export function gpRemoveChildren(parent: XmlElement, tag: string): void {
+  parent.children = parent.children.filter((child) => child.tag !== tag)
+}
+
+export function gpSetText(parent: XmlElement, tag: string, value: string): void {
+  gpRemoveChildren(parent, tag)
+  if (!value) return
+  const node = emptyElement(tag)
+  node.text = value
+  parent.children.push(node)
+}
+
+export function gpSetBool(parent: XmlElement, tag: string, value: boolean): void {
+  gpSetText(parent, tag, value ? 'yes' : 'no')
+}
+
+export function gpReadText(parent: XmlElement | null | undefined, tag: string): string {
+  return gpChild(parent, tag)?.text?.trim() ?? ''
+}
+
+export function gpReadBool(parent: XmlElement | null | undefined, tag: string, fallback = false): boolean {
+  const value = gpReadText(parent, tag)
+  if (value === 'yes') return true
+  if (value === 'no') return false
+  return fallback
+}
+
+export function gpSplitList(value: string): string[] {
+  return value
+    .split(/[,\n]/)
+    .map((item) => item.trim())
+    .filter(Boolean)
+}
+
+export function gpJoinMembers(parent: XmlElement | null | undefined, tag: string): string {
+  const node = parent ? gpChild(parent, tag) : null
+  const values: string[] = []
+  for (const child of node?.children ?? []) {
+    if (child.tag === 'member' && child.text?.trim()) values.push(child.text.trim())
+    else if (child.text?.trim()) values.push(child.text.trim())
+  }
+  return values.join(', ')
+}
+
+export function gpSetMemberArray(parent: XmlElement, tag: string, values: string[]): void {
+  gpRemoveChildren(parent, tag)
+  if (values.length === 0) return
+  const node = emptyElement(tag)
+  for (const value of values) {
+    const member = emptyElement('member')
+    member.text = value
+    node.children.push(member)
+  }
+  parent.children.push(node)
+}
+
+export function collectGpInterfaceNames(node: XmlElement | null): string[] {
+  if (!node) return []
+  const names = new Set<string>()
+  for (const container of node.children) {
+    if (['ethernet', 'aggregate-ethernet', 'wireless'].includes(container.tag)) {
+      for (const child of container.children) {
+        if (child.tag === 'entry' && child.attributes.name) names.add(child.attributes.name)
+      }
+    } else if (['loopback', 'vlan', 'tunnel'].includes(container.tag)) {
+      const units = gpChild(container, 'units')
+      for (const child of units?.children ?? []) {
+        if (child.tag === 'entry' && child.attributes.name) names.add(child.attributes.name)
+      }
+    }
+  }
+  return [...names].sort((left, right) => left.localeCompare(right, undefined, { numeric: true }))
+}
+
+export function collectTunnelNames(node: XmlElement | null): string[] {
+  return (node?.children ?? [])
+    .filter((child) => child.tag === 'entry' && child.attributes.name)
+    .map((child) => child.attributes.name)
+    .sort((left, right) => left.localeCompare(right, undefined, { numeric: true }))
+}
+
+export function gpEntryNames(node: XmlElement | null): string[] {
+  return (node?.children ?? [])
+    .filter((child) => child.tag === 'entry' && child.attributes.name)
+    .map((child) => child.attributes.name)
+    .sort((left, right) => left.localeCompare(right, undefined, { numeric: true }))
+}
+
+export function readGpClientAuthRows(container: XmlElement | null): GpClientAuthRow[] {
+  const listNode = container ? gpChild(container, 'client-auth') : null
+  return (listNode?.children ?? [])
+    .filter((child): child is XmlElement => child.tag === 'entry' && Boolean(child.attributes.name))
+    .map((entry) => ({
+      originalName: entry.attributes.name ?? '',
+      name: entry.attributes.name ?? '',
+      os: gpReadText(entry, 'os') || 'Any',
+      authProfile: gpReadText(entry, 'authentication-profile'),
+      autoRetrievePasscode: gpReadBool(entry, 'auto-retrieve-passcode'),
+      useDefaultBrowser: gpReadBool(entry, 'use-default-browser'),
+      credentialOrCert: gpReadText(entry, 'user-credential-or-client-cert-required') === 'yes' ? 'yes' : 'no',
+      usernameLabel: gpReadText(entry, 'username-label'),
+      passwordLabel: gpReadText(entry, 'password-label'),
+      authMessage: gpReadText(entry, 'authentication-message'),
+      entry: cloneElement(entry)
+    }))
+}
+
+export function buildGpClientAuthNode(rows: GpClientAuthRow[], existingNode: XmlElement | null, includeUseDefaultBrowser = true): XmlElement {
+  const node = existingNode ? cloneElement(existingNode) : emptyElement('client-auth')
+  node.children = []
+  for (const row of rows) {
+    const entry = row.entry ? cloneElement(row.entry) : emptyElement('entry')
+    entry.attributes.name = row.name.trim()
+    gpSetText(entry, 'os', row.os || 'Any')
+    gpSetText(entry, 'authentication-profile', row.authProfile.trim())
+    gpSetBool(entry, 'auto-retrieve-passcode', row.autoRetrievePasscode)
+    if (includeUseDefaultBrowser) gpSetBool(entry, 'use-default-browser', row.useDefaultBrowser)
+    else gpRemoveChildren(entry, 'use-default-browser')
+    gpSetText(entry, 'user-credential-or-client-cert-required', row.credentialOrCert)
+    gpSetText(entry, 'username-label', (row.usernameLabel ?? '').trim())
+    gpSetText(entry, 'password-label', (row.passwordLabel ?? '').trim())
+    gpSetText(entry, 'authentication-message', (row.authMessage ?? '').trim())
+    node.children.push(entry)
+  }
+  return node
+}
+
+export function readGpTunnelConfigRows(gateway: XmlElement | null): GpTunnelConfigRow[] {
+  const listNode = gateway ? gpChild(gateway, 'remote-user-tunnel-configs') : null
+  return (listNode?.children ?? [])
+    .filter((child): child is XmlElement => child.tag === 'entry' && Boolean(child.attributes.name))
+    .map((entry) => ({
+      originalName: entry.attributes.name ?? '',
+      name: entry.attributes.name ?? '',
+      sourceUser: gpJoinMembers(entry, 'source-user'),
+      os: gpJoinMembers(entry, 'os') || 'Any',
+      dnsServer: gpJoinMembers(entry, 'dns-server'),
+      dnsSuffix: gpJoinMembers(entry, 'dns-suffix'),
+      ipPool: gpJoinMembers(entry, 'ip-pool'),
+      noDirectAccess: gpReadBool(entry, 'no-direct-access-to-local-network'),
+      entry: cloneElement(entry)
+    }))
+}
+
+export function buildGpTunnelConfigsNode(rows: GpTunnelConfigRow[], existingNode: XmlElement | null): XmlElement {
+  const node = existingNode ? cloneElement(existingNode) : emptyElement('remote-user-tunnel-configs')
+  node.children = []
+  for (const row of rows) {
+    const entry = row.entry ? cloneElement(row.entry) : emptyElement('entry')
+    entry.attributes.name = row.name.trim()
+    gpSetMemberArray(entry, 'source-user', gpSplitList(row.sourceUser))
+    gpSetMemberArray(entry, 'os', gpSplitList(row.os))
+    gpSetMemberArray(entry, 'dns-server', gpSplitList(row.dnsServer))
+    gpSetMemberArray(entry, 'dns-suffix', gpSplitList(row.dnsSuffix))
+    gpSetMemberArray(entry, 'ip-pool', gpSplitList(row.ipPool))
+    gpSetBool(entry, 'no-direct-access-to-local-network', row.noDirectAccess)
+    node.children.push(entry)
+  }
+  return node
+}
+
+export function readGpLocalAddress(container: XmlElement | null): { localInterface: string; ipFamily: string; localIp: string } {
+  const local = container ? gpChild(container, 'local-address') : null
+  const ipNode = gpChild(local, 'ip')
+  const ipv4 = gpReadText(ipNode, 'ipv4')
+  const ipv6 = gpReadText(ipNode, 'ipv6')
+  return {
+    localInterface: gpReadText(local, 'interface'),
+    ipFamily: gpReadText(local, 'ip-address-family') || 'ipv4',
+    localIp: ipv4 || ipv6
+  }
+}
+
+export function applyGpLocalAddress(
+  container: XmlElement,
+  existingContainer: XmlElement | null,
+  values: { localInterface: string; ipFamily: string; localIp: string }
+): void {
+  const existingLocal = existingContainer ? gpChild(existingContainer, 'local-address') : null
+  const local = existingLocal ? cloneElement(existingLocal) : emptyElement('local-address')
+  gpSetText(local, 'ip-address-family', values.ipFamily || 'ipv4')
+  gpSetText(local, 'interface', values.localInterface.trim())
+  gpRemoveChildren(local, 'ip')
+  const localIp = values.localIp.trim()
+  if (localIp) {
+    gpRemoveChildren(local, 'floating-ip')
+    const ip = emptyElement('ip')
+    if (localIp.includes(':')) gpSetText(ip, 'ipv6', localIp)
+    else gpSetText(ip, 'ipv4', localIp)
+    local.children.push(ip)
+  }
+  gpRemoveChildren(container, 'local-address')
+  container.children.push(local)
+}
+
+interface OptionRow { value: string; label: string }
+
+export function osOptionsFor(current: string): OptionRow[] {
+  const values = [...new Set([...GP_OS_OPTIONS, current].filter(Boolean))]
+  return values.map((value) => ({ value, label: value }))
+}
+
+interface GpClientAuthEditorProps {
+  rows: GpClientAuthRow[]
+  onChange: (rows: GpClientAuthRow[]) => void
+  authProfiles: string[]
+  isEnglish: boolean
+  allowUseDefaultBrowser?: boolean
+}
+
+export function GpClientAuthEditor({ rows, onChange, authProfiles, isEnglish, allowUseDefaultBrowser = true }: GpClientAuthEditorProps): JSX.Element {
+  const addRow = (): void => {
+    onChange([
+      ...rows,
+      {
+        originalName: '',
+        name: `gp-auth-${rows.length + 1}`,
+        os: 'Any',
+        authProfile: authProfiles[0] ?? '',
+        autoRetrievePasscode: false,
+        useDefaultBrowser: false,
+        credentialOrCert: 'no',
+        entry: null
+      }
+    ])
+  }
+  const updateRow = (index: number, patch: Partial<GpClientAuthRow>): void => {
+    onChange(rows.map((row, rowIndex) => (rowIndex === index ? { ...row, ...patch } : row)))
+  }
+  const removeRow = (index: number): void => {
+    onChange(rows.filter((_, rowIndex) => rowIndex !== index))
+  }
+  return (
+    <div className="gp-auth-editor">
+      {rows.length === 0 ? (
+        <div className="gp-sub-empty">
+          <KeyRound size={16} />
+          <span>{isEnglish ? 'No client authentication entries yet. Add one and select an authentication profile.' : '尚未配置客户端认证；添加认证条目并选择认证配置文件。'}</span>
+        </div>
+      ) : (
+        rows.map((row, index) => (
+          <div className="gp-sub-card" key={`gp-client-auth-${index}`}>
+            <div className="gp-sub-head">
+              <strong>{isEnglish ? `Authentication Entry ${index + 1}` : `认证配置 ${index + 1}`}</strong>
+              <IconButton label={isEnglish ? `Remove authentication entry ${index + 1}` : `移除认证配置 ${index + 1}`} tone="danger" onClick={() => removeRow(index)}>
+                <Trash2 size={14} />
+              </IconButton>
+            </div>
+            <div className="gp-auth-grid">
+              <Field label={isEnglish ? 'Authentication Name' : '认证名称'} required>
+                <TextInput value={row.name} maxLength={31} spellCheck={false} autoComplete="off" placeholder={isEnglish ? 'for example GP-Auth' : '例如 GP-Auth'} aria-label={isEnglish ? `Authentication name ${index + 1}` : `认证名称 ${index + 1}`} onChange={(event) => updateRow(index, { name: event.target.value })} />
+              </Field>
+              <Field label={isEnglish ? 'Client OS' : '客户端系统'}>
+                <SelectInput value={row.os} aria-label={isEnglish ? `Authentication OS ${index + 1}` : `客户端系统 ${index + 1}`} onChange={(event) => updateRow(index, { os: event.target.value })}>
+                  {osOptionsFor(row.os).map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
+                </SelectInput>
+              </Field>
+              <Field label={isEnglish ? 'Authentication Profile' : '认证配置文件'} required hint={isEnglish ? 'Profiles are read from Device > Authentication Profile.' : '候选项来自 设备 > 认证配置文件。'}>
+                <SelectInput value={row.authProfile} aria-label={isEnglish ? `Authentication profile ${index + 1}` : `认证配置文件 ${index + 1}`} onChange={(event) => updateRow(index, { authProfile: event.target.value })}>
+                  <option value="">{isEnglish ? 'Select an authentication profile...' : '请选择认证配置文件...'}</option>
+                  {authProfiles.map((name) => <option key={name} value={name}>{name}</option>)}
+                  {row.authProfile && !authProfiles.includes(row.authProfile) ? <option value={row.authProfile}>{row.authProfile}</option> : null}
+                </SelectInput>
+              </Field>
+              <Field label={isEnglish ? 'Credentials or Client Certificate' : '用户凭据或客户端证书'} hint={isEnglish ? 'Allow either user credentials or a client certificate.' : '允许使用用户凭据或客户端证书之一进行认证。'}>
+                <SelectInput value={row.credentialOrCert} aria-label={isEnglish ? `Credentials or client certificate ${index + 1}` : `用户凭据或客户端证书 ${index + 1}`} onChange={(event) => updateRow(index, { credentialOrCert: event.target.value as 'no' | 'yes' })}>
+                  <option value="no">{isEnglish ? 'No (default)' : '否（默认）'}</option>
+                  <option value="yes">{isEnglish ? 'Yes' : '是'}</option>
+                </SelectInput>
+              </Field>
+            </div>
+            <div className="gp-sub-checks">
+              <Checkbox checked={row.autoRetrievePasscode} label={isEnglish ? 'Auto-retrieve passcode from SoftToken' : '自动从 SoftToken 获取动态口令'} onChange={(event) => updateRow(index, { autoRetrievePasscode: event.target.checked })} />
+              {allowUseDefaultBrowser ? (
+                <Checkbox checked={row.useDefaultBrowser} label={isEnglish ? 'Use default browser' : '使用默认浏览器'} onChange={(event) => updateRow(index, { useDefaultBrowser: event.target.checked })} />
+              ) : null}
+            </div>
+          </div>
+        ))
+      )}
+      <div className="gp-sub-actions">
+        <Button variant="secondary" icon={<Plus size={14} />} onClick={addRow}>
+          {isEnglish ? 'Add Authentication Entry' : '添加认证配置'}
+        </Button>
+      </div>
+      {authProfiles.length === 0 ? (
+        <Notice tone="warning">
+          {isEnglish ? 'No authentication profiles were found. Create one under Device > Authentication Profile first; otherwise leave client authentication empty or enter a profile name after creation.' : '尚未找到认证配置文件；请先在 设备 > 认证配置文件 创建。当前可暂时留空，或创建后再回来选择。'}
+        </Notice>
+      ) : null}
+    </div>
+  )
+}
+
+interface GpTunnelConfigEditorProps {
+  rows: GpTunnelConfigRow[]
+  onChange: (rows: GpTunnelConfigRow[]) => void
+  isEnglish: boolean
+}
+
+export function GpTunnelConfigEditor({ rows, onChange, isEnglish }: GpTunnelConfigEditorProps): JSX.Element {
+  const addRow = (): void => {
+    onChange([
+      ...rows,
+      {
+        originalName: '',
+        name: `gp-tunnel-${rows.length + 1}`,
+        sourceUser: 'any',
+        os: 'Any',
+        dnsServer: '',
+        dnsSuffix: '',
+        ipPool: '',
+        noDirectAccess: false,
+        entry: null
+      }
+    ])
+  }
+  const updateRow = (index: number, patch: Partial<GpTunnelConfigRow>): void => {
+    onChange(rows.map((row, rowIndex) => (rowIndex === index ? { ...row, ...patch } : row)))
+  }
+  const removeRow = (index: number): void => {
+    onChange(rows.filter((_, rowIndex) => rowIndex !== index))
+  }
+  return (
+    <div className="gp-tunnel-editor">
+      {rows.length === 0 ? (
+        <div className="gp-sub-empty">
+          <span>{isEnglish ? 'No remote user tunnel configurations yet. Add one to define IP pools, DNS and client OS targets.' : '尚未配置远程用户隧道；添加后可设置 IP 地址池、DNS 与客户端系统。'}</span>
+        </div>
+      ) : (
+        rows.map((row, index) => (
+          <div className="gp-sub-card" key={`gp-tunnel-${index}`}>
+            <div className="gp-sub-head">
+              <strong>{isEnglish ? `Remote User Tunnel ${index + 1}` : `远程用户隧道 ${index + 1}`}</strong>
+              <IconButton label={isEnglish ? `Remove tunnel config ${index + 1}` : `移除隧道配置 ${index + 1}`} tone="danger" onClick={() => removeRow(index)}>
+                <Trash2 size={14} />
+              </IconButton>
+            </div>
+            <div className="gp-tunnel-grid">
+              <Field label={isEnglish ? 'Configuration Name' : '配置名称'} required>
+                <TextInput value={row.name} maxLength={31} spellCheck={false} autoComplete="off" placeholder={isEnglish ? 'for example GP-Users' : '例如 GP-Users'} aria-label={isEnglish ? `Tunnel config name ${index + 1}` : `隧道配置名称 ${index + 1}`} onChange={(event) => updateRow(index, { name: event.target.value })} />
+              </Field>
+              <Field label={isEnglish ? 'Source User' : '源用户'} hint={isEnglish ? 'Comma-separated users or groups; default any.' : '多个用户或组用逗号分隔；默认 any。'}>
+                <TextInput value={row.sourceUser} spellCheck={false} placeholder="any" aria-label={isEnglish ? `Tunnel config source user ${index + 1}` : `隧道配置源用户 ${index + 1}`} onChange={(event) => updateRow(index, { sourceUser: event.target.value })} />
+              </Field>
+              <Field label={isEnglish ? 'Client OS' : '客户端系统'} hint={isEnglish ? 'Comma-separated, for example Any or Windows, macOS.' : '多个用逗号分隔，例如 Any 或 Windows, macOS。'}>
+                <TextInput value={row.os} spellCheck={false} placeholder="Any" aria-label={isEnglish ? `Tunnel config OS ${index + 1}` : `隧道配置客户端系统 ${index + 1}`} onChange={(event) => updateRow(index, { os: event.target.value })} />
+              </Field>
+              <Field label={isEnglish ? 'DNS Servers' : 'DNS 服务器'} hint={isEnglish ? 'Comma-separated IPv4/IPv6 addresses.' : '多个 DNS 地址用逗号分隔。'}>
+                <TextInput value={row.dnsServer} spellCheck={false} placeholder="8.8.8.8" aria-label={isEnglish ? `Tunnel config DNS server ${index + 1}` : `隧道配置 DNS 服务器 ${index + 1}`} onChange={(event) => updateRow(index, { dnsServer: event.target.value })} />
+              </Field>
+              <Field label={isEnglish ? 'DNS Suffixes' : 'DNS 后缀'} hint={isEnglish ? 'Comma-separated suffixes.' : '多个 DNS 后缀用逗号分隔。'}>
+                <TextInput value={row.dnsSuffix} spellCheck={false} placeholder="example.com" aria-label={isEnglish ? `Tunnel config DNS suffix ${index + 1}` : `隧道配置 DNS 后缀 ${index + 1}`} onChange={(event) => updateRow(index, { dnsSuffix: event.target.value })} />
+              </Field>
+              <Field label={isEnglish ? 'IP Pools' : 'IP 地址池'} hint={isEnglish ? 'Comma-separated CIDRs or ranges, for example 10.20.0.0/24.' : '多个地址池用逗号分隔，例如 10.20.0.0/24。'}>
+                <TextInput value={row.ipPool} spellCheck={false} placeholder="10.20.0.0/24" aria-label={isEnglish ? `Tunnel config IP pool ${index + 1}` : `隧道配置 IP 地址池 ${index + 1}`} onChange={(event) => updateRow(index, { ipPool: event.target.value })} />
+              </Field>
+            </div>
+            <div className="gp-sub-checks">
+              <Checkbox checked={row.noDirectAccess} label={isEnglish ? 'No Direct Access to Local Network' : '禁止直接访问本地网络'} onChange={(event) => updateRow(index, { noDirectAccess: event.target.checked })} />
+            </div>
+          </div>
+        ))
+      )}
+      <div className="gp-sub-actions">
+        <Button variant="secondary" icon={<Plus size={14} />} onClick={addRow}>
+          {isEnglish ? 'Add Remote User Tunnel' : '添加远程用户隧道'}
+        </Button>
+      </div>
+    </div>
+  )
+}

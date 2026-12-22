@@ -1,10 +1,11 @@
 import type { JSX } from 'react'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import type { AddressObject } from '@shared/types'
-import { Check, Map, Minus, Pencil, Plus, Search, Trash2 } from 'lucide-react'
+import { Copy, Check, Map, Minus, Pencil, Plus, Search, Trash2 } from 'lucide-react'
 import { AddressForm } from '../components/forms/AddressForm'
 import { useApp } from '../lib/app-context'
 import { messageOf } from '../lib/api'
+import { uniqueCopyName } from '../lib/copyName'
 import { ADDRESS_TYPE_LABELS } from '../lib/constants'
 import { addressUsage, referenceList } from '../lib/references'
 import { usePagedList } from '../lib/use-paged-list'
@@ -72,7 +73,7 @@ function BulkCheckbox({
 }
 
 export function AddressesPage(): JSX.Element {
-  const { snapshot, updatedAt, refreshing, offline, deleteRecord, notify, confirm } = useApp()
+  const { snapshot, updatedAt, refreshing, offline, createRecord, deleteRecord, notify, confirm } = useApp()
   const [query, setQuery] = useState('')
   const [form, setForm] = useState<{ record?: AddressObject } | null>(null)
   const [selectedState, setSelectedState] = useState<Set<string>>(() => new Set())
@@ -149,6 +150,17 @@ export function AddressesPage(): JSX.Element {
 
   const clearSelection = (): void => {
     setSelectedState((current) => (current.size === 0 ? current : new Set()))
+  }
+
+  const duplicate = async (object: AddressObject): Promise<void> => {
+    if (offline || bulkDeleting) return
+    const name = uniqueCopyName(object.name, snapshot.addresses.map((item) => item.name), 63)
+    try {
+      await createRecord('addresses', { ...object, name })
+      notify(`已复制地址对象“${object.name}”为“${name}”`, 'success')
+    } catch (err) {
+      notify(`复制失败：${messageOf(err)}`, 'error')
+    }
   }
 
   const remove = async (object: AddressObject): Promise<void> => {
@@ -410,6 +422,13 @@ export function AddressesPage(): JSX.Element {
                       </td>
                       <td className="col-actions">
                         <div className="row-actions">
+                          <IconButton
+                            label="复制"
+                            onClick={() => void duplicate(object)}
+                            disabled={offline || bulkDeleting}
+                          >
+                            <Copy size={15} />
+                          </IconButton>
                           <IconButton
                             label="编辑"
                             onClick={() => setForm({ record: object })}

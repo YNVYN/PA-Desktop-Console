@@ -1,10 +1,11 @@
 import type { JSX } from 'react'
 import { useMemo, useState } from 'react'
 import type { ServiceObject } from '@shared/types'
-import { Pencil, Plus, Search, Server, Trash2 } from 'lucide-react'
+import { Copy, Pencil, Plus, Search, Server, Trash2 } from 'lucide-react'
 import { ServiceForm } from '../components/forms/ServiceForm'
 import { useApp } from '../lib/app-context'
 import { messageOf } from '../lib/api'
+import { uniqueCopyName } from '../lib/copyName'
 import { referenceList, serviceUsage } from '../lib/references'
 import { usePagedList } from '../lib/use-paged-list'
 import {
@@ -28,7 +29,7 @@ function matches(service: ServiceObject, query: string): boolean {
 }
 
 export function ServicesPage(): JSX.Element {
-  const { snapshot, updatedAt, refreshing, offline, deleteRecord, notify, confirm } = useApp()
+  const { snapshot, updatedAt, refreshing, offline, createRecord, deleteRecord, notify, confirm } = useApp()
   const [query, setQuery] = useState('')
   const [form, setForm] = useState<{ record?: ServiceObject } | null>(null)
 
@@ -38,6 +39,17 @@ export function ServicesPage(): JSX.Element {
   )
   const { page, setPage, pageCount, pageItems, total } = usePagedList(filtered, query)
   const loading = refreshing && !updatedAt.services && snapshot.services.length === 0
+
+  const duplicate = async (service: ServiceObject): Promise<void> => {
+    if (offline) return
+    const name = uniqueCopyName(service.name, snapshot.services.map((item) => item.name), 63)
+    try {
+      await createRecord('services', { ...service, name })
+      notify(`已复制服务对象“${service.name}”为“${name}”`, 'success')
+    } catch (err) {
+      notify(`复制失败：${messageOf(err)}`, 'error')
+    }
+  }
 
   const remove = async (service: ServiceObject): Promise<void> => {
     const usage = serviceUsage(snapshot, service.name)
@@ -157,6 +169,13 @@ export function ServicesPage(): JSX.Element {
                       </td>
                       <td className="col-actions">
                         <div className="row-actions">
+                          <IconButton
+                            label="复制"
+                            onClick={() => void duplicate(service)}
+                            disabled={offline}
+                          >
+                            <Copy size={15} />
+                          </IconButton>
                           <IconButton
                             label="编辑"
                             onClick={() => setForm({ record: service })}

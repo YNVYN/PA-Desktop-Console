@@ -661,6 +661,20 @@ export function registerIpc(
       return updater.check(true)
     })
   )
+  ipcMain.handle('updates:download', () =>
+    runIpc(() => {
+      if (!updater) throw new PaError('OFFLINE', '更新功能不可用')
+      return updater.startDownload()
+    })
+  )
+
+  ipcMain.handle('updates:cancel-download', () =>
+    runIpc(() => {
+      if (!updater) throw new PaError('OFFLINE', '更新功能不可用')
+      return updater.cancelDownload()
+    })
+  )
+
   ipcMain.handle('updates:install', () =>
     runIpc(() => {
       if (!updater) throw new PaError('OFFLINE', '更新功能不可用')

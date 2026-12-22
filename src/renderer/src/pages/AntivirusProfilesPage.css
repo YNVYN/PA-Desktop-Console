@@ -1,0 +1,266 @@
+/* ---------- Antivirus profiles ---------- */
+.antivirus-toolbar {
+  align-items: center;
+  gap: 12px;
+}
+
+.antivirus-toolbar .search-input {
+  flex: 1;
+  max-width: 430px;
+}
+
+.antivirus-toolbar-meta {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-left: auto;
+}
+
+.antivirus-retry {
+  margin-left: 8px;
+}
+
+.antivirus-table {
+  min-width: 880px;
+}
+
+.antivirus-table th:nth-child(1) { width: 21%; }
+.antivirus-table th:nth-child(2) { width: 22%; }
+.antivirus-table th:nth-child(3) { width: 20%; }
+.antivirus-table th:nth-child(4) { width: 22%; }
+.antivirus-table th:nth-child(5) { width: 114px; }
+
+.antivirus-name {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-width: 0;
+}
+
+.antivirus-name strong {
+  overflow: hidden;
+  color: #24333e;
+  font-size: 12.5px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.antivirus-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 29px;
+  height: 29px;
+  flex-shrink: 0;
+  border-radius: 7px;
+  background: #edf7f2;
+  color: #2f8d6d;
+}
+
+.antivirus-desc {
+  overflow-wrap: anywhere;
+  color: #61717c;
+  font-size: 11.5px;
+  line-height: 1.45;
+}
+
+.antivirus-options {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.antivirus-summary {
+  color: #556b79;
+  font-size: 11px;
+}
+
+.antivirus-editor {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.antivirus-section {
+  padding: 14px 15px;
+  border: 1px solid #e1e9ee;
+  border-radius: 9px;
+  background: #fff;
+}
+
+.antivirus-section-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+.antivirus-section-head h3 {
+  margin: 0;
+  color: #273743;
+  font-size: 12.5px;
+}
+
+.antivirus-section-head p {
+  margin: 3px 0 0;
+  color: #7c8b95;
+  font-size: 10.5px;
+  line-height: 1.5;
+}
+
+.antivirus-basic-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.15fr);
+  gap: 12px;
+  align-items: start;
+}
+
+.antivirus-toggles {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 22px;
+  margin-top: 12px;
+}
+
+.antivirus-toggles .checkbox {
+  font-size: 11.5px;
+  font-weight: 600;
+}
+
+.antivirus-quick-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1fr auto;
+  gap: 6px;
+  align-items: center;
+  margin-bottom: 10px;
+  padding: 9px 10px;
+  border: 1px solid #dfe9ef;
+  border-radius: 8px;
+  background: #f8fbfd;
+}
+
+.antivirus-quick-row.is-app {
+  grid-template-columns: 1fr 1.2fr auto;
+}
+
+.antivirus-quick-row .input,
+.antivirus-quick-row .select {
+  height: 30px;
+  font-size: 10.5px;
+}
+
+.antivirus-empty-note {
+  padding: 10px;
+  border: 1px dashed #d5e1e8;
+  border-radius: 7px;
+  background: #f9fbfc;
+  color: #81909a;
+  font-size: 10.5px;
+  text-align: center;
+}
+
+.antivirus-rule-wrap {
+  overflow-x: auto;
+  border: 1px solid #dfe8ee;
+  border-radius: 8px;
+  background: #fff;
+}
+
+.antivirus-rule-table {
+  width: 100%;
+  min-width: 620px;
+  border-collapse: collapse;
+  table-layout: fixed;
+}
+
+.antivirus-rule-table.is-app {
+  min-width: 460px;
+}
+
+.antivirus-rule-table th {
+  padding: 7px 8px;
+  border-bottom: 1px solid #dfe8ee;
+  background: #f4f8fa;
+  color: #6b7c87;
+  font-size: 9.5px;
+  font-weight: 700;
+  text-align: left;
+  white-space: nowrap;
+}
+
+.antivirus-rule-table th:nth-child(1) { width: 18%; }
+.antivirus-rule-table th:nth-child(2) { width: 35%; }
+.antivirus-rule-table th:nth-child(3) { width: 35%; }
+.antivirus-rule-table th:nth-child(4) { width: 36px; }
+.antivirus-rule-table.is-app th:nth-child(1) { width: 30%; }
+.antivirus-rule-table.is-app th:nth-child(2) { width: 60%; }
+.antivirus-rule-table.is-app th:nth-child(3) { width: 36px; }
+
+.antivirus-rule-table td {
+  padding: 5px 6px;
+  border-bottom: 1px solid #eff3f6;
+  vertical-align: middle;
+}
+
+.antivirus-rule-table tr:last-child td {
+  border-bottom: 0;
+}
+
+.antivirus-rule-table code {
+  display: inline-block;
+  padding: 3px 6px;
+  border-radius: 5px;
+  background: #f0f5f8;
+  color: #3e5665;
+  font-size: 10px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
+.antivirus-rule-table .select {
+  width: 100%;
+  height: 29px;
+  padding: 0 6px;
+  border-radius: 5px;
+  font-size: 10.5px;
+}
+
+.antivirus-rule-table .icon-btn {
+  width: 26px;
+  height: 26px;
+}
+
+.antivirus-editor-note {
+  color: #8b99a3;
+  font-size: 10.5px;
+  line-height: 1.5;
+}
+
+.antivirus-editor-footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  width: 100%;
+}
+
+@media (max-width: 900px) {
+  .antivirus-toolbar {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .antivirus-toolbar .search-input {
+    max-width: none;
+  }
+
+  .antivirus-toolbar-meta {
+    justify-content: space-between;
+    margin-left: 0;
+  }
+
+  .antivirus-basic-grid,
+  .antivirus-quick-row,
+  .antivirus-quick-row.is-app {
+    grid-template-columns: 1fr;
+  }
+}

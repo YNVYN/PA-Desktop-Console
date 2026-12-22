@@ -1,0 +1,328 @@
+/* ---------- Tailored File Blocking / WildFire Analysis pages ---------- */
+.security-profile-toolbar {
+  align-items: center;
+  gap: 12px;
+}
+
+.security-profile-toolbar .search-input {
+  flex: 1;
+  max-width: 430px;
+}
+
+.security-profile-toolbar-meta {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-left: auto;
+}
+
+.security-profile-retry {
+  margin-left: 8px;
+}
+
+.security-profile-table {
+  min-width: 900px;
+}
+
+.security-profile-table th:nth-child(1) { width: 22%; }
+.security-profile-table th:nth-child(2) { width: 24%; }
+.security-profile-table th:nth-child(3) { width: 43%; }
+.security-profile-table th:nth-child(4) { width: 104px; }
+
+.security-profile-name {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-width: 0;
+}
+
+.security-profile-name strong {
+  overflow: hidden;
+  color: #24333e;
+  font-size: 12.5px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.security-profile-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 29px;
+  height: 29px;
+  flex-shrink: 0;
+  border-radius: 7px;
+}
+
+.security-profile-icon.is-blue {
+  background: #edf6fb;
+  color: #278db4;
+}
+
+.security-profile-icon.is-amber {
+  background: #fff4e8;
+  color: #bd762c;
+}
+
+.security-profile-desc {
+  overflow-wrap: anywhere;
+  color: #61717c;
+  font-size: 11.5px;
+  line-height: 1.45;
+}
+
+.security-profile-rule-summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 5px;
+}
+
+.security-profile-rule-summary > span {
+  color: #5c6f7b;
+  font-size: 10.5px;
+  line-height: 1.45;
+}
+
+.security-profile-rule-summary small {
+  color: #8b99a3;
+  font-size: 9.5px;
+}
+
+.security-profile-editor {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.security-profile-section {
+  padding: 14px 15px;
+  border: 1px solid #e1e9ee;
+  border-radius: 9px;
+  background: #fff;
+}
+
+.security-profile-section-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+.security-profile-section-head h3 {
+  margin: 0;
+  color: #273743;
+  font-size: 12.5px;
+}
+
+.security-profile-section-head p {
+  margin: 3px 0 0;
+  color: #7c8b95;
+  font-size: 10.5px;
+  line-height: 1.5;
+}
+
+.security-profile-basic-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.15fr);
+  gap: 12px;
+  align-items: start;
+}
+
+.security-profile-quick-add {
+  margin-bottom: 12px;
+  padding: 10px 11px;
+  border: 1px solid #dfe9ef;
+  border-radius: 8px;
+  background: #f8fbfd;
+}
+
+.security-profile-quick-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  margin-bottom: 7px;
+  color: #48606f;
+  font-size: 10.5px;
+  font-weight: 700;
+}
+
+.security-profile-quick-fields {
+  display: grid;
+  grid-template-columns: minmax(105px, 0.8fr) minmax(96px, 0.62fr) minmax(112px, 0.76fr) minmax(120px, 0.86fr) auto;
+  gap: 6px;
+  align-items: center;
+}
+
+.security-profile-quick-fields .input,
+.security-profile-quick-fields .select {
+  height: 31px;
+  font-size: 11px;
+}
+
+.security-profile-quick-hint {
+  margin-top: 6px;
+  color: #86959f;
+  font-size: 9.5px;
+  line-height: 1.45;
+}
+
+.security-profile-quick-add .notice {
+  margin-top: 8px;
+  padding: 7px 9px;
+  font-size: 10.5px;
+}
+
+.security-profile-empty-note {
+  padding: 12px;
+  border: 1px dashed #d5e1e8;
+  border-radius: 7px;
+  background: #f9fbfc;
+  color: #81909a;
+  font-size: 11px;
+  line-height: 1.55;
+  text-align: center;
+}
+
+.security-profile-rule-wrap {
+  overflow-x: auto;
+  border: 1px solid #dfe8ee;
+  border-radius: 8px;
+  background: #fff;
+}
+
+.security-profile-rule-table {
+  width: 100%;
+  min-width: 940px;
+  border-collapse: collapse;
+  table-layout: fixed;
+}
+
+.security-profile-rule-table th {
+  padding: 7px 6px;
+  border-bottom: 1px solid #dfe8ee;
+  background: #f4f8fa;
+  color: #6b7c87;
+  font-size: 9.5px;
+  font-weight: 700;
+  text-align: left;
+  white-space: nowrap;
+}
+
+.security-profile-rule-table th:nth-child(1) { width: 40px; }
+.security-profile-rule-table th:nth-child(2) { width: 28%; }
+.security-profile-rule-table th:nth-child(3) { width: 23%; }
+.security-profile-rule-table th:nth-child(4) { width: 17%; }
+.security-profile-rule-table th:nth-child(5) { width: 17%; }
+.security-profile-rule-table th:nth-child(6) { width: 38px; }
+
+.security-profile-rule-table td {
+  padding: 5px 4px;
+  border-bottom: 1px solid #eff3f6;
+  vertical-align: middle;
+}
+
+.security-profile-rule-table tr:last-child td {
+  border-bottom: 0;
+}
+
+.security-profile-rule-table tbody tr:hover td {
+  background: #fafcfe;
+}
+
+.security-profile-rule-index {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  margin-left: 4px;
+  border-radius: 6px;
+  background: #f0f4f7;
+  color: #6d7d88;
+  font-size: 10px;
+  font-weight: 700;
+}
+
+.security-profile-rule-table .select {
+  width: 100%;
+  height: 29px;
+  padding: 0 6px;
+  border-radius: 5px;
+  font-size: 10.5px;
+}
+
+.security-profile-rule-table .multi-select {
+  width: 100%;
+}
+
+.security-profile-rule-table .multi-select-control {
+  min-height: 29px;
+  height: 29px;
+  padding: 2px 5px;
+  border-radius: 5px;
+  overflow: hidden;
+  flex-wrap: nowrap;
+}
+
+.security-profile-rule-table .multi-chip {
+  height: 20px;
+  max-width: 86px;
+  padding: 0 4px 0 6px;
+  font-size: 9.5px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.security-profile-rule-table .multi-select-control input {
+  min-width: 36px;
+  font-size: 10px;
+}
+
+.security-profile-rule-table .icon-btn {
+  width: 26px;
+  height: 26px;
+}
+
+.security-profile-rule-hint {
+  margin-top: 8px;
+  color: #84939e;
+  font-size: 9.5px;
+  line-height: 1.5;
+}
+
+.security-profile-editor-note {
+  color: #8b99a3;
+  font-size: 10.5px;
+  line-height: 1.5;
+}
+
+.security-profile-editor-footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  width: 100%;
+}
+
+@media (max-width: 900px) {
+  .security-profile-toolbar {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .security-profile-toolbar .search-input {
+    max-width: none;
+  }
+
+  .security-profile-toolbar-meta {
+    justify-content: space-between;
+    margin-left: 0;
+  }
+
+  .security-profile-basic-grid,
+  .security-profile-quick-fields {
+    grid-template-columns: 1fr;
+  }
+}

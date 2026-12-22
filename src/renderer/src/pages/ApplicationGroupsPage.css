@@ -1,0 +1,153 @@
+/* ---------- Application groups ---------- */
+.application-group-toolbar {
+  align-items: center;
+  gap: 12px;
+}
+
+.application-group-toolbar .search-input {
+  flex: 1;
+  max-width: 430px;
+}
+
+.application-group-toolbar-meta {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-left: auto;
+}
+
+.application-group-retry {
+  margin-left: 8px;
+}
+
+.application-group-table {
+  min-width: 760px;
+}
+
+.application-group-table th:nth-child(1) { width: 24%; }
+.application-group-table th:nth-child(2) { width: 64%; }
+.application-group-table th:nth-child(3) { width: 114px; }
+
+.application-group-name {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-width: 0;
+}
+
+.application-group-name strong {
+  overflow: hidden;
+  color: #24333e;
+  font-size: 12.5px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.application-group-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 29px;
+  height: 29px;
+  flex-shrink: 0;
+  border-radius: 7px;
+  background: #eef5fb;
+  color: #3475a8;
+}
+
+.application-group-chips {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+}
+
+.application-group-chips code {
+  padding: 2px 6px;
+  border-radius: 5px;
+  background: #f0f5f8;
+  color: #3a505e;
+  font-size: 10.5px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
+.application-group-chips > span {
+  color: #7d8b95;
+  font-size: 10.5px;
+}
+
+.application-group-editor {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.application-group-section {
+  padding: 14px 15px;
+  border: 1px solid #e1e9ee;
+  border-radius: 9px;
+  background: #fff;
+}
+
+.application-group-section-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+.application-group-section-head h3 {
+  margin: 0;
+  color: #273743;
+  font-size: 12.5px;
+}
+
+.application-group-section-head p {
+  margin: 3px 0 0;
+  color: #7c8b95;
+  font-size: 10.5px;
+  line-height: 1.5;
+}
+
+.application-group-hint {
+  margin-top: 7px;
+  color: #8b99a3;
+  font-size: 9.5px;
+  line-height: 1.45;
+}
+
+.application-group-section .notice {
+  margin-top: 9px;
+  padding: 8px 10px;
+  font-size: 10.5px;
+}
+
+.application-group-note {
+  color: #8b99a3;
+  font-size: 10.5px;
+  line-height: 1.5;
+}
+
+.application-group-footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  width: 100%;
+}
+
+@media (max-width: 900px) {
+  .application-group-toolbar {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .application-group-toolbar .search-input {
+    max-width: none;
+  }
+
+  .application-group-toolbar-meta {
+    justify-content: space-between;
+    margin-left: 0;
+  }
+}

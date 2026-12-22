@@ -158,6 +158,8 @@ const api: PaBridge = {
   getUpdateState: () => invoke<UpdateState>('updates:state'),
   setUpdateAutoCheck: (enabled: boolean) => invoke<UpdateSettings>('updates:auto-check', enabled),
   checkForUpdates: () => invoke<UpdateState>('updates:check'),
+  downloadUpdate: () => invoke<UpdateState>('updates:download'),
+  cancelUpdateDownload: () => invoke<UpdateState>('updates:cancel-download'),
   installUpdate: () => invoke<void>('updates:install'),
   onUpdateState: (callback: (state: UpdateState) => void) => {
     const listener = (_event: Electron.IpcRendererEvent, payload: UpdateState): void => {

@@ -1,10 +1,11 @@
 import type { JSX } from 'react'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import type { ServiceGroup } from '@shared/types'
-import { Boxes, Check, Minus, Pencil, Plus, Search, Trash2 } from 'lucide-react'
+import { Copy, Boxes, Check, Minus, Pencil, Plus, Search, Trash2 } from 'lucide-react'
 import { ServiceGroupForm } from '../components/forms/ServiceGroupForm'
 import { useApp } from '../lib/app-context'
 import { messageOf } from '../lib/api'
+import { uniqueCopyName } from '../lib/copyName'
 import { referenceList, serviceGroupUsage } from '../lib/references'
 import { usePagedList } from '../lib/use-paged-list'
 import {
@@ -71,7 +72,7 @@ function BulkCheckbox({
 }
 
 export function ServiceGroupsPage(): JSX.Element {
-  const { snapshot, updatedAt, refreshing, offline, deleteRecord, notify, confirm } = useApp()
+  const { snapshot, updatedAt, refreshing, offline, createRecord, deleteRecord, notify, confirm } = useApp()
   const [query, setQuery] = useState('')
   const [form, setForm] = useState<{ record?: ServiceGroup } | null>(null)
   const [selectedState, setSelectedState] = useState<Set<string>>(() => new Set())
@@ -147,6 +148,17 @@ export function ServiceGroupsPage(): JSX.Element {
 
   const clearSelection = (): void => {
     setSelectedState((current) => (current.size === 0 ? current : new Set()))
+  }
+
+  const duplicate = async (group: ServiceGroup): Promise<void> => {
+    if (offline || bulkDeleting) return
+    const name = uniqueCopyName(group.name, snapshot.serviceGroups.map((item) => item.name), 63)
+    try {
+      await createRecord('serviceGroups', { ...group, name })
+      notify(`已复制服务组“${group.name}”为“${name}”`, 'success')
+    } catch (err) {
+      notify(`复制失败：${messageOf(err)}`, 'error')
+    }
   }
 
   const remove = async (group: ServiceGroup): Promise<void> => {
@@ -389,6 +401,13 @@ export function ServiceGroupsPage(): JSX.Element {
                       </td>
                       <td className="col-actions">
                         <div className="row-actions">
+                          <IconButton
+                            label="复制"
+                            onClick={() => void duplicate(group)}
+                            disabled={offline || bulkDeleting}
+                          >
+                            <Copy size={15} />
+                          </IconButton>
                           <IconButton
                             label="编辑"
                             onClick={() => setForm({ record: group })}

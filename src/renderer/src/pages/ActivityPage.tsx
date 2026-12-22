@@ -117,7 +117,7 @@ export function ActivityPage(): JSX.Element {
         ) : (
           <>
             <div className="table-wrap">
-              <table className="data-table">
+              <table className="data-table activity-table">
                 <thead>
                   <tr>
                     <th style={{ width: '22%' }}>时间</th>
@@ -132,7 +132,7 @@ export function ActivityPage(): JSX.Element {
                     <tr key={record.id}>
                       <td className="muted">{formatDateTime(record.time)}</td>
                       <td>{record.action}</td>
-                      <td>{record.summary}</td>
+                      <td className="activity-summary-cell">{record.summary}</td>
                       <td>
                         <Badge tone={record.status === 'success' ? 'green' : 'red'}>
                           {record.status === 'success' ? '成功' : '失败'}

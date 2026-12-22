@@ -1,0 +1,55 @@
+/* ---------- Anti-spyware profiles ---------- */
+.spy-toolbar { align-items: center; gap: 12px; }
+.spy-toolbar .search-input { flex: 1; max-width: 430px; }
+.spy-toolbar-meta { display: flex; align-items: center; gap: 12px; margin-left: auto; }
+.spy-retry { margin-left: 8px; }
+.spy-table { min-width: 920px; }
+.spy-table th:nth-child(1) { width: 21%; }
+.spy-table th:nth-child(2) { width: 17%; }
+.spy-table th:nth-child(3) { width: 38%; }
+.spy-table th:nth-child(4) { width: 12%; }
+.spy-table th:nth-child(5) { width: 114px; }
+.spy-name { display: flex; align-items: center; gap: 9px; min-width: 0; }
+.spy-name strong { overflow: hidden; color: #24333e; font-size: 12.5px; text-overflow: ellipsis; white-space: nowrap; }
+.spy-icon { display: inline-flex; align-items: center; justify-content: center; width: 29px; height: 29px; flex-shrink: 0; border-radius: 7px; background: #eef5fb; color: #3b78a8; }
+.spy-desc { overflow-wrap: anywhere; color: #61717c; font-size: 11.5px; line-height: 1.45; }
+.spy-summary { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
+.spy-summary > span { width: 100%; color: #617582; font-size: 10.5px; line-height: 1.4; }
+.spy-editor { display: flex; flex-direction: column; gap: 14px; }
+.spy-section { padding: 14px 15px; border: 1px solid #e1e9ee; border-radius: 9px; background: #fff; }
+.spy-section-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; margin-bottom: 12px; }
+.spy-section-head h3 { margin: 0; color: #273743; font-size: 12.5px; }
+.spy-section-head p { margin: 3px 0 0; color: #7c8b95; font-size: 10.5px; line-height: 1.5; }
+.spy-basic-grid { display: grid; grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.15fr); gap: 12px; align-items: start; }
+.spy-inline-toggle { display: flex; flex-direction: column; gap: 2px; margin-top: 12px; }
+.spy-inline-toggle .checkbox { font-size: 11.5px; font-weight: 600; }
+.spy-inline-toggle small { padding-left: 22px; color: #87959f; font-size: 9.5px; line-height: 1.45; }
+.spy-empty-note { padding: 12px; border: 1px dashed #d5e1e8; border-radius: 7px; background: #f9fbfc; color: #81909a; font-size: 10.5px; text-align: center; }
+.spy-rule-list { display: flex; flex-direction: column; gap: 9px; }
+.spy-rule-card { padding: 10px 11px; border: 1px solid #dfe8ee; border-radius: 8px; background: #fbfdfe; }
+.spy-rule-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 8px; }
+.spy-rule-title { display: flex; align-items: center; gap: 7px; color: #3c5160; font-size: 11px; font-weight: 700; }
+.spy-rule-title code { padding: 2px 5px; border-radius: 4px; background: #edf4f8; color: #4d697b; font-size: 9.5px; font-weight: 500; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+.spy-rule-grid { display: grid; grid-template-columns: 1.35fr 1.15fr 0.95fr 1fr; gap: 8px; align-items: start; }
+.spy-rule-card .input, .spy-rule-card .select { height: 30px; font-size: 10.5px; }
+.spy-rule-severity { display: flex; flex-direction: column; gap: 6px; margin-top: 8px; }
+.spy-field-label { color: #506573; font-size: 10px; font-weight: 600; }
+.spy-severity-checks { display: flex; flex-wrap: wrap; gap: 6px 12px; padding: 7px 8px; border: 1px solid #e1e9ee; border-radius: 6px; background: #fff; }
+.spy-severity-checks .checkbox { font-size: 10.5px; }
+.spy-block-ip-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 8px; padding-top: 8px; border-top: 1px dashed #dce7ee; }
+.spy-block-ip-row .input, .spy-block-ip-row .select { height: 30px; font-size: 10.5px; }
+.spy-whitelist-list { display: flex; flex-direction: column; gap: 6px; margin-bottom: 12px; }
+.spy-whitelist-row { display: grid; grid-template-columns: 1.2fr 1.2fr auto; gap: 6px; align-items: center; }
+.spy-whitelist-row .input { height: 30px; font-size: 10.5px; }
+.spy-sinkhole-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; align-items: start; margin-top: 4px; }
+.spy-sinkhole-grid .input { height: 30px; font-size: 10.5px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+.spy-rtype-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; align-items: start; margin-top: 12px; }
+.spy-rtype-grid .select { height: 30px; font-size: 10.5px; }
+.spy-editor-note { color: #8b99a3; font-size: 10.5px; line-height: 1.5; }
+.spy-editor-footer { display: flex; justify-content: flex-end; gap: 8px; width: 100%; }
+@media (max-width: 900px) {
+  .spy-toolbar { align-items: stretch; flex-direction: column; }
+  .spy-toolbar .search-input { max-width: none; }
+  .spy-toolbar-meta { justify-content: space-between; margin-left: 0; }
+  .spy-basic-grid, .spy-rule-grid, .spy-block-ip-row, .spy-whitelist-row, .spy-sinkhole-grid, .spy-rtype-grid { grid-template-columns: 1fr; }
+}

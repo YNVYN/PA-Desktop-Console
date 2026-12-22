@@ -1,0 +1,64 @@
+.security-rules-tabs {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-bottom: 14px;
+  padding: 4px;
+  border: 1px solid #dfe7ed;
+  border-radius: 10px;
+  background: #f2f5f8;
+}
+
+.security-rules-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 31px;
+  padding: 0 13px;
+  border: 1px solid transparent;
+  border-radius: 7px;
+  background: transparent;
+  color: #566570;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+}
+
+.security-rules-tab:hover {
+  background: rgba(255, 255, 255, 0.65);
+  color: #1e2d38;
+}
+
+.security-rules-tab.is-active {
+  border-color: #dbe3e9;
+  background: #fff;
+  color: #1d2a33;
+  box-shadow: 0 1px 3px rgba(20, 35, 47, 0.07);
+}
+
+.security-policy-embedded {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.security-default-rules-scope .webui-array-toolbar {
+  border-top-left-radius: 10px;
+  border-top-right-radius: 10px;
+}
+
+.security-policy-embedded-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-top: -2px;
+  color: #7b8993;
+  font-size: 11px;
+}
+
+.security-policy-embedded-actions .btn {
+  flex-shrink: 0;
+}

@@ -1,0 +1,209 @@
+/* ---------- Security profile groups ---------- */
+.security-profile-group-toolbar {
+  align-items: center;
+  gap: 12px;
+}
+
+.security-profile-group-toolbar .search-input {
+  flex: 1;
+  max-width: 430px;
+}
+
+.security-profile-group-toolbar-meta {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-left: auto;
+}
+
+.security-profile-group-retry {
+  margin-left: 8px;
+}
+
+.security-profile-group-table {
+  min-width: 820px;
+}
+
+.security-profile-group-table th:nth-child(1) { width: 25%; }
+.security-profile-group-table th:nth-child(2) { width: 54%; }
+.security-profile-group-table th:nth-child(3) { width: 12%; }
+.security-profile-group-table th:nth-child(4) { width: 104px; }
+
+.security-profile-group-name {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-width: 0;
+}
+
+.security-profile-group-name strong {
+  overflow: hidden;
+  color: #24333e;
+  font-size: 12.5px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.security-profile-group-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 29px;
+  height: 29px;
+  flex-shrink: 0;
+  border-radius: 7px;
+  background: #eef6f3;
+  color: #2f8d6d;
+}
+
+.security-profile-group-badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+
+.security-profile-group-count {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 24px;
+  height: 22px;
+  padding: 0 7px;
+  border-radius: 6px;
+  background: #f0f5f7;
+  color: #4f6674;
+  font-size: 11px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.security-profile-group-editor {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.security-profile-group-section {
+  padding: 14px 15px;
+  border: 1px solid #e1e9ee;
+  border-radius: 9px;
+  background: #fff;
+}
+
+.security-profile-group-section-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+.security-profile-group-section-head h3 {
+  margin: 0;
+  color: #273743;
+  font-size: 12.5px;
+}
+
+.security-profile-group-section-head p {
+  margin: 3px 0 0;
+  color: #7c8b95;
+  font-size: 10.5px;
+  line-height: 1.5;
+}
+
+.security-profile-group-type-list {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.security-profile-group-type-row {
+  display: grid;
+  grid-template-columns: 190px minmax(0, 1fr);
+  align-items: center;
+  gap: 12px;
+  padding: 8px 9px;
+  border: 1px solid #e6edf1;
+  border-radius: 8px;
+  background: #fbfcfd;
+}
+
+.security-profile-group-type-row.is-disabled {
+  background: #f7f9fa;
+}
+
+.security-profile-group-type-label {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+}
+
+.security-profile-group-type-label small {
+  color: #8a98a2;
+  font-size: 9.5px;
+  line-height: 1.4;
+}
+
+.security-profile-group-type-picker .multi-select {
+  width: 100%;
+}
+
+.security-profile-group-type-picker .multi-select-control {
+  min-height: 32px;
+  font-size: 11px;
+}
+
+.security-profile-group-type-picker .multi-chip {
+  height: 21px;
+  font-size: 10px;
+}
+
+.security-profile-group-type-picker .multi-select.is-disabled .multi-select-control {
+  background: #f1f4f6;
+}
+
+.security-profile-group-empty-note {
+  margin-top: 10px;
+  padding: 10px;
+  border: 1px dashed #d5e1e8;
+  border-radius: 7px;
+  background: #f9fbfc;
+  color: #81909a;
+  font-size: 10.5px;
+  line-height: 1.55;
+}
+
+.security-profile-group-editor-note {
+  color: #8b99a3;
+  font-size: 10.5px;
+  line-height: 1.5;
+}
+
+.security-profile-group-editor-footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  width: 100%;
+}
+
+@media (max-width: 900px) {
+  .security-profile-group-toolbar {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .security-profile-group-toolbar .search-input {
+    max-width: none;
+  }
+
+  .security-profile-group-toolbar-meta {
+    justify-content: space-between;
+    margin-left: 0;
+  }
+
+  .security-profile-group-type-row {
+    grid-template-columns: 1fr;
+    gap: 6px;
+  }
+}

@@ -1,0 +1,36 @@
+/* ---------- Logical routers ---------- */
+.lr-toolbar { align-items: center; gap: 12px; }
+.lr-toolbar .search-input { flex: 1; max-width: 420px; }
+.lr-toolbar-meta { display: flex; align-items: center; gap: 12px; margin-left: auto; }
+.lr-retry { margin-left: 8px; }
+.lr-table { min-width: 820px; }
+.lr-table th:nth-child(1) { width: 24%; }
+.lr-table th:nth-child(2) { width: 19%; }
+.lr-table th:nth-child(3) { width: 42%; }
+.lr-table th:nth-child(4) { width: 114px; }
+.lr-name { display: flex; align-items: center; gap: 9px; }
+.lr-name strong { color: #24333e; font-size: 12.5px; }
+.lr-icon { display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 28px; flex-shrink: 0; border-radius: 7px; background: #eef5fb; color: #3475a8; }
+.lr-code { padding: 2px 5px; border-radius: 4px; background: #f0f5f8; color: #3d5666; font-size: 10.5px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+.lr-chips { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; }
+.lr-more { color: #7a8d9b; font-size: 9.5px; }
+.lr-editor { display: flex; flex-direction: column; gap: 13px; }
+.lr-section { padding: 14px 15px; border: 1px solid #e1e9ee; border-radius: 9px; background: #fff; }
+.lr-section-head { margin-bottom: 11px; }
+.lr-section-head h3 { margin: 0; color: #273743; font-size: 12.5px; }
+.lr-section-head p { margin: 3px 0 0; color: #7c8b95; font-size: 10.5px; line-height: 1.45; }
+.lr-basic-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; align-items: start; }
+.lr-basic-grid .input { height: 31px; font-size: 10.5px; }
+.lr-section .multi-select { font-size: 11px; }
+.lr-interface-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: 10px; }
+.lr-interface-actions .notice { margin: 0; padding: 7px 9px; font-size: 10.5px; }
+.lr-section .notice { padding: 8px 10px; font-size: 10.5px; }
+.lr-editor .notice { padding: 8px 10px; font-size: 10.5px; }
+.lr-note { color: #8b99a3; font-size: 10.5px; line-height: 1.5; }
+.lr-editor-footer { display: flex; justify-content: flex-end; gap: 8px; width: 100%; }
+@media (max-width: 900px) {
+  .lr-toolbar { align-items: stretch; flex-direction: column; }
+  .lr-toolbar .search-input { max-width: none; }
+  .lr-toolbar-meta { justify-content: space-between; margin-left: 0; }
+  .lr-basic-grid { grid-template-columns: 1fr; }
+}

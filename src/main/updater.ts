@@ -12,6 +12,7 @@ import { PaError } from './errors'
 import { createHttpsAgent, type ProxyRuntime } from './proxy'
 import type { DataStore } from './store'
 import { isNewerVersion, parseChecksum, parseVersion, pickUpdateAsset, type SelectedUpdateAsset } from './updateUtils'
+import { buildWindowsUpdateInstallArgs } from './updateInstallArgs'
 
 const INITIAL_CHECK_DELAY_MS = 8_000
 const REENABLE_CHECK_DELAY_MS = 3_000
@@ -55,6 +56,10 @@ export class UpdateManager extends EventEmitter {
   private activeCheck: Promise<UpdateState> | null = null
   private downloading = false
   private downloaded: DownloadedUpdate | null = null
+  private pendingSelection: SelectedUpdateAsset | null = null
+  private pendingVersion: string | null = null
+  private downloadAbort: AbortController | null = null
+  private activeDownload: Promise<void> | null = null
 
   constructor(
     private readonly store: DataStore,
@@ -244,6 +249,8 @@ export class UpdateManager extends EventEmitter {
 
   private async performCheck(_manual: boolean): Promise<UpdateState> {
     const checkedAt = new Date().toISOString()
+    this.pendingSelection = null
+    this.pendingVersion = null
     this.update({
       status: 'checking',
       error: undefined,
@@ -271,6 +278,8 @@ export class UpdateManager extends EventEmitter {
       if (!selection) {
         throw new PaError('API', '发布缺少 Windows MSI 或 SHA-256 校验文件')
       }
+      this.pendingSelection = selection
+      this.pendingVersion = latestVersion
       this.update({
         status: 'available',
         latestVersion,
@@ -278,9 +287,11 @@ export class UpdateManager extends EventEmitter {
         releaseUrl: release.url || undefined,
         publishedAt: release.publishedAt,
         assetName: selection.msi.name,
+        downloadedBytes: 0,
+        totalBytes: selection.msi.size > 0 ? selection.msi.size : undefined,
+        progress: 0,
         checkedAt
       })
-      void this.download(selection, latestVersion, release.url || undefined)
       return this.getState()
     } catch (error) {
       this.update({
@@ -292,19 +303,71 @@ export class UpdateManager extends EventEmitter {
     }
   }
 
+  startDownload(): UpdateState {
+    if (this.downloading) return this.getState()
+    if (this.state.status === 'ready' && this.downloaded) return this.getState()
+    const selection = this.pendingSelection
+    const version = this.pendingVersion
+    if (!selection || !version || this.state.status !== 'available') {
+      throw new PaError('VALIDATION', '当前没有可下载的更新，请先检查更新')
+    }
+    const controller = new AbortController()
+    const assetName = path.basename(selection.msi.name)
+    this.downloading = true
+    this.downloaded = null
+    this.downloadAbort = controller
+    this.update({
+      status: 'downloading',
+      assetName,
+      downloadedBytes: 0,
+      totalBytes: selection.msi.size > 0 ? selection.msi.size : undefined,
+      progress: 0,
+      error: undefined
+    })
+    this.activeDownload = this.download(selection, version, this.state.releaseUrl, controller).finally(
+      () => {
+        if (this.downloadAbort === controller) this.downloadAbort = null
+        this.downloading = false
+        this.activeDownload = null
+      }
+    )
+    return this.getState()
+  }
+
+  async cancelDownload(): Promise<UpdateState> {
+    const controller = this.downloadAbort
+    const active = this.activeDownload
+    if (!controller || !active) return this.getState()
+    controller.abort()
+    await active.catch(() => undefined)
+    if (this.state.status === 'downloading') {
+      this.update({
+        status: 'available',
+        downloadedBytes: 0,
+        totalBytes: undefined,
+        progress: 0,
+        error: undefined
+      })
+    }
+    return this.getState()
+  }
+
   private async download(
     selection: SelectedUpdateAsset,
     version: string,
-    releaseUrl: string | undefined
+    releaseUrl: string | undefined,
+    controller: AbortController
   ): Promise<void> {
-    this.downloading = true
-    this.downloaded = null
     const proxy = this.proxyForUpdates()
     const isHttps = this.checkProtocol(selection.msi.url).protocol === 'https:'
     const agent = isHttps ? createHttpsAgent(proxy, true) : null
     let partPath = ''
     try {
-      const checksumText = await this.fetchChecksum(selection.checksum.url)
+      const checksumText = await this.fetchChecksum(
+        selection.checksum.url,
+        0,
+        controller.signal
+      )
       const expected = parseChecksum(checksumText)
       if (!expected) throw new PaError('VALIDATION', '发布校验文件格式不正确')
       const updateDir = path.join(app.getPath('userData'), 'updates')
@@ -318,28 +381,20 @@ export class UpdateManager extends EventEmitter {
           fsp.rm(`${partPath}.seg-${index}`, { force: true }).catch(() => undefined)
         )
       )
-      this.update({
-        status: 'downloading',
-        latestVersion: version,
-        assetName: fileName,
-        downloadedBytes: 0,
-        totalBytes: selection.msi.size > 0 ? selection.msi.size : undefined,
-        progress: 0,
-        error: undefined,
-        releaseUrl
-      })
       const { bytes, sha256, totalBytes } = await this.downloadAsset(
         selection.msi.url,
         agent,
         partPath,
-        selection.msi.size > 0 ? selection.msi.size : undefined
+        selection.msi.size > 0 ? selection.msi.size : undefined,
+        controller.signal
       )
+      if (controller.signal.aborted) return
       if (sha256 !== expected) {
         throw new PaError('VALIDATION', '更新包 SHA-256 校验失败')
       }
       await fsp.rename(partPath, finalPath)
-      partPath = ''
       this.downloaded = { version, filePath: finalPath, assetName: fileName }
+      if (controller.signal.aborted) return
       this.update({
         status: 'ready',
         latestVersion: version,
@@ -351,19 +406,22 @@ export class UpdateManager extends EventEmitter {
         error: undefined
       })
     } catch (error) {
-      if (partPath) await fsp.rm(partPath, { force: true }).catch(() => undefined)
+      if (controller.signal.aborted) return
       this.downloaded = null
       this.update({
-        status: 'error',
-        error: errorMessage(error)
+        status: 'available',
+        downloadedBytes: 0,
+        progress: 0,
+        error: errorMessage(error),
+        releaseUrl
       })
     } finally {
-      this.downloading = false
+      if (partPath) await fsp.rm(partPath, { force: true }).catch(() => undefined)
       agent?.destroy()
     }
   }
 
-  private fetchChecksum(url: string, redirects = 0): Promise<string> {
+  private fetchChecksum(url: string, redirects = 0, signal?: AbortSignal): Promise<string> {
     return new Promise((resolve, reject) => {
       const parsed = this.checkProtocol(url)
       const isHttps = parsed.protocol === 'https:'
@@ -373,6 +431,7 @@ export class UpdateManager extends EventEmitter {
         {
           method: 'GET',
           ...(agent ? { agent, rejectUnauthorized: true } : {}),
+          ...(signal ? { signal } : {}),
           headers: { 'User-Agent': `PA-Desktop-Console/${this.currentVersion}` }
         },
         (res) => {
@@ -381,7 +440,7 @@ export class UpdateManager extends EventEmitter {
           if (status >= 300 && status < 400 && location && redirects < 5) {
             res.resume()
             agent?.destroy()
-            resolve(this.fetchChecksum(new URL(location, parsed).toString(), redirects + 1))
+            resolve(this.fetchChecksum(new URL(location, parsed).toString(), redirects + 1, signal))
             return
           }
           if (status < 200 || status >= 300) {
@@ -482,14 +541,21 @@ export class UpdateManager extends EventEmitter {
   /** Probes whether the asset host supports byte ranges and returns the total size. */
   private async probeRangeSupport(
     url: string,
-    agent: http.Agent | null
+    agent: http.Agent | null,
+    signal?: AbortSignal
   ): Promise<{ supported: boolean; totalBytes?: number }> {
     let res: http.IncomingMessage | null = null
     try {
-      res = await this.openDownloadStream(url, agent, 0, {
-        Range: 'bytes=0-0',
-        'Accept-Encoding': 'identity'
-      })
+      res = await this.openDownloadStream(
+        url,
+        agent,
+        0,
+        {
+          Range: 'bytes=0-0',
+          'Accept-Encoding': 'identity'
+        },
+        signal
+      )
       if (res.statusCode !== 206) return { supported: false }
       const contentRange = String(res.headers['content-range'] || '')
       const match = /^bytes\s+0-0\/(\d+)$/i.exec(contentRange.trim())
@@ -507,9 +573,10 @@ export class UpdateManager extends EventEmitter {
     url: string,
     agent: http.Agent | null,
     destPath: string,
-    expectedSize?: number
+    expectedSize?: number,
+    signal?: AbortSignal
   ): Promise<{ bytes: number; sha256: string; totalBytes?: number }> {
-    const probe = await this.probeRangeSupport(url, agent)
+    const probe = await this.probeRangeSupport(url, agent, signal)
     const totalBytes = probe.totalBytes ?? 0
     let connections = Math.min(
       MAX_DOWNLOAD_CONNECTIONS,
@@ -517,13 +584,20 @@ export class UpdateManager extends EventEmitter {
     )
     if (probe.supported && totalBytes >= PARALLEL_DOWNLOAD_THRESHOLD && connections >= 2) {
       try {
-        return await this.streamSegmentedToFile(url, agent, destPath, totalBytes, connections)
+        return await this.streamSegmentedToFile(
+          url,
+          agent,
+          destPath,
+          totalBytes,
+          connections,
+          signal
+        )
       } catch (error) {
         if (!(error instanceof RangeUnsupportedError)) throw error
         await fsp.rm(destPath, { force: true }).catch(() => undefined)
       }
     }
-    return this.streamToFile(url, agent, destPath, expectedSize)
+    return this.streamToFile(url, agent, destPath, expectedSize, signal)
   }
 
   private async streamSegmentedToFile(
@@ -531,7 +605,8 @@ export class UpdateManager extends EventEmitter {
     agent: http.Agent | null,
     destPath: string,
     totalBytes: number,
-    connections: number
+    connections: number,
+    signal?: AbortSignal
   ): Promise<{ bytes: number; sha256: string; totalBytes: number }> {
     const segmentSize = Math.ceil(totalBytes / connections)
     const segments = Array.from({ length: connections }, (_, index) => {
@@ -540,11 +615,17 @@ export class UpdateManager extends EventEmitter {
       return { start, end, path: `${destPath}.seg-${index}` }
     }).filter((segment) => segment.start <= segment.end)
     const controller = new AbortController()
+    const abortFromCaller = (): void => controller.abort()
+    if (signal) {
+      if (signal.aborted) controller.abort()
+      else signal.addEventListener('abort', abortFromCaller, { once: true })
+    }
     let firstError: unknown = null
     let downloaded = 0
     let lastProgress = 0
 
     const reportProgress = (): void => {
+      if (controller.signal.aborted) return
       const now = Date.now()
       if (now - lastProgress < 200) return
       lastProgress = now
@@ -648,6 +729,7 @@ export class UpdateManager extends EventEmitter {
       }
       return { bytes: totalBytes, sha256: hash.digest('hex'), totalBytes }
     } finally {
+      signal?.removeEventListener('abort', abortFromCaller)
       await Promise.all(segments.map((segment) => fsp.rm(segment.path, { force: true }).catch(() => undefined)))
     }
   }
@@ -656,9 +738,10 @@ export class UpdateManager extends EventEmitter {
     url: string,
     agent: http.Agent | null,
     destPath: string,
-    expectedSize?: number
+    expectedSize?: number,
+    signal?: AbortSignal
   ): Promise<{ bytes: number; sha256: string; totalBytes?: number }> {
-    const res = await this.openDownloadStream(url, agent, 0)
+    const res = await this.openDownloadStream(url, agent, 0, {}, signal)
     const totalHeader = Number(res.headers['content-length'])
     const totalBytes =
       Number.isFinite(totalHeader) && totalHeader > 0
@@ -672,12 +755,22 @@ export class UpdateManager extends EventEmitter {
     let lastProgress = 0
     return new Promise((resolve, reject) => {
       let finished = false
+      const removeAbortListener = (): void => signal?.removeEventListener('abort', onAbort)
       const fail = (error: unknown): void => {
         if (finished) return
         finished = true
+        removeAbortListener()
         res.destroy()
         out.destroy()
         reject(error instanceof PaError ? error : new PaError('NETWORK', `下载更新失败：${errorMessage(error)}`))
+      }
+      const onAbort = (): void => fail(new PaError('NETWORK', '下载已取消'))
+      if (signal) {
+        if (signal.aborted) {
+          fail(new PaError('NETWORK', '下载已取消'))
+          return
+        }
+        signal.addEventListener('abort', onAbort, { once: true })
       }
       res.on('data', (chunk: Buffer) => {
         hash.update(chunk)
@@ -701,6 +794,7 @@ export class UpdateManager extends EventEmitter {
       out.on('finish', () => {
         if (finished) return
         finished = true
+        removeAbortListener()
         resolve({ bytes, sha256: hash.digest('hex'), totalBytes })
       })
     })
@@ -723,7 +817,9 @@ export class UpdateManager extends EventEmitter {
     }
     this.update({ status: 'installing', error: undefined })
     try {
-      const child = spawn('msiexec.exe', ['/i', record.filePath, '/qb', '/norestart'], {
+      const installDir = path.dirname(app.getPath('exe'))
+      const args = buildWindowsUpdateInstallArgs(record.filePath, installDir)
+      const child = spawn('msiexec.exe', args, {
         detached: true,
         stdio: 'ignore',
         windowsHide: true

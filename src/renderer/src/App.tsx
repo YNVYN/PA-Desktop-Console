@@ -45,7 +45,12 @@ import { ConfigSectionPage } from './pages/ConfigSectionPage'
 import { DeviceSettingsPage } from './pages/DeviceSettingsPage'
 import { LogsPage } from './pages/LogsPage'
 import { WebUiConfigPage } from './pages/WebUiConfigPage'
-import { isWebUiRoute, pageIdFromWebUiRoute } from './lib/webuiConfig'
+import { ClassicWebUiConfigPage, isClassicWebUiPage } from './pages/ClassicWebUiConfigPage'
+import { ClassicGenericWebUiPage } from './pages/ClassicGenericWebUiPage'
+import { ClassicAddressesPage } from './pages/ClassicAddressesPage'
+import { ClassicAddressGroupsPage } from './pages/ClassicAddressGroupsPage'
+import { ClassicServiceGroupsPage } from './pages/ClassicServiceGroupsPage'
+import { findWebUiPage, isWebUiRoute, pageIdFromWebUiRoute } from './lib/webuiConfig'
 import {
   loadDashboardPreferences,
   normalizeDashboardPreferences,
@@ -801,6 +806,10 @@ export function App(): JSX.Element {
   setActiveLanguage(language)
 
   useEffect(() => {
+    document.body.dataset.uiStyle = uiStyle
+  }, [uiStyle])
+
+  useEffect(() => {
     document.documentElement.lang = language === 'en' ? 'en' : 'zh-CN'
     try {
       window.localStorage.setItem('pa.language', language)
@@ -916,6 +925,29 @@ export function App(): JSX.Element {
     return <DashboardPage />
   }
 
+  const renderClassicRoute = (): JSX.Element => {
+    if (route === 'addresses') {
+      return <ClassicAddressesPage />
+    }
+    if (route === 'addressGroups') {
+      return <ClassicAddressGroupsPage />
+    }
+    if (route === 'serviceGroups') {
+      return <ClassicServiceGroupsPage />
+    }
+    if (isWebUiRoute(route)) {
+      const pageId = pageIdFromWebUiRoute(route)
+      if (isClassicWebUiPage(pageId)) {
+        return <ClassicWebUiConfigPage key={route} pageId={pageId} />
+      }
+      const page = findWebUiPage(pageId)
+      if (page?.handling === 'config' && page.scopes && page.scopes.length > 0) {
+        return <ClassicGenericWebUiPage key={route} pageId={pageId} />
+      }
+    }
+    return renderRoute()
+  }
+
   const contextValue: AppContextValue = {
     appVersion,
     session,
@@ -967,7 +999,7 @@ export function App(): JSX.Element {
   return (
     <AppContext.Provider value={contextValue}>
       {uiStyle === 'panos' ? (
-        <PanosShell>{renderRoute()}</PanosShell>
+        <PanosShell>{renderClassicRoute()}</PanosShell>
       ) : (
         <AppShell>{renderRoute()}</AppShell>
       )}

@@ -1,0 +1,51 @@
+/* ---------- IKE / IPSec crypto profiles ---------- */
+.crypto-toolbar { align-items: center; gap: 12px; }
+.crypto-toolbar .search-input { flex: 1; max-width: 430px; }
+.crypto-toolbar-meta { display: flex; align-items: center; gap: 12px; margin-left: auto; }
+.crypto-retry { margin-left: 8px; }
+.crypto-table { min-width: 980px; }
+.crypto-table th:nth-child(1) { width: 20%; }
+.crypto-table th:nth-child(2) { width: 30%; }
+.crypto-table th:nth-child(3) { width: 13%; }
+.crypto-table th:nth-child(4) { width: 24%; }
+.crypto-table th:nth-child(5) { width: 114px; }
+.crypto-name { display: flex; align-items: center; gap: 9px; min-width: 0; }
+.crypto-name strong { overflow: hidden; color: #24333e; font-size: 12.5px; text-overflow: ellipsis; white-space: nowrap; }
+.crypto-icon { display: inline-flex; align-items: center; justify-content: center; width: 29px; height: 29px; flex-shrink: 0; border-radius: 7px; background: #f1effb; color: #6554a8; }
+.crypto-algos { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; }
+.crypto-algos > span { color: #526876; font-size: 10.5px; line-height: 1.45; overflow-wrap: anywhere; }
+.crypto-lifetime { color: #5a6f7c; font-size: 11px; }
+.crypto-extras { color: #6d8190; font-size: 10.5px; line-height: 1.45; overflow-wrap: anywhere; }
+.crypto-editor { display: flex; flex-direction: column; gap: 14px; }
+.crypto-section { padding: 14px 15px; border: 1px solid #e1e9ee; border-radius: 9px; background: #fff; }
+.crypto-section-head { margin-bottom: 12px; }
+.crypto-section-head h3 { margin: 0; color: #273743; font-size: 12.5px; }
+.crypto-section-head p { margin: 3px 0 0; color: #7c8b95; font-size: 10.5px; line-height: 1.5; }
+.crypto-mode-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 12px; }
+.crypto-mode-card { display: flex; align-items: flex-start; gap: 8px; padding: 10px; border: 1px solid #dfe7ed; border-radius: 8px; background: #fff; color: #40515e; font: inherit; text-align: left; cursor: pointer; }
+.crypto-mode-card.is-selected { border-color: #65b5d6; background: #f1fafd; box-shadow: 0 0 0 2px rgba(28, 154, 204, 0.1); }
+.crypto-radio { width: 15px; height: 15px; flex-shrink: 0; margin-top: 1px; border: 1.5px solid #b6c4ce; border-radius: 50%; background: #fff; box-shadow: inset 0 0 0 3px #fff; }
+.crypto-mode-card.is-selected .crypto-radio { border-color: #0b8ec0; background: #0b8ec0; }
+.crypto-mode-card > span:last-child { display: flex; flex-direction: column; gap: 2px; }
+.crypto-mode-card strong { color: #2a3a46; font-size: 11.5px; }
+.crypto-mode-card small { color: #80909b; font-size: 10px; line-height: 1.45; }
+.crypto-option-block + .crypto-option-block { margin-top: 12px; }
+.crypto-option-title { display: block; margin-bottom: 7px; color: #4f6370; font-size: 11px; font-weight: 700; }
+.crypto-check-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 7px 12px; padding: 9px 10px; border: 1px solid #e2eaef; border-radius: 8px; background: #f9fbfc; }
+.crypto-check-grid .checkbox { font-size: 10.5px; line-height: 1.4; }
+.crypto-section .select { height: 30px; font-size: 10.5px; }
+.crypto-lifetime-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; align-items: start; }
+.crypto-value-unit { display: flex; gap: 6px; }
+.crypto-value-unit .input { flex: 1; height: 30px; font-size: 10.5px; }
+.crypto-value-unit .select { width: 100px; }
+.crypto-lifesize { display: flex; flex-direction: column; gap: 7px; padding-top: 19px; }
+.crypto-lifesize .checkbox { font-size: 11px; font-weight: 600; }
+.crypto-lifesize .input:disabled, .crypto-lifesize .select:disabled { background: #f4f6f8; color: #a2adb5; }
+.crypto-editor-note { color: #8b99a3; font-size: 10.5px; line-height: 1.5; }
+.crypto-editor-footer { display: flex; justify-content: flex-end; gap: 8px; width: 100%; }
+@media (max-width: 900px) {
+  .crypto-toolbar { align-items: stretch; flex-direction: column; }
+  .crypto-toolbar .search-input { max-width: none; }
+  .crypto-toolbar-meta { justify-content: space-between; margin-left: 0; }
+  .crypto-mode-grid, .crypto-check-grid, .crypto-lifetime-grid { grid-template-columns: 1fr; }
+}

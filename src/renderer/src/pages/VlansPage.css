@@ -1,0 +1,40 @@
+/* ---------- VLANs ---------- */
+.vlan-toolbar { align-items: center; gap: 12px; }
+.vlan-toolbar .search-input { flex: 1; max-width: 430px; }
+.vlan-toolbar-meta { display: flex; align-items: center; gap: 12px; margin-left: auto; }
+.vlan-retry { margin-left: 8px; }
+.vlan-table { min-width: 920px; }
+.vlan-table th:nth-child(1) { width: 20%; }
+.vlan-table th:nth-child(2) { width: 31%; }
+.vlan-table th:nth-child(3) { width: 17%; }
+.vlan-table th:nth-child(4) { width: 15%; }
+.vlan-table th:nth-child(5) { width: 114px; }
+.vlan-name { display: flex; align-items: center; gap: 9px; min-width: 0; }
+.vlan-name strong { overflow: hidden; color: #24333e; font-size: 12.5px; text-overflow: ellipsis; white-space: nowrap; }
+.vlan-icon { display: inline-flex; align-items: center; justify-content: center; width: 29px; height: 29px; flex-shrink: 0; border-radius: 7px; background: #eef6f2; color: #3d8b6a; }
+.vlan-chips { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
+.vlan-chips code { padding: 2px 5px; border-radius: 4px; background: #f0f5f8; color: #3d5666; font-size: 10.5px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+.vlan-chips > span { color: #7d8b95; font-size: 10.5px; }
+.vlan-mac-count { color: #556b79; font-size: 11px; }
+.vlan-editor { display: flex; flex-direction: column; gap: 14px; }
+.vlan-section { padding: 14px 15px; border: 1px solid #e1e9ee; border-radius: 9px; background: #fff; }
+.vlan-section-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; margin-bottom: 12px; }
+.vlan-section-head h3 { margin: 0; color: #273743; font-size: 12.5px; }
+.vlan-section-head p { margin: 3px 0 0; color: #7c8b95; font-size: 10.5px; line-height: 1.5; }
+.vlan-section .notice { padding: 8px 10px; font-size: 10.5px; margin-bottom: 8px; }
+.vlan-virtual-grid { margin-top: 12px; }
+.vlan-virtual-grid .select { height: 32px; font-size: 11px; }
+.vlan-member-hint { margin-top: 7px; color: #7f909c; font-size: 10px; line-height: 1.45; overflow-wrap: anywhere; }
+.vlan-mac-list { display: flex; flex-direction: column; gap: 6px; }
+.vlan-mac-row { display: grid; grid-template-columns: 1.1fr 1fr auto; gap: 6px; align-items: center; }
+.vlan-mac-row .input, .vlan-mac-row .select { height: 30px; font-size: 10.5px; }
+.vlan-mac-row .input { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+.vlan-empty-note { padding: 10px; border: 1px dashed #d5e1e8; border-radius: 7px; background: #f9fbfc; color: #81909a; font-size: 10.5px; text-align: center; }
+.vlan-editor-note { color: #8b99a3; font-size: 10.5px; line-height: 1.5; }
+.vlan-editor-footer { display: flex; justify-content: flex-end; gap: 8px; width: 100%; }
+@media (max-width: 900px) {
+  .vlan-toolbar { align-items: stretch; flex-direction: column; }
+  .vlan-toolbar .search-input { max-width: none; }
+  .vlan-toolbar-meta { justify-content: space-between; margin-left: 0; }
+  .vlan-mac-row { grid-template-columns: 1fr; }
+}

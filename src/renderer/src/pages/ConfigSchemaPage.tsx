@@ -2,12 +2,15 @@ import type { JSX } from 'react'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
   ChevronLeft,
+  Copy,
   ChevronRight,
   FileText,
   Folder,
   Layers,
   Lock,
   Plus,
+  Power,
+  PowerOff,
   RefreshCw,
   RotateCcw,
   Save,
@@ -29,8 +32,10 @@ import {
   attrOf,
   attrString,
   buildXPath,
+  cloneElement,
   constraintHintText,
   directNavChildren,
+  entryNameAttr,
   emptyElement,
   emptyRootForSteps,
   entrySupportsName,
@@ -65,6 +70,7 @@ import {
   summarizeEntry
 } from '../lib/configSchema'
 import { useApp } from '../lib/app-context'
+import { uniqueCopyName } from '../lib/copyName'
 import { messageOf, unwrap } from '../lib/api'
 import {
   Badge,
@@ -216,6 +222,21 @@ function sameSteps(left: PathStep[], right: PathStep[] | undefined): boolean {
   return left.every(
     (step, index) => step.key === right[index].key && step.name === right[index].name
   )
+}
+
+function disabledLeafForEntry(entrySchema: SchemaNode | null): SchemaNode | null {
+  if (!entrySchema) return null
+  for (const { key, node } of schemaChildNodes(entrySchema)) {
+    if (key !== 'disabled' || !isLeafSchema(node)) continue
+    const attr = attrOf(node)
+    if (attrString(attr, 'type') === 'bool') return node
+  }
+  return null
+}
+
+function isEntryDisabled(entryXml: XmlElement): boolean {
+  const node = entryXml.children.find((child) => child.tag === 'disabled')
+  return node?.text?.trim() === 'yes'
 }
 
 export function ConfigSchemaPage({
@@ -581,7 +602,7 @@ export function ConfigSchemaPage({
     }
     const ok = await confirm({
       title: '保存到候选配置',
-      message: `将替换当前节点并写入防火墙候选配置：\n${currentXPath}`,
+      message: '确定保存当前配置对象的修改吗？',
       details: [
         '保存前会重新读取当前节点，再合并本次表单修改。',
         '未显示字段、未知字段以及未编辑的敏感字段会保留。',
@@ -631,8 +652,8 @@ export function ConfigSchemaPage({
       return
     }
     const ok = await confirm({
-      title: '保存叶字段',
-      message: `将写入叶节点：\n${currentXPath}`,
+      title: '保存字段',
+      message: '确定保存当前字段的修改吗？',
       details: [
         '先重新读取该叶节点，再用完整元素替换它。',
         '仅写入候选配置，不会自动提交。',
@@ -732,10 +753,8 @@ export function ConfigSchemaPage({
     }
     const ok = await confirm({
       title: '新增条目',
-      message: named
-        ? `将在数组下新增条目“${name}”：\n${currentXPath}`
-        : `将在数组下新增一个条目：\n${currentXPath}`,
-      details: ['通过 action=set 在集合 XPath 上创建空条目。', '仅写入候选配置，不会自动提交。'],
+      message: named ? `确定新增“${name}”吗？` : '确定新增一个条目吗？',
+      details: ['新条目将写入候选配置，提交后生效。'],
       confirmLabel: '新增',
       danger: false
     })
@@ -762,6 +781,84 @@ export function ConfigSchemaPage({
     }
   }, [busy, confirm, currentSchema, currentXPath, newEntryName, notify, offline, reload])
 
+  const handleCopyEntry = useCallback(
+    async (entryXml: XmlElement, named: boolean): Promise<void> => {
+      if (busy || offline || !named || !currentSchema) return
+      const entrySchema = getArrayEntrySchema(currentSchema)
+      if (!entrySchema) return
+      const sourceName = entryXml.attributes.name ?? ''
+      if (!sourceName) return
+      const entries = (draftRef.current?.children ?? []).filter((child) => child.tag === 'entry')
+      const maxLen = Number(attrString(entryNameAttr(entrySchema), 'maxlen')) || 63
+      const copyName = uniqueCopyName(
+        sourceName,
+        entries.map((entry) => entry.attributes.name ?? '').filter(Boolean),
+        maxLen
+      )
+      setBusy(true)
+      setSaveError(null)
+      try {
+        const copy = cloneElement(entryXml)
+        copy.attributes.name = copyName
+        await unwrap(
+          window.pa.executeRawApi({
+            action: 'set',
+            xpath: currentXPath,
+            element: serializeElement(copy)
+          })
+        )
+        notify(`已复制“${sourceName}”为“${copyName}”（尚未提交）。`, 'success')
+        reload()
+      } catch (copyError) {
+        const message = messageOf(copyError)
+        setSaveError(message)
+        notify(`复制失败：${message}`, 'error')
+      } finally {
+        setBusy(false)
+      }
+    },
+    [busy, currentSchema, currentXPath, notify, offline, reload]
+  )
+
+  const handleToggleEntryDisabled = useCallback(
+    async (entryXml: XmlElement): Promise<void> => {
+      if (busy || offline || !currentSchema) return
+      const entrySchema = getArrayEntrySchema(currentSchema)
+      if (!entrySchema || !disabledLeafForEntry(entrySchema)) return
+      const name = entryXml.attributes.name
+      const label = name ? name : '未命名条目'
+      const nextDisabled = !isEntryDisabled(entryXml)
+      const updated = cloneElement(entryXml)
+      updated.children = updated.children.filter((child) => child.tag !== 'disabled')
+      if (nextDisabled) {
+        const disabledNode = emptyElement('disabled')
+        disabledNode.text = 'yes'
+        updated.children.push(disabledNode)
+      }
+      const entryXPath = buildXPath([...steps, name ? { key: 'entry', name } : { key: 'entry' }])
+      setBusy(true)
+      setSaveError(null)
+      try {
+        await unwrap(
+          window.pa.executeRawApi({
+            action: 'edit',
+            xpath: entryXPath,
+            element: serializeElement(updated)
+          })
+        )
+        notify(nextDisabled ? `已禁用“${label}”（尚未提交）。` : `已启用“${label}”（尚未提交）。`, 'success')
+        reload()
+      } catch (toggleFailure) {
+        const message = messageOf(toggleFailure)
+        setSaveError(message)
+        notify(`切换条目状态失败：${message}`, 'error')
+      } finally {
+        setBusy(false)
+      }
+    },
+    [busy, currentSchema, notify, offline, reload, steps]
+  )
+
   const handleDeleteEntry = useCallback(
     async (entryXml: XmlElement, index: number, named: boolean): Promise<void> => {
       if (busy || offline) return
@@ -774,10 +871,7 @@ export function ConfigSchemaPage({
       const ok = await confirm({
         title: '删除条目',
         message: `确定删除“${label}”吗？`,
-        details: [
-          '删除会立即写入防火墙候选配置，提交后生效。',
-          `节点：${entryXPath}`
-        ],
+        details: ['删除会立即写入防火墙候选配置，提交后生效。'],
         confirmLabel: '删除',
         danger: true
       })
@@ -925,16 +1019,13 @@ export function ConfigSchemaPage({
             </IconButton>
           ) : null}
         </div>
-        <div className="schema-field-meta">
-          <code>{key}</code>
-          {sensitive ? (
+        {sensitive ? (
+          <div className="schema-field-meta">
             <span className="schema-lock">
               <Lock size={11} /> 敏感值不回显
             </span>
-          ) : null}
-          {attr['skip-display'] === 'yes' ? <Badge tone="amber">WebUI 隐藏</Badge> : null}
-          {attr.disabled === 'yes' ? <Badge tone="neutral">平台禁用</Badge> : null}
-        </div>
+          </div>
+        ) : null}
       </Field>
     )
   }
@@ -950,7 +1041,6 @@ export function ConfigSchemaPage({
     const help = localizedFieldHelpText(node)
     const required = isRequiredNode(node)
     const present = Boolean(draft && findElementAtPath(draft, path))
-    const isUnion = isUnionSchema(node)
     return (
       <section
         key={pathId(path)}
@@ -960,11 +1050,7 @@ export function ConfigSchemaPage({
         <header className="schema-group-head">
           <div className="schema-group-title-wrap">
             <span className="schema-group-title">{label}</span>
-            <code>{key}</code>
-            <Badge tone="blue">{isUnion ? '联合' : '对象'}</Badge>
             {required ? <Badge tone="red">必填</Badge> : null}
-            <Badge tone={present ? 'green' : 'amber'}>{present ? '已配置' : '未配置'}</Badge>
-            {attr['skip-display'] === 'yes' ? <Badge tone="amber">WebUI 隐藏</Badge> : null}
           </div>
           {help ? <p className="schema-group-help">{help}</p> : null}
         </header>
@@ -1072,12 +1158,8 @@ export function ConfigSchemaPage({
         <span className="schema-card-copy">
           <span className="schema-card-title-row">
             <span className="schema-card-title">{label}</span>
-            <code>{key}</code>
-            <Badge tone="blue">{kind === 'array' ? '数组' : '对象'}</Badge>
-            <Badge tone={present ? 'green' : 'amber'}>{present ? '已配置' : '未配置'}</Badge>
             {required ? <Badge tone="red">必填</Badge> : null}
-            {attr['skip-display'] === 'yes' ? <Badge tone="amber">WebUI 隐藏</Badge> : null}
-            {detail ? <span className="schema-card-detail">{detail}</span> : null}
+            {detail && present ? <span className="schema-card-detail">{detail}</span> : null}
           </span>
           {help ? <span className="schema-card-help">{help}</span> : null}
         </span>
@@ -1091,7 +1173,7 @@ export function ConfigSchemaPage({
     return (
       <details className="schema-add" key={`add-${pathId(containerPath)}`}>
         <summary>
-          <Plus size={13} /> 添加可选字段 <span>{hiddenLeaves.length}</span>
+          <Plus size={13} /> 显示更多设置 <span>{hiddenLeaves.length}</span>
         </summary>
         <div className="schema-add-menu">
           {hiddenLeaves.map((item) => (
@@ -1102,7 +1184,6 @@ export function ConfigSchemaPage({
               onClick={() => addOptionalField(item.path)}
             >
               <span>{localizedFieldLabel(item.node, item.key)}</span>
-              <code>{item.key}</code>
             </button>
           ))}
         </div>
@@ -1119,6 +1200,9 @@ export function ConfigSchemaPage({
     const hiddenLeaves: HiddenLeaf[] = []
     for (const { key, node } of schemaChildNodes(containerNode)) {
       if (isAttributeField(key)) continue
+      if (containerNode === currentSchema && key === 'disabled' && isLeafSchema(node) && attrString(attrOf(node), 'type') === 'bool') {
+        continue
+      }
       const childPath = [...relPath, key]
       const type = nodeTypeOf(node)
       if (key === 'choice' || isChoiceSchema(node)) {
@@ -1166,7 +1250,7 @@ export function ConfigSchemaPage({
       return (
         <div className="schema-array-form">
           <div className="schema-inline-note">
-            <Layers size={14} /> 成员数组：每个值保存为一个 <code>&lt;member&gt;</code> 元素。
+            <Layers size={14} /> 列表成员：可添加、修改或删除成员后保存。
           </div>
           <div className="schema-member-list">
             {memberDraft.map((value, index) => (
@@ -1232,7 +1316,7 @@ export function ConfigSchemaPage({
                 loading={busy}
                 disabled={!dirty || offline}
               >
-                保存成员列表
+                保存列表
               </Button>
             </div>
           </div>
@@ -1242,6 +1326,7 @@ export function ConfigSchemaPage({
 
     const entrySchema = getArrayEntrySchema(arrayNode)
     const named = entrySchema ? entrySupportsName(entrySchema) : false
+    const supportsDisable = Boolean(disabledLeafForEntry(entrySchema))
     const entries = draft ? draft.children.filter((child) => child.tag === 'entry') : []
     const visibleEntries = entries.slice(0, entryLimit)
     return (
@@ -1252,12 +1337,8 @@ export function ConfigSchemaPage({
         {entrySchema ? (
           <div className="schema-add-entry">
             <Field
-              label={named ? '新条目名称' : '新增未命名条目'}
-              hint={
-                named
-                  ? `使用 action=set 在当前数组的 XPath 上创建条目。共 ${entries.length} 个条目。`
-                  : '该数组的条目没有 name 属性，只支持创建一个条目。'
-              }
+              label={named ? '名称' : '新增条目'}
+              hint={named ? '输入名称后创建；新条目将写入候选配置。' : '当前列表只支持一个条目。'}
               className="schema-add-entry-field"
             >
               <div className="schema-add-entry-row">
@@ -1308,6 +1389,7 @@ export function ConfigSchemaPage({
               const name = entryXml.attributes.name
               const label = named && name ? name : named ? '未命名条目' : `条目 ${index + 1}`
               const summary = summarizeEntry(entrySchema, entryXml, 3, true)
+              const disabled = supportsDisable && isEntryDisabled(entryXml)
               return (
                 <div className="schema-entry-row" key={`entry-${name ?? index}-${index}`}>
                   <button
@@ -1316,7 +1398,7 @@ export function ConfigSchemaPage({
                     onClick={() => void openEntry(named && name ? name : undefined)}
                     aria-label={`编辑条目 ${label}`}
                   >
-                    <span className="schema-entry-name">{label}</span>
+                    <span className="schema-entry-name">{label}{disabled ? <Badge tone="amber">已禁用</Badge> : null}</span>
                     <span className="schema-entry-summary">
                       {summary.length > 0 ? (
                         summary.map((item) => (
@@ -1331,6 +1413,24 @@ export function ConfigSchemaPage({
                     </span>
                     <ChevronRight size={16} className="schema-card-chevron" />
                   </button>
+                  {supportsDisable ? (
+                    <IconButton
+                      label={disabled ? `启用条目 ${label}` : `禁用条目 ${label}`}
+                      onClick={() => void handleToggleEntryDisabled(entryXml)}
+                      disabled={busy || offline}
+                    >
+                      {disabled ? <Power size={14} /> : <PowerOff size={14} />}
+                    </IconButton>
+                  ) : null}
+                  {named && name ? (
+                    <IconButton
+                      label={`复制条目 ${label}`}
+                      onClick={() => void handleCopyEntry(entryXml, named)}
+                      disabled={busy || offline}
+                    >
+                      <Copy size={14} />
+                    </IconButton>
+                  ) : null}
                   <IconButton
                     label={`删除条目 ${label}`}
                     tone="danger"
@@ -1380,15 +1480,13 @@ export function ConfigSchemaPage({
               {renderLeafEditor(leafNode, key, [key], leafInput, setLeafInput)}
             </div>
           </div>
-          <div className="schema-field-meta">
-            <code>{key}</code>
-            {sensitive ? (
+          {sensitive ? (
+            <div className="schema-field-meta">
               <span className="schema-lock">
                 <Lock size={11} /> 敏感值不回显
               </span>
-            ) : null}
-            {attr['skip-display'] === 'yes' ? <Badge tone="amber">WebUI 隐藏</Badge> : null}
-          </div>
+            </div>
+          ) : null}
         </Field>
         <div className="schema-form-footer">
           <div className="schema-form-status">
@@ -1457,9 +1555,7 @@ export function ConfigSchemaPage({
           <div className="schema-main-titles">
             <div className="schema-main-title-row">
               <h2>{sameSteps(steps, initialSteps) && rootLabel ? rootLabel : currentTitle(currentSchema, steps)}</h2>
-              <Badge tone="blue">{nodeTypeText(currentSchema)}</Badge>
             </div>
-            <code className="schema-xpath">{currentXPath}</code>
           </div>
           <div className="schema-main-actions">
             <Button

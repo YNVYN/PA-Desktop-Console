@@ -2,6 +2,7 @@ import type { JSX } from 'react'
 import { useMemo, useState } from 'react'
 import type { NatRule } from '@shared/types'
 import {
+  Copy,
   ArrowDown,
   ArrowUp,
   Network,
@@ -15,6 +16,7 @@ import {
 import { NatForm } from '../components/forms/NatForm'
 import { useApp } from '../lib/app-context'
 import { messageOf } from '../lib/api'
+import { uniqueCopyName } from '../lib/copyName'
 import { usePagedList } from '../lib/use-paged-list'
 import {
   Badge,
@@ -89,6 +91,7 @@ export function NatPoliciesPage(): JSX.Element {
     refreshing,
     offline,
     updateRecord,
+    createRecord,
     deleteRecord,
     moveRule,
     notify,
@@ -102,6 +105,17 @@ export function NatPoliciesPage(): JSX.Element {
   )
   const { page, setPage, pageCount, pageItems, total } = usePagedList(filtered, query)
   const loading = refreshing && !updatedAt.natRules && snapshot.natRules.length === 0
+
+  const duplicate = async (rule: NatRule): Promise<void> => {
+    if (offline) return
+    const name = uniqueCopyName(rule.name, snapshot.natRules.map((item) => item.name), 63)
+    try {
+      await createRecord('natRules', { ...rule, name })
+      notify(`已复制 NAT 策略“${rule.name}”为“${name}”`, 'success')
+    } catch (err) {
+      notify(`复制失败：${messageOf(err)}`, 'error')
+    }
+  }
 
   const remove = async (rule: NatRule): Promise<void> => {
     const ok = await confirm({
@@ -289,6 +303,13 @@ export function NatPoliciesPage(): JSX.Element {
                               onClick={() => void toggle(rule)}
                             >
                               {rule.disabled ? <Power size={15} /> : <PowerOff size={15} />}
+                            </IconButton>
+                            <IconButton
+                              label="复制"
+                              disabled={offline}
+                              onClick={() => void duplicate(rule)}
+                            >
+                              <Copy size={15} />
                             </IconButton>
                             <IconButton
                               label="编辑"
