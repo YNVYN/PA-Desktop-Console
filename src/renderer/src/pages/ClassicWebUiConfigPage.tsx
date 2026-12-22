@@ -52,6 +52,7 @@ import { ClassicInterfaceMgmtProfilePage } from './ClassicInterfaceMgmtProfilePa
 import { ClassicMonitorProfilePage } from './ClassicMonitorProfilePage'
 import { ClassicBfdProfilePage } from './ClassicBfdProfilePage'
 import { ClassicLdapProfilePage } from './ClassicLdapProfilePage'
+import { ClassicLldpProfilePage } from './ClassicLldpProfilePage'
 
 const CLASSIC_WEBUI_PAGES = new Set<string>([
   'network/ipsec-tunnels',
@@ -110,7 +111,8 @@ const CLASSIC_WEBUI_PAGES = new Set<string>([
   'network/network-profiles/interface-mgmt',
   'network/network-profiles/tunnel-monitor',
   'network/network-profiles/bfd-profile',
-  'device/server-profile/ldap'
+  'device/server-profile/ldap',
+  'network/network-profiles/lldp-profile'
 ])
 
 export function isClassicWebUiPage(pageId: string): boolean {
@@ -169,6 +171,7 @@ export function ClassicWebUiConfigPage({ pageId }: { pageId: string }): JSX.Elem
   if (pageId === 'network/network-profiles/tunnel-monitor') return <ClassicMonitorProfilePage />
   if (pageId === 'network/network-profiles/bfd-profile') return <ClassicBfdProfilePage />
   if (pageId === 'device/server-profile/ldap') return <ClassicLdapProfilePage />
+  if (pageId === 'network/network-profiles/lldp-profile') return <ClassicLldpProfilePage />
   if (pageId === 'network/routing/logical-routers') return <ClassicLogicalRoutersPage />
   if (['network/routing/routing-profiles/ospf', 'network/routing/routing-profiles/ospfv3', 'network/routing/routing-profiles/ripv2', 'network/routing/routing-profiles/multicast', 'network/routing/routing-profiles/bgp'].includes(pageId)) return <ClassicRoutingTimerProfilesPage pageId={pageId} />
   return <div className="cw-page" />

@@ -423,6 +423,11 @@
   - 弹窗 800px：Profile Name、Administrator Use Only、Server List（行内 NAME/LDAP SERVER/PORT，Add/删除）、Server Settings（Type active-directory/e-directory/sun/other、Base DN、Bind DN、Password、Confirm Password、Bind Timeout、Search Timeout、Retry Interval、Require SSL/TLS secured connection、Verify Server Certificate for SSL sessions）；
   - `.94` 验证 `ldap-v2-v06`（admin-use-only yes、active-directory、base dc=example,dc=com、bind dn cn=admin,dc=example,dc=com、password、Bind Timeout 10、Search Timeout 15、Retry 60、SSL/TLS no、server s1 192.168.13.94:389）创建、编辑回显、删除与清理；额外验证 SSL/TLS 关闭时写入 `<ssl>no</ssl>`；
   - 已知差异：Server List 为行内编辑，真实页面是 Add/Delete 表格；未限制 server 最多 4 个；Password 读回为加密值、页面不回显，编辑留空保留旧值（未测清除）；未联调 LDAP 认证配置文件或 User-ID；未实现真实页面的 certificate profile/证书校验细节。
+- 页面专属升级：`network/network-profiles/lldp-profile`（`ClassicLldpProfilePage.tsx`）：
+  - 列表：`NAME / MODE / SNMP SYSLOG NOTIFICATION / PORT DESCRIPTION / SYSTEM NAME / SYSTEM DESCRIPTION / SYSTEM CAPABILITIES / MANAGEMENT ADDRESS`；底部 `Add / Delete / Clone / PDF-CSV`；
+  - 弹窗 400px：Name、Mode（transmit-receive/transmit-only/receive-only）、SNMP Syslog Notification、Optional TLVS（Port Description、System Description、System Name、System Capabilities）、Management Address（enable 复选框 + 表 NAME/INTERFACE/IP CHOICE/Add/删除/上下移）；
+  - `.94` 验证 `lldp-v2-v06`（transmit-only、syslog notification yes、4 个 optional TLV 全部 yes、management address m1 指向临时 seed 的 ethernet1/8 与 192.168.13.94）创建、编辑回显、删除与清理；额外验证 `<choice>` 包装不被接受，`ipv4`/`ipv6` 必须是 entry 直接子元素；Management Address interface 必须是已配置接口；
+  - 已知差异：Management Address 的 IP CHOICE 在 UI 上是一列内嵌 select+输入框，真实页面是独立列/选择器；管理地址表使用行内编辑与上下移，真实页面为 Add/Delete/Move Up/Move Down；未限制 iplist 最多 4 项；未联调 LLDP 邻居/接口状态显示；未实现真实页面的 SNMP syslog 通知细节。
 - Applications（`objects/applications`）本轮未升级：真实页面为 4700 条应用、分类/子分类树形分组、启用/禁用/Import/Export/Review Policies/Edit Tags 的复杂页面，需要单独一轮或多轮处理。
 
 - 尚未迁移的范围：路由定时器页面的非定时器页签，以及其他非优先级配置页（安全策略、对象、设备设置、监视器等）仍暂时回退到共享原生页面；已在文档中明确标注。

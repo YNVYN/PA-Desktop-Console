@@ -361,3 +361,10 @@
 - 列表：`NAME / LOCATION / SERVERS / OTHERS`。
 - Add 弹窗 800×462：Profile Name、Administrator Use Only、Server List（NAME），Server Settings（Type、Base DN、Bind DN、Password、Confirm Password、Bind Timeout、Search Timeout、Retry Interval、Require SSL/TLS secured connection、Verify Server Certificate for SSL sessions）。
 - 配置位于 `shared.server-profile.ldap`；server 最多 4 个，port 默认 389；SSL 默认 yes。
+
+## LLDP Profile 真实基线
+
+- 路由：`#network::vsys1::network/network-profiles/lldp-profile`
+- 列表：`NAME / MODE / SNMP SYSLOG NOTIFICATION / PORT DESCRIPTION / SYSTEM NAME / SYSTEM DESCRIPTION / SYSTEM CAPABILITIES / MANAGEMENT ADDRESS`。
+- Add 弹窗 400×588：Name、Mode（transmit-receive/transmit-only/receive-only）、SNMP Syslog Notification、Optional TLVS（Port Description、System Description、System Name、System Capabilities）、Management Address 表（NAME / INTERFACE / IP CHOICE，Add/Delete/Move Up/Move Down）。
+- 配置位于 `devices.entry.network.profiles.lldp-profile`；Management Address 的 IP 以 entry 直接子元素 `ipv4`/`ipv6` 写入（不是 `<choice>` 包装）；`interface` 必须是已配置接口，本次 E2E 临时 seed `ethernet1/8`。

@@ -260,6 +260,8 @@
 | 184 | BFD Profile v2 弹窗 |
 | 185 | LDAP Server Profile v2 列表（含测试行） |
 | 186 | LDAP Server Profile v2 弹窗 |
+| 187 | LLDP Profile v2 列表（含测试行） |
+| 188 | LLDP Profile v2 弹窗 |
 
 ## 请确认
 

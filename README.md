@@ -50,7 +50,7 @@ PA Desktop Console（PDC）是面向 Windows 的 Palo Alto Networks PAN-OS 防�
 - **设备概览**：型号、PAN-OS 版本、运行时间、管理地址、CPU/内存、应用与威胁库版本、待提交变更；概览卡片与快捷入口可在设置中自由选择；快捷入口覆盖全部 120 个可导航配置页面，支持搜索和多选。
 - **对象与策略管理**：地址、地址组、服务组、服务、标签、安全策略、NAT、接口、安全域、虚拟路由器、计划及安全配置文件等高频对象提供专用图形化页面；所有可新增条目均支持复制，数组配置页统一提供搜索、分页、批量删除与编辑抽屉。
 - **策略与路由**：10 个策略页面各自独立，安全策略与默认规则分标签页；虚拟路由器支持接口成员、IPv4 静态路由快速添加与批量导入。
-- **图形化配置**：核心高频对象使用专属图形化表单，其余页面使用清理后的 schema 表单；字段与新增名称均带本地化与格式校验。经典模式当前有 57 个专属页面（另有 3 个既有路由拦截），其余 63 个 config 页面仍使用 schema 通用表单；详细适配清单见 [docs/webui-graphical-pages.md](docs/webui-graphical-pages.md)，当前覆盖范围与已知差异见 [docs/classic-webui-status.md](docs/classic-webui-status.md)。
+- **图形化配置**：核心高频对象使用专属图形化表单，其余页面使用清理后的 schema 表单；字段与新增名称均带本地化与格式校验。经典模式当前有 58 个专属页面（另有 3 个既有路由拦截），其余 62 个 config 页面仍使用 schema 通用表单；详细适配清单见 [docs/webui-graphical-pages.md](docs/webui-graphical-pages.md)，当前覆盖范围与已知差异见 [docs/classic-webui-status.md](docs/classic-webui-status.md)。
 - **多设备管理**：支持保存多个防火墙、快速切换设备与独立缓存，添加设备不会覆盖当前设备配置。
 - **日志查询**：系统、流量、威胁、配置、URL、WildFire、HIP Match、GlobalProtect、数据过滤、关联事件（含详情/类别）、User-ID、认证、GTP、外部、IP 标签、解密日志；支持查询条件、条数、`skip` 与 `dir`。
 - **提交**：完整提交、强制提交（`force`）与部分提交（`action=partial`，支持排除共享对象、排除设备与网络配置及按管理员提交）；提交页支持“恢复到运行配置”，确认后调用 `type=op` 的 `<revert><config/></revert>` 丢弃候选配置中未提交的更改，不改变运行配置。

@@ -1,8 +1,8 @@
 # 经典模式（真实 PAN-OS WebUI 风格）迁移状态
 
 - 目标 ID：`goal-e49c0128-8733-4c36-82bb-68d60ca81f46`
-- 轮次：55/60
-- 状态：**未完全达成**。已完成 57 个专属 v2 页面（54 个 config 页 + 3 个 existing 原生路由拦截），其中 14 个优先页、9 个策略页、18 个对象/既有路由页、13 个设备页、3 个网络页；仍有 63 个 config 页在经典通用页内使用 schema 通用表单。
+- 轮次：56/60
+- 状态：**未完全达成**。已完成 58 个专属 v2 页面（55 个 config 页 + 3 个 existing 原生路由拦截），其中 14 个优先页、9 个策略页、18 个对象/既有路由页、13 个设备页、4 个网络页；仍有 62 个 config 页在经典通用页内使用 schema 通用表单。
 - 发布：按用户授权准备 0.0.6 的 commit / push / tag；经典页面工作未完全结束，仍有 63 个 config 页面使用 schema 通用表单，详见下方剩余列表。
 
 ## 覆盖范围
@@ -11,10 +11,10 @@
 
 | 类型 | 数量 | 经典模式处理 |
 | --- | ---: | --- |
-| `handling=config` | 117 | 全部进入经典模式；其中 54 页为专属 v2，其余 63 页走经典通用页 |
+| `handling=config` | 117 | 全部进入经典模式；其中 55 页为专属 v2，其余 62 页走经典通用页 |
 | `handling=existing` | 3 | 全部拦截原生路由，使用专属 v2（addresses / addressGroups / serviceGroups） |
 | `handling=exclude` | 12 | 不参与映射 |
-| 合计映射页 | 120 | 57 页专属 v2 + 63 页经典通用页 |
+| 合计映射页 | 120 | 58 页专属 v2 + 62 页经典通用页 |
 
 - `App.tsx` 的 `renderClassicRoute` 会把所有 `webui:*` config 页交给 `ClassicWebUiConfigPage` 或 `ClassicGenericWebUiPage`；`addresses`、`addressGroups`、`serviceGroups` 三个原生路由也被拦截。经典模式下不再回退到原生 WebUI 配置页。
 - 非 `webui:*` 路由（Dashboard/ACC/Monitor/控制台工具等）不在本次范围内。
@@ -26,7 +26,7 @@
 - 真实 WebUI 参考流程与截图：`preview-v0.0.6/webui-reference/` 与 `README.md`。
 - 逐页细节：`docs/webui-graphical-pages.md`。
 
-## 专属 v2 页面（57）
+## 专属 v2 页面（58）
 
 ### 14 个优先页
 
@@ -94,13 +94,14 @@
 - `device/server-profile/kerberos`（Kerberos Server Profile；Admin Use Only、host/port 服务器表）
 - `device/server-profile/ldap`（LDAP Server Profile；Server List、Type/Base DN/Bind DN/超时/SSL 设置）
 
-### 网络页（3）
+### 网络页（4）
 
 - `network/network-profiles/interface-mgmt`（Interface Management Profile；管理/网络服务复选框、permitted IP 表）
 - `network/network-profiles/tunnel-monitor`（Monitor Profile；Action/Interval/Threshold，内置 default 行）
 - `network/network-profiles/bfd-profile`（BFD Profile；Active/Passive、计时器、multihop/TTL，内置 default 行）
+- `network/network-profiles/lldp-profile`（LLDP Profile；模式、Syslog 通知、Optional TLVs、Management Address）
 
-## 经典通用页（63 个 config 页）
+## 经典通用页（62 个 config 页）
 
 - `ClassicGenericWebUiPage.tsx` 列出页面作用域。
 - `WebUiScopeEditor.tsx` 的 `classic` 分支：
@@ -133,7 +134,7 @@
   - i18n 提取：缺失 0/0
   - `node scripts/check-secrets.mjs`
   - `git diff --check`
-- 截图：`preview-v0.0.6/`（共 186 张编号截图 + 真实参考）；真实参考：`preview-v0.0.6/webui-reference/`。
+- 截图：`preview-v0.0.6/`（共 188 张编号截图 + 真实参考）；真实参考：`preview-v0.0.6/webui-reference/`。
 
 ## 解除剩余阻塞
 

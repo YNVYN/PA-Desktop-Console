@@ -4239,7 +4239,24 @@
     "请至少添加一个 LDAP 服务器。": "Add at least one LDAP server.",
     "请输入 LDAP 服务器的 IP 地址或 FQDN。": "Enter the IP address or FQDN of the LDAP server.",
     "请输入 LDAP 服务器配置文件名称。": "Enter an LDAP server profile name.",
-    "验证 SSL 会话的服务器证书": "Verify Server Certificate for SSL sessions"
+    "验证 SSL 会话的服务器证书": "Verify Server Certificate for SSL sessions",
+    "IP 类型": "IP TYPE",
+    "LLDP 配置文件": "LLDP Profile",
+    "LLDP 配置文件读取失败：": "Failed to load LLDP profiles: ",
+    "SNMP Syslog 通知": "SNMP Syslog Notification",
+    "删除 LLDP 配置文件": "Delete LLDP Profile",
+    "可选 TLV": "Optional TLVS",
+    "启用管理地址": "Enable Management Address",
+    "启用管理地址 TLV 时至少添加一个管理地址。": "Add at least one management address when management address TLV is enabled.",
+    "已存在同名 LLDP 配置文件。": "An LLDP profile with this name already exists.",
+    "当前 LLDP 配置文件的修改尚未保存，关闭后会丢失。": "Changes to this LLDP profile will be lost on close.",
+    "当前离线：LLDP 配置文件编辑已禁用。": "Offline: editing is disabled.",
+    "端口描述": "Port Description",
+    "管理地址名称必须唯一。": "Management address names must be unique.",
+    "系统名称": "System Name",
+    "系统描述": "System Description",
+    "系统能力": "System Capabilities",
+    "请输入 LLDP 配置文件名称。": "Enter an LLDP profile name."
   },
   "patterns": [
     {
@@ -7693,6 +7710,38 @@
     {
       "source": "确定删除选中的 __PA0__ 个 LDAP 服务器配置文件吗？",
       "target": "Delete __PA0__ selected LDAP server profiles?"
+    },
+    {
+      "source": "已保存 LLDP 配置文件“__PA0__”（尚未提交）。",
+      "target": "LLDP profile “__PA0__” saved (not yet committed)."
+    },
+    {
+      "source": "已创建 LLDP 配置文件“__PA0__”（尚未提交）。",
+      "target": "LLDP profile “__PA0__” created (not yet committed)."
+    },
+    {
+      "source": "已删除 __PA0__ 个 LLDP 配置文件（尚未提交）。",
+      "target": "__PA0__ LLDP profile(s) deleted (not yet committed)."
+    },
+    {
+      "source": "确定删除 LLDP 配置文件“__PA0__”吗？",
+      "target": "Delete LLDP profile “__PA0__”?"
+    },
+    {
+      "source": "确定删除选中的 __PA0__ 个 LLDP 配置文件吗？",
+      "target": "Delete __PA0__ selected LLDP profiles?"
+    },
+    {
+      "source": "第 __PA0__ 个管理地址：名称必填（最多 31 个安全字符）。",
+      "target": "Management row __PA0__: name is required (up to 31 safe characters)."
+    },
+    {
+      "source": "第 __PA0__ 个管理地址：请输入有效 IPv4 或 IPv6 地址。",
+      "target": "Management row __PA0__: enter a valid IPv4 or IPv6 address."
+    },
+    {
+      "source": "第 __PA0__ 个管理地址：请输入有效接口名称。",
+      "target": "Management row __PA0__: enter a valid interface name."
     }
   ]
 }
