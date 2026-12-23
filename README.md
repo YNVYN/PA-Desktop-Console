@@ -113,9 +113,11 @@ PA Desktop Console（PDC）是面向 Windows 的 Palo Alto Networks PAN-OS 防�
 
 - **MSI 安装包**：`PA-Desktop-Console-<version>-win-x64.msi`
   - 简体中文现代化单页安装流程：选择安装目录后直接安装，完成页可立即运行。
-  - 目录浏览使用 Windows 原生文件夹选择器；按所有用户安装，创建桌面与开始菜单快捷方式。
+  - 目录浏览使用 WiX 标准 `BrowseDlg` 目录选择对话框（通过 `_BrowseProperty` 绑定当前安装目录）；按所有用户安装，创建桌面与开始菜单快捷方式。
 - **免安装版**：`PA-Desktop-Console-<version>-win-x64-portable.zip`，解压后运行 `PA Desktop Console.exe`。
 - 每个产物均提供同名 `.sha256` 文件。
+
+> **0.0.6 重发说明**：修复 MSI 安装页“浏览...”按钮无响应的问题。目录浏览改用 WiX 标准 `BrowseDlg`，并移除了旧的自定义文件夹选择 DLL；已下载旧 0.0.6 安装包的用户请重新下载。
 
 体积优化：发布包仅保留 Electron 的 `zh-CN` 与 `en-US` 语言资源，Windows 便携包使用最高压缩级别重新打包；相较早期版本可减少语言资源占用（完整安装仍需 Electron 运行时）。
 

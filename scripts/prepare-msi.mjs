@@ -16,7 +16,7 @@ if (!fs.existsSync(templatePath)) {
 }
 const modernUiPath = path.resolve('scripts/msi-modern-ui.xml')
 if (!fs.existsSync(modernUiPath)) {
-  throw new Error(`Modern MSI UI source not found: ${modernUiPath}`)
+  throw new Error('Modern MSI UI source not found: ' + modernUiPath)
 }
 const wixPath = (file) => {
   const absolute = path.resolve(file)
@@ -24,6 +24,23 @@ const wixPath = (file) => {
     ? absolute
     : `Z:${absolute.replace(/\//g, '\\')}`
 }
+
+const uiSource = fs.readFileSync(modernUiPath, 'utf8')
+const productMarker = '===PRODUCT==='
+const fragmentMarker = '===FRAGMENT==='
+const productStart = uiSource.indexOf(productMarker)
+const fragmentStart = uiSource.indexOf(fragmentMarker)
+if (productStart < 0 || fragmentStart < 0) {
+  throw new Error('scripts/msi-modern-ui.xml is missing a section marker')
+}
+const productUi = uiSource.slice(productStart + productMarker.length, fragmentStart).trim()
+const fragmentUi = uiSource
+  .slice(fragmentStart + fragmentMarker.length)
+  .trim()
+  .replace('__INSTALL_BACKDROP__', wixPath('build/msi/install-backdrop.bmp'))
+  .replace('__EXIT_BACKDROP__', wixPath('build/msi/exit-backdrop.bmp'))
+  .replace(/__PRODUCT_NAME__/g, '${productName}')
+
 let template = fs.readFileSync(templatePath, 'utf8')
 let changed = false
 
@@ -49,25 +66,9 @@ replaceOnce(
   'downgrade warning'
 )
 
+const blockEndMarker = '    <Directory Id="TARGETDIR" Name="SourceDir">'
 if (!template.includes('PDCModernUI')) {
-  const uiSource = fs.readFileSync(modernUiPath, 'utf8')
-  const productMarker = '===PRODUCT==='
-  const fragmentMarker = '===FRAGMENT==='
-  const productStart = uiSource.indexOf(productMarker)
-  const fragmentStart = uiSource.indexOf(fragmentMarker)
-  if (productStart < 0 || fragmentStart < 0) {
-    throw new Error('scripts/msi-modern-ui.xml is missing a section marker')
-  }
-  const productUi = uiSource.slice(productStart + productMarker.length, fragmentStart).trim()
-  let fragmentUi = uiSource.slice(fragmentStart + fragmentMarker.length).trim()
-  fragmentUi = fragmentUi
-    .replace('__INSTALL_BACKDROP__', wixPath('build/msi/install-backdrop.bmp'))
-    .replace('__EXIT_BACKDROP__', wixPath('build/msi/exit-backdrop.bmp'))
-    .replace('__FOLDER_PICKER_DLL__', wixPath('build/msi/PdcFolderPicker.dll'))
-    .replace(/__PRODUCT_NAME__/g, '${productName}')
-
   const blockStartMarker = '      {{ if (isRunAfterFinish) { }}\n        <Property Id="WIXUI_EXITDIALOGOPTIONALCHECKBOX"'
-  const blockEndMarker = '    <Directory Id="TARGETDIR" Name="SourceDir">'
   const start = template.indexOf(blockStartMarker)
   const end = template.indexOf(blockEndMarker, start)
   if (start < 0 || end < 0) {
@@ -78,6 +79,26 @@ if (!template.includes('PDCModernUI')) {
   const closingIndex = template.lastIndexOf(closing)
   if (closingIndex < 0) throw new Error('MSI template is missing the closing Wix tag')
   template = template.slice(0, closingIndex) + '\n' + fragmentUi + '\n' + template.slice(closingIndex)
+  changed = true
+} else {
+  // Re-apply the modern UI when the template was already patched by an earlier run.
+  const productStartMarker = '<Property Id="ARPNOMODIFY" Value="1"/>'
+  const start = template.indexOf(productStartMarker)
+  const end = template.indexOf(blockEndMarker, start)
+  if (start < 0 || end < 0) {
+    throw new Error('MSI template already has PDCModernUI but its product UI block could not be located')
+  }
+  template = template.slice(0, start) + productUi + '\n{{ } -}}\n\n' + template.slice(end)
+  const fragmentStartMarker = '<Fragment>\n    <Binary Id="PDCInstallBackdrop"'
+  const fragmentStartIndex = template.indexOf(fragmentStartMarker)
+  const fragmentEndIndex = template.indexOf('</Fragment>', fragmentStartIndex)
+  if (fragmentStartIndex < 0 || fragmentEndIndex < 0) {
+    throw new Error('MSI template already has PDCModernUI but its UI fragment could not be located')
+  }
+  template =
+    template.slice(0, fragmentStartIndex) +
+    fragmentUi +
+    template.slice(fragmentEndIndex + '</Fragment>'.length)
   changed = true
 }
 

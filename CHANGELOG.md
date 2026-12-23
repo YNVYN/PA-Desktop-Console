@@ -1,6 +1,6 @@
 # Changelog
 
-## [0.0.6] - 2026-12-22
+## [0.0.6] - 2026-12-23
 
 ### Added
 - Tailored graphical WebUI configuration pages replacing generic entry lists/forms for high-frequency objects:
@@ -53,7 +53,7 @@
 - Update installation now passes the current executable directory as `APPLICATIONFOLDER` so in-app updates preserve the existing install directory.
 - Activity log summaries no longer overflow into status and device columns.
 - Third-level navigation groups now share consistent title size, weight, hover and expansion styling.
-- MSI folder browse now uses a native Windows folder picker custom action instead of the built-in BrowseDlg that failed with error 2819.
+- MSI folder browse now uses WiX's standard `BrowseDlg` (`_BrowseProperty` with a `DialogRef`), fixing the non-responsive Browse button; removed the custom `PdcFolderPicker.dll` and made `prepare-msi.mjs` idempotent for repeat builds.
 
 ## [0.0.5] - 2026-12-22
 
