@@ -28,6 +28,10 @@ const wixPath = (file) => {
 const uiSource = fs.readFileSync(modernUiPath, 'utf8')
 const productMarker = '===PRODUCT==='
 const fragmentMarker = '===FRAGMENT==='
+const conditionlessPublish = [...uiSource.matchAll(/<Publish\b[^>]*\/>/g)]
+if (conditionlessPublish.length > 0) {
+  throw new Error('MSI Publish events must have explicit conditions; blank ControlEvent conditions are not always-true on Windows')
+}
 const productStart = uiSource.indexOf(productMarker)
 const fragmentStart = uiSource.indexOf(fragmentMarker)
 if (productStart < 0 || fragmentStart < 0) {

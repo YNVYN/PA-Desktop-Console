@@ -53,7 +53,7 @@
 - Update installation now passes the current executable directory as `APPLICATIONFOLDER` so in-app updates preserve the existing install directory.
 - Activity log summaries no longer overflow into status and device columns.
 - Third-level navigation groups now share consistent title size, weight, hover and expansion styling.
-- MSI folder browse now uses WiX's standard `BrowseDlg` (`_BrowseProperty` with a `DialogRef`), fixing the non-responsive Browse button; removed the custom `PdcFolderPicker.dll` and made `prepare-msi.mjs` idempotent for repeat builds.
+- MSI folder browse now uses WiX's standard `BrowseDlg` (`_BrowseProperty` with a `DialogRef`), and every custom UI `Publish` event now carries an explicit condition; this fixes the 2819 error caused by Windows Installer not treating blank ControlEvent conditions as always-true. Removed the custom `PdcFolderPicker.dll`, made `prepare-msi.mjs` idempotent for repeat builds, and added a Windows CI SQL check for the generated ControlEvent rows.
 
 ## [0.0.5] - 2026-12-22
 

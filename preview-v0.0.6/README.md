@@ -46,7 +46,7 @@
 - 更新安装把当前应用目录作为 `APPLICATIONFOLDER` 传给 MSI，保留原安装目录。
 - 操作记录摘要强制换行，长 XPath/摘要不再覆盖状态与设备列（`18-activity-overflow.png`）。
 - 多级导航标题统一样式与悬停，不再出现突兀的层级跳变（`19-nested-navigation.png`）。
-- MSI 目录“浏览”改用 Windows 原生文件夹选择器自定义动作（`PdcFolderPicker.dll`），移除会报 2819 的内置 BrowseDlg；本地 MSI 已构建并确认包含该自定义动作。
+- MSI 目录“浏览”：使用 WiX 标准 `BrowseDlg`，并为所有自定义 `Publish` 事件写入显式条件；Windows Installer 不会把空白 ControlEvent 条件当作永远为真，补条件后避免 BrowseDlg 打开时 `_BrowseProperty` 未设置导致的 2819。
 
 ## 真机验证（192.168.13.94）
 

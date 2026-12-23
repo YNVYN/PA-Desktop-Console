@@ -62,7 +62,7 @@
 ## 更新与安装相关
 
 - 应用更新：检查更新不自动下载；下载有进度与取消；安装时传入 `APPLICATIONFOLDER=<当前应用目录>`，保留原安装目录。
-- MSI“浏览”：使用 WiX 标准 `BrowseDlg`（`DialogRef` + `_BrowseProperty=[WIXUI_INSTALLDIR]` 后 `SpawnDialog`），移除自定义 `PdcFolderPicker.dll`；`prepare-msi.mjs` 可重复执行。
+- MSI“浏览”：使用 WiX 标准 `BrowseDlg`（`DialogRef` + `_BrowseProperty=[WIXUI_INSTALLDIR]` 后 `SpawnDialog`）；所有自定义 `Publish` 事件都写入显式条件，避免 Windows 对空 `ControlEvent.Condition` 不触发导致的 2819。移除自定义 `PdcFolderPicker.dll`；`prepare-msi.mjs` 可重复执行；`scripts/verify-msi-ui.ps1` 在 Windows CI 中校验生成的 ControlEvent。
 - 应用内更新安装参数由 `buildWindowsUpdateInstallArgs` 构造并有单元测试覆盖。
 
 ## 通用页禁用交互

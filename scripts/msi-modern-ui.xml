@@ -39,11 +39,11 @@
         <Control Id="Backdrop" Type="Bitmap" X="0" Y="0" Width="360" Height="240" TabSkip="no" Text="PDCInstallBackdrop"/>
         <Control Id="InstallDirEdit" Type="PathEdit" X="44" Y="156" Width="225" Height="17" Property="WIXUI_INSTALLDIR" Indirect="yes"/>
         <Control Id="ChangeFolder" Type="PushButton" X="275" Y="156" Width="45" Height="17" Text="浏览...">
-          <Publish Property="_BrowseProperty" Value="[WIXUI_INSTALLDIR]" Order="1"/>
-          <Publish Event="SpawnDialog" Value="BrowseDlg" Order="2"/>
+          <Publish Property="_BrowseProperty" Value="[WIXUI_INSTALLDIR]" Order="1">1</Publish>
+          <Publish Event="SpawnDialog" Value="BrowseDlg" Order="2">1</Publish>
         </Control>
         <Control Id="Install" Type="PushButton" ElevationShield="yes" X="234" Y="214" Width="64" Height="18" Default="yes" Text="安装">
-          <Publish Event="SetTargetPath" Value="[WIXUI_INSTALLDIR]" Order="1"/>
+          <Publish Event="SetTargetPath" Value="[WIXUI_INSTALLDIR]" Order="1">1</Publish>
           <Publish Event="SpawnWaitDialog" Value="WaitForCostingDlg" Order="2">!(wix.WixUICostingPopupOptOut) OR CostingComplete = 1</Publish>
           <Publish Event="EndDialog" Value="Return" Order="3">OutOfDiskSpace &lt;&gt; 1</Publish>
           <Publish Event="SpawnDialog" Value="OutOfRbDiskDlg" Order="4">OutOfDiskSpace = 1 AND OutOfNoRbDiskSpace = 0 AND (PROMPTROLLBACKCOST=&quot;P&quot; OR NOT PROMPTROLLBACKCOST)</Publish>
@@ -52,7 +52,7 @@
           <Publish Event="SpawnDialog" Value="OutOfDiskDlg" Order="7">(OutOfDiskSpace = 1 AND OutOfNoRbDiskSpace = 1) OR (OutOfDiskSpace = 1 AND PROMPTROLLBACKCOST = &quot;F&quot;)</Publish>
         </Control>
         <Control Id="Cancel" Type="PushButton" X="304" Y="214" Width="45" Height="18" Cancel="yes" Text="取消">
-          <Publish Event="SpawnDialog" Value="CancelDlg"/>
+          <Publish Event="SpawnDialog" Value="CancelDlg">1</Publish>
         </Control>
       </Dialog>
 
@@ -65,14 +65,14 @@
 {{ if (isRunAfterFinish) { }}
           <Publish Event="DoAction" Value="runAfterFinish" Order="1">WIXUI_EXITDIALOGOPTIONALCHECKBOX = 1 AND NOT Installed</Publish>
 {{ } -}}
-          <Publish Event="EndDialog" Value="Return" Order="999"/>
+          <Publish Event="EndDialog" Value="Return" Order="999">1</Publish>
         </Control>
       </Dialog>
 
-      <Publish Dialog="MaintenanceWelcomeDlg" Control="Next" Event="NewDialog" Value="MaintenanceTypeDlg"/>
-      <Publish Dialog="MaintenanceTypeDlg" Control="RepairButton" Event="NewDialog" Value="VerifyReadyDlg"/>
-      <Publish Dialog="MaintenanceTypeDlg" Control="RemoveButton" Event="NewDialog" Value="VerifyReadyDlg"/>
-      <Publish Dialog="MaintenanceTypeDlg" Control="Back" Event="NewDialog" Value="MaintenanceWelcomeDlg"/>
+      <Publish Dialog="MaintenanceWelcomeDlg" Control="Next" Event="NewDialog" Value="MaintenanceTypeDlg">1</Publish>
+      <Publish Dialog="MaintenanceTypeDlg" Control="RepairButton" Event="NewDialog" Value="VerifyReadyDlg">1</Publish>
+      <Publish Dialog="MaintenanceTypeDlg" Control="RemoveButton" Event="NewDialog" Value="VerifyReadyDlg">1</Publish>
+      <Publish Dialog="MaintenanceTypeDlg" Control="Back" Event="NewDialog" Value="MaintenanceWelcomeDlg">1</Publish>
       <Publish Dialog="VerifyReadyDlg" Control="Back" Event="NewDialog" Value="MaintenanceTypeDlg" Order="2">Installed AND NOT PATCH</Publish>
 
       <InstallUISequence>

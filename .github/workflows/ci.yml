@@ -53,3 +53,9 @@ jobs:
           npx electron-builder --win msi --x64
         env:
           CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+      - name: Verify MSI folder browse events
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $msi = Get-ChildItem release/*.msi | Select-Object -First 1
+          ./scripts/verify-msi-ui.ps1 -MsiPath $msi.FullName
