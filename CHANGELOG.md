@@ -6,6 +6,7 @@
 - Classic mode gains dedicated IKE Crypto and IPSec Crypto pages using the real WebUI list columns and dialog structure: ordered multi-value lists with Add/Delete/Move Up/Move Down, Timer fields, ESP/AH mode switching, and the real names/layout for the profile lists.
 
 ### Changed
+- Classic DHCP now mirrors the real Server/Relay columns, 700px/400px dialogs and Server Lease/Options tabs, with a multiline Options cell and PDF/CSV export.
 - Classic DNS Proxy now matches the real 800×500 dialog with DNS Proxy Rules / Static DNS Entries / Advanced tabs, and its list uses the real Primary/Secondary DNS, DNS Server Profile, Cache Enabled and Static DNS Count columns.
 - Classic Device Setup now uses the real top-level groups (Management, Services, Telemetry, Content-ID, WildFire, Session, HSM, ACE) with a scrollable second-level scope tab bar, sharing the grouping rules with native mode.
 - Classic Security and NAT align closer to the real WebUI: Security default rules use the pale-yellow default styling, are non-selectable, show a default-rule gear and `none` tags; the Security General tab gains the Description textarea, Group Rules By Tag, and `universal (default)` labeling. NAT keeps the real row-number column with its blank header, removes the extra HA/Disabled form fields while preserving their data, and uses the real General field order. Security/NAT/Interfaces/crypto lists now hide the checkbox column where the real WebUI has none and select rows by click.

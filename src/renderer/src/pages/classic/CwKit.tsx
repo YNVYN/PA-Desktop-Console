@@ -8,6 +8,7 @@ export interface CwColumn<T> {
   label: string
   width?: number
   render?: (row: T) => ReactNode
+  multiline?: boolean
 }
 
 export interface CwHeaderGroup<T> {
@@ -160,7 +161,7 @@ export function CwGrid<T>({ groups, rows, rowKey, selectedKeys, onSelectKeys, lo
           </td>
         ) : null}
         {flat.map((column) => (
-          <td key={column.key} className={column.key === 'name' ? 'cwui-name-cell' : undefined} style={column.width ? { width: column.width } : undefined}>
+          <td key={column.key} className={[column.key === 'name' ? 'cwui-name-cell' : '', column.multiline ? 'cwui-multiline-cell' : ''].filter(Boolean).join(' ') || undefined} style={column.width ? { width: column.width } : undefined}>
             {column.render ? column.render(row) : String((row as Record<string, unknown>)[column.key] ?? '')}
           </td>
         ))}

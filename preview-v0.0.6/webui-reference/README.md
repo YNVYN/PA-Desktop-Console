@@ -76,6 +76,17 @@
 - 点击 `ethernet1/1` 打开 740×311 `Ethernet Interface` 弹窗；当前抓到的 Interface Type 为 `Tap` 时，只有 `Config / Advanced` 两个页签、字段为 Interface Name、Comment、Interface Type、Netflow Profile、Security Zone。
 - 2026-12-24 复测：当前设备 Ethernet 页签显示 24 个 `ethernet1/1..1/24`；未配置行显示 `IP none / virtual-router none / Untagged / VLAN none / zone none / Upstream NAT Disabled`。`ethernet1/2` 的 `VLAN / VIRTUAL-WIRE` 为 `inside`，来自 `/network/vlan/entry[name=inside]` 的 interface member，且该行 Security Zone 仍为 `none`；`ethernet1/1` 和 `1/3` 的 IP Address 显示 `Dynamic-PPPoE`。
 
+## DHCP 真实基线
+
+- 路由：`#network::vsys1::network/dhcp`
+- 页签：`DHCP Server` / `DHCP Relay`（无数量徽标）；列表底部 `Add / Delete / PDF-CSV`。
+- DHCP Server 列表列：`INTERFACE / MODE / PROBE IP / OPTIONS / IP POOLS / RESERVED`；当前设备 Server 列表为空。
+- DHCP Relay 列表列：`INTERFACE / IPv4 ENABLED / IPv4 SERVERS / IPv6 ENABLED / IPv6 SERVERS`。
+- 真实截图：`real-dhcp-list.png`（2026-12-24，DHCP Server 空列表）。
+- Server Add 弹窗：700px，`Lease / Options` 两个页签；顶部 Interface、Mode；Lease 页签含 Ping IP when allocating new IP、Lease、IP Pools、Reserved；Options 页签含 Inheritance Source、Gateway、Subnet Mask、Primary/Secondary DNS、WINS/NIS/NTP、POP3/SMTP、DNS Suffix、自定义 DHCP Options。
+- Relay Add 弹窗：400px，Interface + DHCPv4/DHCPv6 两段，分别有 Enable、服务器列表；IPv6 服务器可选 outgoing interface。
+- 依据：`/tmp/webui93/js/pan/network/DHCPViewer.js`（`getServerColumns`、`getRelayColumns`、`getServerFields`、`recordForm.windowConfig`）及真机页面。
+
 ## IKE Crypto 真实基线
 
 - 路由：`#network::vsys1::network/network-profiles/ike-crypto`

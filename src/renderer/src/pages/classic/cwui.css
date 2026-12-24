@@ -597,3 +597,5 @@
 .cwui-default-rule-cog { display: inline-flex; align-items: center; margin-left: 4px; color: #8a9299; vertical-align: -2px; }
 .cwui-device-setup-page .cwui-page-tabs + .cwui-page-tabs { overflow-x: auto; overflow-y: hidden; scrollbar-width: thin; }
 .cwui-device-setup-page .cwui-page-tabs + .cwui-page-tabs .cwui-page-tab { flex: 0 0 auto; }
+
+.cwui-grid td.cwui-multiline-cell { height: auto; min-height: 26px; white-space: normal; overflow: visible; line-height: 14px; vertical-align: top; }

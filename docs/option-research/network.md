@@ -19,9 +19,9 @@
 2. **Virtual Routers 已覆盖接口成员、IPv4/IPv6 静态路由（含 Path Monitoring）、ECMP、管理距离、RIP（全局/定时器/接口/导出规则）、重分发配置文件、OSPF/OSPFv3、Multicast（全局/SSM/SPT/RP/接口组 IGMP/组权限/PIM）与 BGP（全局/Peer Group/Peer/重分发规则/聚合/import/export 策略基础）**；仍缺 BGP 条件通告与高级 match/action 字段、静态路由 BFD、next-hop 全 union 与 VSYS 清理。
 3. **IPSec Tunnels 的分支安全保存已修复**：原生/经典按 `manual-key` / `global-protect-satellite` / `auto-key` 分支分别读取与构建，保存时只保留当前分支；Manual Key 的端点、SPI、ESP/AH、算法与密钥已可编辑（密钥输入留空且算法不变时保留密文，也可显式清除认证/加密密钥）。仍缺 IPv6 地址类型、`hw-acceleration`、运行态状态等。
 4. **GlobalProtect Gateway 的双对象保存已补齐**：原生/经典按 vsys、network 网关绑定、site-to-site 绑定三对象保存，处理 tunnel-mode、命名 `-N`/`-S`、本地地址同步、旧对象清理与删除清理；site-to-site 客户端字段（IP 池、DNS、拆分隧道、隧道监控、IPSec crypto、路由更新等）已可编辑。仍缺保存失败后的完整回滚与部分 network 侧高级字段。
-5. **Generic 编辑器有一个系统性限制**：只把 `node-type="choice"` 当互斥分支；`node-type="union"` 会被当成普通分组同时展示所有子节点。因此 Proxy 的 `enablement`、DHCP 的 `lease`、QoS Profile 的 `class-bandwidth-type`、IKE/IPSec Crypto 的 `lifetime` 等在多处通用页面中无法保证互斥；同时 `avail`/`saveMap`/EXTRA 副作用/自定义删除逻辑全部不会执行。
+5. **Generic 编辑器有一个系统性限制**：只把 `node-type="choice"` 当互斥分支；`node-type="union"` 会被当成普通分组同时展示所有子节点。因此 Proxy 的 `enablement`、QoS Profile 的 `class-bandwidth-type` 等在多处通用页面中无法保证互斥；同时 `avail`/`saveMap`/EXTRA 副作用/自定义删除逻辑全部不会执行。
 6. **删除清理普遍缺失**：真实 WebUI 的接口删除会清除 Zone、Virtual Router、VLAN、Virtual Wire、VSYS 的引用并清理子接口；VLAN/Virtual Wire/Virtual Router 删除会清理 VSYS `import` 引用。当前 Interface/VLAN/Virtual Wire/Virtual Router 页面多数只发一次 `delete`。
-7. **经典模式覆盖与原生高度不对称**：经典有更完整的 Zone、LLDP Profile、Interface Mgmt、BFD Profile；但经典没有 VLAN、Virtual Wires、Virtual Routers、IKE Crypto、IPSec Crypto、QoS、LLDP、DNS Proxy、DHCP、Proxy、Zone Protection、SD-WAN Interface Profile 的专用页，只能使用通用编辑器。
+7. **经典模式覆盖与原生高度不对称**：经典有更完整的 Zone、LLDP Profile、Interface Mgmt、BFD Profile；已补 Virtual Routers、IKE/IPSec Crypto、DNS Proxy、DHCP；仍没有 VLAN、Virtual Wires、QoS、LLDP、Proxy、Zone Protection、SD-WAN Interface Profile 的专用页，只能使用通用编辑器。
 8. 多个真实 WebUI 动态/校验行为完全未实现：平台限制（最大 MTU、AE 上限、接口槽位）、模式切换时的旧引用清理、ECMP 修改告警、IPv6 接口校验、Zone Protection/QoS 的结构化编辑器和确认弹窗等。
 9. 本地 `panos-schema.json` 与真实副本脚本存在少量不一致：例如 VLAN 的 `virtual-interface.l3-forwarding` 在真实 `VLANViewer.js` 的内嵌 schema 中存在，但本地 schema 与当前 VLAN 页均未暴露；Zone 的 `network.external` 在 `ZonesViewer.js` 中存在，但本地 schema 的 `zone.network.choice` 只有 tap/virtual-wire/layer2/layer3/tunnel。
 10. 由于本任务要求“基于真实 WebUI 副本”，下文中把“真实 WebUI 行为”与“本地 schema 是否有对应节点”分开描述。若两者冲突，以真实副本脚本为行为证据，并明确标记本地 schema 缺口。
@@ -47,8 +47,8 @@
 | `network/routing/routing-profiles/multicast` | Multicast | 混合（PIM/IGMP 专用） | 混合 | MSDP Auth/Timer 通用；P1 |
 | `network/ipsec-tunnels` | IPSec Tunnels | `IpsecTunnelsPage` 专用 | `ClassicIpsecTunnelsPage` 专用 | 只按 Auto Key 重建；编辑 Manual/GP 会被忽略/破坏；P0 |
 | `network/gre-tunnels` | GRE Tunnels | `GreTunnelsPage` 专用 | `ClassicGreTunnelsPage` 专用 | 缺列表派生的 VR/VSYS/Zone 信息与 floating-ip 显式编辑；P2 |
-| `network/dhcp` | DHCP | 通用 | 通用 | Server/Relay 页签同根 scope，不按 `dhcpType` 过滤；删除语义错误；P0 |
-| `network/dns-proxy` | DNS Proxy | 通用 | 通用 | 需同时编辑 network/vsys、跨根 `server-profile`、继承关系；P1 |
+| `network/dhcp` | DHCP | `DhcpPage` 专用 | `ClassicDhcpPage` 专用 | Server/Relay 分签、按角色合并/删除、真实列与 700/400 弹窗；运行态 IP Allocation 未实现 |
+| `network/dns-proxy` | DNS Proxy | `DnsProxyPage` 专用 | `ClassicDnsProxyPage` 专用 | 真实 9 列、800×500 弹窗与 Rules/Static/Advanced 页签；顶部字段与 Interfaces 控件仍有差异 |
 | `network/secure-web-gateway` | Proxy | 通用 | 通用 | `enablement` union 不互斥；无 toggleType 删除其他分支；P1 |
 | `network/global-protect/portals` | Portals | `GlobalProtectPortalsPage` 专用 | 专用 | clientless/satellite/client-config（含 configs 基础字段）已完成；缺 config-selection/高级 configs 字段 |
 | `network/global-protect/gateways` | Gateways | `GlobalProtectGatewaysPage` 专用 | 专用 | 双对象/tunnel-mode/roles/site-to-site 已完成；缺失败回滚与部分高级字段 |
@@ -637,7 +637,7 @@ Ethernet 页工具栏（`EthernetInterfaceViewer.js:70-100`）有：新增 Ether
   - 多值字段修正：这些 `type=multiple` 字段在 XML 中为单节点标量（`multi-types` 表示可匹配多种地址/对象类型），不是可重复的列表节点；主/备 DNS、WINS、NIS、NTP、POP3、SMTP、DNS 后缀均为单值。界面已改为输入框；原生/经典 DHCP 真机 E2E 已验证写入与回读。
   - 已加入设备实测约束校验：IPv4 DHCP 服务器与启用的 IPv4 DHCP 中继不能在同一接口共存；中继至少启用 IPv4 或 IPv6 之一；服务器至少需要 IP 池或保留地址（配置继承来源时除外）。
   - 自定义 DHCP 选项（`option.user-defined`）已在原生与经典服务器表单中支持：名称、代码（1–254）、IP/ASCII/HEX 取值、厂商类别标识符（仅代码 43）、继承标记；保存时校验代码/重名/取值，预定义代码与已有对应字段值重复时弹出确认；VCI 在代码非 43 时清空并禁用。运行态 IP Pools/leases 查看器仍未实现。
-  - 经典模式已新增 `ClassicDhcpPage` 专用页并接入 `network/dhcp`：Server/Relay 分签、接口候选过滤、按角色合并与删除、客户端约束校验与原生共用构建/读取模型；支持相同字段，CwTagInput 用于 DNS/后缀/地址池/服务器等多值输入，IPv6 中继服务器使用行内表格；自定义 DHCP 选项同样可编辑并通过原生/经典 E2E。
+  - 经典模式已新增 `ClassicDhcpPage` 专用页并接入 `network/dhcp`：Server/Relay 分签、接口候选过滤、按角色合并与删除、客户端约束校验与原生共用构建/读取模型；支持相同字段，CwTagInput 用于 DNS/后缀/地址池/服务器等多值输入，IPv6 中继服务器使用行内表格；自定义 DHCP 选项同样可编辑并通过原生/经典 E2E。经典列表列已对齐真实 Server `INTERFACE / MODE / PROBE IP / OPTIONS / IP POOLS / RESERVED`、Relay `INTERFACE / IPv4 ENABLED / IPv4 SERVERS / IPv6 ENABLED / IPv6 SERVERS`；Server 弹窗 700px + `Lease / Options` 页签，Relay 弹窗 400px，底部提供 Add/Delete/PDF-CSV。
 - 建议（P0）：实现专用 DHCP 页（或至少让 scope 支持 page-tab 级过滤）：按 `server`/`relay` 分别 fetch；保存时只写对应子节点（使用 set 合并），删除时只删子节点并清理空 entry；补 lease/继承/custom option 输入与校验；显示接口合法性/继承来源。
 
 ---

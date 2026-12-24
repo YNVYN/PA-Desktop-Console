@@ -1,6 +1,6 @@
 import type { JSX } from 'react'
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { CircleMinus, CirclePlus, X } from 'lucide-react'
+import { CircleMinus, CirclePlus, FileDown, X } from 'lucide-react'
 import type { PathStep, XmlElement } from '../lib/configSchema'
 import {
   cloneElement,
@@ -92,7 +92,8 @@ export function ClassicDhcpPage(): JSX.Element {
   const [relayEditor, setRelayEditor] = useState<RelayEditor | null>(null)
   const [saving, setSaving] = useState(false)
   const [formError, setFormError] = useState('')
-  const [showAdvanced, setShowAdvanced] = useState(false)
+  const [serverTab, setServerTab] = useState<'lease' | 'options'>('lease')
+  const showAdvanced = true
 
   const reload = useCallback((): void => setReloadKey((value) => value + 1), [])
 
@@ -212,22 +213,21 @@ export function ClassicDhcpPage(): JSX.Element {
     setServerEditor(null)
     setRelayEditor(null)
     setFormError('')
-    setShowAdvanced(false)
   }
 
   const openCreateServer = (): void => {
     if (serverCandidates.length === 0) return
     setServerEditor(defaultServer(serverCandidates[0]))
     setRelayEditor(null)
+    setServerTab('lease')
     setFormError('')
-    setShowAdvanced(false)
   }
 
   const openEditServer = (entry: XmlElement): void => {
     setServerEditor(readServer(entry))
     setRelayEditor(null)
+    setServerTab('lease')
     setFormError('')
-    setShowAdvanced(false)
   }
 
   const openCreateRelay = (): void => {
@@ -373,7 +373,6 @@ export function ClassicDhcpPage(): JSX.Element {
       )
       notify(isEnglish ? `DHCP server for ${interfaceName} saved (not yet committed).` : `已保存接口 ${interfaceName} 的 DHCP 服务器（尚未提交）。`, 'success')
       setServerEditor(null)
-      setShowAdvanced(false)
       setSelectedKeys([])
       reload()
     } catch (saveError) {
@@ -521,35 +520,57 @@ export function ClassicDhcpPage(): JSX.Element {
       ? isEnglish ? 'Unlimited' : '永久'
       : `${data.leaseTimeout} ${isEnglish ? 'min' : '分钟'}`
 
+  const optionLines = (data: ServerEditor): string[] => {
+    const lines: string[] = [`${isEnglish ? 'Lease' : '租约'}: ${leaseSummary(data)}`]
+    if (data.dnsPrimary || data.dnsSecondary) lines.push(`DNS: ${[data.dnsPrimary, data.dnsSecondary].filter(Boolean).join(', ')}`)
+    if (data.gateway) lines.push(`${isEnglish ? 'Gateway' : '网关'}: ${data.gateway}`)
+    if (data.subnetMask) lines.push(`${isEnglish ? 'Subnet Mask' : '子网掩码'}: ${data.subnetMask}`)
+    if (data.dnsSuffix) lines.push(`${isEnglish ? 'DNS Suffix' : 'DNS 后缀'}: ${data.dnsSuffix}`)
+    if (data.ntpPrimary || data.ntpSecondary) lines.push(`NTP: ${[data.ntpPrimary, data.ntpSecondary].filter(Boolean).join(', ')}`)
+    if (data.winsPrimary || data.winsSecondary) lines.push(`WINS: ${[data.winsPrimary, data.winsSecondary].filter(Boolean).join(', ')}`)
+    if (data.nisPrimary || data.nisSecondary) lines.push(`NIS: ${[data.nisPrimary, data.nisSecondary].filter(Boolean).join(', ')}`)
+    if (data.pop3) lines.push(`POP3: ${data.pop3}`)
+    if (data.smtp) lines.push(`SMTP: ${data.smtp}`)
+    if (data.customOptions.length > 0) lines.push(`${isEnglish ? 'Custom' : '自定义'}: ${data.customOptions.map((row) => row.name || row.code).join(', ')}`)
+    return lines
+  }
+
   const serverColumns = useMemo(
     () => [
       {
         key: 'name',
         label: isEnglish ? 'INTERFACE' : '接口',
-        width: 150,
+        width: 140,
         render: (row: ServerRow) => (
           <button type="button" className="cwui-link" onClick={(event) => { event.stopPropagation(); openEditServer(row.entry) }}>{row.name}</button>
         )
       },
       { key: 'mode', label: isEnglish ? 'MODE' : '模式', width: 78, render: (row: ServerRow) => modeLabel(row.data.mode) },
-      { key: 'lease', label: isEnglish ? 'LEASE' : '租约', width: 86, render: (row: ServerRow) => leaseSummary(row.data) },
+      { key: 'probe', label: isEnglish ? 'PROBE IP' : '探测 IP', width: 78, render: (row: ServerRow) => row.data.probeIp ? 'yes' : 'no' },
       {
-        key: 'network',
-        label: isEnglish ? 'GATEWAY / MASK' : '网关 / 掩码',
-        width: 168,
-        render: (row: ServerRow) => `${row.data.gateway || '—'} / ${row.data.subnetMask || '—'}`
-      },
-      {
-        key: 'dns',
-        label: 'DNS',
-        width: 170,
-        render: (row: ServerRow) => row.data.dnsPrimary || '—'
+        key: 'options',
+        label: isEnglish ? 'OPTIONS' : '选项',
+        width: 290,
+        multiline: true,
+        render: (row: ServerRow) => (
+          <div className="cwui-dhcp-options-cell">
+            {optionLines(row.data).map((line, index) => <div key={`${line}-${index}`}>{line}</div>)}
+          </div>
+        )
       },
       {
         key: 'pools',
-        label: isEnglish ? 'POOLS / RESERVED' : '地址池 / 保留',
-        width: 135,
-        render: (row: ServerRow) => `${row.data.pools.length} / ${row.data.reserved.length}`
+        label: isEnglish ? 'IP POOLS' : 'IP 地址池',
+        width: 160,
+        render: (row: ServerRow) => row.data.pools.length > 0 ? row.data.pools.join(', ') : '—'
+      },
+      {
+        key: 'reserved',
+        label: isEnglish ? 'RESERVED' : '保留',
+        width: 150,
+        render: (row: ServerRow) => row.data.reserved.length > 0
+          ? row.data.reserved.map((item) => `${item.ip}${item.mac ? ` (${item.mac})` : ''}`).join(', ')
+          : '—'
       }
     ],
     [isEnglish]
@@ -560,26 +581,48 @@ export function ClassicDhcpPage(): JSX.Element {
       {
         key: 'name',
         label: isEnglish ? 'INTERFACE' : '接口',
-        width: 150,
+        width: 140,
         render: (row: RelayRow) => (
           <button type="button" className="cwui-link" onClick={(event) => { event.stopPropagation(); openEditRelay(row.entry) }}>{row.name}</button>
         )
       },
-      {
-        key: 'ipv4',
-        label: 'DHCPv4',
-        width: 260,
-        render: (row: RelayRow) => `${row.data.ipv4Enabled ? (isEnglish ? 'Enabled' : '启用') : (isEnglish ? 'Disabled' : '禁用')} · ${row.data.ipv4Servers.length > 0 ? row.data.ipv4Servers.join(', ') : '—'}`
-      },
-      {
-        key: 'ipv6',
-        label: 'DHCPv6',
-        width: 280,
-        render: (row: RelayRow) => `${row.data.ipv6Enabled ? (isEnglish ? 'Enabled' : '启用') : (isEnglish ? 'Disabled' : '禁用')} · ${row.data.ipv6Servers.length > 0 ? row.data.ipv6Servers.map((item) => item.address).join(', ') : '—'}`
-      }
+      { key: 'ipv4enabled', label: isEnglish ? 'IPv4 ENABLED' : 'IPv4 启用', width: 90, render: (row: RelayRow) => row.data.ipv4Enabled ? 'yes' : 'no' },
+      { key: 'ipv4servers', label: isEnglish ? 'IPv4 SERVERS' : 'IPv4 服务器', width: 200, render: (row: RelayRow) => row.data.ipv4Servers.length > 0 ? row.data.ipv4Servers.join(', ') : '—' },
+      { key: 'ipv6enabled', label: isEnglish ? 'IPv6 ENABLED' : 'IPv6 启用', width: 90, render: (row: RelayRow) => row.data.ipv6Enabled ? 'yes' : 'no' },
+      { key: 'ipv6servers', label: isEnglish ? 'IPv6 SERVERS' : 'IPv6 服务器', width: 220, render: (row: RelayRow) => row.data.ipv6Servers.length > 0 ? row.data.ipv6Servers.map((item) => `${item.address}${item.iface ? ` (${item.iface})` : ''}`).join(', ') : '—' }
     ],
     [isEnglish]
   )
+
+  const exportCsv = (): void => {
+    const csvCell = (value: string): string => `"${value.replace(/"/g, '""')}"`
+    const header = tab === 'server'
+      ? ['Interface', 'Mode', 'Probe IP', 'Options', 'IP Pools', 'Reserved']
+      : ['Interface', 'IPv4 Enabled', 'IPv4 Servers', 'IPv6 Enabled', 'IPv6 Servers']
+    const lines = tab === 'server'
+      ? serverRows.map((row) => [
+          row.name,
+          modeLabel(row.data.mode),
+          row.data.probeIp ? 'yes' : 'no',
+          optionLines(row.data).join('; '),
+          row.data.pools.join('; '),
+          row.data.reserved.map((item) => `${item.ip}${item.mac ? ` (${item.mac})` : ''}`).join('; ')
+        ])
+      : relayRows.map((row) => [
+          row.name,
+          row.data.ipv4Enabled ? 'yes' : 'no',
+          row.data.ipv4Servers.join('; '),
+          row.data.ipv6Enabled ? 'yes' : 'no',
+          row.data.ipv6Servers.map((item) => `${item.address}${item.iface ? ` (${item.iface})` : ''}`).join('; ')
+        ])
+    const blob = new Blob([[header.join(','), ...lines.map((line) => line.map(csvCell).join(','))].join('\r\n')], { type: 'text/csv;charset=utf-8' })
+    const url = URL.createObjectURL(blob)
+    const anchor = document.createElement('a')
+    anchor.href = url
+    anchor.download = tab === 'server' ? 'dhcp-servers.csv' : 'dhcp-relays.csv'
+    anchor.click()
+    URL.revokeObjectURL(url)
+  }
 
   const actions = [
     {
@@ -595,21 +638,20 @@ export function ClassicDhcpPage(): JSX.Element {
       icon: <CircleMinus size={14} />,
       onClick: () => void deleteSelected(),
       disabled: offline || selectedEntries.length === 0
-    }
+    },
+    { key: 'export', label: 'PDF/CSV', icon: <FileDown size={14} />, onClick: exportCsv }
   ]
 
   const serverDialog = serverEditor ? (
     <CwDialog
-      title={serverEditor.isNewRole
-        ? isEnglish ? 'Add DHCP Server' : '添加 DHCP 服务器'
-        : isEnglish ? `Edit DHCP Server — ${serverEditor.interfaceName}` : `编辑 DHCP 服务器 — ${serverEditor.interfaceName}`}
+      title={isEnglish ? 'DHCP Server' : 'DHCP 服务器'}
       isEnglish={isEnglish}
       onCancel={closeEditor}
       onConfirm={() => void saveServer()}
       confirmDisabled={saving}
       confirmLabel={isEnglish ? 'Save DHCP Server' : '保存 DHCP 服务器'}
       cancelLabel={isEnglish ? 'Cancel' : '取消'}
-      width={1000}
+      width={700}
     >
       <div className="cwui-dhcp-dialog">
         <div className="cwui-dhcp-grid">
@@ -629,48 +671,30 @@ export function ClassicDhcpPage(): JSX.Element {
               <option value="disabled">{isEnglish ? 'Disabled' : '禁用'}</option>
             </select>
           </CwFormRow>
-          <CwFormRow label={isEnglish ? 'Lease' : '租约'}>
-            <select className="cwui-select" value={serverEditor.leaseMode} onChange={(event) => updateServer({ leaseMode: event.target.value as LeaseMode })}>
-              <option value="unlimited">{isEnglish ? 'Unlimited' : '永久'}</option>
-              <option value="timeout">{isEnglish ? 'Timeout' : '超时'}</option>
-            </select>
-          </CwFormRow>
-          {serverEditor.leaseMode === 'timeout' ? (
-            <CwFormRow label={isEnglish ? 'Lease Timeout (minutes)' : '租约超时（分钟）'}>
-              <input className="cwui-input" value={serverEditor.leaseTimeout} inputMode="numeric" onChange={(event) => updateServer({ leaseTimeout: event.target.value.replace(/[^\d]/g, '') })} />
-            </CwFormRow>
-          ) : null}
-          <CwFormRow label={isEnglish ? 'Inheritance Source' : '继承来源'}>
-            <input className="cwui-input" value={serverEditor.inheritSource} list="cwui-dhcp-inherit-options" spellCheck={false} onChange={(event) => updateServer({ inheritSource: event.target.value })} />
-            <datalist id="cwui-dhcp-inherit-options">
-              {allInterfaceOptions.map((name) => <option key={name} value={name} />)}
-            </datalist>
-          </CwFormRow>
         </div>
-        <label className="cwui-check">
-          <input type="checkbox" checked={serverEditor.probeIp} onChange={(event) => updateServer({ probeIp: event.target.checked })} />
-          <span>{isEnglish ? 'Probe IP before allocating' : '分配前探测 IP'}</span>
-        </label>
-        <fieldset className="cwui-fieldset">
-          <legend>{isEnglish ? 'Network and DNS' : '网络与 DNS'}</legend>
-          <div className="cwui-dhcp-grid">
-            <CwFormRow label={isEnglish ? 'Gateway' : '网关'}>
-              <input className="cwui-input" value={serverEditor.gateway} placeholder="192.168.1.1" spellCheck={false} onChange={(event) => updateServer({ gateway: event.target.value })} />
-            </CwFormRow>
-            <CwFormRow label={isEnglish ? 'Subnet Mask' : '子网掩码'}>
-              <input className="cwui-input" value={serverEditor.subnetMask} placeholder="255.255.255.0" spellCheck={false} onChange={(event) => updateServer({ subnetMask: event.target.value })} />
-            </CwFormRow>
-            <CwFormRow label={isEnglish ? 'Primary DNS' : '主 DNS'}>
-              <input className="cwui-input" value={serverEditor.dnsPrimary} placeholder="8.8.8.8" spellCheck={false} onChange={(event) => updateServer({ dnsPrimary: event.target.value })} />
-            </CwFormRow>
-            <CwFormRow label={isEnglish ? 'Secondary DNS' : '备用 DNS'}>
-              <input className="cwui-input" value={serverEditor.dnsSecondary} placeholder="1.1.1.1" spellCheck={false} onChange={(event) => updateServer({ dnsSecondary: event.target.value })} />
-            </CwFormRow>
-            <CwFormRow label={isEnglish ? 'DNS Suffix' : 'DNS 后缀'}>
-              <input className="cwui-input" value={serverEditor.dnsSuffix} placeholder="example.com" spellCheck={false} onChange={(event) => updateServer({ dnsSuffix: event.target.value })} />
-            </CwFormRow>
-          </div>
-        </fieldset>
+        <div className="cwui-dialog-tabs" role="tablist">
+          <button type="button" role="tab" aria-selected={serverTab === 'lease'} className={`cwui-dialog-tab ${serverTab === 'lease' ? 'is-active' : ''}`} onClick={() => setServerTab('lease')}>{isEnglish ? 'Lease' : '租约'}</button>
+          <button type="button" role="tab" aria-selected={serverTab === 'options'} className={`cwui-dialog-tab ${serverTab === 'options' ? 'is-active' : ''}`} onClick={() => setServerTab('options')}>{isEnglish ? 'Options' : '选项'}</button>
+        </div>
+        {serverTab === 'lease' ? (
+          <>
+            <label className="cwui-check">
+              <input type="checkbox" checked={serverEditor.probeIp} onChange={(event) => updateServer({ probeIp: event.target.checked })} />
+              <span>{isEnglish ? 'Ping IP when allocating new IP' : '分配新 IP 时 Ping 探测'}</span>
+            </label>
+            <div className="cwui-dhcp-grid">
+              <CwFormRow label={isEnglish ? 'Lease' : '租约'}>
+                <select className="cwui-select" value={serverEditor.leaseMode} onChange={(event) => updateServer({ leaseMode: event.target.value as LeaseMode })}>
+                  <option value="unlimited">{isEnglish ? 'Unlimited' : '永久'}</option>
+                  <option value="timeout">{isEnglish ? 'Timeout' : '超时'}</option>
+                </select>
+              </CwFormRow>
+              {serverEditor.leaseMode === 'timeout' ? (
+                <CwFormRow label={isEnglish ? 'Lease Timeout (minutes)' : '租约超时（分钟）'}>
+                  <input className="cwui-input" value={serverEditor.leaseTimeout} inputMode="numeric" onChange={(event) => updateServer({ leaseTimeout: event.target.value.replace(/[^\d]/g, '') })} />
+                </CwFormRow>
+              ) : null}
+            </div>
         <fieldset className="cwui-fieldset">
           <legend>{isEnglish ? 'Address Pools and Reservations' : '地址池与保留地址'}</legend>
           <CwFormRow label={isEnglish ? 'IP Pools' : 'IP 地址池'}>
@@ -707,7 +731,52 @@ export function ClassicDhcpPage(): JSX.Element {
             <div className="cwui-acl-help">{isEnglish ? 'No reserved addresses.' : '尚未添加保留地址。'}</div>
           )}
         </fieldset>
-        <fieldset className="cwui-fieldset">
+                      </>
+        ) : null}
+        {serverTab === 'options' ? (
+          <>
+            <CwFormRow label={isEnglish ? 'Inheritance Source' : '继承来源'}>
+              <input className="cwui-input" value={serverEditor.inheritSource} list="cwui-dhcp-inherit-options" spellCheck={false} onChange={(event) => updateServer({ inheritSource: event.target.value })} />
+              <datalist id="cwui-dhcp-inherit-options">
+                {allInterfaceOptions.map((name) => <option key={name} value={name} />)}
+              </datalist>
+            </CwFormRow>
+                    <fieldset className="cwui-fieldset">
+          <legend>{isEnglish ? 'Network and DNS' : '网络与 DNS'}</legend>
+          <div className="cwui-dhcp-grid">
+            <CwFormRow label={isEnglish ? 'Gateway' : '网关'}>
+              <input className="cwui-input" value={serverEditor.gateway} placeholder="192.168.1.1" spellCheck={false} onChange={(event) => updateServer({ gateway: event.target.value })} />
+            </CwFormRow>
+            <CwFormRow label={isEnglish ? 'Subnet Mask' : '子网掩码'}>
+              <input className="cwui-input" value={serverEditor.subnetMask} placeholder="255.255.255.0" spellCheck={false} onChange={(event) => updateServer({ subnetMask: event.target.value })} />
+            </CwFormRow>
+            <CwFormRow label={isEnglish ? 'Primary DNS' : '主 DNS'}>
+              <input className="cwui-input" value={serverEditor.dnsPrimary} placeholder="8.8.8.8" spellCheck={false} onChange={(event) => updateServer({ dnsPrimary: event.target.value })} />
+            </CwFormRow>
+            <CwFormRow label={isEnglish ? 'Secondary DNS' : '备用 DNS'}>
+              <input className="cwui-input" value={serverEditor.dnsSecondary} placeholder="1.1.1.1" spellCheck={false} onChange={(event) => updateServer({ dnsSecondary: event.target.value })} />
+            </CwFormRow>
+            <CwFormRow label={isEnglish ? 'DNS Suffix' : 'DNS 后缀'}>
+              <input className="cwui-input" value={serverEditor.dnsSuffix} placeholder="example.com" spellCheck={false} onChange={(event) => updateServer({ dnsSuffix: event.target.value })} />
+            </CwFormRow>
+          </div>
+        </fieldset>
+        {showAdvanced ? (
+          <fieldset className="cwui-fieldset">
+            <legend>{isEnglish ? 'Advanced DHCP options (WINS, NIS, NTP, POP3, SMTP)' : '高级 DHCP 选项（WINS、NIS、NTP、POP3、SMTP）'}</legend>
+            <div className="cwui-dhcp-grid">
+              <CwFormRow label={isEnglish ? 'Primary WINS' : '主 WINS'}><input className="cwui-input" value={serverEditor.winsPrimary} spellCheck={false} onChange={(event) => updateServer({ winsPrimary: event.target.value })} /></CwFormRow>
+              <CwFormRow label={isEnglish ? 'Secondary WINS' : '备用 WINS'}><input className="cwui-input" value={serverEditor.winsSecondary} spellCheck={false} onChange={(event) => updateServer({ winsSecondary: event.target.value })} /></CwFormRow>
+              <CwFormRow label={isEnglish ? 'Primary NIS' : '主 NIS'}><input className="cwui-input" value={serverEditor.nisPrimary} spellCheck={false} onChange={(event) => updateServer({ nisPrimary: event.target.value })} /></CwFormRow>
+              <CwFormRow label={isEnglish ? 'Secondary NIS' : '备用 NIS'}><input className="cwui-input" value={serverEditor.nisSecondary} spellCheck={false} onChange={(event) => updateServer({ nisSecondary: event.target.value })} /></CwFormRow>
+              <CwFormRow label={isEnglish ? 'Primary NTP' : '主 NTP'}><input className="cwui-input" value={serverEditor.ntpPrimary} spellCheck={false} onChange={(event) => updateServer({ ntpPrimary: event.target.value })} /></CwFormRow>
+              <CwFormRow label={isEnglish ? 'Secondary NTP' : '备用 NTP'}><input className="cwui-input" value={serverEditor.ntpSecondary} spellCheck={false} onChange={(event) => updateServer({ ntpSecondary: event.target.value })} /></CwFormRow>
+              <CwFormRow label="POP3"><input className="cwui-input" value={serverEditor.pop3} spellCheck={false} onChange={(event) => updateServer({ pop3: event.target.value })} /></CwFormRow>
+              <CwFormRow label="SMTP"><input className="cwui-input" value={serverEditor.smtp} spellCheck={false} onChange={(event) => updateServer({ smtp: event.target.value })} /></CwFormRow>
+            </div>
+          </fieldset>
+        ) : null}
+                    <fieldset className="cwui-fieldset">
           <legend>{isEnglish ? 'Custom DHCP Options' : '自定义 DHCP 选项'}</legend>
           <div className="cwui-dhcp-reserved-head">
             <span>{isEnglish ? 'Custom options' : '自定义选项'}</span>
@@ -810,26 +879,9 @@ export function ClassicDhcpPage(): JSX.Element {
               : '代码 1、3、4、6、15、41、44、69、70 为预定义选项代码；当取值与对应已有选项重复时会提示确认。厂商类别标识符仅适用于代码 43。'}
           </div>
         </fieldset>
-        <label className="cwui-toggle-row">
-          <input type="checkbox" checked={showAdvanced} onChange={(event) => setShowAdvanced(event.target.checked)} />
-          <span>{isEnglish ? 'Show Advanced Options' : '显示高级选项'}</span>
-        </label>
-        {showAdvanced ? (
-          <fieldset className="cwui-fieldset">
-            <legend>{isEnglish ? 'Advanced DHCP options (WINS, NIS, NTP, POP3, SMTP)' : '高级 DHCP 选项（WINS、NIS、NTP、POP3、SMTP）'}</legend>
-            <div className="cwui-dhcp-grid">
-              <CwFormRow label={isEnglish ? 'Primary WINS' : '主 WINS'}><input className="cwui-input" value={serverEditor.winsPrimary} spellCheck={false} onChange={(event) => updateServer({ winsPrimary: event.target.value })} /></CwFormRow>
-              <CwFormRow label={isEnglish ? 'Secondary WINS' : '备用 WINS'}><input className="cwui-input" value={serverEditor.winsSecondary} spellCheck={false} onChange={(event) => updateServer({ winsSecondary: event.target.value })} /></CwFormRow>
-              <CwFormRow label={isEnglish ? 'Primary NIS' : '主 NIS'}><input className="cwui-input" value={serverEditor.nisPrimary} spellCheck={false} onChange={(event) => updateServer({ nisPrimary: event.target.value })} /></CwFormRow>
-              <CwFormRow label={isEnglish ? 'Secondary NIS' : '备用 NIS'}><input className="cwui-input" value={serverEditor.nisSecondary} spellCheck={false} onChange={(event) => updateServer({ nisSecondary: event.target.value })} /></CwFormRow>
-              <CwFormRow label={isEnglish ? 'Primary NTP' : '主 NTP'}><input className="cwui-input" value={serverEditor.ntpPrimary} spellCheck={false} onChange={(event) => updateServer({ ntpPrimary: event.target.value })} /></CwFormRow>
-              <CwFormRow label={isEnglish ? 'Secondary NTP' : '备用 NTP'}><input className="cwui-input" value={serverEditor.ntpSecondary} spellCheck={false} onChange={(event) => updateServer({ ntpSecondary: event.target.value })} /></CwFormRow>
-              <CwFormRow label="POP3"><input className="cwui-input" value={serverEditor.pop3} spellCheck={false} onChange={(event) => updateServer({ pop3: event.target.value })} /></CwFormRow>
-              <CwFormRow label="SMTP"><input className="cwui-input" value={serverEditor.smtp} spellCheck={false} onChange={(event) => updateServer({ smtp: event.target.value })} /></CwFormRow>
-            </div>
-          </fieldset>
+                    <div className="cwui-acl-help">{isEnglish ? 'Custom DHCP options already stored on this interface are preserved when the server is saved.' : '保存服务器时，接口上已有的自定义 DHCP 选项会原样保留。'}</div>
+          </>
         ) : null}
-        <div className="cwui-acl-help">{isEnglish ? 'Custom DHCP options already stored on this interface are preserved when the server is saved.' : '保存服务器时，接口上已有的自定义 DHCP 选项会原样保留。'}</div>
         {formError ? <div className="cwui-form-error">{formError}</div> : null}
       </div>
     </CwDialog>
@@ -837,16 +889,14 @@ export function ClassicDhcpPage(): JSX.Element {
 
   const relayDialog = relayEditor ? (
     <CwDialog
-      title={relayEditor.isNewRole
-        ? isEnglish ? 'Add DHCP Relay' : '添加 DHCP 中继'
-        : isEnglish ? `Edit DHCP Relay — ${relayEditor.interfaceName}` : `编辑 DHCP 中继 — ${relayEditor.interfaceName}`}
+      title={isEnglish ? 'DHCP Relay' : 'DHCP 中继'}
       isEnglish={isEnglish}
       onCancel={closeEditor}
       onConfirm={() => void saveRelay()}
       confirmDisabled={saving}
       confirmLabel={isEnglish ? 'Save DHCP Relay' : '保存 DHCP 中继'}
       cancelLabel={isEnglish ? 'Cancel' : '取消'}
-      width={820}
+      width={400}
     >
       <div className="cwui-dhcp-dialog">
         <CwFormRow label={isEnglish ? 'Interface' : '接口'}>
@@ -930,10 +980,10 @@ export function ClassicDhcpPage(): JSX.Element {
       ) : null}
       <div className="cwui-dhcp-tabs" role="tablist" aria-label={isEnglish ? 'DHCP roles' : 'DHCP 角色'}>
         <button type="button" role="tab" aria-selected={tab === 'server'} className={`cwui-dhcp-tab ${tab === 'server' ? 'is-active' : ''}`} onClick={() => switchTab('server')}>
-          {isEnglish ? 'DHCP Server' : 'DHCP 服务器'}<span className="cwui-dhcp-count">{serverEntries.length}</span>
+          {isEnglish ? 'DHCP Server' : 'DHCP 服务器'}
         </button>
         <button type="button" role="tab" aria-selected={tab === 'relay'} className={`cwui-dhcp-tab ${tab === 'relay' ? 'is-active' : ''}`} onClick={() => switchTab('relay')}>
-          {isEnglish ? 'DHCP Relay' : 'DHCP 中继'}<span className="cwui-dhcp-count">{relayEntries.length}</span>
+          {isEnglish ? 'DHCP Relay' : 'DHCP 中继'}
         </button>
       </div>
       <div className="cwui-topline">
