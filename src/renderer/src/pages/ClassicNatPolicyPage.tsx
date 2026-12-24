@@ -28,7 +28,8 @@ import {
   CwFormRow,
   CwGrid,
   CwSearchBar,
-  CwTagInput
+  CwTagInput,
+  CwTagSelect
 } from './classic/CwKit'
 import './classic/cwui.css'
 
@@ -696,7 +697,7 @@ export function ClassicNatPolicyPage(): JSX.Element {
             <div className="cwui-form">
               <CwFormRow label={isEnglish ? 'Name' : '名称'}><input id="cw-nat-name" className={`cwui-input ${!editor.name.trim() ? 'is-invalid' : ''}`} value={editor.name} disabled={!editor.isNew} maxLength={63} spellCheck={false} autoComplete="off" onChange={(event) => updateEditor({ name: event.target.value })} /></CwFormRow>
               <CwFormRow label={isEnglish ? 'Description' : '描述'}><textarea id="cw-nat-description" className="cwui-input cwui-textarea" value={editor.description} maxLength={1024} spellCheck={false} onChange={(event) => updateEditor({ description: event.target.value })} /></CwFormRow>
-              <CwFormRow label={isEnglish ? 'Tags' : '标记'}><CwTagInput value={editor.tags} onChange={(tags) => updateEditor({ tags })} suggestions={options.tag} isEnglish={isEnglish} inputId="cw-nat-tags-input" /></CwFormRow>
+              <CwFormRow label={isEnglish ? 'Tags' : '标记'}><CwTagSelect value={editor.tags} onChange={(tags) => updateEditor({ tags })} options={options.tag} isEnglish={isEnglish} inputId="cw-nat-tags-input" /></CwFormRow>
               <CwFormRow label={isEnglish ? 'Group Rules By Tag' : '按标记分组规则'}>
                 <select id="cw-nat-group-tag" className="cwui-select" value={editor.groupTag} onChange={(event) => updateEditor({ groupTag: event.target.value })}>
                   <option value="">{isEnglish ? 'None' : '无'}</option>

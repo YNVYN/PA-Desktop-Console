@@ -1,6 +1,6 @@
-import { useId, useState } from 'react'
+import { useEffect, useId, useRef, useState } from 'react'
 import type { JSX, ReactNode } from 'react'
-import { ArrowDown, ArrowUp, ChevronRight, CircleMinus, CirclePlus, HelpCircle, Search, X } from 'lucide-react'
+import { ArrowDown, ArrowUp, ChevronDown, ChevronRight, CircleMinus, CirclePlus, HelpCircle, Search, X } from 'lucide-react'
 import './cwui.css'
 
 export interface CwColumn<T> {
@@ -108,6 +108,90 @@ export function CwTagInput({ value, onChange, suggestions = [], placeholder, isE
       <datalist id={listId}>
         {suggestions.filter((item) => !value.includes(item)).map((item) => <option key={item} value={item} />)}
       </datalist>
+    </div>
+  )
+}
+
+export function CwTagSelect({ value, onChange, options, isEnglish, inputId }: {
+  value: string[]
+  onChange: (value: string[]) => void
+  options: string[]
+  isEnglish: boolean
+  inputId?: string
+}): JSX.Element {
+  const [open, setOpen] = useState(false)
+  const [query, setQuery] = useState('')
+  const rootRef = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    if (!open) return
+    const onPointerDown = (event: MouseEvent): void => {
+      if (!rootRef.current?.contains(event.target as Node)) setOpen(false)
+    }
+    document.addEventListener('mousedown', onPointerDown)
+    return () => document.removeEventListener('mousedown', onPointerDown)
+  }, [open])
+  const selected = new Set(value)
+  const available = options.filter((option) => !selected.has(option))
+  const filtered = available.filter((option) => option.toLowerCase().includes(query.trim().toLowerCase()))
+  const custom = query.trim()
+  const canAdd = Boolean(custom) && !options.includes(custom) && !selected.has(custom)
+  const toggle = (tag: string, checked: boolean): void => {
+    onChange(checked ? [...new Set([...value, tag])] : value.filter((item) => item !== tag))
+  }
+  const addCustom = (): void => {
+    if (!canAdd) return
+    toggle(custom, true)
+    setQuery('')
+  }
+  return (
+    <div className="cwui-tagselect" ref={rootRef}>
+      <div
+        id={inputId}
+        className="cwui-tagselect-control"
+        role="button"
+        tabIndex={0}
+        aria-expanded={open}
+        onClick={() => setOpen((current) => !current)}
+        onKeyDown={(event) => {
+          if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); setOpen((current) => !current) }
+        }}
+      >
+        {value.length > 0 ? value.map((tag) => (
+          <span key={tag} className="cwui-tagchip">
+            <span>{tag}</span>
+            <button type="button" aria-label={isEnglish ? `Remove ${tag}` : `移除 ${tag}`} onClick={(event) => { event.stopPropagation(); toggle(tag, false) }}>×</button>
+          </span>
+        )) : <span className="cwui-tagselect-placeholder">{isEnglish ? 'Select tags...' : '选择标记...'}</span>}
+        <ChevronDown size={12} className="cwui-tagselect-arrow" aria-hidden="true" />
+      </div>
+      {open ? (
+        <div className="cwui-tagselect-menu" role="listbox" aria-multiselectable="true">
+          <input
+            className="cwui-tagselect-search"
+            value={query}
+            spellCheck={false}
+            placeholder={isEnglish ? 'Search or add a tag...' : '搜索或添加标记...'}
+            autoFocus
+            onChange={(event) => setQuery(event.target.value)}
+            onKeyDown={(event) => {
+              if (event.key === 'Enter') { event.preventDefault(); addCustom() }
+              if (event.key === 'Escape') { event.preventDefault(); setOpen(false) }
+            }}
+          />
+          {canAdd ? (
+            <button type="button" className="cwui-tagselect-add" onClick={addCustom}>+ {isEnglish ? `Add “${custom}”` : `添加“${custom}”`}</button>
+          ) : null}
+          {filtered.map((option) => (
+            <label key={option} className="cwui-tagselect-option">
+              <input type="checkbox" checked={selected.has(option)} onChange={(event) => toggle(option, event.target.checked)} />
+              <span>{option}</span>
+            </label>
+          ))}
+          {filtered.length === 0 && !canAdd ? (
+            <div className="cwui-tagselect-empty">{isEnglish ? 'No matching tags.' : '没有匹配的标记。'}</div>
+          ) : null}
+        </div>
+      ) : null}
     </div>
   )
 }

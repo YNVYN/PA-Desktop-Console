@@ -28,7 +28,8 @@ import {
   CwFormRow,
   CwGrid,
   CwSearchBar,
-  CwTagInput
+  CwTagInput,
+  CwTagSelect
 } from './classic/CwKit'
 import './classic/cwui.css'
 
@@ -618,7 +619,7 @@ export function ClassicSecurityPolicyPage(): JSX.Element {
                 <textarea id="cw-sp-description" className="cwui-input cwui-textarea" value={editor.description} maxLength={1024} spellCheck={false} onChange={(event) => updateEditor({ description: event.target.value })} />
               </CwFormRow>
               <CwFormRow label={isEnglish ? 'Tags' : '标记'}>
-                <CwTagInput value={editor.tags} onChange={(tags) => updateEditor({ tags })} suggestions={options.tag} isEnglish={isEnglish} inputId="cw-sp-tags-input" />
+                <CwTagSelect value={editor.tags} onChange={(tags) => updateEditor({ tags })} options={options.tag} isEnglish={isEnglish} inputId="cw-sp-tags-input" />
               </CwFormRow>
               <CwFormRow label={isEnglish ? 'Group Rules By Tag' : '按标记分组规则'}>
                 <select id="cw-sp-group-tag" className="cwui-select" value={editor.groupTag} onChange={(event) => updateEditor({ groupTag: event.target.value })}>
