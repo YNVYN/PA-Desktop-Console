@@ -60,12 +60,23 @@ import './classic/cwui.css'
 
 const DEVICE_NAME = 'localhost.localdomain'
 type GatewayTab = 'general' | 'authentication' | 'agent' | 'satellite'
+type AgentSubTab = 'tunnel' | 'client' | 'ippool' | 'network' | 'connection' | 'video' | 'hip'
 const TABS: Array<{ key: GatewayTab; en: string; zh: string }> = [
   { key: 'general', en: 'General', zh: '常规' },
   { key: 'authentication', en: 'Authentication', zh: '认证' },
   { key: 'agent', en: 'Agent', zh: 'Agent' },
   { key: 'satellite', en: 'Satellite', zh: '卫星' }
 ]
+const AGENT_TABS: Array<{ key: AgentSubTab; en: string; zh: string }> = [
+  { key: 'tunnel', en: 'Tunnel Settings', zh: '隧道设置' },
+  { key: 'client', en: 'Client Settings', zh: '客户端设置' },
+  { key: 'ippool', en: 'Client IP Pool', zh: '客户端 IP 地址池' },
+  { key: 'network', en: 'Network Services', zh: '网络服务' },
+  { key: 'connection', en: 'Connection Settings', zh: '连接设置' },
+  { key: 'video', en: 'Video Traffic', zh: '视频流量' },
+  { key: 'hip', en: 'HIP Notification', zh: 'HIP 通知' }
+]
+
 const IP_FAMILIES = [
   { value: 'ipv4', en: 'IPv4 Only', zh: '仅 IPv4' },
   { value: 'ipv6', en: 'IPv6 Only', zh: '仅 IPv6' },
@@ -120,6 +131,7 @@ export function ClassicGlobalProtectGatewaysPage(): JSX.Element {
   const [selectedKeys, setSelectedKeys] = useState<string[]>([])
   const [editor, setEditor] = useState<GatewayEditor | null>(null)
   const [activeTab, setActiveTab] = useState<GatewayTab>('general')
+  const [agentSubTab, setAgentSubTab] = useState<AgentSubTab>('tunnel')
   const [tunnelSelection, setTunnelSelection] = useState<number[]>([])
   const [dirty, setDirty] = useState(false)
   const [saving, setSaving] = useState(false)
@@ -572,12 +584,18 @@ export function ClassicGlobalProtectGatewaysPage(): JSX.Element {
     </>
   ) : null
 
-  const agentTab = editor ? (
+  const agentPanel = editor ? (
     <>
+      <div className="cwui-dialog-tabs" role="tablist">
+        {AGENT_TABS.map((tab) => (
+          <button key={tab.key} type="button" role="tab" aria-selected={agentSubTab === tab.key} className={`cwui-dialog-tab ${agentSubTab === tab.key ? 'is-active' : ''}`} onClick={() => setAgentSubTab(tab.key)}>{isEnglish ? tab.en : tab.zh}</button>
+        ))}
+      </div>
+      {agentSubTab === 'tunnel' ? (<>
       <fieldset className="cwui-fieldset">
-        <legend>{isEnglish ? 'Tunnel Settings' : '隧道设置'}</legend>
+        <legend />
         <CwFormRow label={isEnglish ? 'Tunnel Mode' : '隧道模式'}>
-          <label className="cwui-check"><input id="cw-gpgw-tunnel-mode" type="checkbox" checked={editor.tunnelMode} onChange={(event) => updateEditor(event.target.checked ? { tunnelMode: true } : { tunnelMode: false, remoteUserTunnel: '', satelliteTunnel: '' })} /><span>{isEnglish ? 'Enable tunnel mode' : '启用隧道模式'}</span></label>
+          <label className="cwui-check"><input id="cw-gpgw-tunnel-mode" type="checkbox" checked={editor.tunnelMode} onChange={(event) => updateEditor(event.target.checked ? { tunnelMode: true } : { tunnelMode: false, remoteUserTunnel: '', satelliteTunnel: '' })} /></label>
         </CwFormRow>
         <CwFormRow label={isEnglish ? 'Tunnel Interface' : '隧道接口'}>
           <select id="cw-gpgw-tunnel" className="cwui-select" disabled={!editor.tunnelMode} value={editor.remoteUserTunnel} onChange={(event) => updateEditor({ remoteUserTunnel: event.target.value, ...networkBindingForTunnel(event.target.value) })}>
@@ -591,42 +609,33 @@ export function ClassicGlobalProtectGatewaysPage(): JSX.Element {
             {tunnelOptions.map((name) => <option key={name} value={name}>{name}</option>)}
           </select>
         </CwFormRow>
-        {editor.tunnelMode && editor.remoteUserTunnel ? (
-          <>
-            <CwFormRow label={isEnglish ? 'Maximum Users' : '最大用户数'}>
-              <input id="cw-gpgw-net-maxuser" className="cwui-input" value={editor.networkMaxUser} spellCheck={false} onChange={(event) => updateEditor({ networkMaxUser: event.target.value })} />
+            <CwFormRow label={isEnglish ? 'Max User' : '最大用户数'}>
+              <input id="cw-gpgw-net-maxuser" className="cwui-input" value={editor.networkMaxUser} disabled={!editor.tunnelMode || !editor.remoteUserTunnel} spellCheck={false} placeholder="1-500" onChange={(event) => updateEditor({ networkMaxUser: event.target.value })} />
             </CwFormRow>
-            <CwFormRow label={isEnglish ? 'GlobalProtect IPSec Crypto Profile' : 'GlobalProtect IPSec 加密配置文件'}>
-              <select id="cw-gpgw-net-crypto" className="cwui-select" value={editor.networkGpIpsecCryptoProfile} onChange={(event) => updateEditor({ networkGpIpsecCryptoProfile: event.target.value })}>
+            <CwFormRow label="">
+              <label className="cwui-check"><input id="cw-gpgw-net-ipsec" type="checkbox" checked={editor.networkIpsecEnabled} disabled={!editor.tunnelMode || !editor.remoteUserTunnel} onChange={(event) => updateEditor({ networkIpsecEnabled: event.target.checked })} /><span>{isEnglish ? 'Enable IPSec' : '启用 IPSec'}</span></label>
+            </CwFormRow>
+            <CwFormRow label={isEnglish ? 'GlobalProtect IPSec Crypto' : 'GlobalProtect IPSec 加密'}>
+              <select id="cw-gpgw-net-crypto" className="cwui-select" disabled={!editor.tunnelMode || !editor.remoteUserTunnel} value={editor.networkGpIpsecCryptoProfile} onChange={(event) => updateEditor({ networkGpIpsecCryptoProfile: event.target.value })}>
                 {[...new Set([editor.networkGpIpsecCryptoProfile, ...gpIpsecCryptoProfiles].filter(Boolean))].map((name) => <option key={name} value={name}>{name}</option>)}
               </select>
             </CwFormRow>
-            <CwFormRow label={isEnglish ? 'Client IP Pools' : '客户端 IP 地址池'}>
-              <textarea id="cw-gpgw-net-ippools" className="cwui-textarea" value={editor.networkIpPools} spellCheck={false} placeholder="10.20.0.0/24" onChange={(event) => updateEditor({ networkIpPools: event.target.value })} />
+            <CwFormRow label="">
+              <label className="cwui-check"><input id="cw-gpgw-net-xauth" type="checkbox" checked={editor.networkThirdPartyEnabled} disabled={!editor.tunnelMode || !editor.remoteUserTunnel} onChange={(event) => updateEditor({ networkThirdPartyEnabled: event.target.checked })} /><span>{isEnglish ? 'Enable X-Auth Support' : '启用 X-Auth 支持'}</span></label>
+            </CwFormRow>
+            <CwFormRow label={isEnglish ? 'Group Name' : '组名称'}>
+              <input id="cw-gpgw-net-xauth-group" className="cwui-input" value={editor.networkThirdPartyGroupName} disabled={!editor.tunnelMode || !editor.remoteUserTunnel || !editor.networkThirdPartyEnabled} spellCheck={false} onChange={(event) => updateEditor({ networkThirdPartyGroupName: event.target.value })} />
+            </CwFormRow>
+            <CwFormRow label={isEnglish ? 'Group Password' : '组密码'}>
+              <input id="cw-gpgw-net-xauth-pass" type="password" className="cwui-input" value={editor.networkThirdPartyGroupPassword} disabled={!editor.tunnelMode || !editor.remoteUserTunnel || !editor.networkThirdPartyEnabled} spellCheck={false} autoComplete="off" placeholder={editor.networkThirdPartyPasswordSet ? (isEnglish ? 'Set (encrypted); leave blank to keep' : '已设置（加密）；留空保持不变') : ''} onChange={(event) => updateEditor({ networkThirdPartyGroupPassword: event.target.value })} />
             </CwFormRow>
             <CwFormRow label="">
-              <label className="cwui-check"><input id="cw-gpgw-net-ipsec" type="checkbox" checked={editor.networkIpsecEnabled} onChange={(event) => updateEditor({ networkIpsecEnabled: event.target.checked })} /><span>{isEnglish ? 'Enable IPSec' : '启用 IPSec'}</span></label>
+              <label className="cwui-check"><input id="cw-gpgw-net-xauth-rekey" type="checkbox" checked={editor.networkThirdPartyRekeyNoAuth} disabled={!editor.tunnelMode || !editor.remoteUserTunnel || !editor.networkThirdPartyEnabled} onChange={(event) => updateEditor({ networkThirdPartyRekeyNoAuth: event.target.checked })} /><span>{isEnglish ? 'Skip Auth on IKE Rekey' : 'IKE 重密钥时跳过认证'}</span></label>
             </CwFormRow>
-            <CwFormRow label="">
-              <label className="cwui-check"><input id="cw-gpgw-net-xauth" type="checkbox" checked={editor.networkThirdPartyEnabled} onChange={(event) => updateEditor({ networkThirdPartyEnabled: event.target.checked })} /><span>{isEnglish ? 'Enable X-Auth Support' : '启用 X-Auth 支持'}</span></label>
-            </CwFormRow>
-            {editor.networkThirdPartyEnabled ? (
-              <>
-                <CwFormRow label={isEnglish ? 'X-Auth Group Name' : 'X-Auth 组名称'}>
-                  <input id="cw-gpgw-net-xauth-group" className="cwui-input" value={editor.networkThirdPartyGroupName} spellCheck={false} onChange={(event) => updateEditor({ networkThirdPartyGroupName: event.target.value })} />
-                </CwFormRow>
-                <CwFormRow label={isEnglish ? 'X-Auth Group Password' : 'X-Auth 组密码'}>
-                  <input id="cw-gpgw-net-xauth-pass" type="password" className="cwui-input" value={editor.networkThirdPartyGroupPassword} spellCheck={false} autoComplete="off" placeholder={editor.networkThirdPartyPasswordSet ? (isEnglish ? 'Set (encrypted); leave blank to keep' : '已设置（加密）；留空保持不变') : ''} onChange={(event) => updateEditor({ networkThirdPartyGroupPassword: event.target.value })} />
-                </CwFormRow>
-                <CwFormRow label="">
-                  <label className="cwui-check"><input id="cw-gpgw-net-xauth-rekey" type="checkbox" checked={editor.networkThirdPartyRekeyNoAuth} onChange={(event) => updateEditor({ networkThirdPartyRekeyNoAuth: event.target.checked })} /><span>{isEnglish ? 'Skip authentication on IKE rekey' : 'IKE 重密钥时跳过认证'}</span></label>
-                </CwFormRow>
-              </>
-            ) : null}
-          </>
-        ) : null}
       </fieldset>
-      <div className="cwui-section-title">{isEnglish ? 'Remote User Tunnel Configs' : '远程用户隧道配置'}</div>
+      </>) : null}
+      {agentSubTab === 'client' ? (<>
+      <div className="cwui-section-title">{isEnglish ? 'Client Settings' : '客户端设置'}</div>
       <div className="cwui-auth-grid-wrap">
         <table className="cwui-auth-grid cwui-gpgw-tunnel-grid">
           <thead>
@@ -665,6 +674,31 @@ export function ClassicGlobalProtectGatewaysPage(): JSX.Element {
         { key: 'add', label: isEnglish ? 'Add' : '添加', icon: <CirclePlus size={14} />, onClick: addTunnelRow },
         { key: 'delete', label: isEnglish ? 'Delete' : '删除', icon: <CircleMinus size={14} />, onClick: removeTunnelRows, disabled: tunnelSelection.length === 0 }
       ]} />
+      </>) : null}
+      {agentSubTab === 'ippool' ? (<>
+      <fieldset className="cwui-fieldset">
+        <legend>{isEnglish ? 'Client IP Pool' : '客户端 IP 地址池'}</legend>
+        <CwFormRow label={isEnglish ? 'Client IP Pools' : '客户端 IP 地址池'}>
+          <textarea id="cw-gpgw-net-ippools" className="cwui-textarea" value={editor.networkIpPools} spellCheck={false} placeholder="10.20.0.0/24" disabled={!editor.tunnelMode || !editor.remoteUserTunnel} onChange={(event) => updateEditor({ networkIpPools: event.target.value })} />
+        </CwFormRow>
+      </fieldset>
+      </>) : null}
+      {agentSubTab === 'network' ? (<>
+      <div className="cwui-acl-help">{isEnglish ? 'Client DNS/WINS and suffix inheritance settings are not implemented yet.' : '客户端 DNS/WINS 与后缀继承设置尚未实现。'}</div>
+      <fieldset className="cwui-fieldset">
+        <legend>{isEnglish ? 'GlobalProtect DHCP' : 'GlobalProtect DHCP'}</legend>
+        <CwFormRow label="">
+          <label className="cwui-check"><input id="cw-gpgw-dhcp-enable" type="checkbox" checked={editor.gpDhcpEnabled} onChange={(event) => updateEditor({ gpDhcpEnabled: event.target.checked })} /><span>{isEnglish ? 'Enable GP DHCP' : '启用 GP DHCP'}</span></label>
+        </CwFormRow>
+        <CwFormRow label={isEnglish ? 'DHCP Timeout' : 'DHCP 超时'}>
+          <input id="cw-gpgw-dhcp-timeout" className="cwui-input" value={editor.gpDhcpTimeout} disabled={!editor.gpDhcpEnabled} spellCheck={false} placeholder="5" onChange={(event) => updateEditor({ gpDhcpTimeout: event.target.value })} />
+        </CwFormRow>
+        <CwFormRow label={isEnglish ? 'DHCP Retries' : 'DHCP 重试次数'}>
+          <input id="cw-gpgw-dhcp-retry" className="cwui-input" value={editor.gpDhcpRetries} disabled={!editor.gpDhcpEnabled} spellCheck={false} placeholder="0" onChange={(event) => updateEditor({ gpDhcpRetries: event.target.value })} />
+        </CwFormRow>
+      </fieldset>
+      </>) : null}
+      {agentSubTab === 'connection' ? (<>
       <fieldset className="cwui-fieldset">
         <legend>{isEnglish ? 'Session and Roles' : '会话与角色'}</legend>
         <CwFormRow label={isEnglish ? 'Login Lifetime Unit' : '登录有效期单位'}>
@@ -720,18 +754,11 @@ export function ClassicGlobalProtectGatewaysPage(): JSX.Element {
           <input id="cw-gpgw-source-v6" className="cwui-input" value={editor.sourceIpv6Netmask} disabled={!editor.sourceIpEnforcement || editor.sourceIpChoice !== 'custom'} spellCheck={false} placeholder="128" onChange={(event) => updateEditor({ sourceIpv6Netmask: event.target.value })} />
         </CwFormRow>
       </fieldset>
-      <fieldset className="cwui-fieldset">
-        <legend>{isEnglish ? 'GlobalProtect DHCP' : 'GlobalProtect DHCP'}</legend>
-        <CwFormRow label="">
-          <label className="cwui-check"><input id="cw-gpgw-dhcp-enable" type="checkbox" checked={editor.gpDhcpEnabled} onChange={(event) => updateEditor({ gpDhcpEnabled: event.target.checked })} /><span>{isEnglish ? 'Enable GP DHCP' : '启用 GP DHCP'}</span></label>
-        </CwFormRow>
-        <CwFormRow label={isEnglish ? 'DHCP Timeout' : 'DHCP 超时'}>
-          <input id="cw-gpgw-dhcp-timeout" className="cwui-input" value={editor.gpDhcpTimeout} disabled={!editor.gpDhcpEnabled} spellCheck={false} placeholder="5" onChange={(event) => updateEditor({ gpDhcpTimeout: event.target.value })} />
-        </CwFormRow>
-        <CwFormRow label={isEnglish ? 'DHCP Retries' : 'DHCP 重试次数'}>
-          <input id="cw-gpgw-dhcp-retry" className="cwui-input" value={editor.gpDhcpRetries} disabled={!editor.gpDhcpEnabled} spellCheck={false} placeholder="0" onChange={(event) => updateEditor({ gpDhcpRetries: event.target.value })} />
-        </CwFormRow>
-      </fieldset>
+      </>) : null}
+      {agentSubTab === 'video' ? (<>
+      <div className="cwui-acl-help">{isEnglish ? 'Video Traffic settings are not implemented in this classic page yet.' : '经典页暂未实现 Video Traffic 设置。'}</div>
+      </>) : null}
+      {agentSubTab === 'hip' ? (<>
       <div className="cwui-section-title">{isEnglish ? 'HIP Notifications' : 'HIP 通知'}</div>
       {editor.hipNotifications.length === 0 ? (
         <div className="cwui-acl-help">{isEnglish ? 'No HIP notifications configured. Add one to select a HIP profile and optional messages.' : '尚未配置 HIP 通知；添加后可选择 HIP 配置文件并设置通知消息。'}</div>
@@ -775,6 +802,7 @@ export function ClassicGlobalProtectGatewaysPage(): JSX.Element {
         <button type="button" className="cwui-btn" onClick={addHipRow}>{isEnglish ? 'Add HIP Notification' : '添加 HIP 通知'}</button>
       </div>
       {hipProfiles.length === 0 ? <div className="cwui-acl-help">{isEnglish ? 'No HIP profiles were found. Create one under Objects > GlobalProtect > HIP Profiles first.' : '尚未找到 HIP 配置文件；请先在 对象 > GlobalProtect > HIP 配置文件 创建。'}</div> : null}
+      </>) : null}
     </>
   ) : null
 
@@ -888,13 +916,13 @@ export function ClassicGlobalProtectGatewaysPage(): JSX.Element {
             <div className="cwui-vtabs">
               <div className="cwui-vtab-list" role="tablist">
                 {TABS.map((tab) => (
-                  <button key={tab.key} type="button" role="tab" aria-selected={activeTab === tab.key} className={`cwui-vtab ${activeTab === tab.key ? 'is-active' : ''}`} onClick={() => { setActiveTab(tab.key); setTunnelSelection([]) }}>{isEnglish ? tab.en : tab.zh}</button>
+                  <button key={tab.key} type="button" role="tab" aria-selected={activeTab === tab.key} className={`cwui-vtab ${activeTab === tab.key ? 'is-active' : ''}`} onClick={() => { setActiveTab(tab.key); setTunnelSelection([]); if (tab.key === 'agent') setAgentSubTab('tunnel') }}>{isEnglish ? tab.en : tab.zh}</button>
                 ))}
               </div>
               <div className="cwui-vtab-content">
                 {activeTab === 'general' ? <div className="cwui-form">{generalTab}</div> : null}
                 {activeTab === 'authentication' ? <div className="cwui-form">{authenticationTab}</div> : null}
-                {activeTab === 'agent' ? <div className="cwui-form">{agentTab}</div> : null}
+                {activeTab === 'agent' ? <div className="cwui-form">{agentPanel}</div> : null}
                 {activeTab === 'satellite' ? <div className="cwui-form">{satelliteTab}</div> : null}
                 {formError ? <div className="cwui-form-error">{formError}</div> : null}
               </div>

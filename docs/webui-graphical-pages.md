@@ -167,9 +167,9 @@
   - 弹窗：870px、左侧垂直页签（General / Authentication / Agent / Satellite）；
   - General 已实现：Name、Network Settings、Log Settings；
   - Authentication 已实现：Server Authentication、共享的客户端认证网格/子弹窗、`Block login for quarantined devices`；
-  - Agent 部分实现：Tunnel Interface 与远程用户隧道配置子表（保留 v1 的隧道配置编辑与自动建立 `global-protect-gateway` 绑定）；Satellite 为占位；
+  - Agent 已按真实页签加入 7 个横向子页签：`Tunnel Settings / Client Settings / Client IP Pool / Network Services / Connection Settings / Video Traffic / HIP Notification`；Tunnel Settings 保留 Tunnel Mode、Tunnel Interface、Satellite Tunnel、Max User、Enable IPSec、GlobalProtect IPSec Crypto、Enable X-Auth、Group Name/Password、Skip Auth，未启用隧道时字段按真实页面禁用但仍显示；Client Settings 为远程用户隧道配置表；Client IP Pool 为 IP 地址池；Network Services 当前显示 GlobalProtect DHCP 并提示 DNS/WINS 尚未实现；Connection Settings 为 Session and Roles + Security Restrictions；HIP Notification 为 HIP 通知；Video Traffic 为占位；
   - `.94` 验证 `gpgw-v2-v06`（ethernet1/8、tunnel.10、认证条目 gp-auth-cw、隧道配置 gp-tunnel-v2/10.20.0.0/24）创建、绑定生成、编辑回显、删除与清理；
-  - 仍需补齐：真实 Agent 页签的 Client Settings、Client IP Pool、Network Services、Connection Settings、Video Traffic、HIP Notification、Tunnel Mode、Max User、IPSec/X-Auth/Group 等字段；Satellite 页签；列表最左侧的 22px 展开列。
+  - 仍需补齐：Tunnel Settings 的 Confirm Group Password；Satellite Tunnel 仍放在 Agent Tunnel Settings（真实页面在 Satellite 页签）；Network Services 的客户端 DNS/WINS/后缀继承；Video Traffic 的排除视频流量与视频应用；Satellite 页签的子页签；列表最左侧的 22px 展开列。
 - 第七个 v2 页面：`network/zones`（`ClassicZonesPage.tsx`）：
   - 列表：真实 17 列、两行分组表头（User-ID / Device-ID / Pre-NAT Identification 分组）、搜索、选择框、底部 `Add / Delete / PDF-CSV`；
   - 弹窗：800px 无页签双栏；左列 Name、Log Setting、Type、Interfaces 成员（只显示符合当前类型的候选接口）、Zone Protection（Profile、Packet Buffer、L3/L4 Header Inspection）、Pre-NAT Identification；右列 User Identification ACL / Device-ID ACL（Enable + INCLUDE/EXCLUDE 列表）；
