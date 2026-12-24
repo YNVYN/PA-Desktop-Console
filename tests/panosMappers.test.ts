@@ -260,3 +260,122 @@ test('merges address edits preserving unknown fields', () => {
   assert.ok(!xml.includes('ip-netmask'))
   assert.match(xml, /<custom-field>keep<\/custom-field>/)
 })
+
+test('builds intrazone security rules with log, ICMP and option fields', () => {
+  const xml = serializeEntry(
+    buildRuleEntry({
+      name: 'intra-web',
+      description: '',
+      tags: [],
+      fromZones: ['trust'],
+      toZones: ['untrust'],
+      sources: ['any'],
+      destinations: ['any'],
+      sourceUsers: ['any'],
+      categories: ['any'],
+      applications: ['any'],
+      services: ['application-default'],
+      action: 'reset-both',
+      logSetting: '',
+      schedule: '',
+      disabled: false,
+      negateSource: false,
+      negateDestination: false,
+      ruleType: 'intrazone',
+      logStart: true,
+      logEnd: false,
+      icmpUnreachable: true,
+      disableServerResponseInspection: true,
+      groupTag: 'grp'
+    })
+  )
+  assert.match(xml, /<from><member>trust<\/member><\/from><to><member>trust<\/member><\/to>/)
+  assert.match(xml, /<rule-type>intrazone<\/rule-type>/)
+  assert.match(xml, /<log-start>yes<\/log-start><log-end>no<\/log-end>/)
+  assert.match(xml, /<icmp-unreachable>yes<\/icmp-unreachable>/)
+  assert.match(xml, /<option><disable-server-response-inspection>yes<\/disable-server-response-inspection><\/option>/)
+  assert.match(xml, /<group-tag>grp<\/group-tag>/)
+  assert.match(xml, /<action>reset-both<\/action>/)
+})
+
+test('normalizes security rule type, logging flags and server response option', () => {
+  const rule = normalizeRule({
+    '@_name': 'intra-web',
+    'rule-type': 'intrazone',
+    'log-start': 'yes',
+    'log-end': 'no',
+    'icmp-unreachable': 'yes',
+    option: { 'disable-server-response-inspection': 'yes' },
+    'group-tag': 'grp',
+    action: 'reset-both'
+  })
+  assert.equal(rule.ruleType, 'intrazone')
+  assert.equal(rule.logStart, true)
+  assert.equal(rule.logEnd, false)
+  assert.equal(rule.icmpUnreachable, true)
+  assert.equal(rule.disableServerResponseInspection, true)
+  assert.equal(rule.groupTag, 'grp')
+  assert.equal(rule.action, 'reset-both')
+  const defaults = normalizeRule({ '@_name': 'default-log', action: 'allow' })
+  assert.equal(defaults.logStart, false)
+  assert.equal(defaults.logEnd, true)
+})
+
+test('builds extended NAT options and dynamic destination translation', () => {
+  const base = {
+    description: '',
+    tags: [],
+    fromZones: ['any'],
+    toZones: ['untrust'],
+    sources: ['any'],
+    destinations: ['any'],
+    service: 'any',
+    toInterface: '',
+    disabled: false
+  }
+  const staticXml = serializeEntry(
+    buildNatEntry({
+      ...base,
+      name: 'nat-dns',
+      natType: 'ipv4',
+      haBinding: 'both',
+      groupTag: 'grp',
+      sourceTranslation: {
+        type: 'persistent-dynamic-ip-and-port',
+        translatedAddresses: ['203.0.113.11']
+      },
+      destinationTranslation: {
+        translatedAddress: '10.0.0.100',
+        translatedPort: '8080',
+        dnsRewrite: true,
+        dnsRewriteDirection: 'forward'
+      }
+    })
+  )
+  assert.match(staticXml, /<persistent-dynamic-ip-and-port><translated-address><member>203\.0\.113\.11<\/member><\/translated-address><\/persistent-dynamic-ip-and-port>/)
+  assert.match(staticXml, /<destination-translation><translated-address>10\.0\.0\.100<\/translated-address><translated-port>8080<\/translated-port><dns-rewrite><direction>forward<\/direction><\/dns-rewrite><\/destination-translation>/)
+  assert.match(staticXml, /<active-active-device-binding>both<\/active-active-device-binding>/)
+  assert.match(staticXml, /<group-tag>grp<\/group-tag>/)
+
+  const dynamicXml = serializeEntry(
+    buildNatEntry({
+      ...base,
+      name: 'nat-dyn',
+      natType: 'ipv4',
+      sourceTranslation: {
+        type: 'dynamic-ip',
+        translatedAddresses: ['203.0.113.20'],
+        fallbackTranslatedAddresses: ['203.0.113.21']
+      },
+      destinationTranslation: {},
+      dynamicDestinationTranslation: {
+        translatedAddress: '10.0.0.200',
+        translatedPort: '8443',
+        distribution: 'source-ip-hash'
+      }
+    })
+  )
+  assert.match(dynamicXml, /<fallback><translated-address><member>203\.0\.113\.21<\/member><\/translated-address><\/fallback>/)
+  assert.match(dynamicXml, /<dynamic-destination-translation><translated-address>10\.0\.0\.200<\/translated-address><translated-port>8443<\/translated-port><distribution>source-ip-hash<\/distribution><\/dynamic-destination-translation>/)
+  assert.ok(!dynamicXml.includes('<destination-translation>'))
+})

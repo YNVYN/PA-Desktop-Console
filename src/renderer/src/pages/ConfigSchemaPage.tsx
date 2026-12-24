@@ -1121,6 +1121,67 @@ export function ConfigSchemaPage({
     )
   }
 
+  const renderUnionContents = (
+    unionNode: SchemaNode,
+    parentPath: string[],
+    depth: number
+  ): JSX.Element => {
+    const branches = getChoiceBranches(unionNode)
+    const parentXml = draft ? findElementAtPath(draft, parentPath) : null
+    const selected = branches.find((branch) =>
+      parentXml?.children.some((child) => child.tag === branch.key)
+    )
+    const selectedKey = selected?.key ?? ''
+    const attr = attrOf(unionNode)
+    const defaultLabel = attr.default !== undefined ? `未设置（默认 ${attr.default}）` : '未设置'
+    if (branches.length === 0) {
+      return <p className="schema-empty">此联合节点没有可用的分支。</p>
+    }
+    return (
+      <section className="schema-choice schema-union" aria-label="选择分支">
+        <Field
+          label="选择分支"
+          hint="同一时间只保留一个分支；切换会在保存时移除其它分支。"
+          required={isRequiredNode(unionNode)}
+        >
+          <SelectInput
+            aria-label="选择分支"
+            value={selectedKey}
+            onChange={(event) =>
+              changeChoice(
+                parentPath,
+                branches.map((branch) => branch.key),
+                event.target.value === '' ? null : event.target.value
+              )
+            }
+          >
+            <option value="">{defaultLabel}</option>
+            {branches.map((branch) => (
+              <option key={branch.key} value={branch.key}>
+                {localizedFieldLabel(branch.node, branch.key)}
+              </option>
+            ))}
+          </SelectInput>
+        </Field>
+        {selected ? (
+          <div className="schema-branch-body">
+            {isLeafSchema(selected.node) ? (
+              renderLeafRow(selected.node, selected.key, [...parentPath, selected.key], depth + 1)
+            ) : isArraySchema(selected.node) ? (
+              renderCard(selected.node, selected.key, [...parentPath, selected.key], 'array', depth + 1)
+            ) : (
+              renderGroup(selected.node, selected.key, [...parentPath, selected.key], depth + 1)
+            )}
+          </div>
+        ) : (
+          <p className="schema-choice-empty">
+            尚未设置分支。选择一个分支并保存后，会在当前节点下创建对应的 XML 元素。
+          </p>
+        )}
+      </section>
+    )
+  }
+
   const renderCard = (
     node: SchemaNode,
     key: string,
@@ -1196,6 +1257,9 @@ export function ConfigSchemaPage({
     relPath: string[],
     depth: number
   ): JSX.Element => {
+    if (isUnionSchema(containerNode)) {
+      return renderUnionContents(containerNode, relPath, depth)
+    }
     const nodes: JSX.Element[] = []
     const hiddenLeaves: HiddenLeaf[] = []
     for (const { key, node } of schemaChildNodes(containerNode)) {

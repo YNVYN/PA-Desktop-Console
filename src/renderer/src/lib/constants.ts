@@ -31,7 +31,8 @@ export const RULE_ACTION_LABELS: Record<string, string> = {
   deny: '拒绝',
   drop: '丢弃',
   'reset-client': '重置客户端',
-  'reset-server': '重置服务端'
+  'reset-server': '重置服务端',
+  'reset-both': '重置双方'
 }
 
 export const RULE_ACTION_OPTIONS = [
@@ -39,12 +40,14 @@ export const RULE_ACTION_OPTIONS = [
   { value: 'deny', label: '拒绝 (deny)' },
   { value: 'drop', label: '丢弃 (drop)' },
   { value: 'reset-client', label: '重置客户端 (reset-client)' },
-  { value: 'reset-server', label: '重置服务端 (reset-server)' }
+  { value: 'reset-server', label: '重置服务端 (reset-server)' },
+  { value: 'reset-both', label: '重置双方 (reset-both)' }
 ]
 
 export const NAT_TRANSLATION_LABELS: Record<NatTranslationType, string> = {
   none: '不转换源地址（仅目的 NAT）',
   'dynamic-ip-and-port': '动态 IP 和端口 (DIPP)',
+  'persistent-dynamic-ip-and-port': '持久动态 IP 和端口 (Persistent DIPP)',
   'dynamic-ip': '动态 IP (dynamic-ip)',
   'static-ip': '静态 IP (static-ip)'
 }

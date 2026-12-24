@@ -50,7 +50,7 @@ PA Desktop Console（PDC）是面向 Windows 的 Palo Alto Networks PAN-OS 防�
 - **设备概览**：型号、PAN-OS 版本、运行时间、管理地址、CPU/内存、应用与威胁库版本、待提交变更；概览卡片与快捷入口可在设置中自由选择；快捷入口覆盖全部 120 个可导航配置页面，支持搜索和多选。
 - **对象与策略管理**：地址、地址组、服务组、服务、标签、安全策略、NAT、接口、安全域、虚拟路由器、计划及安全配置文件等高频对象提供专用图形化页面；所有可新增条目均支持复制，数组配置页统一提供搜索、分页、批量删除与编辑抽屉。
 - **策略与路由**：10 个策略页面各自独立，安全策略与默认规则分标签页；虚拟路由器支持接口成员、IPv4 静态路由快速添加与批量导入。
-- **图形化配置**：核心高频对象使用专属图形化表单，其余页面使用清理后的 schema 表单；字段与新增名称均带本地化与格式校验。经典模式当前有 59 个专属页面（另有 3 个既有路由拦截），其余 61 个 config 页面仍使用 schema 通用表单；详细适配清单见 [docs/webui-graphical-pages.md](docs/webui-graphical-pages.md)，当前覆盖范围与已知差异见 [docs/classic-webui-status.md](docs/classic-webui-status.md)。
+- **图形化配置**：核心高频对象使用专属图形化表单，其余页面使用清理后的 schema 表单；字段与新增名称均带本地化与格式校验。经典模式当前有 67 个专属页面（含 3 个既有路由拦截），其余 53 个 config 页面仍使用 schema 通用表单；详细适配清单见 [docs/webui-graphical-pages.md](docs/webui-graphical-pages.md)，当前覆盖范围与已知差异见 [docs/classic-webui-status.md](docs/classic-webui-status.md)。
 - **多设备管理**：支持保存多个防火墙、快速切换设备与独立缓存，添加设备不会覆盖当前设备配置。
 - **日志查询**：系统、流量、威胁、配置、URL、WildFire、HIP Match、GlobalProtect、数据过滤、关联事件（含详情/类别）、User-ID、认证、GTP、外部、IP 标签、解密日志；支持查询条件、条数、`skip` 与 `dir`。
 - **提交**：完整提交、强制提交（`force`）与部分提交（`action=partial`，支持排除共享对象、排除设备与网络配置及按管理员提交）；提交页支持“恢复到运行配置”，确认后调用 `type=op` 的 `<revert><config/></revert>` 丢弃候选配置中未提交的更改，不改变运行配置。
@@ -70,6 +70,12 @@ PA Desktop Console（PDC）是面向 Windows 的 Palo Alto Networks PAN-OS 防�
 - **候选配置**：新增/删除/保存只写入 PAN-OS Candidate Configuration，不自动提交；所有写操作有确认提示。
 - **已知边界**：当前 schema 快照来自 WebUI（PA-VM / 11.1.4），WebUI 脚本中存在但 schema 未包含的字段无法生成表单（例如 Interfaces 的 PoE/Cellular/Fail-open、Setup 的少数运行期/硬件相关页签、部分日志类型）；这类项目仍可通过原版 Web UI 或 API 工作台处理，需在对应 PAN-OS 版本 schema 更新后再生成。
 
+### PAN-OS 版本兼容
+
+- 登录后读取设备的 `sw-version`，按版本隐藏当前已完成配置项中不支持的选项；支持 **10.1、11.1、12.1、12.2**。
+- 已接入：IPSec 传输模式（11.0+）、NAT 持久动态 IP 和端口（按规则，11.1.1+）、IPSec 传输模式代理 ID（11.1.5+）。
+- 旧版本上已存在的值会保留并提示不可编辑，不会静默删除；原生与经典模式使用同一判断。详见 [docs/panos-version-compatibility.md](docs/panos-version-compatibility.md)。
+
 ### 网络代理
 
 - 支持 **HTTP、HTTPS 与 SOCKS5** 代理，可填写主机、端口、用户名和密码。
@@ -82,7 +88,7 @@ PA Desktop Console（PDC）是面向 Windows 的 Palo Alto Networks PAN-OS 防�
 - 通过 **GitHub Releases** 检查最新稳定版（[PA-Desktop-Console](https://github.com/YNVYN/PA-Desktop-Console)）。
 - 默认开启自动检查更新：启动后检查，并每 6 小时检查一次；可在设置中关闭自动检查，仍可手动检查。
 - 检查更新后由用户手动点击“下载更新”，下载显示进度并支持取消；完成后校验 **SHA-256**，再确认“安装并重启”。
-- 更新安装保留当前应用所在目录；检查和下载可单独选择是否走代理。
+- 更新安装保留当前应用所在目录；MSI 将 `APPLICATIONFOLDER` 标记为安全属性，UAC 提权后仍沿用当前安装路径；检查和下载可单独选择是否走代理。
 
 ### API 工作台与 API 工具
 
@@ -117,6 +123,8 @@ PA Desktop Console（PDC）是面向 Windows 的 Palo Alto Networks PAN-OS 防�
 - **免安装版**：`PA-Desktop-Console-<version>-win-x64-portable.zip`，解压后运行 `PA Desktop Console.exe`。
 - 每个产物均提供同名 `.sha256` 文件。
 
+> **0.0.7 发布说明**：原生与经典模式新增/完善多类配置页面，加入 PAN-OS 10.1/11.1/12.1/12.2 版本门控，并修复自动更新安装时 UAC 提权导致安装目录回退到默认盘的问题。详细变更见 [CHANGELOG.md](CHANGELOG.md)。
+>
 > **0.0.6 重发说明**：修复 MSI 安装页“浏览...”按钮问题。最终版本改用 WiX 标准 `BrowseDlg`，并为自定义 UI 事件补上显式触发条件，修复点击浏览时的 **2819** 错误；旧的自定义文件夹选择 DLL 已移除。已下载旧 0.0.6 安装包的用户请重新下载。
 
 体积优化：发布包仅保留 Electron 的 `zh-CN` 与 `en-US` 语言资源，Windows 便携包使用最高压缩级别重新打包；相较早期版本可减少语言资源占用（完整安装仍需 Electron 运行时）。
@@ -196,6 +204,6 @@ npm run check:secrets # 上传前敏感信息扫描
 
 ## 版本与许可
 
-- 当前版本：`0.0.6`。
+- 当前版本：`0.0.7`。
 - 采用 [GPL-3.0-only](LICENSE) 许可。
 - 变更记录见 [CHANGELOG.md](CHANGELOG.md)，安全问题报告方式见 [SECURITY.md](SECURITY.md)。

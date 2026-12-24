@@ -50,4 +50,16 @@ if ($spawn.Count -ne 1) {
     throw 'ChangeFolder must spawn BrowseDlg with an explicit true condition.'
 }
 
-Write-Host 'MSI folder browse ControlEvent verification passed.'
+$secureQuery = @'
+SELECT `Value` FROM `Property` WHERE `Property`='SecureCustomProperties'
+'@
+$secureView = $database.OpenView($secureQuery)
+$secureView.Execute()
+$secureRecord = $secureView.Fetch()
+$secureProperties = if ($null -ne $secureRecord) { [string]$secureRecord.StringData(1) } else { '' }
+$secureView.Close()
+if ($secureProperties -notmatch '(^|;)APPLICATIONFOLDER(;|$)') {
+    throw 'APPLICATIONFOLDER must be listed in SecureCustomProperties so in-app updates keep the current install directory after elevation.'
+}
+
+Write-Host 'MSI folder browse ControlEvent and secure install directory verification passed.'

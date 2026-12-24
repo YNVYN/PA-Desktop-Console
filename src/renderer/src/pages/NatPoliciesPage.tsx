@@ -14,8 +14,10 @@ import {
   Trash2
 } from 'lucide-react'
 import { NatForm } from '../components/forms/NatForm'
+import { parseConfigResponse, serializeElement } from '../lib/configSchema'
+import type { PathStep } from '../lib/configSchema'
 import { useApp } from '../lib/app-context'
-import { messageOf } from '../lib/api'
+import { messageOf, unwrap } from '../lib/api'
 import { uniqueCopyName } from '../lib/copyName'
 import { usePagedList } from '../lib/use-paged-list'
 import {
@@ -95,7 +97,9 @@ export function NatPoliciesPage(): JSX.Element {
     deleteRecord,
     moveRule,
     notify,
-    confirm
+    confirm,
+    refresh,
+    session
   } = useApp()
   const [query, setQuery] = useState('')
   const [form, setForm] = useState<{ record?: NatRule } | null>(null)
@@ -110,7 +114,32 @@ export function NatPoliciesPage(): JSX.Element {
     if (offline) return
     const name = uniqueCopyName(rule.name, snapshot.natRules.map((item) => item.name), 63)
     try {
-      await createRecord('natRules', { ...rule, name })
+      const vsys = (session.vsys ?? '').trim() || 'vsys1'
+      const base = `/config/devices/entry[@name='localhost.localdomain']/vsys/entry[@name='${vsys}']/rulebase/nat/rules`
+      const steps: PathStep[] = [
+        { key: 'devices' },
+        { key: 'entry', name: 'localhost.localdomain' },
+        { key: 'vsys' },
+        { key: 'entry', name: vsys },
+        { key: 'rulebase' },
+        { key: 'nat' },
+        { key: 'rules' }
+      ]
+      const response = await unwrap(window.pa.executeRawApi({ action: 'get', xpath: base }))
+      const tree = parseConfigResponse(response.raw, steps)
+      const entry = tree?.children.find(
+        (child) => child.tag === 'entry' && child.attributes.name === rule.name
+      )
+      if (!entry) throw new Error('未找到原始 NAT 规则数据，无法复制')
+      entry.attributes.name = name
+      await unwrap(
+        window.pa.executeRawApi({
+          action: 'set',
+          xpath: base,
+          element: serializeElement(entry)
+        })
+      )
+      await refresh(['natRules'])
       notify(`已复制 NAT 策略“${rule.name}”为“${name}”`, 'success')
     } catch (err) {
       notify(`复制失败：${messageOf(err)}`, 'error')

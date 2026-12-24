@@ -1,0 +1,33 @@
+.ssl-page .ssl-footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+}
+
+.ssl-page .ssl-editor {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.ssl-page .ssl-section {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px;
+  border: 1px solid #e2ebf0;
+  border-radius: 8px;
+  background: #fff;
+}
+
+.ssl-page .ssl-section h3 {
+  margin: 0;
+  color: #24333e;
+  font-size: 13px;
+}
+
+.ssl-page .ssl-checks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 18px;
+}

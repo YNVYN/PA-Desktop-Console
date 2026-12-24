@@ -6,6 +6,7 @@ import type {
   CrudDatasetName,
   DatasetName,
   DatasetUpdatedEvent,
+  PendingEdit,
   DeviceSystemSettingsPatch,
   FileTransferRequest,
   LoginRequest,
@@ -686,6 +687,7 @@ export function registerIpc(
   }
 
   service.on('data', (event: DatasetUpdatedEvent) => broadcast('data:updated', event))
+  service.on('pending-edits', (edits: PendingEdit[]) => broadcast('pending:updated', edits))
   service.on('commit-progress', (event) => broadcast('commit:progress', event))
   service.on('refresh-error', (event) => broadcast('refresh:error', event))
 }

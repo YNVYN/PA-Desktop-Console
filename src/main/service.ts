@@ -75,6 +75,7 @@ import {
   normalizeRule,
   normalizeService,
   normalizeServiceGroup,
+  parseXml,
   serializeEntry,
   textOf,
   toArray,
@@ -141,6 +142,75 @@ function emptyCache(profile: StoredProfile): CacheState {
     pendingEdits: [],
     savedAt: new Date().toISOString()
   }
+}
+
+const RAW_PENDING_ACTIONS: Partial<Record<RawApiRequest['action'], PendingEdit['action']>> = {
+  set: 'create',
+  edit: 'update',
+  delete: 'delete',
+  move: 'move',
+  rename: 'update',
+  clone: 'create',
+  override: 'update',
+  'multi-move': 'move',
+  'multi-clone': 'create'
+}
+
+function pendingNameFromXPath(xpath: string): string {
+  const matches = [...xpath.matchAll(/\[@name=(?:'([^']*)'|"([^"]*)")\]/g)]
+  if (matches.length === 0) return ''
+  const last = matches[matches.length - 1]
+  return (last[1] ?? last[2] ?? '').trim()
+}
+
+function pendingNameFromXml(node: unknown): string {
+  if (Array.isArray(node)) {
+    for (const child of node) {
+      const found = pendingNameFromXml(child)
+      if (found) return found
+    }
+    return ''
+  }
+  if (!node || typeof node !== 'object') return ''
+  const record = node as Record<string, unknown>
+  if (typeof record['@_name'] === 'string' && record['@_name'].trim()) {
+    return record['@_name'].trim()
+  }
+  if (typeof record.name === 'string' && record.name.trim()) return record.name.trim()
+  if (record.name && typeof record.name === 'object') {
+    const text = (record.name as Record<string, unknown>)['#text']
+    if (typeof text === 'string' && text.trim()) return text.trim()
+  }
+  for (const [key, value] of Object.entries(record)) {
+    if (key === 'name') continue
+    const found = pendingNameFromXml(value)
+    if (found) return found
+  }
+  return ''
+}
+
+function pendingNameFromRawRequest(request: RawApiRequest): string {
+  const newName = (request.newname ?? '').trim()
+  if ((request.action === 'rename' || request.action === 'clone' || request.action === 'multi-clone') && newName) {
+    return newName
+  }
+  let fromXml = ''
+  if (request.element) {
+    try {
+      fromXml = pendingNameFromXml(parseXml(request.element))
+    } catch {
+      // The raw API will reject invalid XML; pending labels are best-effort.
+    }
+  }
+  // `set` is used when creating a new entry below a collection XPath, where the
+  // last @name in the path is an ancestor (for example the vsys). Prefer the
+  // element's own name. `edit` keeps the xpath name because the element may be
+  // an arbitrary leaf below the object.
+  if (request.action === 'set' && fromXml) return fromXml
+  const fromXPath = pendingNameFromXPath(request.xpath ?? '')
+  if (fromXPath) return fromXPath
+  if (fromXml) return fromXml
+  return '配置节点'
 }
 
 export function normalizeTarget(input: string, fallbackPort = 443): { host: string; port: number } {
@@ -640,6 +710,9 @@ export class PaService extends EventEmitter {
   ): Promise<ConfigItem> {
     const client = this.requireClient()
     const item = await createExtraItem(client, this.extraVsys(), section, payload, scope)
+    this.addPending(section, item.name, 'create')
+    await this.saveCache()
+    this.emitPendingEdits()
     await this.recordActivity(
       '创建',
       `创建${sectionTitle(section)}“${item.name}”`,
@@ -658,6 +731,9 @@ export class PaService extends EventEmitter {
   ): Promise<ConfigItem> {
     const client = this.requireClient()
     const item = await updateExtraItem(client, this.extraVsys(), section, originalName, payload, scope)
+    this.addPending(section, item.name, 'update')
+    await this.saveCache()
+    this.emitPendingEdits()
     await this.recordActivity(
       '修改',
       `修改${sectionTitle(section)}“${item.name}”`,
@@ -675,6 +751,9 @@ export class PaService extends EventEmitter {
   ): Promise<void> {
     const client = this.requireClient()
     await deleteExtraItem(client, this.extraVsys(), section, name, scope)
+    this.addPending(section, name, 'delete')
+    await this.saveCache()
+    this.emitPendingEdits()
     await this.recordActivity(
       '删除',
       `删除${sectionTitle(section)}“${name}”`,
@@ -690,6 +769,9 @@ export class PaService extends EventEmitter {
 
   async updateDeviceSettings(patch: DeviceSystemSettingsPatch): Promise<DeviceSystemSettings> {
     const settings = await updateSystemSettings(this.requireClient(), patch)
+    this.addPending('deviceSettings', '设备设置', 'update')
+    await this.saveCache()
+    this.emitPendingEdits()
     await this.recordActivity('修改设备设置', '更新 PAN-OS 系统设置（主机名、DNS、NTP 等）', 'success', 'deviceSettings')
     return settings
   }
@@ -1035,6 +1117,12 @@ export class PaService extends EventEmitter {
       }
 
       if (write) {
+        const pendingAction = RAW_PENDING_ACTIONS[action]
+        if (pendingAction) {
+          this.addPending('config', pendingNameFromRawRequest(request), pendingAction)
+          await this.saveCache()
+          this.emitPendingEdits()
+        }
         await this.recordActivity(
           'API 工作台',
           `${action} 写入配置节点 ${xpath}`,
@@ -1071,6 +1159,7 @@ export class PaService extends EventEmitter {
       this.cache.updatedAt = info ? { info: new Date().toISOString() } : {}
       this.inFlight.clear()
     }
+    this.emitPendingEdits()
     return this.cache
   }
 
@@ -1312,7 +1401,11 @@ export class PaService extends EventEmitter {
     }
   }
 
-  private addPending(kind: CrudDatasetName, name: string, action: PendingEdit['action']): void {
+  private emitPendingEdits(): void {
+    this.emit('pending-edits', this.cache?.pendingEdits ?? [])
+  }
+
+  private addPending(kind: string, name: string, action: PendingEdit['action']): void {
     const cache = this.requireCache()
     cache.pendingEdits.push({
       id: crypto.randomUUID(),
@@ -1355,6 +1448,7 @@ export class PaService extends EventEmitter {
   ): Promise<DatasetUpdatedEvent> {
     this.addPending(kind, name, action)
     await this.saveCache()
+    this.emitPendingEdits()
     await this.recordActivity(activityAction, activitySummary, 'success', kind, name)
     return this.emitData(kind)
   }
@@ -1520,6 +1614,7 @@ export class PaService extends EventEmitter {
     if (this.cache) {
       this.cache.pendingEdits = []
       await this.saveCache()
+      this.emitPendingEdits()
     }
     await this.recordActivity(
       '恢复运行配置',
@@ -1646,6 +1741,7 @@ export class PaService extends EventEmitter {
       if (noChanges) {
         if (this.cache) this.cache.pendingEdits = []
         await this.saveCache()
+        this.emitPendingEdits()
       }
       await this.recordActivity('提交配置', result.message, 'success', 'commit')
       return result
@@ -1697,6 +1793,7 @@ export class PaService extends EventEmitter {
 
       if (this.cache) this.cache.pendingEdits = []
       await this.saveCache()
+      this.emitPendingEdits()
       await this.recordActivity('提交配置', `配置已提交（任务 ${job.id}）`, 'success', 'commit')
       progress({
         stage: 'success',

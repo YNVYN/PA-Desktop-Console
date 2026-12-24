@@ -1,6 +1,6 @@
 {
   "name": "pa-console",
-  "version": "0.0.6",
+  "version": "0.0.7",
   "private": true,
   "description": "PA Desktop Console — Windows desktop client for PAN-OS firewalls with per-page native Web UI configuration pages, Classic Web UI style, per-use proxies, GitHub auto-update, English/Chinese UI, and SSH.",
   "author": "YNVYN",

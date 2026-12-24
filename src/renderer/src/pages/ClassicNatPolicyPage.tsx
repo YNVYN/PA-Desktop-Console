@@ -19,6 +19,7 @@ import {
   serializeElement
 } from '../lib/configSchema'
 import { useApp } from '../lib/app-context'
+import { panosSupportsFeature } from '../lib/panosVersion'
 import { messageOf, unwrap } from '../lib/api'
 import { uniqueCopyName } from '../lib/copyName'
 import {
@@ -34,7 +35,7 @@ import './classic/cwui.css'
 const DEVICE_NAME = 'localhost.localdomain'
 const NAT_TYPES = ['ipv4', 'nat64', 'nptv6'] as const
 const SOURCE_TYPES = ['none', 'dynamic-ip-and-port', 'persistent-dynamic-ip-and-port', 'dynamic-ip', 'static-ip'] as const
-const DEST_TYPES = ['none', 'static'] as const
+const DEST_TYPES = ['none', 'static', 'dynamic'] as const
 type NatType = (typeof NAT_TYPES)[number]
 type SourceType = (typeof SOURCE_TYPES)[number]
 type DestType = (typeof DEST_TYPES)[number]
@@ -57,10 +58,19 @@ type NatRow = {
   sourceMode: 'address' | 'interface'
   sourceInterface: string
   sourceAddresses: string[]
+  fallbackAddresses: string[]
+  fallbackInterface: string
   biDirectional: boolean
   destType: DestType
   destAddress: string
   destPort: string
+  dnsRewrite: boolean
+  dnsDirection: 'reverse' | 'forward'
+  dynamicDestAddress: string
+  dynamicDestPort: string
+  dynamicDistribution: string
+  haBinding: string
+  groupTag: string
   disabled: boolean
 }
 type NatEditor = {
@@ -80,10 +90,19 @@ type NatEditor = {
   sourceMode: 'address' | 'interface'
   sourceInterface: string
   sourceAddresses: string[]
+  fallbackAddresses: string[]
+  fallbackInterface: string
   biDirectional: boolean
   destType: DestType
   destAddress: string
   destPort: string
+  dnsRewrite: boolean
+  dnsDirection: 'reverse' | 'forward'
+  dynamicDestAddress: string
+  dynamicDestPort: string
+  dynamicDistribution: string
+  haBinding: string
+  groupTag: string
   disabled: boolean
   entry: XmlElement | null
 }
@@ -91,7 +110,7 @@ type OptionKey = 'zone' | 'interface' | 'address' | 'service' | 'tag'
 type Options = Record<OptionKey, string[]>
 const EMPTY_OPTIONS: Options = { zone: [], interface: [], address: ['any'], service: ['any'], tag: [] }
 const EMPTY_EDITOR: NatEditor = {
-  isNew: true, originalName: '', name: '', description: '', tags: [], natType: 'ipv4', from: ['any'], to: '', toInterface: 'any', source: ['any'], destination: ['any'], service: 'any', sourceType: 'none', sourceMode: 'address', sourceInterface: '', sourceAddresses: [], biDirectional: false, destType: 'none', destAddress: '', destPort: '', disabled: false, entry: null
+  isNew: true, originalName: '', name: '', description: '', tags: [], natType: 'ipv4', from: ['any'], to: '', toInterface: 'any', source: ['any'], destination: ['any'], service: 'any', sourceType: 'none', sourceMode: 'address', sourceInterface: '', sourceAddresses: [], fallbackAddresses: [], fallbackInterface: '', biDirectional: false, destType: 'none', destAddress: '', destPort: '', dnsRewrite: false, dnsDirection: 'reverse', dynamicDestAddress: '', dynamicDestPort: '', dynamicDistribution: 'round-robin', haBinding: 'primary', groupTag: '', disabled: false, entry: null
 }
 function childOf(parent: XmlElement | null | undefined, tag: string): XmlElement | null {
   return parent?.children.find((child) => child.tag === tag) ?? null
@@ -105,31 +124,68 @@ function readMembers(entry: XmlElement, tag: string, fallback: string[]): string
   const values = node.children.filter((child) => child.tag === 'member').map((child) => child.text?.trim() ?? '').filter(Boolean)
   return values.length > 0 ? values : [...fallback]
 }
-function readSourceTranslation(entry: XmlElement): { sourceType: SourceType; sourceMode: 'address' | 'interface'; sourceInterface: string; sourceAddresses: string[]; biDirectional: boolean } {
+function readSourceTranslation(entry: XmlElement): { sourceType: SourceType; sourceMode: 'address' | 'interface'; sourceInterface: string; sourceAddresses: string[]; fallbackAddresses: string[]; fallbackInterface: string; biDirectional: boolean } {
   const node = childOf(entry, 'source-translation')
-  if (!node) return { sourceType: 'none', sourceMode: 'address', sourceInterface: '', sourceAddresses: [], biDirectional: false }
+  if (!node) return { sourceType: 'none', sourceMode: 'address', sourceInterface: '', sourceAddresses: [], fallbackAddresses: [], fallbackInterface: '', biDirectional: false }
   for (const type of ['dynamic-ip-and-port', 'persistent-dynamic-ip-and-port'] as const) {
     const branch = childOf(node, type)
     if (!branch) continue
     const iface = readText(childOf(branch, 'interface-address'), 'interface')
-    return { sourceType: type, sourceMode: iface ? 'interface' : 'address', sourceInterface: iface, sourceAddresses: (childOf(branch, 'translated-address')?.children ?? []).filter((child) => child.tag === 'member').map((child) => child.text?.trim() ?? '').filter(Boolean), biDirectional: false }
+    return { sourceType: type, sourceMode: iface ? 'interface' : 'address', sourceInterface: iface, sourceAddresses: (childOf(branch, 'translated-address')?.children ?? []).filter((child) => child.tag === 'member').map((child) => child.text?.trim() ?? '').filter(Boolean), fallbackAddresses: [], fallbackInterface: '', biDirectional: false }
   }
   const dynamic = childOf(node, 'dynamic-ip')
-  if (dynamic) return { sourceType: 'dynamic-ip', sourceMode: 'address', sourceInterface: '', sourceAddresses: (childOf(dynamic, 'translated-address')?.children ?? []).filter((child) => child.tag === 'member').map((child) => child.text?.trim() ?? '').filter(Boolean), biDirectional: false }
+  if (dynamic) {
+    const fallback = childOf(dynamic, 'fallback')
+    return {
+      sourceType: 'dynamic-ip',
+      sourceMode: 'address',
+      sourceInterface: '',
+      sourceAddresses: (childOf(dynamic, 'translated-address')?.children ?? []).filter((child) => child.tag === 'member').map((child) => child.text?.trim() ?? '').filter(Boolean),
+      fallbackAddresses: (childOf(fallback, 'translated-address')?.children ?? []).filter((child) => child.tag === 'member').map((child) => child.text?.trim() ?? '').filter(Boolean),
+      fallbackInterface: readText(childOf(fallback, 'interface-address'), 'interface'),
+      biDirectional: false
+    }
+  }
   const staticIp = childOf(node, 'static-ip')
   if (staticIp) {
     const address = readText(staticIp, 'translated-address')
-    return { sourceType: 'static-ip', sourceMode: 'address', sourceInterface: '', sourceAddresses: address ? [address] : [], biDirectional: readText(staticIp, 'bi-directional') === 'yes' }
+    return { sourceType: 'static-ip', sourceMode: 'address', sourceInterface: '', sourceAddresses: address ? [address] : [], fallbackAddresses: [], fallbackInterface: '', biDirectional: readText(staticIp, 'bi-directional') === 'yes' }
   }
-  return { sourceType: 'none', sourceMode: 'address', sourceInterface: '', sourceAddresses: [], biDirectional: false }
+  return { sourceType: 'none', sourceMode: 'address', sourceInterface: '', sourceAddresses: [], fallbackAddresses: [], fallbackInterface: '', biDirectional: false }
 }
-function findDestinationTranslation(entry: XmlElement): { destType: DestType; destAddress: string; destPort: string } {
+function findDestinationTranslation(entry: XmlElement): { destType: DestType; destAddress: string; destPort: string; dnsRewrite: boolean; dnsDirection: 'reverse' | 'forward'; dynamicDestAddress: string; dynamicDestPort: string; dynamicDistribution: string } {
+  const dynamicCandidates = [childOf(entry, 'dynamic-destination-translation'), childOf(childOf(entry, 'choice'), 'dynamic-destination-translation')]
+  const dynamic = dynamicCandidates.find(Boolean) ?? null
+  if (dynamic) {
+    const dynamicAddress = readText(dynamic, 'translated-address')
+    const dynamicPort = readText(dynamic, 'translated-port')
+    return {
+      destType: 'dynamic',
+      destAddress: '',
+      destPort: '',
+      dnsRewrite: false,
+      dnsDirection: 'reverse',
+      dynamicDestAddress: dynamicAddress,
+      dynamicDestPort: dynamicPort,
+      dynamicDistribution: readText(dynamic, 'distribution', 'round-robin')
+    }
+  }
   const candidates = [childOf(entry, 'destination-translation'), childOf(childOf(entry, 'choice'), 'destination-translation')]
   const node = candidates.find(Boolean) ?? null
-  if (!node) return { destType: 'none', destAddress: '', destPort: '' }
+  if (!node) return { destType: 'none', destAddress: '', destPort: '', dnsRewrite: false, dnsDirection: 'reverse', dynamicDestAddress: '', dynamicDestPort: '', dynamicDistribution: 'round-robin' }
   const address = readText(node, 'translated-address')
   const port = readText(node, 'translated-port')
-  return { destType: address || port ? 'static' : 'none', destAddress: address, destPort: port }
+  const dns = childOf(node, 'dns-rewrite')
+  return {
+    destType: address || port || dns ? 'static' : 'none',
+    destAddress: address,
+    destPort: port,
+    dnsRewrite: Boolean(dns),
+    dnsDirection: readText(dns, 'direction') === 'forward' ? 'forward' : 'reverse',
+    dynamicDestAddress: '',
+    dynamicDestPort: '',
+    dynamicDistribution: 'round-robin'
+  }
 }
 function readNat(entry: XmlElement, index: number): NatRow {
   const name = entry.attributes.name ?? ''
@@ -146,22 +202,25 @@ function readNat(entry: XmlElement, index: number): NatRow {
     service: readText(entry, 'service', 'any'),
     ...readSourceTranslation(entry),
     ...findDestinationTranslation(entry),
+    haBinding: readText(entry, 'active-active-device-binding', 'primary'),
+    groupTag: readText(entry, 'group-tag'),
     disabled: readText(entry, 'disabled') === 'yes'
   }
 }
 function toEditor(row: NatRow): NatEditor {
-  return { isNew: false, originalName: row.name, name: row.name, description: row.description, tags: [...row.tags], natType: row.natType, from: [...row.from], to: row.to.split(', ')[0] ?? '', toInterface: row.toInterface, source: [...row.source], destination: [...row.destination], service: row.service, sourceType: row.sourceType, sourceMode: row.sourceMode, sourceInterface: row.sourceInterface, sourceAddresses: [...row.sourceAddresses], biDirectional: row.biDirectional, destType: row.destType, destAddress: row.destAddress, destPort: row.destPort, disabled: row.disabled, entry: cloneElement(row.entry) }
+  return { isNew: false, originalName: row.name, name: row.name, description: row.description, tags: [...row.tags], natType: row.natType, from: [...row.from], to: row.to.split(', ')[0] ?? '', toInterface: row.toInterface, source: [...row.source], destination: [...row.destination], service: row.service, sourceType: row.sourceType, sourceMode: row.sourceMode, sourceInterface: row.sourceInterface, sourceAddresses: [...row.sourceAddresses], fallbackAddresses: [...row.fallbackAddresses], fallbackInterface: row.fallbackInterface, biDirectional: row.biDirectional, destType: row.destType, destAddress: row.destAddress, destPort: row.destPort, dnsRewrite: row.dnsRewrite, dnsDirection: row.dnsDirection, dynamicDestAddress: row.dynamicDestAddress, dynamicDestPort: row.dynamicDestPort, dynamicDistribution: row.dynamicDistribution, haBinding: row.haBinding, groupTag: row.groupTag, disabled: row.disabled, entry: cloneElement(row.entry) }
 }
-function sourceTranslationSummary(row: Pick<NatRow, 'sourceType' | 'sourceMode' | 'sourceInterface' | 'sourceAddresses' | 'biDirectional'>): string {
+function sourceTranslationSummary(row: Pick<NatRow, 'sourceType' | 'sourceMode' | 'sourceInterface' | 'sourceAddresses' | 'fallbackAddresses' | 'fallbackInterface' | 'biDirectional'>): string {
   if (row.sourceType === 'none') return 'none'
   if (row.sourceType === 'static-ip') return `static-ip: ${row.sourceAddresses[0] ?? '—'}${row.biDirectional ? ' (bi-directional)' : ''}`
-  if (row.sourceType === 'dynamic-ip') return `dynamic-ip: ${row.sourceAddresses.join(', ') || '—'}`
+  if (row.sourceType === 'dynamic-ip') return `dynamic-ip: ${row.sourceAddresses.join(', ') || '—'}${row.fallbackInterface ? ` fallback:${row.fallbackInterface}` : row.fallbackAddresses.length ? ` fallback:${row.fallbackAddresses.join(', ')}` : ''}`
   if (row.sourceMode === 'interface') return `${row.sourceType}: interface ${row.sourceInterface || '—'}`
   return `${row.sourceType}: ${row.sourceAddresses.join(', ') || '—'}`
 }
-function destinationTranslationSummary(row: Pick<NatRow, 'destType' | 'destAddress' | 'destPort'>): string {
+function destinationTranslationSummary(row: Pick<NatRow, 'destType' | 'destAddress' | 'destPort' | 'dynamicDestAddress' | 'dynamicDestPort' | 'dynamicDistribution' | 'dnsRewrite'>): string {
   if (row.destType === 'none') return 'none'
-  return `static-ip: ${row.destAddress || '—'}${row.destPort ? `:${row.destPort}` : ''}`
+  if (row.destType === 'dynamic') return `dynamic: ${row.dynamicDestAddress || '—'}${row.dynamicDestPort ? `:${row.dynamicDestPort}` : ''} (${row.dynamicDistribution})`
+  return `static-ip: ${row.destAddress || '—'}${row.destPort ? `:${row.destPort}` : ''}${row.dnsRewrite ? ' (dns-rewrite)' : ''}`
 }
 function setMembers(entry: XmlElement, tag: string, values: string[]): void {
   entry.children = entry.children.filter((child) => child.tag !== tag)
@@ -193,6 +252,21 @@ function buildSourceTranslation(editor: NatEditor): XmlElement | null {
     const list = emptyElement('translated-address')
     for (const address of editor.sourceAddresses) { const member = emptyElement('member'); member.text = address; list.children.push(member) }
     branch.children.push(list)
+    if (editor.fallbackInterface.trim()) {
+      const fallback = emptyElement('fallback')
+      const iface = emptyElement('interface-address')
+      const name = emptyElement('interface')
+      name.text = editor.fallbackInterface.trim()
+      iface.children.push(name)
+      fallback.children.push(iface)
+      branch.children.push(fallback)
+    } else if (editor.fallbackAddresses.length > 0) {
+      const fallback = emptyElement('fallback')
+      const fallbackList = emptyElement('translated-address')
+      for (const address of editor.fallbackAddresses) { const member = emptyElement('member'); member.text = address; fallbackList.children.push(member) }
+      fallback.children.push(fallbackList)
+      branch.children.push(fallback)
+    }
     node.children.push(branch)
   } else {
     const branch = emptyElement(editor.sourceType)
@@ -212,7 +286,7 @@ function buildSourceTranslation(editor: NatEditor): XmlElement | null {
   return node
 }
 function applyNat(editor: NatEditor): XmlElement {
-  const entry = editor.isNew ? emptyElement('entry', { name: editor.name.trim() }) : cloneElement(editor.entry ?? emptyElement('entry', { name: editor.originalName }))
+  const entry = editor.entry ? cloneElement(editor.entry) : emptyElement('entry', { name: editor.name.trim() })
   entry.attributes.name = editor.name.trim()
   setMembers(entry, 'from', editor.from.length > 0 ? editor.from : ['any'])
   setMembers(entry, 'to', editor.to ? [editor.to] : [])
@@ -222,15 +296,29 @@ function applyNat(editor: NatEditor): XmlElement {
   setLeaf(entry, 'service', editor.service || 'any')
   setLeaf(entry, 'to-interface', editor.toInterface && editor.toInterface !== 'any' ? editor.toInterface : '')
   setLeaf(entry, 'nat-type', editor.natType)
+  setLeaf(entry, 'active-active-device-binding', editor.haBinding !== 'primary' ? editor.haBinding : '')
+  setLeaf(entry, 'group-tag', editor.groupTag.trim())
   setLeaf(entry, 'description', editor.description.trim())
   setBool(entry, 'disabled', editor.disabled)
-  entry.children = entry.children.filter((child) => child.tag !== 'source-translation' && child.tag !== 'destination-translation')
+  entry.children = entry.children.filter((child) => child.tag !== 'source-translation' && child.tag !== 'destination-translation' && child.tag !== 'dynamic-destination-translation')
   const sourceTranslation = buildSourceTranslation(editor)
   if (sourceTranslation) entry.children.push(sourceTranslation)
-  if (editor.destType === 'static' && (editor.destAddress.trim() || editor.destPort.trim())) {
+  if (editor.destType === 'static' && (editor.destAddress.trim() || editor.destPort.trim() || editor.dnsRewrite)) {
     const dest = emptyElement('destination-translation')
     setLeaf(dest, 'translated-address', editor.destAddress.trim())
-    setLeaf(dest, 'translated-port', editor.destPort.trim())
+    if (editor.natType !== 'nptv6') setLeaf(dest, 'translated-port', editor.destPort.trim())
+    if (editor.dnsRewrite && editor.natType === 'ipv4') {
+      const dns = emptyElement('dns-rewrite')
+      setLeaf(dns, 'direction', editor.dnsDirection === 'forward' ? 'forward' : 'reverse')
+      dest.children.push(dns)
+    }
+    entry.children.push(dest)
+  }
+  if (editor.destType === 'dynamic') {
+    const dest = emptyElement('dynamic-destination-translation')
+    setLeaf(dest, 'translated-address', editor.dynamicDestAddress.trim())
+    if (editor.natType !== 'nptv6') setLeaf(dest, 'translated-port', editor.dynamicDestPort.trim())
+    setLeaf(dest, 'distribution', editor.dynamicDistribution || 'round-robin')
     entry.children.push(dest)
   }
   return entry
@@ -248,7 +336,8 @@ function validPort(value: string): boolean {
 }
 
 export function ClassicNatPolicyPage(): JSX.Element {
-  const { offline, language, notify, confirm, session } = useApp()
+  const { offline, language, notify, confirm, session, snapshot } = useApp()
+  const persistentDippSupported = panosSupportsFeature(snapshot.info?.swVersion, 'nat.persistentDipp')
   const isEnglish = language === 'en'
   const vsysName = (session.vsys ?? '').trim() || 'vsys1'
   const [entries, setEntries] = useState<NatRow[]>([])
@@ -342,7 +431,7 @@ export function ClassicNatPolicyPage(): JSX.Element {
   const cloneSelected = (): void => {
     if (selectedRows.length !== 1) return
     const row = selectedRows[0]
-    setEditor({ ...toEditor(row), isNew: true, originalName: '', name: uniqueCopyName(row.name, entries.map((item) => item.name), 63), entry: null })
+    setEditor({ ...toEditor(row), isNew: true, originalName: '', name: uniqueCopyName(row.name, entries.map((item) => item.name), 63), entry: cloneElement(row.entry) })
     setDialogTab('general')
     setFormError('')
     setDirty(false)
@@ -368,6 +457,19 @@ export function ClassicNatPolicyPage(): JSX.Element {
     setFormError('')
   }
   const okDisabled = !editor || saving || !editor.name.trim()
+  const chooseNatType = (next: NatType): void => {
+    updateEditor({ natType: next })
+    if (!editor) return
+    if (next === 'nptv6') {
+      const patch: Partial<NatEditor> = {}
+      if (['dynamic-ip-and-port', 'persistent-dynamic-ip-and-port', 'dynamic-ip'].includes(editor.sourceType)) patch.sourceType = 'none'
+      if (editor.destType === 'dynamic') patch.destType = 'none'
+      patch.dnsRewrite = false
+      updateEditor(patch)
+    } else if (next !== 'ipv4') {
+      updateEditor({ dnsRewrite: false, ...(editor.destType === 'dynamic' ? { destType: 'none' as DestType } : {}) })
+    }
+  }
   const save = async (): Promise<void> => {
     if (!editor || saving || offline) return
     const name = editor.name.trim()
@@ -406,7 +508,7 @@ export function ClassicNatPolicyPage(): JSX.Element {
       }
     }
     if (editor.destType === 'static') {
-      if (!editor.destAddress.trim() && !editor.destPort.trim()) {
+      if (!editor.destAddress.trim() && !editor.destPort.trim() && !editor.dnsRewrite) {
         setFormError(isEnglish ? 'Destination Address Translation needs an address or port.' : '目的地址转换至少需要填写地址或端口。')
         return
       }
@@ -414,6 +516,32 @@ export function ClassicNatPolicyPage(): JSX.Element {
         setFormError(isEnglish ? 'Translated port must be between 1 and 65535.' : '转换端口必须在 1–65535 之间。')
         return
       }
+      if (editor.dnsRewrite && editor.natType !== 'ipv4') {
+        setFormError(isEnglish ? 'DNS Rewrite is supported only for IPv4 NAT.' : 'DNS Rewrite 仅支持 IPv4 NAT。')
+        return
+      }
+    }
+    if (editor.destType === 'dynamic') {
+      if (!editor.dynamicDestAddress.trim()) {
+        setFormError(isEnglish ? 'Dynamic destination translation requires a destination address.' : '动态目的转换需要填写转换后目的地址。')
+        return
+      }
+      if (editor.dynamicDestPort.trim() && !validPort(editor.dynamicDestPort)) {
+        setFormError(isEnglish ? 'Dynamic destination port must be between 1 and 65535.' : '动态目的转换端口必须在 1–65535 之间。')
+        return
+      }
+      if (editor.natType !== 'ipv4') {
+        setFormError(isEnglish ? 'Dynamic destination translation is supported only for IPv4 NAT.' : '动态目的转换仅支持 IPv4 NAT。')
+        return
+      }
+    }
+    if (editor.sourceType === 'dynamic-ip' && editor.fallbackInterface.trim() && editor.fallbackAddresses.length > 0) {
+      setFormError(isEnglish ? 'Configure either a fallback interface or fallback addresses, not both.' : '回退转换接口与回退转换后地址只能配置一种。')
+      return
+    }
+    if (editor.natType === 'nptv6' && ['dynamic-ip-and-port', 'persistent-dynamic-ip-and-port', 'dynamic-ip'].includes(editor.sourceType)) {
+      setFormError(isEnglish ? 'NPTv6 does not support dynamic source translation.' : 'NPTv6 不支持动态源地址转换。')
+      return
     }
     if (editor.sourceType === 'none' && editor.destType === 'none') {
       setFormError(isEnglish ? 'Configure at least one source or destination translation.' : '请至少配置源地址转换或目的地址转换之一。')
@@ -570,8 +698,22 @@ export function ClassicNatPolicyPage(): JSX.Element {
               <CwFormRow label={isEnglish ? 'Description' : '描述'}><input id="cw-nat-description" className="cwui-input" value={editor.description} maxLength={1024} spellCheck={false} onChange={(event) => updateEditor({ description: event.target.value })} /></CwFormRow>
               <CwFormRow label={isEnglish ? 'Tags' : '标记'}><CwTagInput value={editor.tags} onChange={(tags) => updateEditor({ tags })} suggestions={options.tag} isEnglish={isEnglish} inputId="cw-nat-tags-input" /></CwFormRow>
               <CwFormRow label={isEnglish ? 'NAT Type' : 'NAT 类型'}>
-                <select id="cw-nat-type" className="cwui-select" value={editor.natType} onChange={(event) => updateEditor({ natType: event.target.value as NatType })}>
+                <select id="cw-nat-type" className="cwui-select" value={editor.natType} onChange={(event) => chooseNatType(event.target.value as NatType)}>
                   {NAT_TYPES.map((type) => <option key={type} value={type}>{type}</option>)}
+                </select>
+              </CwFormRow>
+              <CwFormRow label={isEnglish ? 'HA Active-Active Binding' : 'HA 活动-活动绑定'}>
+                <select id="cw-nat-ha-binding" className="cwui-select" value={editor.haBinding} onChange={(event) => updateEditor({ haBinding: event.target.value })}>
+                  <option value="primary">primary</option>
+                  <option value="both">both</option>
+                  <option value="0">0</option>
+                  <option value="1">1</option>
+                </select>
+              </CwFormRow>
+              <CwFormRow label={isEnglish ? 'Group Rules By Tag' : '按标记分组规则'}>
+                <select id="cw-nat-group-tag" className="cwui-select" value={editor.groupTag} onChange={(event) => updateEditor({ groupTag: event.target.value })}>
+                  <option value="">{isEnglish ? 'None' : '无'}</option>
+                  {[...new Set([...(editor.groupTag ? [editor.groupTag] : []), ...options.tag])].map((tag) => <option key={tag} value={tag}>{tag}</option>)}
                 </select>
               </CwFormRow>
               <CwFormRow label=""><label className="cwui-check"><input id="cw-nat-disabled" type="checkbox" checked={editor.disabled} onChange={(event) => updateEditor({ disabled: event.target.checked })} /><span>{isEnglish ? 'Disable this rule' : '停用此策略'}</span></label></CwFormRow>
@@ -607,12 +749,23 @@ export function ClassicNatPolicyPage(): JSX.Element {
               <CwFormRow label={isEnglish ? 'Translation Type' : '转换类型'}>
                 <select id="cw-nat-source-type" className="cwui-select" value={editor.sourceType} onChange={(event) => { const sourceType = event.target.value as SourceType; updateEditor({ sourceType, sourceMode: sourceType === 'dynamic-ip-and-port' || sourceType === 'persistent-dynamic-ip-and-port' ? editor.sourceMode : 'address' }) }}>
                   <option value="none">None</option>
-                  <option value="dynamic-ip-and-port">{isEnglish ? 'Dynamic IP And Port' : '动态 IP 和端口'}</option>
-                  <option value="persistent-dynamic-ip-and-port">{isEnglish ? 'Persistent Dynamic IP And Port' : '持久动态 IP 和端口'}</option>
-                  <option value="dynamic-ip">{isEnglish ? 'Dynamic IP' : '动态 IP'}</option>
+                  {editor.natType !== 'nptv6' ? (
+                    <>
+                      <option value="dynamic-ip-and-port">{isEnglish ? 'Dynamic IP And Port' : '动态 IP 和端口'}</option>
+                      {persistentDippSupported || editor.sourceType === 'persistent-dynamic-ip-and-port' ? (
+                        <option value="persistent-dynamic-ip-and-port">{isEnglish ? 'Persistent Dynamic IP And Port' : '持久动态 IP 和端口'}</option>
+                      ) : null}
+                      <option value="dynamic-ip">{isEnglish ? 'Dynamic IP' : '动态 IP'}</option>
+                    </>
+                  ) : null}
                   <option value="static-ip">{isEnglish ? 'Static IP' : '静态 IP'}</option>
                 </select>
               </CwFormRow>
+              {editor.sourceType === 'persistent-dynamic-ip-and-port' && !persistentDippSupported ? (
+                <CwFormRow label="">
+                  <div className="cwui-acl-help">{isEnglish ? 'Persistent Dynamic IP and Port requires PAN-OS 11.1.1 or later. The existing value is preserved and is not editable on this release.' : '持久动态 IP 和端口需要 PAN-OS 11.1.1 或更高版本；当前版本会保留已有值但不可修改。'}</div>
+                </CwFormRow>
+              ) : null}
               {editor.sourceType === 'dynamic-ip-and-port' || editor.sourceType === 'persistent-dynamic-ip-and-port' ? (
                 <CwFormRow label={isEnglish ? 'Address Type' : '地址类型'}>
                   <select id="cw-nat-source-mode" className="cwui-select" value={editor.sourceMode} onChange={(event) => updateEditor({ sourceMode: event.target.value === 'interface' ? 'interface' : 'address' })}>
@@ -632,7 +785,18 @@ export function ClassicNatPolicyPage(): JSX.Element {
                 <CwFormRow label={isEnglish ? 'Translated Address' : '转换后地址'}><CwTagInput value={editor.sourceAddresses} onChange={(sourceAddresses) => updateEditor({ sourceAddresses })} suggestions={options.address} isEnglish={isEnglish} inputId="cw-nat-source-addresses-input" /></CwFormRow>
               )) : null}
               {editor.sourceType === 'dynamic-ip' ? (
-                <CwFormRow label={isEnglish ? 'Translated Address' : '转换后地址'}><CwTagInput value={editor.sourceAddresses} onChange={(sourceAddresses) => updateEditor({ sourceAddresses })} suggestions={options.address} isEnglish={isEnglish} inputId="cw-nat-source-addresses-input" /></CwFormRow>
+                <>
+                  <CwFormRow label={isEnglish ? 'Translated Address' : '转换后地址'}><CwTagInput value={editor.sourceAddresses} onChange={(sourceAddresses) => updateEditor({ sourceAddresses })} suggestions={options.address} isEnglish={isEnglish} inputId="cw-nat-source-addresses-input" /></CwFormRow>
+                  <CwFormRow label={isEnglish ? 'Fallback Interface' : '回退转换接口'}>
+                    <select id="cw-nat-fallback-interface" className="cwui-select" value={editor.fallbackInterface} onChange={(event) => updateEditor({ fallbackInterface: event.target.value })}>
+                      <option value="" />
+                      {options.interface.map((name) => <option key={name} value={name}>{name}</option>)}
+                    </select>
+                  </CwFormRow>
+                  <CwFormRow label={isEnglish ? 'Fallback Translated Address' : '回退转换后地址'}>
+                    <CwTagInput value={editor.fallbackAddresses} onChange={(fallbackAddresses) => updateEditor({ fallbackAddresses })} suggestions={options.address.filter((item) => item !== 'any')} isEnglish={isEnglish} inputId="cw-nat-fallback-addresses-input" />
+                  </CwFormRow>
+                </>
               ) : null}
               {editor.sourceType === 'static-ip' ? (
                 <>
@@ -645,12 +809,40 @@ export function ClassicNatPolicyPage(): JSX.Element {
                 <select id="cw-nat-dest-type" className="cwui-select" value={editor.destType} onChange={(event) => updateEditor({ destType: event.target.value as DestType })}>
                   <option value="none">None</option>
                   <option value="static">{isEnglish ? 'Static IP' : '静态 IP'}</option>
+                  <option value="dynamic" disabled={editor.natType !== 'ipv4'}>{isEnglish ? 'Dynamic' : '动态目的转换'}</option>
                 </select>
               </CwFormRow>
               {editor.destType === 'static' ? (
                 <>
                   <CwFormRow label={isEnglish ? 'Translated Address' : '转换后地址'}><input id="cw-nat-dest-address" className="cwui-input" value={editor.destAddress} placeholder={isEnglish ? 'Optional IP / address object' : '可选 IP / 地址对象'} spellCheck={false} onChange={(event) => updateEditor({ destAddress: event.target.value })} /></CwFormRow>
-                  <CwFormRow label={isEnglish ? 'Translated Port' : '转换后端口'}><input id="cw-nat-dest-port" className="cwui-input" value={editor.destPort} placeholder="1-65535" spellCheck={false} onChange={(event) => updateEditor({ destPort: event.target.value })} /></CwFormRow>
+                  <CwFormRow label={isEnglish ? 'Translated Port' : '转换后端口'}><input id="cw-nat-dest-port" className="cwui-input" value={editor.destPort} placeholder="1-65535" spellCheck={false} disabled={editor.natType === 'nptv6'} onChange={(event) => updateEditor({ destPort: event.target.value })} /></CwFormRow>
+                  <CwFormRow label={isEnglish ? 'DNS Rewrite' : 'DNS Rewrite'}>
+                    <label className="cwui-check">
+                      <input id="cw-nat-dns-rewrite" type="checkbox" checked={editor.dnsRewrite} disabled={editor.natType !== 'ipv4'} onChange={(event) => updateEditor({ dnsRewrite: event.target.checked })} />
+                      <span>{isEnglish ? 'Enable DNS Rewrite' : '启用 DNS Rewrite'}</span>
+                    </label>
+                    {editor.dnsRewrite ? (
+                      <select id="cw-nat-dns-direction" className="cwui-select" value={editor.dnsDirection} disabled={editor.natType !== 'ipv4'} onChange={(event) => updateEditor({ dnsDirection: event.target.value === 'forward' ? 'forward' : 'reverse' })}>
+                        <option value="reverse">reverse</option>
+                        <option value="forward">forward</option>
+                      </select>
+                    ) : null}
+                  </CwFormRow>
+                </>
+              ) : null}
+              {editor.destType === 'dynamic' ? (
+                <>
+                  <CwFormRow label={isEnglish ? 'Dynamic Destination Address' : '动态目的地址'}><input id="cw-nat-dynamic-dest-address" className="cwui-input" value={editor.dynamicDestAddress} placeholder={isEnglish ? 'e.g. 10.0.0.100' : '例如 10.0.0.100'} spellCheck={false} onChange={(event) => updateEditor({ dynamicDestAddress: event.target.value })} /></CwFormRow>
+                  <CwFormRow label={isEnglish ? 'Dynamic Destination Port' : '动态目的端口'}><input id="cw-nat-dynamic-dest-port" className="cwui-input" value={editor.dynamicDestPort} placeholder="1-65535" spellCheck={false} onChange={(event) => updateEditor({ dynamicDestPort: event.target.value })} /></CwFormRow>
+                  <CwFormRow label={isEnglish ? 'Session Distribution Method' : '会话分发方式'}>
+                    <select id="cw-nat-dynamic-distribution" className="cwui-select" value={editor.dynamicDistribution} onChange={(event) => updateEditor({ dynamicDistribution: event.target.value })}>
+                      <option value="round-robin">round-robin</option>
+                      <option value="source-ip-hash">source-ip-hash</option>
+                      <option value="ip-modulo">ip-modulo</option>
+                      <option value="ip-hash">ip-hash</option>
+                      <option value="least-sessions">least-sessions</option>
+                    </select>
+                  </CwFormRow>
                 </>
               ) : null}
               {formError ? <div className="cwui-form-error">{formError}</div> : null}

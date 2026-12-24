@@ -21,6 +21,7 @@ import type {
   LogQueryRequest,
   LogQueryResult,
   LoginResult,
+  PendingEdit,
   ProfileSummary,
   RawApiRequest,
   RawApiResult,
@@ -106,6 +107,7 @@ export interface PaBridge {
   reloadWebUi(): Promise<IpcResult<void>>
   clearWebUiSession(): Promise<IpcResult<void>>
   onDataUpdated(callback: (event: DatasetUpdatedEvent) => void): void
+  onPendingEditsUpdated(callback: (edits: PendingEdit[]) => void): void
   onCommitProgress(callback: (event: CommitProgressEvent) => void): void
   onWebUiStatus(callback: (status: WebUiStatus) => void): void
   getProxySettings(): Promise<IpcResult<ProxySettings>>

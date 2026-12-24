@@ -1,6 +1,8 @@
-# WebUI 图形化配置适配清单（v0.0.6）
+# WebUI 图形化配置适配清单（v0.0.7）
 
 本文件记录已从“通用 XPath / 新条目名表单”改为对象专属图形化交互的页面，以及其余页面的统一改进与后续边界。
+
+> 0.0.7 新增或进一步完善的字段级行为、默认值、依赖与版本差异，以 `docs/option-research/` 的分域报告和 `docs/panos-version-compatibility.md` 为准；本文件保留早期图形化页面清单与视觉对齐记录。
 
 ## 已完成的对象专属页面
 
@@ -61,7 +63,7 @@
 
 ## 更新与安装相关
 
-- 应用更新：检查更新不自动下载；下载有进度与取消；安装时传入 `APPLICATIONFOLDER=<当前应用目录>`，保留原安装目录。
+- 应用更新：检查更新不自动下载；下载有进度与取消；安装时传入 `APPLICATIONFOLDER=<当前应用目录>`，并在 MSI 中把 `APPLICATIONFOLDER` 标记为安全属性，UAC 提权后仍保留原安装目录。
 - MSI“浏览”：使用 WiX 标准 `BrowseDlg`（`DialogRef` + `_BrowseProperty=[WIXUI_INSTALLDIR]` 后 `SpawnDialog`）；所有自定义 `Publish` 事件都写入显式条件，避免 Windows 对空 `ControlEvent.Condition` 不触发导致的 2819。移除自定义 `PdcFolderPicker.dll`；`prepare-msi.mjs` 可重复执行；`scripts/verify-msi-ui.ps1` 在 Windows CI 中校验生成的 ControlEvent。
 - 应用内更新安装参数由 `buildWindowsUpdateInstallArgs` 构造并有单元测试覆盖。
 

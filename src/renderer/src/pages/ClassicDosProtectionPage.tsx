@@ -86,8 +86,8 @@ type DosEditor = {
   entry: XmlElement | null
 }
 type OptionKey = 'zone' | 'address' | 'service' | 'tag' | 'schedule' | 'dosProfile' | 'logSetting'
-type Options = Record<OptionKey, string[]>
-const EMPTY_OPTIONS: Options = { zone: [], address: ['any'], service: ['any'], tag: [], schedule: [], dosProfile: [], logSetting: [] }
+type Options = Record<Exclude<OptionKey, 'dosProfile'> | 'aggregateProfiles' | 'classifiedProfiles', string[]>
+const EMPTY_OPTIONS: Options = { zone: [], address: ['any'], service: ['any'], tag: [], schedule: [], aggregateProfiles: [], classifiedProfiles: [], logSetting: [] }
 const EMPTY_EDITOR: DosEditor = {
   isNew: true, originalName: '', name: '', tags: [], description: '', fromType: 'zone', from: [], source: ['any'], sourceUser: ['any'], toType: 'zone', to: [], destination: ['any'], service: ['any'], action: 'allow', schedule: '', logSetting: '', aggregateProfile: '', classifiedProfile: '', classificationAddress: 'source-ip-only', disabled: false, negateSource: false, negateDestination: false, entry: null
 }
@@ -242,7 +242,7 @@ export function ClassicDosProtectionPage(): JSX.Element {
         if (cancelled) return
         const node = parseConfigResponse(result.raw, steps)
         setEntries((node?.children ?? []).filter((child): child is XmlElement => child.tag === 'entry' && Boolean(child.attributes.name)).map((entry, index) => readRow(entry, index + 1)))
-        const nextOptions: Options = { zone: [], address: ['any'], service: ['any'], tag: [], schedule: [], dosProfile: [], logSetting: [] }
+        const nextOptions: Options = { zone: [], address: ['any'], service: ['any'], tag: [], schedule: [], aggregateProfiles: [], classifiedProfiles: [], logSetting: [] }
         optionSpecs.forEach((spec, optionIndex) => {
           const tree = parseConfigResponse(optionResults[optionIndex].raw, spec.steps)
           const names = (tree?.children ?? []).filter((child) => child.tag === 'entry' && Boolean(child.attributes.name)).map((child) => child.attributes.name ?? '').sort((left, right) => left.localeCompare(right, undefined, { numeric: true }))
@@ -251,7 +251,12 @@ export function ClassicDosProtectionPage(): JSX.Element {
           else if (spec.key === 'service') nextOptions.service = [...new Set([...nextOptions.service, ...names])]
           else if (spec.key === 'tag') nextOptions.tag = names
           else if (spec.key === 'schedule') nextOptions.schedule = names
-          else if (spec.key === 'dosProfile') nextOptions.dosProfile = names
+          else if (spec.key === 'dosProfile') {
+            const sorted = (typed: string[]): string[] => [...new Set(typed)].sort((left, right) => left.localeCompare(right, undefined, { numeric: true }))
+            const profiles = (tree?.children ?? []).filter((child): child is XmlElement => child.tag === 'entry' && Boolean(child.attributes.name))
+            nextOptions.aggregateProfiles = sorted(profiles.filter((profile) => readText(profile, 'type') === 'aggregate').map((profile) => profile.attributes.name ?? ''))
+            nextOptions.classifiedProfiles = sorted(profiles.filter((profile) => readText(profile, 'type') === 'classified').map((profile) => profile.attributes.name ?? ''))
+          }
           else nextOptions.logSetting = names
         })
         setOptions(nextOptions)
@@ -297,6 +302,7 @@ export function ClassicDosProtectionPage(): JSX.Element {
     if (!validName(name)) { setFormError(isEnglish ? 'Name may contain up to 63 letters, numbers, dots, underscores or hyphens.' : '名称最多 63 个字符，仅支持字母、数字、点、下划线和短横线。'); return }
     if (editor.isNew && entries.some((row) => row.name.toLowerCase() === name.toLowerCase())) { setFormError(isEnglish ? 'A DoS policy with this name already exists.' : '已存在同名 DoS 保护策略。'); return }
     if (editor.from.length === 0 || editor.to.length === 0) { setFormError(isEnglish ? 'Source/Destination Zone/Interface need at least one value.' : '源/目的区域/接口至少需要一个值。'); return }
+    if (editor.from.includes('any') || editor.to.includes('any')) { setFormError(isEnglish ? 'DoS source/destination zone or interface cannot be any.' : 'DoS 源/目的区域或接口不能使用 any。'); return }
     if (editor.source.length === 0 || editor.destination.length === 0 || editor.service.length === 0) { setFormError(isEnglish ? 'Source/Destination and Service need at least one value.' : '源/目的和服务至少需要一个值。'); return }
     if (editor.action === 'protect' && !editor.aggregateProfile.trim() && !editor.classifiedProfile.trim()) { setFormError(isEnglish ? 'Protect action needs an aggregate or classified DoS profile.' : 'Protect 动作需要至少选择一个聚合或分类 DoS 配置文件。'); return }
     setSaving(true); setFormError('')
@@ -414,10 +420,10 @@ export function ClassicDosProtectionPage(): JSX.Element {
               </CwFormRow>
               <CwFormRow label={isEnglish ? 'Schedule' : '计划'}><input id="cw-dos-schedule" className="cwui-input" value={editor.schedule} list="cw-dos-schedule-list" spellCheck={false} onChange={(event) => updateEditor({ schedule: event.target.value })} /><datalist id="cw-dos-schedule-list">{options.schedule.map((name) => <option key={name} value={name} />)}</datalist></CwFormRow>
               <CwFormRow label={isEnglish ? 'Log Forwarding' : '日志转发'}><input id="cw-dos-logsetting" className="cwui-input" value={editor.logSetting} list="cw-dos-log-list" spellCheck={false} onChange={(event) => updateEditor({ logSetting: event.target.value })} /><datalist id="cw-dos-log-list">{options.logSetting.map((name) => <option key={name} value={name} />)}</datalist></CwFormRow>
-              <CwFormRow label={isEnglish ? 'Aggregate' : '聚合'}><select id="cw-dos-aggregate" className="cwui-select" value={editor.aggregateProfile} onChange={(event) => updateEditor({ aggregateProfile: event.target.value })}><option value="" />{[...new Set([...(editor.aggregateProfile ? [editor.aggregateProfile] : []), ...options.dosProfile])].map((name) => <option key={name} value={name}>{name}</option>)}</select></CwFormRow>
-              <CwFormRow label={isEnglish ? 'Classified Profile' : '分类配置文件'}><select id="cw-dos-classified" className="cwui-select" value={editor.classifiedProfile} onChange={(event) => updateEditor({ classifiedProfile: event.target.value })}><option value="" />{[...new Set([...(editor.classifiedProfile ? [editor.classifiedProfile] : []), ...options.dosProfile])].map((name) => <option key={name} value={name}>{name}</option>)}</select></CwFormRow>
+              <CwFormRow label={isEnglish ? 'Aggregate' : '聚合'}><select id="cw-dos-aggregate" className="cwui-select" value={editor.aggregateProfile} onChange={(event) => updateEditor({ aggregateProfile: event.target.value })}><option value="" />{[...new Set([...(editor.aggregateProfile ? [editor.aggregateProfile] : []), ...options.aggregateProfiles])].map((name) => <option key={name} value={name}>{name}</option>)}</select></CwFormRow>
+              <CwFormRow label={isEnglish ? 'Classified Profile' : '分类配置文件'}><select id="cw-dos-classified" className="cwui-select" value={editor.classifiedProfile} onChange={(event) => updateEditor({ classifiedProfile: event.target.value })}><option value="" />{[...new Set([...(editor.classifiedProfile ? [editor.classifiedProfile] : []), ...options.classifiedProfiles])].map((name) => <option key={name} value={name}>{name}</option>)}</select></CwFormRow>
               <CwFormRow label={isEnglish ? 'Address' : '地址'}><select id="cw-dos-class-address" className="cwui-select" value={editor.classificationAddress} onChange={(event) => updateEditor({ classificationAddress: event.target.value })}><option value="source-ip-only">source-ip-only</option><option value="destination-ip-only">destination-ip-only</option><option value="src-dest-ip-both">src-dest-ip-both</option></select></CwFormRow>
-              {editor.action === 'protect' && options.dosProfile.length === 0 ? <div className="cwui-form-note">{isEnglish ? 'No DoS profiles are configured under Objects > Security Profiles > DoS Protection. Protect action requires a profile.' : '尚未配置 DoS 配置文件（对象 > 安全配置文件 > DoS 保护）；Protect 动作需要配置文件。'}</div> : null}
+              {editor.action === 'protect' && options.aggregateProfiles.length === 0 && options.classifiedProfiles.length === 0 ? <div className="cwui-form-note">{isEnglish ? 'No DoS profiles are configured under Objects > Security Profiles > DoS Protection. Protect action requires a profile.' : '尚未配置 DoS 配置文件（对象 > 安全配置文件 > DoS 保护）；Protect 动作需要配置文件。'}</div> : null}
             </div>
           ) : null}
           {formError ? <div className="cwui-form-error">{formError}</div> : null}

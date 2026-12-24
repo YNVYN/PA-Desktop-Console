@@ -53,7 +53,9 @@ const ZONE_TYPE_LABELS: Record<ZoneType, string> = {
   layer3: 'Layer3',
   layer2: 'Layer2',
   'virtual-wire': 'Virtual Wire',
-  tap: 'Tap'
+  tap: 'Tap',
+  tunnel: 'Tunnel',
+  external: 'External'
 }
 
 function readBool(parent: XmlElement | null | undefined, tag: string): boolean {
@@ -67,7 +69,7 @@ function readExtras(entry: XmlElement | null): ZoneExtras {
   const prenat = network ? childOf(network, 'prenat-identification') : null
   return {
     zoneProtectionProfile: readText(network, 'zone-protection-profile'),
-    packetBufferProtection: readBool(network, 'enable-packet-buffer-protection'),
+    packetBufferProtection: network ? readText(network, 'enable-packet-buffer-protection') !== 'no' : true,
     headerInspection: readBool(network, 'net-inspection'),
     logSetting: readText(network, 'log-setting'),
     preNatUserId: readBool(prenat, 'enable-prenat-user-identification'),
@@ -97,6 +99,12 @@ function setBool(parent: XmlElement, tag: string, value: boolean): void {
   node.text = 'yes'
   parent.children.push(node)
 }
+function setExplicitBool(parent: XmlElement, tag: string, value: boolean): void {
+  removeTag(parent, tag)
+  const node = emptyElement(tag)
+  node.text = value ? 'yes' : 'no'
+  parent.children.push(node)
+}
 function setMemberList(parent: XmlElement, tag: string, values: string[]): void {
   removeTag(parent, tag)
   const clean = values.map((value) => value.trim()).filter(Boolean)
@@ -124,7 +132,7 @@ function applyExtras(entry: XmlElement, extras: ZoneExtras): void {
     entry.children.push(network)
   }
   setText(network, 'zone-protection-profile', extras.zoneProtectionProfile.trim())
-  setBool(network, 'enable-packet-buffer-protection', extras.packetBufferProtection)
+  setExplicitBool(network, 'enable-packet-buffer-protection', extras.packetBufferProtection)
   setBool(network, 'net-inspection', extras.headerInspection)
   setText(network, 'log-setting', extras.logSetting.trim())
   removeTag(network, 'prenat-identification')
@@ -271,7 +279,7 @@ export function ClassicZonesPage(): JSX.Element {
   const openCreate = (): void => {
     setEditor({
       isNew: true, originalName: '', name: '', type: 'layer3', members: [], userId: false, deviceId: false, entry: null, allMembers: allNames,
-      zoneProtectionProfile: '', packetBufferProtection: false, headerInspection: false, logSetting: '',
+      zoneProtectionProfile: '', packetBufferProtection: true, headerInspection: false, logSetting: '',
       preNatUserId: false, preNatDeviceId: false, preNatSourceLookup: false, preNatOriginalIdDownstream: false,
       userAclInclude: [], userAclExclude: [], deviceAclInclude: [], deviceAclExclude: []
     })
@@ -493,7 +501,7 @@ export function ClassicZonesPage(): JSX.Element {
                 </CwFormRow>
                 <CwFormRow label={isEnglish ? 'Type' : '类型'}>
                   <select id="cw-zone-type" className="cwui-select" value={editor.type} onChange={(event) => updateEditor({ type: event.target.value as ZoneType })}>
-                    {ZONE_TYPES.map((item) => <option key={item.id} value={item.id}>{ZONE_TYPE_LABELS[item.id]}</option>)}
+                    {ZONE_TYPES.filter((item) => item.id !== 'external' || editor.type === 'external').map((item) => <option key={item.id} value={item.id}>{ZONE_TYPE_LABELS[item.id]}</option>)}
                   </select>
                 </CwFormRow>
                 <div className="cwui-zone-section">

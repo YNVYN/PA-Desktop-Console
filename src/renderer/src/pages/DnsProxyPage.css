@@ -1,0 +1,199 @@
+.dnsproxy-page .dnsproxy-table {
+  min-width: 1040px;
+}
+
+.dnsproxy-page .dnsproxy-retry {
+  margin-left: 8px;
+}
+
+.dnsproxy-page .dnsproxy-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.dnsproxy-page .dnsproxy-toolbar-meta {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-left: auto;
+}
+
+.dnsproxy-form {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.dnsproxy-section {
+  border: 1px solid #e3ebf0;
+  border-radius: 10px;
+  padding: 14px 16px;
+  background: #fff;
+}
+
+.dnsproxy-section-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 10px;
+}
+
+.dnsproxy-section-head h3 {
+  margin: 0;
+  font-size: 14px;
+  color: #1d3a4a;
+}
+
+.dnsproxy-section-head p {
+  margin: 4px 0 0;
+  color: #6a7e8b;
+  font-size: 12px;
+}
+
+.dnsproxy-subhead {
+  margin: 12px 0 8px;
+  font-size: 13px;
+  color: #365663;
+}
+
+.dnsproxy-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  margin-bottom: 10px;
+}
+
+.dnsproxy-option-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
+  align-items: center;
+  margin: 8px 0;
+}
+
+.dnsproxy-empty {
+  padding: 12px;
+  border: 1px dashed #cfdce4;
+  border-radius: 8px;
+  color: #738692;
+  font-size: 12px;
+  background: #f8fbfc;
+}
+
+.dnsproxy-table-wrap {
+  overflow-x: auto;
+  border: 1px solid #e2ebf0;
+  border-radius: 8px;
+}
+
+.dnsproxy-edit-table {
+  width: 100%;
+  border-collapse: collapse;
+  min-width: 820px;
+}
+
+.dnsproxy-edit-table th {
+  background: #f4f8fa;
+  color: #5c727f;
+  text-align: left;
+  font-size: 12px;
+  font-weight: 600;
+  padding: 8px;
+  border-bottom: 1px solid #e2ebf0;
+  white-space: nowrap;
+}
+
+.dnsproxy-edit-table td {
+  padding: 8px;
+  vertical-align: top;
+  border-bottom: 1px solid #eef3f6;
+}
+
+.dnsproxy-edit-table tr:last-child td {
+  border-bottom: 0;
+}
+
+.dnsproxy-rule-table {
+  min-width: 950px;
+}
+
+.dnsproxy-check-cell {
+  text-align: center;
+  padding-top: 14px !important;
+}
+
+.dnsproxy-remove-cell {
+  width: 42px;
+  text-align: center;
+}
+
+.dnsproxy-editor-footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.dnsproxy-editor-note {
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: #f4f8fa;
+  color: #647b88;
+  font-size: 12px;
+  line-height: 1.6;
+}
+
+@media (max-width: 900px) {
+  .dnsproxy-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.cwui-dnsproxy-dialog {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.cwui-dnsproxy-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px 14px;
+}
+
+.cwui-dnsproxy-dialog .cwui-fieldset {
+  margin: 0;
+}
+
+.cwui-dnsproxy-dialog .cwui-input,
+.cwui-dnsproxy-dialog .cwui-select {
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.cwui-dnsproxy-tablewrap {
+  margin-bottom: 8px;
+}
+
+.cwui-dnsproxy-dialog .dnsproxy-edit-table td {
+  padding: 5px;
+}
+
+.cwui-dnsproxy-dialog .dnsproxy-edit-table .cwui-taginput {
+  min-width: 170px;
+}
+
+.cwui-dnsproxy-inlineactions {
+  display: flex;
+  justify-content: flex-start;
+}
+
+.cwui-dnsproxy-checkrow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+  margin: 4px 0 8px;
+}

@@ -11,12 +11,24 @@ import {
 import { Badge, Button, Notice, PageHeader } from '../components/ui'
 import { WebUiScopeEditor } from './WebUiScopeEditor'
 import { InterfacesPage } from './InterfacesPage'
+import { PbfPoliciesPage } from './PbfPoliciesPage'
+import { ApplicationOverridePage } from './ApplicationOverridePage'
+import { AuthenticationPolicyPage } from './AuthenticationPolicyPage'
+import { DosProtectionPolicyPage } from './DosProtectionPolicyPage'
+import { SdwanPolicyPage } from './SdwanPolicyPage'
+import { TunnelInspectionPolicyPage } from './TunnelInspectionPolicyPage'
 import { ZonesPage } from './ZonesPage'
 import { NatPoliciesPage } from './NatPoliciesPage'
 import { ServicesPage } from './ServicesPage'
 import { TagsPage } from './TagsPage'
 import { SecurityRulesPage } from './SecurityRulesPage'
 import { VirtualRoutersPage } from './VirtualRoutersPage'
+import { CertificateProfilesPage } from './CertificateProfilesPage'
+import { OcspRespondersPage } from './OcspRespondersPage'
+import { SslTlsProfilesPage } from './SslTlsProfilesPage'
+import { CertificatesPage } from './CertificatesPage'
+import { DhcpPage } from './DhcpPage'
+import { DnsProxyPage } from './DnsProxyPage'
 import { FileBlockingProfilesPage, WildfireAnalysisProfilesPage } from './SecurityProfileRulesPage'
 import { SecurityProfileGroupsPage } from './SecurityProfileGroupsPage'
 import { UrlFilteringProfilesPage } from './UrlFilteringProfilesPage'
@@ -133,6 +145,12 @@ export function WebUiConfigPage(props: WebUiConfigPageProps): JSX.Element {
   if (props.pageId === 'network/interfaces') return <InterfacesPage />
   if (props.pageId === 'network/zones') return <ZonesPage />
   if (props.pageId === 'network/virtual-routers') return <VirtualRoutersPage />
+  if (props.pageId === 'device/certificate-management/certificate-profile') return <CertificateProfilesPage />
+  if (props.pageId === 'device/certificate-management/ocsp-responder') return <OcspRespondersPage />
+  if (props.pageId === 'device/certificate-management/ssl-tls-service-profile') return <SslTlsProfilesPage />
+  if (props.pageId === 'device/certificate-management/certificates') return <CertificatesPage />
+  if (props.pageId === 'network/dhcp') return <DhcpPage />
+  if (props.pageId === 'network/dns-proxy') return <DnsProxyPage />
   if (props.pageId === 'objects/security-profiles/file-blocking') return <FileBlockingProfilesPage />
   if (props.pageId === 'objects/security-profiles/wildfire-analysis') return <WildfireAnalysisProfilesPage />
   if (props.pageId === 'objects/security-profile-groups') return <SecurityProfileGroupsPage />
@@ -165,6 +183,12 @@ export function WebUiConfigPage(props: WebUiConfigPageProps): JSX.Element {
   if (props.pageId === 'objects/tags') return <TagsPage />
   if (props.pageId === 'policies/nat-rulebase') return <NatPoliciesPage />
   if (props.pageId === 'policies/security-rulebase') return <SecurityRulesPage />
+  if (props.pageId === 'policies/pbf-rulebase') return <PbfPoliciesPage />
+  if (props.pageId === 'policies/application-override-rulebase') return <ApplicationOverridePage />
+  if (props.pageId === 'policies/authentication-rulebase') return <AuthenticationPolicyPage />
+  if (props.pageId === 'policies/dos-rulebase') return <DosProtectionPolicyPage />
+  if (props.pageId === 'policies/sdwan-rulebase') return <SdwanPolicyPage />
+  if (props.pageId === 'policies/tunnel-inspect-rulebase') return <TunnelInspectionPolicyPage />
   return <GenericWebUiConfigPage {...props} />
 }
 

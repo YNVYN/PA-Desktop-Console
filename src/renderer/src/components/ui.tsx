@@ -254,6 +254,7 @@ interface ModalProps {
   onClose: () => void
   width?: number
   tone?: 'default' | 'danger'
+  overlayClassName?: string
 }
 
 export function Modal({
@@ -263,7 +264,8 @@ export function Modal({
   footer,
   onClose,
   width = 520,
-  tone = 'default'
+  tone = 'default',
+  overlayClassName = ''
 }: ModalProps): JSX.Element | null {
   useEffect(() => {
     if (!open) return
@@ -277,7 +279,7 @@ export function Modal({
   if (!open) return null
 
   return createPortal(
-    <div className="overlay modal-overlay" role="presentation">
+    <div className={`overlay modal-overlay${overlayClassName ? ` ${overlayClassName}` : ''}`} role="presentation">
       <div
         className={`modal modal-${tone}`}
         role="dialog"

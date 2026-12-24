@@ -1,0 +1,183 @@
+.dhcp-page .dhcp-tabs {
+  display: flex;
+  gap: 6px;
+  margin: 14px 0 12px;
+  border-bottom: 1px solid #e2eaf0;
+}
+
+.dhcp-page .dhcp-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 14px;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  background: transparent;
+  color: #5e707d;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.dhcp-page .dhcp-tab:hover {
+  color: #11506b;
+}
+
+.dhcp-page .dhcp-tab.is-active {
+  color: #0c4a63;
+  border-bottom-color: #0f7a9b;
+}
+
+.dhcp-page .dhcp-table {
+  min-width: 920px;
+}
+
+.dhcp-page .dhcp-relay-servers {
+  display: block;
+  margin-top: 3px;
+  color: #627480;
+  font-size: 11px;
+  word-break: break-all;
+}
+
+.dhcp-page .dhcp-retry {
+  margin-left: 8px;
+}
+
+.dhcp-page .dhcp-editor {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.dhcp-page .dhcp-section {
+  display: flex;
+  flex-direction: column;
+  gap: 11px;
+  padding: 14px;
+  border: 1px solid #e1eaf0;
+  border-radius: 10px;
+  background: #fff;
+}
+
+.dhcp-page .dhcp-section h3 {
+  margin: 0;
+  color: #18313f;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.dhcp-page .dhcp-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px 16px;
+  align-items: start;
+}
+
+.dhcp-page .dhcp-subtable-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  color: #3f5664;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.dhcp-page .dhcp-subtable-wrap {
+  overflow-x: auto;
+  border: 1px solid #e2eaf0;
+  border-radius: 8px;
+}
+
+.dhcp-page .dhcp-subtable {
+  width: 100%;
+  min-width: 620px;
+  border-collapse: collapse;
+  font-size: 12px;
+}
+
+.dhcp-page .dhcp-subtable th {
+  padding: 7px 8px;
+  border-bottom: 1px solid #e2eaf0;
+  background: #f5f9fb;
+  color: #637581;
+  font-size: 10.5px;
+  font-weight: 700;
+  text-align: left;
+  white-space: nowrap;
+}
+
+.dhcp-page .dhcp-subtable td {
+  padding: 5px 7px;
+  border-bottom: 1px solid #edf3f6;
+  vertical-align: middle;
+}
+
+.dhcp-page .dhcp-subtable tr:last-child td {
+  border-bottom: 0;
+}
+
+.dhcp-page .dhcp-empty-line {
+  color: #7c8e99;
+  font-size: 12px;
+}
+
+.dhcp-page .dhcp-advanced {
+  padding: 10px 14px;
+  border: 1px solid #e1eaf0;
+  border-radius: 10px;
+  background: #fafcfd;
+}
+
+.dhcp-page .dhcp-advanced summary {
+  cursor: pointer;
+  color: #3e5664;
+  font-size: 12.5px;
+  font-weight: 650;
+}
+
+.dhcp-page .dhcp-advanced[open] summary {
+  margin-bottom: 12px;
+}
+
+.dhcp-page .dhcp-editor-footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  width: 100%;
+}
+
+@media (max-width: 900px) {
+  .dhcp-page .dhcp-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.dhcp-page .dhcp-custom-table {
+  min-width: 900px;
+  table-layout: fixed;
+}
+
+.dhcp-page .dhcp-custom-table th:nth-child(1) { width: 130px; }
+.dhcp-page .dhcp-custom-table th:nth-child(2) { width: 70px; }
+.dhcp-page .dhcp-custom-table th:nth-child(3) { width: 82px; }
+.dhcp-page .dhcp-custom-table th:nth-child(4) { width: 220px; }
+.dhcp-page .dhcp-custom-table th:nth-child(5) { width: 160px; }
+.dhcp-page .dhcp-custom-table th:nth-child(6) { width: 82px; }
+.dhcp-page .dhcp-custom-table th:nth-child(7) { width: 36px; }
+
+.dhcp-page .dhcp-custom-table td {
+  vertical-align: top;
+}
+
+.dhcp-page .dhcp-custom-table .multi-select {
+  min-width: 170px;
+}
+
+.dhcp-page .dhcp-custom-note {
+  color: #6b7c87;
+  font-size: 11px;
+  line-height: 1.5;
+}

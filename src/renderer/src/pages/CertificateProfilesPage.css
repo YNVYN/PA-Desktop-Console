@@ -1,0 +1,66 @@
+.cert-profile-page .cert-profile-footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+}
+
+.cert-profile-editor {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.cert-profile-section {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px;
+  border: 1px solid #e2ebf0;
+  border-radius: 8px;
+  background: #fff;
+}
+
+.cert-profile-section h3 {
+  margin: 0;
+  color: #24333e;
+  font-size: 13px;
+}
+
+.cert-profile-section-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.cert-profile-checks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 18px;
+}
+
+.cert-profile-empty {
+  color: #6b7d88;
+  font-size: 12px;
+}
+
+.cert-profile-ca-table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.cert-profile-ca-table th {
+  padding: 6px 8px;
+  background: #f4f8fa;
+  color: #607784;
+  font-size: 11px;
+  font-weight: 600;
+  text-align: left;
+  border-bottom: 1px solid #e2ebf0;
+}
+
+.cert-profile-ca-table td {
+  padding: 6px 8px;
+  border-bottom: 1px solid #eef3f6;
+  vertical-align: middle;
+}

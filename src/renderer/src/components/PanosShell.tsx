@@ -31,6 +31,7 @@ import {
 } from 'lucide-react'
 import type { Route } from '../lib/app-context'
 import { useApp } from '../lib/app-context'
+import { isSupportedPanosVersion } from '../lib/panosVersion'
 import { timeAgo } from '../lib/format'
 import { translateText } from '../lib/i18n'
 import { ROUTE_TITLES } from './AppShell'
@@ -308,7 +309,7 @@ export function PanosShell({ children }: { children: ReactNode }): JSX.Element {
             <strong>{hostname}</strong>
             <small>{session.host}</small>
           </span>
-          <span className="panos-os-chip">
+          <span className="panos-os-chip" title={!isSupportedPanosVersion(snapshot.info?.swVersion) ? pick('当前 PAN-OS 版本不在 10.1 / 11.1 / 12.1 / 12.2 支持范围内', 'Current PAN-OS release is outside the supported 10.1 / 11.1 / 12.1 / 12.2 range') : undefined}>
             {snapshot.info?.model || 'PAN-OS'}
             {snapshot.info?.swVersion ? ` · PAN-OS ${snapshot.info.swVersion}` : ''}
             {` · PA Desktop Console v${appVersion}`}

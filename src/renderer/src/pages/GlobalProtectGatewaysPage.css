@@ -40,3 +40,70 @@
   .gp-toolbar-meta { justify-content: space-between; margin-left: 0; }
   .gp-local-grid, .gp-page-grid { grid-template-columns: 1fr; }
 }
+
+
+/* Portal Agent root CA table */
+.gp-agent-root-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin: 12px 0 6px;
+  color: #4c6573;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.gp-agent-root-empty {
+  margin: 6px 0 8px;
+  color: #6b7d88;
+  font-size: 12px;
+}
+
+.gp-agent-root-table {
+  width: 100%;
+  border-collapse: collapse;
+  margin-bottom: 8px;
+}
+
+.gp-agent-root-table th {
+  padding: 6px 8px;
+  background: #f4f8fa;
+  color: #607784;
+  font-size: 11px;
+  font-weight: 600;
+  text-align: left;
+  border-bottom: 1px solid #e2ebf0;
+}
+
+.gp-agent-root-table td {
+  padding: 6px 8px;
+  border-bottom: 1px solid #eef3f6;
+  vertical-align: middle;
+}
+
+/* Portal satellite configurations */
+.gp-sat-config {
+  margin: 10px 0 14px;
+  padding: 10px 12px;
+  border: 1px solid #dfe9ef;
+  border-radius: 8px;
+  background: #fbfdff;
+}
+
+.gp-sat-config-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 6px;
+  color: #314856;
+  font-size: 12px;
+}
+
+.gp-check-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 18px;
+  margin: 10px 0;
+}

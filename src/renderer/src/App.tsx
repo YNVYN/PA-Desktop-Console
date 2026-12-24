@@ -360,6 +360,12 @@ export function App(): JSX.Element {
   }, [applyEvent])
 
   useEffect(() => {
+    window.pa.onPendingEditsUpdated((edits) => {
+      setPendingEdits(edits)
+    })
+  }, [])
+
+  useEffect(() => {
     window.pa.onWebUiStatus((status) => {
       setWebUiStatus(status)
     })

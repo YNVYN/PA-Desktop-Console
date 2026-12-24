@@ -23,6 +23,7 @@ import type {
   LogQueryRequest,
   LogQueryResult,
   LoginResult,
+  PendingEdit,
   ProfileSummary,
   RawApiRequest,
   RawApiResult,
@@ -135,6 +136,12 @@ const api: PaBridge = {
   hideWebUi: () => invoke<void>('webui:hide'),
   reloadWebUi: () => invoke<void>('webui:reload'),
   clearWebUiSession: () => invoke<void>('webui:clear-session'),
+  onPendingEditsUpdated: (callback: (edits: PendingEdit[]) => void) => {
+    const listener = (_event: Electron.IpcRendererEvent, payload: PendingEdit[]): void => {
+      callback(payload)
+    }
+    ipcRenderer.on('pending:updated', listener)
+  },
   onDataUpdated: (callback: (event: DatasetUpdatedEvent) => void) => {
     const listener = (_event: Electron.IpcRendererEvent, payload: DatasetUpdatedEvent): void => {
       callback(payload)

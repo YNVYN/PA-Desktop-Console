@@ -24,17 +24,32 @@ import {
   MODE_LABELS_EN,
   MODE_OPTIONS,
   applyEditor,
+  clearInterfaceReferences,
+  defaultAdvancedEditor,
   entriesForKind,
   entryXPath,
+  ipv4ModesFor,
+  isLayer3Like,
   nextAvailableNumber,
+  readAdvancedEditor,
   readElementText,
   readIpEntries,
   readMode,
   readMtu,
+  readVrMembers,
+  readZoneMembers,
+  saveInterfaceAssignments,
+  usesLayer3Config,
   validateEditor,
+  zoneKindForMode,
+  zoneRowOf,
   type EditorState,
+  type Ipv4Mode,
+  type Ipv6Mode,
   type KindDef,
-  type KindId
+  type KindId,
+  type VrRow,
+  type ZoneRow
 } from './InterfacesPage'
 import {
   CwActionBar,
@@ -74,9 +89,11 @@ type CreateState = { kind: KindId; number: string; mode: string }
 type IfaceTab = 'config' | 'advanced'
 
 export function ClassicInterfacesPage(): JSX.Element {
-  const { offline, language, notify, confirm } = useApp()
+  const { offline, language, notify, confirm, session } = useApp()
   const isEnglish = language === 'en'
   const [tree, setTree] = useState<XmlElement | null>(null)
+  const [zones, setZones] = useState<ZoneRow[]>([])
+  const [virtualRouters, setVirtualRouters] = useState<VrRow[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
   const [reloadKey, setReloadKey] = useState(0)
@@ -92,6 +109,27 @@ export function ClassicInterfacesPage(): JSX.Element {
   const [formError, setFormError] = useState('')
 
   const reload = useCallback((): void => setReloadKey((value) => value + 1), [])
+  const vsysName = (session.vsys ?? '').trim() || 'vsys1'
+  const zoneBaseXPath = `/config/devices/entry[@name='${DEVICE_NAME}']/vsys/entry[@name='${vsysName}']/zone`
+  const vrBaseXPath = `/config/devices/entry[@name='${DEVICE_NAME}']/network/virtual-router`
+  const zoneByInterface = useMemo(() => {
+    const map: Record<string, string> = {}
+    for (const zone of zones) {
+      for (const member of readZoneMembers(zone.entry, zone.type)) {
+        if (!(member in map)) map[member] = zone.name
+      }
+    }
+    return map
+  }, [zones])
+  const vrByInterface = useMemo(() => {
+    const map: Record<string, string> = {}
+    for (const router of virtualRouters) {
+      for (const member of readVrMembers(router.entry)) {
+        if (!(member in map)) map[member] = router.name
+      }
+    }
+    return map
+  }, [virtualRouters])
 
   useEffect(() => {
     let cancelled = false
@@ -99,9 +137,53 @@ export function ClassicInterfacesPage(): JSX.Element {
     setError('')
     void (async () => {
       try {
-        const result = await unwrap(window.pa.executeRawApi({ action: 'get', xpath: `/config/devices/entry[@name='${DEVICE_NAME}']/network/interface` }))
+        const zoneSteps: PathStep[] = [
+          { key: 'devices' },
+          { key: 'entry', name: DEVICE_NAME },
+          { key: 'vsys' },
+          { key: 'entry', name: vsysName },
+          { key: 'zone' }
+        ]
+        const vrSteps: PathStep[] = [
+          { key: 'devices' },
+          { key: 'entry', name: DEVICE_NAME },
+          { key: 'network' },
+          { key: 'virtual-router' }
+        ]
+        const [result, zoneResult, vrResult] = await Promise.all([
+          unwrap(window.pa.executeRawApi({ action: 'get', xpath: `/config/devices/entry[@name='${DEVICE_NAME}']/network/interface` })),
+          window.pa
+            .executeRawApi({ action: 'get', xpath: zoneBaseXPath })
+            .then((response) => (response.ok ? response.data : null))
+            .catch(() => null),
+          window.pa
+            .executeRawApi({ action: 'get', xpath: vrBaseXPath })
+            .then((response) => (response.ok ? response.data : null))
+            .catch(() => null)
+        ])
         if (cancelled) return
         setTree(parseConfigResponse(result.raw, INTERFACE_STEPS))
+        if (zoneResult) {
+          const zoneTree = parseConfigResponse(zoneResult.raw, zoneSteps)
+          setZones(
+            (zoneTree?.children ?? [])
+              .filter((child) => child.tag === 'entry')
+              .map(zoneRowOf)
+              .filter((row): row is ZoneRow => row !== null)
+          )
+        } else {
+          setZones([])
+        }
+        if (vrResult) {
+          const vrTree = parseConfigResponse(vrResult.raw, vrSteps)
+          setVirtualRouters(
+            (vrTree?.children ?? [])
+              .filter((child) => child.tag === 'entry' && Boolean(child.attributes.name))
+              .map((entry) => ({ name: entry.attributes.name ?? '', entry }))
+          )
+        } else {
+          setVirtualRouters([])
+        }
       } catch (loadError) {
         if (cancelled) return
         if (isMissingNodeError(loadError)) setTree(null)
@@ -116,7 +198,7 @@ export function ClassicInterfacesPage(): JSX.Element {
     return () => {
       cancelled = true
     }
-  }, [reloadKey])
+  }, [reloadKey, zoneBaseXPath, vrBaseXPath, vsysName])
 
   const itemsByKind = useMemo(() => {
     const result = {} as Record<KindId, XmlElement[]>
@@ -173,7 +255,7 @@ export function ClassicInterfacesPage(): JSX.Element {
     const entry = emptyElement('entry', { name })
     const mode = def.supportsMode ? creating.mode : 'units'
     if (def.supportsMode) entry.children.push(emptyElement(mode))
-    setEditor({ kind: creating.kind, isNew: true, name, mode, entry, ipEntries: [], mtu: '', comment: '' })
+    setEditor({ ...defaultAdvancedEditor(def), kind: creating.kind, isNew: true, name, mode, entry, ipEntries: [], mtu: '', comment: '', zone: '', virtualRouter: '' })
     setCreating(null)
     setDialogTab('config')
     setDirty(false)
@@ -181,9 +263,12 @@ export function ClassicInterfacesPage(): JSX.Element {
   }
   const openEdit = (row: InterfaceRow): void => {
     const def = KIND_BY_ID[row.kind]
+    const mode = def.supportsMode ? readMode(row.entry) : 'units'
     setEditor({
-      kind: row.kind, isNew: false, name: row.name, mode: def.supportsMode ? readMode(row.entry) : 'units',
-      entry: cloneElement(row.entry), ipEntries: readIpEntries(row.entry, def, def.supportsMode ? readMode(row.entry) : 'units'), mtu: row.mtu, comment: row.comment
+      ...readAdvancedEditor(row.entry, def, mode),
+      kind: row.kind, isNew: false, name: row.name, mode,
+      entry: cloneElement(row.entry), ipEntries: readIpEntries(row.entry, def, mode), mtu: row.mtu, comment: row.comment,
+      zone: zoneByInterface[row.name] ?? '', virtualRouter: vrByInterface[row.name] ?? ''
     })
     setDialogTab('config')
     setDirty(false)
@@ -198,7 +283,8 @@ export function ClassicInterfacesPage(): JSX.Element {
     if (itemsByKind[row.kind].some((item) => item.attributes.name === name)) return
     const entry = cloneElement(row.entry)
     entry.attributes.name = name
-    setEditor({ kind: row.kind, isNew: true, name, mode: def.supportsMode ? readMode(row.entry) : 'units', entry, ipEntries: readIpEntries(row.entry, def, def.supportsMode ? readMode(row.entry) : 'units'), mtu: row.mtu, comment: row.comment })
+    const mode = def.supportsMode ? readMode(row.entry) : 'units'
+    setEditor({ ...readAdvancedEditor(entry, def, mode), kind: row.kind, isNew: true, name, mode, entry, ipEntries: readIpEntries(entry, def, mode), mtu: row.mtu, comment: row.comment, zone: '', virtualRouter: '' })
     setDialogTab('config')
     setDirty(false)
     setFormError('')
@@ -230,14 +316,31 @@ export function ClassicInterfacesPage(): JSX.Element {
       setFormError(validation)
       return
     }
+    const def = KIND_BY_ID[editor.kind]
+    const zoneKindForEditor = zoneKindForMode(def, editor.mode)
+    const desiredZone = (editor.zone ?? '').trim()
+    if (zoneKindForEditor && desiredZone && !zones.some((zone) => zone.type === zoneKindForEditor && zone.name === desiredZone)) {
+      setFormError(isEnglish ? `Security zone “${desiredZone}” is not available for this interface type; choose another.` : `当前接口类型没有可用的安全域“${desiredZone}”，请重新选择。`)
+      return
+    }
+    const desiredVr = (editor.virtualRouter ?? '').trim()
+    if (isLayer3Like(editor.mode, def) && desiredVr && !virtualRouters.some((router) => router.name === desiredVr)) {
+      setFormError(isEnglish ? `Virtual router “${desiredVr}” does not exist; choose another.` : `虚拟路由器“${desiredVr}”不存在，请重新选择。`)
+      return
+    }
     setSaving(true)
     setFormError('')
     try {
-      const def = KIND_BY_ID[editor.kind]
       const entry = applyEditor(editor)
       await unwrap(window.pa.executeRawApi(editor.isNew
         ? { action: 'set', xpath: def.units ? `/config/devices/entry[@name='${DEVICE_NAME}']/network/interface/${def.id}/units` : `/config/devices/entry[@name='${DEVICE_NAME}']/network/interface/${def.id}`, element: serializeElement(entry) }
         : { action: 'edit', xpath: entryXPath(def, editor.name), element: serializeElement(entry) }))
+      await saveInterfaceAssignments(editor.name, def, editor.mode, editor.zone ?? '', editor.virtualRouter ?? '', {
+        zoneBaseXPath,
+        virtualRouterBaseXPath: vrBaseXPath,
+        zones,
+        virtualRouters
+      })
       notify(editor.isNew
         ? isEnglish ? `Interface “${editor.name}” created (not yet committed).` : `已创建接口“${editor.name}”（尚未提交）。`
         : isEnglish ? `Interface “${editor.name}” saved (not yet committed).` : `已保存接口“${editor.name}”（尚未提交）。`, 'success')
@@ -264,6 +367,12 @@ export function ClassicInterfacesPage(): JSX.Element {
     })
     if (!ok) return
     try {
+      await clearInterfaceReferences(selectedRows.map((row) => row.name), {
+        zoneBaseXPath,
+        virtualRouterBaseXPath: vrBaseXPath,
+        zones,
+        virtualRouters
+      })
       for (const row of selectedRows) {
         const def = KIND_BY_ID[row.kind]
         await unwrap(window.pa.executeRawApi({ action: 'delete', xpath: entryXPath(def, row.name) }))
@@ -311,7 +420,14 @@ export function ClassicInterfacesPage(): JSX.Element {
   ]
 
   const editorDef = editor ? KIND_BY_ID[editor.kind] : null
-  const allowsIps = editor && editorDef ? !editorDef.supportsMode || editor.mode === 'layer3' : false
+  const allowsIps = editor && editorDef ? usesLayer3Config(editor.mode, editorDef) : false
+  const editorIpModes = editorDef && allowsIps ? ipv4ModesFor(editorDef) : []
+  const editorZoneKind = editor && editorDef ? zoneKindForMode(editorDef, editor.mode) : null
+  const editorAllowsVr = editor && editorDef ? isLayer3Like(editor.mode, editorDef) : false
+  const editorZoneOptions = editorZoneKind
+    ? zones.filter((zone) => zone.type === editorZoneKind).sort((left, right) => left.name.localeCompare(right.name, undefined, { numeric: true }))
+    : []
+  const editorVrOptions = virtualRouters.slice().sort((left, right) => left.name.localeCompare(right.name, undefined, { numeric: true }))
   const createDef = creating ? KIND_BY_ID[creating.kind] : null
   const dialogTitle = editor ? (isEnglish ? `${kindLabel(editor.kind)} Interface` : `${kindLabel(editor.kind)} 接口`) : ''
 
@@ -377,43 +493,162 @@ export function ClassicInterfacesPage(): JSX.Element {
                 <input id="cw-iface-name" className="cwui-input" value={editor.name} disabled />
               </CwFormRow>
               <CwFormRow label={isEnglish ? 'Comment' : '备注'}>
-                <input id="cw-iface-comment" className="cwui-input" value={editor.comment} maxLength={255} spellCheck={false} onChange={(event) => updateEditor({ comment: event.target.value })} />
+                <input id="cw-iface-comment" className="cwui-input" value={editor.comment} maxLength={1023} spellCheck={false} onChange={(event) => updateEditor({ comment: event.target.value })} />
               </CwFormRow>
               {editorDef.supportsMode ? (
                 <CwFormRow label={isEnglish ? 'Interface Type' : '接口类型'}>
-                  <select id="cw-iface-edit-mode" className="cwui-select" value={editor.mode} onChange={(event) => updateEditor({ mode: event.target.value })}>
+                  <select id="cw-iface-edit-mode" className="cwui-select" value={editor.mode} disabled>
                     {MODE_OPTIONS.map((option) => <option key={option.id} value={option.id}>{isEnglish ? option.labelEn : option.label}</option>)}
                   </select>
                 </CwFormRow>
               ) : null}
+              {editorDef.supportsMode ? <div className="cwui-form-note">{isEnglish ? 'Interface mode cannot be changed here after creation.' : '接口模式创建后不可在此修改。'}</div> : null}
+              {editorZoneKind ? (
+                <CwFormRow label={isEnglish ? 'Security Zone' : '安全域'}>
+                  <select id="cw-iface-zone" className="cwui-select" value={editor.zone ?? ''} onChange={(event) => updateEditor({ zone: event.target.value })}>
+                    <option value="">{isEnglish ? 'Unassigned' : '未分配'}</option>
+                    {editor.zone && !editorZoneOptions.some((zone) => zone.name === editor.zone) ? <option value={editor.zone}>{editor.zone}</option> : null}
+                    {editorZoneOptions.map((zone) => <option key={zone.name} value={zone.name}>{zone.name} ({zone.type === 'virtual-wire' ? (isEnglish ? 'Virtual Wire' : '虚拟线') : zone.type})</option>)}
+                  </select>
+                </CwFormRow>
+              ) : null}
+              {editorZoneKind && editorZoneOptions.length === 0 ? <div className="cwui-form-note">{isEnglish ? 'No matching security zones exist yet. Create one in Network > Zones first.' : '尚无匹配类型的安全域；请先在「网络 > 安全域」中创建。'}</div> : null}
+              {editorAllowsVr ? (
+                <CwFormRow label={isEnglish ? 'Virtual Router' : '虚拟路由器'}>
+                  <select id="cw-iface-vr" className="cwui-select" value={editor.virtualRouter ?? ''} onChange={(event) => updateEditor({ virtualRouter: event.target.value })}>
+                    <option value="">{isEnglish ? 'Unassigned' : '未分配'}</option>
+                    {editor.virtualRouter && !editorVrOptions.some((router) => router.name === editor.virtualRouter) ? <option value={editor.virtualRouter}>{editor.virtualRouter}</option> : null}
+                    {editorVrOptions.map((router) => <option key={router.name} value={router.name}>{router.name}</option>)}
+                  </select>
+                </CwFormRow>
+              ) : null}
+              {editorAllowsVr && editorVrOptions.length === 0 ? <div className="cwui-form-note">{isEnglish ? 'No virtual routers exist yet. Create one in Network > Virtual Routers first.' : '尚无虚拟路由器；请先在「网络 > 虚拟路由器」中创建。'}</div> : null}
               {formError ? <div className="cwui-form-error">{formError}</div> : null}
             </div>
           ) : null}
           {dialogTab === 'advanced' ? (
             <div className="cwui-form">
               {!allowsIps ? (
-                <div className="cwui-form-note">{isEnglish ? 'IPv4 addresses are only available in Layer3 mode or on logical interfaces.' : '仅 Layer3 模式或逻辑接口支持配置 IPv4 地址。'}</div>
+                <div className="cwui-form-note">{isEnglish ? 'IPv4/IPv6 addresses are only available in Layer3 mode or on logical interfaces.' : '仅 Layer3 模式或逻辑接口支持配置 IPv4/IPv6 地址。'}</div>
               ) : (
                 <>
-                  <div className="cwui-section-title">{isEnglish ? 'IPv4 Addresses' : 'IPv4 地址'}</div>
-                  <div className="cwui-auth-grid-wrap">
-                    <table className="cwui-auth-grid cwui-iface-ip-grid">
-                      <thead><tr><th>{isEnglish ? 'IPV4 ADDRESS / ADDRESS OBJECT' : 'IPv4 地址 / 地址对象'}</th><th /></tr></thead>
-                      <tbody>
-                        {editor.ipEntries.length === 0 ? <tr><td colSpan={2} className="cwui-auth-empty" /></tr> : editor.ipEntries.map((item, index) => (
-                          <tr key={index}>
-                            <td><input className="cwui-input" value={item.attributes.name ?? ''} aria-label={isEnglish ? `IPv4 address ${index + 1}` : `IPv4 地址 ${index + 1}`} placeholder="192.168.240.1/24" spellCheck={false} onChange={(event) => { const next = editor.ipEntries.map((ip, ipIndex) => ipIndex === index ? { ...ip, attributes: { ...ip.attributes, name: event.target.value } } : ip); updateEditor({ ipEntries: next }) }} /></td>
-                            <td><button type="button" className="cwui-icon-btn" title={isEnglish ? 'Remove' : '移除'} onClick={() => updateEditor({ ipEntries: editor.ipEntries.filter((_, ipIndex) => ipIndex !== index) })}><Trash2 size={13} /></button></td>
-                          </tr>
+                  <div className="cwui-section-title">{isEnglish ? 'IPv4 Configuration' : 'IPv4 配置'}</div>
+                  {editorIpModes.length > 1 ? (
+                    <CwFormRow label={isEnglish ? 'IPv4 Type' : 'IPv4 类型'}>
+                      <select id="cw-iface-ip-mode" className="cwui-select" value={editor.ipMode ?? 'static'} onChange={(event) => updateEditor({ ipMode: event.target.value as Ipv4Mode })}>
+                        {editorIpModes.map((mode) => (
+                          <option key={mode} value={mode}>{mode === 'static' ? (isEnglish ? 'Static IP' : '静态 IP') : mode === 'dhcp' ? (isEnglish ? 'DHCP Client' : 'DHCP 客户端') : 'PPPoE'}</option>
                         ))}
-                      </tbody>
-                    </table>
-                  </div>
-                  <button type="button" className="cwui-btn" id="cw-iface-add-ip" onClick={() => updateEditor({ ipEntries: [...editor.ipEntries, emptyElement('entry', { name: '' })] })}><CirclePlus size={12} />{isEnglish ? 'Add IPv4 Address' : '添加 IPv4 地址'}</button>
+                      </select>
+                    </CwFormRow>
+                  ) : null}
+                  {editor.ipMode === 'dhcp' ? (
+                    <>
+                      <CwFormRow label={isEnglish ? 'DHCP Client' : 'DHCP 客户端'}>
+                        <label className="cwui-check"><input type="checkbox" checked={editor.dhcpEnable ?? true} onChange={(event) => updateEditor({ dhcpEnable: event.target.checked })} /><span>{isEnglish ? 'Enable DHCP Client' : '启用 DHCP 客户端'}</span></label>
+                        <label className="cwui-check"><input type="checkbox" checked={editor.dhcpCreateDefaultRoute ?? true} onChange={(event) => updateEditor({ dhcpCreateDefaultRoute: event.target.checked })} /><span>{isEnglish ? 'Create Default Route' : '自动创建默认路由'}</span></label>
+                      </CwFormRow>
+                      <CwFormRow label={isEnglish ? 'Default Route Metric' : '默认路由度量'}>
+                        <input id="cw-iface-dhcp-metric" className="cwui-input" value={editor.dhcpDefaultRouteMetric ?? '10'} inputMode="numeric" placeholder="10" onChange={(event) => updateEditor({ dhcpDefaultRouteMetric: event.target.value.replace(/[^\d]/g, '') })} />
+                      </CwFormRow>
+                      <CwFormRow label={isEnglish ? 'Send Hostname' : '发送主机名'}>
+                        <label className="cwui-check"><input type="checkbox" checked={editor.dhcpSendHostname ?? false} onChange={(event) => updateEditor({ dhcpSendHostname: event.target.checked })} /><span>{isEnglish ? 'Send Hostname' : '发送主机名'}</span></label>
+                        {editor.dhcpSendHostname ? <input id="cw-iface-dhcp-hostname" className="cwui-input" value={editor.dhcpHostname ?? ''} maxLength={64} spellCheck={false} placeholder="system-hostname" onChange={(event) => updateEditor({ dhcpHostname: event.target.value })} /> : null}
+                      </CwFormRow>
+                    </>
+                  ) : editor.ipMode === 'pppoe' ? (
+                    <>
+                      <CwFormRow label="PPPoE">
+                        <label className="cwui-check"><input type="checkbox" checked={editor.pppoeEnable ?? true} onChange={(event) => updateEditor({ pppoeEnable: event.target.checked })} /><span>{isEnglish ? 'Enable PPPoE' : '启用 PPPoE'}</span></label>
+                        <label className="cwui-check"><input type="checkbox" checked={editor.pppoeCreateDefaultRoute ?? true} onChange={(event) => updateEditor({ pppoeCreateDefaultRoute: event.target.checked })} /><span>{isEnglish ? 'Create Default Route' : '自动创建默认路由'}</span></label>
+                      </CwFormRow>
+                      <CwFormRow label={isEnglish ? 'Authentication' : '认证方式'}>
+                        <select id="cw-iface-pppoe-auth" className="cwui-select" value={editor.pppoeAuthentication ?? 'PAP'} onChange={(event) => updateEditor({ pppoeAuthentication: event.target.value as EditorState['pppoeAuthentication'] })}>
+                          <option value="PAP">PAP</option>
+                          <option value="CHAP">CHAP</option>
+                          <option value="auto">{isEnglish ? 'auto' : 'auto（自动选择）'}</option>
+                        </select>
+                      </CwFormRow>
+                      <CwFormRow label={isEnglish ? 'Username' : '用户名'}>
+                        <input id="cw-iface-pppoe-username" className="cwui-input" value={editor.pppoeUsername ?? ''} maxLength={255} spellCheck={false} autoComplete="off" onChange={(event) => updateEditor({ pppoeUsername: event.target.value })} />
+                      </CwFormRow>
+                      <CwFormRow label={isEnglish ? 'Password' : '密码'}>
+                        <input id="cw-iface-pppoe-password" type="password" className="cwui-input" value={editor.pppoePassword ?? ''} maxLength={255} autoComplete="new-password" placeholder={editor.pppoePasswordPresent ? (isEnglish ? 'Leave blank to keep current password' : '留空保持当前密码') : undefined} onChange={(event) => updateEditor({ pppoePassword: event.target.value })} />
+                      </CwFormRow>
+                      <CwFormRow label={isEnglish ? 'Default Route Metric' : '默认路由度量'}>
+                        <input id="cw-iface-pppoe-metric" className="cwui-input" value={editor.pppoeDefaultRouteMetric ?? '10'} inputMode="numeric" placeholder="10" onChange={(event) => updateEditor({ pppoeDefaultRouteMetric: event.target.value.replace(/[^\d]/g, '') })} />
+                      </CwFormRow>
+                      <CwFormRow label={isEnglish ? 'Access Concentrator' : '访问集中器'}>
+                        <input id="cw-iface-pppoe-ac" className="cwui-input" value={editor.pppoeAccessConcentrator ?? ''} maxLength={255} spellCheck={false} onChange={(event) => updateEditor({ pppoeAccessConcentrator: event.target.value })} />
+                      </CwFormRow>
+                      <CwFormRow label={isEnglish ? 'Service' : '服务名'}>
+                        <input id="cw-iface-pppoe-service" className="cwui-input" value={editor.pppoeService ?? ''} maxLength={255} spellCheck={false} onChange={(event) => updateEditor({ pppoeService: event.target.value })} />
+                      </CwFormRow>
+                    </>
+                  ) : (
+                    <>
+                      <div className="cwui-auth-grid-wrap">
+                        <table className="cwui-auth-grid cwui-iface-ip-grid">
+                          <thead><tr><th>{isEnglish ? 'IPV4 ADDRESS / ADDRESS OBJECT' : 'IPv4 地址 / 地址对象'}</th><th /></tr></thead>
+                          <tbody>
+                            {editor.ipEntries.length === 0 ? <tr><td colSpan={2} className="cwui-auth-empty" /></tr> : editor.ipEntries.map((item, index) => (
+                              <tr key={index}>
+                                <td><input className="cwui-input" value={item.attributes.name ?? ''} aria-label={isEnglish ? `IPv4 address ${index + 1}` : `IPv4 地址 ${index + 1}`} placeholder="192.168.240.1/24" spellCheck={false} onChange={(event) => { const next = editor.ipEntries.map((ip, ipIndex) => ipIndex === index ? { ...ip, attributes: { ...ip.attributes, name: event.target.value } } : ip); updateEditor({ ipEntries: next }) }} /></td>
+                                <td><button type="button" className="cwui-icon-btn" title={isEnglish ? 'Remove' : '移除'} onClick={() => updateEditor({ ipEntries: editor.ipEntries.filter((_, ipIndex) => ipIndex !== index) })}><Trash2 size={13} /></button></td>
+                              </tr>
+                            ))}
+                          </tbody>
+                        </table>
+                      </div>
+                      <button type="button" className="cwui-btn" id="cw-iface-add-ip" onClick={() => updateEditor({ ipEntries: [...editor.ipEntries, emptyElement('entry', { name: '' })] })}><CirclePlus size={12} />{isEnglish ? 'Add IPv4 Address' : '添加 IPv4 地址'}</button>
+                    </>
+                  )}
                   <CwFormRow label="MTU">
                     <input id="cw-iface-mtu" className="cwui-input" value={editor.mtu} inputMode="numeric" placeholder="1500" onChange={(event) => updateEditor({ mtu: event.target.value.replace(/[^\d]/g, '') })} />
                   </CwFormRow>
                   <div className="cwui-form-note">{isEnglish ? 'Optional, 576–9216.' : '可选，576–9216。'}</div>
+                  <div className="cwui-section-title">{isEnglish ? 'IPv6 Configuration' : 'IPv6 配置'}</div>
+                  {editor.ipv6Mode === 'pppoe' || editor.ipv6Mode === 'inherited' ? (
+                    <div className="cwui-form-note">{editor.ipv6Mode === 'pppoe' ? (isEnglish ? 'IPv6 uses PPPoEv6. The existing configuration is preserved and is not edited here.' : '当前 IPv6 使用 PPPoEv6 模式；保留现有配置，暂不在此编辑。') : (isEnglish ? 'IPv6 is inherited. The existing configuration is preserved and is not edited here.' : '当前 IPv6 使用继承模式；保留现有配置，暂不在此编辑。')}</div>
+                  ) : (
+                    <>
+                      <CwFormRow label={isEnglish ? 'IPv6 Mode' : 'IPv6 模式'}>
+                        <select id="cw-iface-ipv6-mode" className="cwui-select" value={editor.ipv6Mode ?? 'disabled'} onChange={(event) => updateEditor({ ipv6Mode: event.target.value as Ipv6Mode })}>
+                          <option value="disabled">{isEnglish ? 'Disabled' : '停用'}</option>
+                          <option value="static">{isEnglish ? 'Static IPv6' : '静态 IPv6'}</option>
+                          <option value="dhcp">{isEnglish ? 'DHCPv6 Client' : 'DHCPv6 客户端'}</option>
+                        </select>
+                      </CwFormRow>
+                      {editor.ipv6Mode === 'static' ? (
+                        <>
+                          <div className="cwui-auth-grid-wrap">
+                            <table className="cwui-auth-grid cwui-iface-ip-grid">
+                              <thead><tr><th>{isEnglish ? 'IPV6 ADDRESS / ADDRESS OBJECT' : 'IPv6 地址 / 地址对象'}</th><th /></tr></thead>
+                              <tbody>
+                                {(editor.ipv6Entries ?? []).length === 0 ? <tr><td colSpan={2} className="cwui-auth-empty" /></tr> : (editor.ipv6Entries ?? []).map((item, index) => (
+                                  <tr key={`v6-${index}`}>
+                                    <td><input className="cwui-input" value={item.attributes.name ?? ''} aria-label={isEnglish ? `IPv6 address ${index + 1}` : `IPv6 地址 ${index + 1}`} placeholder="2001:db8::1/64" spellCheck={false} onChange={(event) => { const next = (editor.ipv6Entries ?? []).map((ip, ipIndex) => ipIndex === index ? { ...ip, attributes: { ...ip.attributes, name: event.target.value } } : ip); updateEditor({ ipv6Entries: next }) }} /></td>
+                                    <td><button type="button" className="cwui-icon-btn" title={isEnglish ? 'Remove' : '移除'} onClick={() => updateEditor({ ipv6Entries: (editor.ipv6Entries ?? []).filter((_, ipIndex) => ipIndex !== index) })}><Trash2 size={13} /></button></td>
+                                  </tr>
+                                ))}
+                              </tbody>
+                            </table>
+                          </div>
+                          <button type="button" className="cwui-btn" id="cw-iface-add-ipv6" onClick={() => updateEditor({ ipv6Entries: [...(editor.ipv6Entries ?? []), emptyElement('entry', { name: '' })] })}><CirclePlus size={12} />{isEnglish ? 'Add IPv6 Address' : '添加 IPv6 地址'}</button>
+                        </>
+                      ) : null}
+                      {editor.ipv6Mode === 'dhcp' ? (
+                        <>
+                          <CwFormRow label={isEnglish ? 'Accept Router Advertised Route' : '接受路由器通告路由'}>
+                            <label className="cwui-check"><input type="checkbox" checked={editor.ipv6DhcpAcceptRaRoute ?? true} onChange={(event) => updateEditor({ ipv6DhcpAcceptRaRoute: event.target.checked })} /><span>{isEnglish ? 'Accept RA Route' : '接受 RA 路由'}</span></label>
+                          </CwFormRow>
+                          <CwFormRow label={isEnglish ? 'Default Route Metric' : '默认路由度量'}>
+                            <input id="cw-iface-ipv6-metric" className="cwui-input" value={editor.ipv6DhcpDefaultRouteMetric ?? '10'} inputMode="numeric" placeholder="10" onChange={(event) => updateEditor({ ipv6DhcpDefaultRouteMetric: event.target.value.replace(/[^\d]/g, '') })} />
+                          </CwFormRow>
+                        </>
+                      ) : null}
+                    </>
+                  )}
                 </>
               )}
               {formError ? <div className="cwui-form-error">{formError}</div> : null}

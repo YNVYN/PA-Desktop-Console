@@ -45,6 +45,7 @@ export function ConfirmDialog({
     <Modal
       open
       title={options.title}
+      overlayClassName="confirm-overlay"
       onClose={() => onResolve(false)}
       tone={options.danger ? 'danger' : 'default'}
       footer={

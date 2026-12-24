@@ -34,6 +34,7 @@ import { ClassicWildfireAnalysisPage } from './ClassicWildfireAnalysisPage'
 import { ClassicDataFilteringPage } from './ClassicDataFilteringPage'
 import { ClassicDecryptionPolicyPage } from './ClassicDecryptionPolicyPage'
 import { ClassicDosProtectionPage } from './ClassicDosProtectionPage'
+import { ClassicSdwanPolicyPage } from './ClassicSdwanPolicyPage'
 import { ClassicAuthenticationEnforcementPage } from './ClassicAuthenticationEnforcementPage'
 import { ClassicUrlCategoryPage } from './ClassicUrlCategoryPage'
 import { ClassicSyslogProfilePage } from './ClassicSyslogProfilePage'
@@ -54,9 +55,23 @@ import { ClassicBfdProfilePage } from './ClassicBfdProfilePage'
 import { ClassicLdapProfilePage } from './ClassicLdapProfilePage'
 import { ClassicLldpProfilePage } from './ClassicLldpProfilePage'
 import { ClassicDataPatternsPage } from './ClassicDataPatternsPage'
+import { ClassicDhcpPage } from './ClassicDhcpPage'
+import { ClassicVirtualRoutersPage } from './ClassicVirtualRoutersPage'
+import { ClassicCertificateProfilesPage } from './ClassicCertificateProfilesPage'
+import { ClassicOcspRespondersPage } from './ClassicOcspRespondersPage'
+import { ClassicSslTlsProfilesPage } from './ClassicSslTlsProfilesPage'
+import { ClassicCertificatesPage } from './ClassicCertificatesPage'
+import { ClassicDnsProxyPage } from './ClassicDnsProxyPage'
 
 const CLASSIC_WEBUI_PAGES = new Set<string>([
   'network/ipsec-tunnels',
+  'network/dhcp',
+  'network/virtual-routers',
+  'device/certificate-management/certificate-profile',
+  'device/certificate-management/ocsp-responder',
+  'device/certificate-management/ssl-tls-service-profile',
+  'device/certificate-management/certificates',
+  'network/dns-proxy',
   'network/network-profiles/ike-gateways',
   'network/global-protect/portals',
   'network/global-protect/gateways',
@@ -95,6 +110,7 @@ const CLASSIC_WEBUI_PAGES = new Set<string>([
   'objects/security-profiles/data-filtering',
   'policies/ssl-decryption-rulebase',
   'policies/dos-rulebase',
+  'policies/sdwan-rulebase',
   'objects/authentication',
   'objects/custom-objects/url-category',
   'device/server-profile/syslog',
@@ -123,6 +139,13 @@ export function isClassicWebUiPage(pageId: string): boolean {
 
 export function ClassicWebUiConfigPage({ pageId }: { pageId: string }): JSX.Element {
   if (pageId === 'network/ipsec-tunnels') return <ClassicIpsecTunnelsPage />
+  if (pageId === 'network/dhcp') return <ClassicDhcpPage />
+  if (pageId === 'network/virtual-routers') return <ClassicVirtualRoutersPage />
+  if (pageId === 'device/certificate-management/certificate-profile') return <ClassicCertificateProfilesPage />
+  if (pageId === 'device/certificate-management/ocsp-responder') return <ClassicOcspRespondersPage />
+  if (pageId === 'device/certificate-management/ssl-tls-service-profile') return <ClassicSslTlsProfilesPage />
+  if (pageId === 'device/certificate-management/certificates') return <ClassicCertificatesPage />
+  if (pageId === 'network/dns-proxy') return <ClassicDnsProxyPage />
   if (pageId === 'network/network-profiles/ike-gateways') return <ClassicIkeGatewaysPage />
   if (pageId === 'network/global-protect/portals') return <ClassicGlobalProtectPortalsPage />
   if (pageId === 'network/global-protect/gateways') return <ClassicGlobalProtectGatewaysPage />
@@ -155,6 +178,7 @@ export function ClassicWebUiConfigPage({ pageId }: { pageId: string }): JSX.Elem
   if (pageId === 'objects/security-profiles/data-filtering') return <ClassicDataFilteringPage />
   if (pageId === 'policies/ssl-decryption-rulebase') return <ClassicDecryptionPolicyPage />
   if (pageId === 'policies/dos-rulebase') return <ClassicDosProtectionPage />
+  if (pageId === 'policies/sdwan-rulebase') return <ClassicSdwanPolicyPage />
   if (pageId === 'objects/authentication') return <ClassicAuthenticationEnforcementPage />
   if (pageId === 'objects/custom-objects/url-category') return <ClassicUrlCategoryPage />
   if (pageId === 'device/server-profile/syslog') return <ClassicSyslogProfilePage />

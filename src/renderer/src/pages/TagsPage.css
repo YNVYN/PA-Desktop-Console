@@ -1,0 +1,32 @@
+.tag-color-cell {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.tag-color-dot {
+  width: 10px;
+  height: 10px;
+  flex: none;
+  border: 1px solid rgba(0, 0, 0, 0.2);
+  border-radius: 50%;
+}
+
+.tag-color-field {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.tag-color-field .select {
+  flex: 1;
+  min-width: 0;
+}
+
+.tag-color-preview {
+  width: 20px;
+  height: 20px;
+  flex: none;
+  border: 1px solid rgba(0, 0, 0, 0.2);
+  border-radius: 50%;
+}

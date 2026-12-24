@@ -28,6 +28,7 @@ import {
   EmptyState,
   Field,
   IconButton,
+  MultiSelect,
   Notice,
   PageHeader,
   SearchInput,
@@ -38,7 +39,7 @@ import './ZonesPage.css'
 
 const DEVICE_NAME = 'localhost.localdomain'
 
-export type ZoneType = 'layer3' | 'layer2' | 'virtual-wire' | 'tap'
+export type ZoneType = 'layer3' | 'layer2' | 'virtual-wire' | 'tap' | 'tunnel' | 'external'
 type InterfaceKind = 'ethernet' | 'aggregate-ethernet' | 'vlan' | 'loopback' | 'tunnel' | 'sdwan'
 
 export interface ZoneTypeDef {
@@ -82,6 +83,22 @@ export const ZONE_TYPES: ZoneTypeDef[] = [
     hint: '包含镜像监控接口',
     hintEn: 'Contains mirror/monitoring interfaces',
     tone: 'amber'
+  },
+  {
+    id: 'tunnel',
+    label: '隧道安全域',
+    labelEn: 'Tunnel Zone',
+    hint: '用于隧道检测内容的安全域，不包含接口成员',
+    hintEn: 'Security zone for tunnel inspection content; no interface members',
+    tone: 'violet'
+  },
+  {
+    id: 'external',
+    label: '外部安全域',
+    labelEn: 'External Zone',
+    hint: '用于共享网关场景的外部安全域，当前页面保留已有虚拟系统成员',
+    hintEn: 'External zone for shared-gateway deployments; existing virtual system members are preserved',
+    tone: 'amber'
   }
 ]
 
@@ -124,6 +141,18 @@ export interface ZoneEditor {
   members: string[]
   userId: boolean
   deviceId: boolean
+  zoneProtectionProfile: string
+  packetBufferProtection: boolean
+  headerInspection: boolean
+  logSetting: string
+  preNatUserId: boolean
+  preNatDeviceId: boolean
+  preNatSourceLookup: boolean
+  preNatOriginalIdDownstream: boolean
+  userAclInclude: string[]
+  userAclExclude: string[]
+  deviceAclInclude: string[]
+  deviceAclExclude: string[]
   entry: XmlElement | null
   allMembers: string[]
 }
@@ -169,6 +198,82 @@ function setText(parent: XmlElement, tag: string, value: string): void {
 
 export function readText(parent: XmlElement | null | undefined, tag: string): string {
   return childOf(parent, tag)?.text?.trim() ?? ''
+}
+
+function readBool(parent: XmlElement | null | undefined, tag: string, fallback = false): boolean {
+  const node = childOf(parent, tag)
+  if (!node) return fallback
+  return node.text?.trim() === 'yes'
+}
+
+function readMemberList(parent: XmlElement | null | undefined, tag: string): string[] {
+  return (childOf(parent, tag)?.children ?? [])
+    .filter((child) => child.tag === 'member')
+    .map((child) => child.text?.trim() ?? '')
+    .filter(Boolean)
+}
+
+export interface ZoneExtras {
+  zoneProtectionProfile: string
+  packetBufferProtection: boolean
+  headerInspection: boolean
+  logSetting: string
+  preNatUserId: boolean
+  preNatDeviceId: boolean
+  preNatSourceLookup: boolean
+  preNatOriginalIdDownstream: boolean
+  userAclInclude: string[]
+  userAclExclude: string[]
+  deviceAclInclude: string[]
+  deviceAclExclude: string[]
+}
+
+function readZoneExtras(entry: XmlElement | null): ZoneExtras {
+  const network = entry ? childOf(entry, 'network') : null
+  const prenat = childOf(network, 'prenat-identification')
+  return {
+    zoneProtectionProfile: readText(network, 'zone-protection-profile'),
+    packetBufferProtection: readBool(network, 'enable-packet-buffer-protection', true),
+    headerInspection: readBool(network, 'net-inspection'),
+    logSetting: readText(network, 'log-setting'),
+    preNatUserId: readBool(prenat, 'enable-prenat-user-identification'),
+    preNatDeviceId: readBool(prenat, 'enable-prenat-device-identification'),
+    preNatSourceLookup: readBool(prenat, 'enable-prenat-source-policy-lookup'),
+    preNatOriginalIdDownstream: readBool(prenat, 'enable-prenat-source-ip-downstream'),
+    userAclInclude: readMemberList(childOf(entry, 'user-acl'), 'include-list'),
+    userAclExclude: readMemberList(childOf(entry, 'user-acl'), 'exclude-list'),
+    deviceAclInclude: readMemberList(childOf(entry, 'device-acl'), 'include-list'),
+    deviceAclExclude: readMemberList(childOf(entry, 'device-acl'), 'exclude-list')
+  }
+}
+
+function setMemberList(parent: XmlElement, tag: string, values: string[]): void {
+  removeChildren(parent, tag)
+  const list = values.map((value) => value.trim()).filter(Boolean)
+  if (list.length === 0) return
+  const node = emptyElement(tag)
+  for (const value of list) {
+    const member = emptyElement('member')
+    member.text = value
+    node.children.push(member)
+  }
+  parent.children.push(node)
+}
+
+function applyAcl(entry: XmlElement, tag: 'user-acl' | 'device-acl', include: string[], exclude: string[]): void {
+  removeChildren(entry, tag)
+  if (include.length === 0 && exclude.length === 0) return
+  const node = emptyElement(tag)
+  setMemberList(node, 'include-list', include)
+  setMemberList(node, 'exclude-list', exclude)
+  entry.children.push(node)
+}
+
+function setExplicitBool(parent: XmlElement, tag: string, value: boolean): void {
+  removeChildren(parent, tag)
+  const node = emptyElement(tag)
+  node.text = value ? 'yes' : 'no'
+  parent.children.push(node)
 }
 
 function readMode(entry: XmlElement, kind: InterfaceKind): string {
@@ -237,27 +342,44 @@ export function readMembers(entry: XmlElement | null, type: ZoneType): string[] 
 }
 
 export function applyZoneEditor(editor: ZoneEditor): XmlElement {
-  const entry = editor.isNew
-    ? emptyElement('entry', { name: editor.name.trim() })
-    : cloneElement(editor.entry ?? emptyElement('entry', { name: editor.originalName }))
+  const entry = editor.entry
+    ? cloneElement(editor.entry)
+    : emptyElement('entry', { name: editor.name.trim() })
+  entry.attributes.name = editor.name.trim()
   let network = childOf(entry, 'network')
   if (!network) {
     network = emptyElement('network')
     entry.children.push(network)
   }
   for (const type of ZONE_TYPES) removeChildren(network, type.id)
-  removeChildren(network, 'tunnel')
   const branch = emptyElement(editor.type)
-  for (const member of editor.members) {
-    const node = emptyElement('member')
-    node.text = member
-    branch.children.push(node)
+  if (editor.type !== 'tunnel') {
+    for (const member of editor.members) {
+      const node = emptyElement('member')
+      node.text = member
+      branch.children.push(node)
+    }
   }
   network.children.push(branch)
   if (editor.userId) setText(entry, 'enable-user-identification', 'yes')
   else removeChildren(entry, 'enable-user-identification')
   if (editor.deviceId) setText(entry, 'enable-device-identification', 'yes')
   else removeChildren(entry, 'enable-device-identification')
+  setText(network, 'zone-protection-profile', editor.zoneProtectionProfile.trim())
+  setExplicitBool(network, 'enable-packet-buffer-protection', editor.packetBufferProtection)
+  setExplicitBool(network, 'net-inspection', editor.headerInspection)
+  setText(network, 'log-setting', editor.logSetting.trim())
+  removeChildren(network, 'prenat-identification')
+  if (editor.preNatUserId || editor.preNatDeviceId || editor.preNatSourceLookup || editor.preNatOriginalIdDownstream) {
+    const prenat = emptyElement('prenat-identification')
+    setExplicitBool(prenat, 'enable-prenat-user-identification', editor.preNatUserId)
+    setExplicitBool(prenat, 'enable-prenat-device-identification', editor.preNatDeviceId)
+    setExplicitBool(prenat, 'enable-prenat-source-policy-lookup', editor.preNatSourceLookup)
+    setExplicitBool(prenat, 'enable-prenat-source-ip-downstream', editor.preNatOriginalIdDownstream)
+    network.children.push(prenat)
+  }
+  applyAcl(entry, 'user-acl', editor.userAclInclude, editor.userAclExclude)
+  applyAcl(entry, 'device-acl', editor.deviceAclInclude, editor.deviceAclExclude)
   return entry
 }
 
@@ -278,6 +400,8 @@ export function ZonesPage(): JSX.Element {
   const zoneBaseXPath = `/config/devices/entry[@name='${DEVICE_NAME}']/vsys/entry[@name='${vsys}']/zone`
   const [zones, setZones] = useState<XmlElement[]>([])
   const [interfaces, setInterfaces] = useState<InterfaceOption[]>([])
+  const [zoneProtectionProfiles, setZoneProtectionProfiles] = useState<string[]>([])
+  const [logSettings, setLogSettings] = useState<string[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
   const [reloadKey, setReloadKey] = useState(0)
@@ -295,16 +419,33 @@ export function ZonesPage(): JSX.Element {
     setError('')
     void (async () => {
       try {
-        const [zoneResult, interfaceResult] = await Promise.all([
+        const emptyIfMissing = (failure: unknown) => {
+          if (isMissingNodeError(failure)) return { raw: '' } as { raw: string }
+          throw failure
+        }
+        const [zoneResult, interfaceResult, profileResult, logResult] = await Promise.all([
           unwrap(window.pa.executeRawApi({ action: 'get', xpath: zoneBaseXPath })),
-          unwrap(window.pa.executeRawApi({ action: 'get', xpath: IFACE_BASE_XPATH })).catch((interfaceError) => {
-            if (isMissingNodeError(interfaceError)) return { raw: '' } as { raw: string }
-            throw interfaceError
-          })
+          unwrap(window.pa.executeRawApi({ action: 'get', xpath: IFACE_BASE_XPATH })).catch(emptyIfMissing),
+          unwrap(
+            window.pa.executeRawApi({
+              action: 'get',
+              xpath: `/config/devices/entry[@name='${DEVICE_NAME}']/network/profiles/zone-protection-profile`
+            })
+          ).catch(emptyIfMissing),
+          unwrap(window.pa.executeRawApi({ action: 'get', xpath: '/config/shared/log-settings/profiles' })).catch(
+            emptyIfMissing
+          )
         ])
         if (cancelled) return
         const parsedZones = parseConfigResponse(zoneResult.raw, zoneSteps)
         const parsedInterfaces = parseConfigResponse(interfaceResult.raw, IFACE_STEPS)
+        const namesFrom = (raw: string, steps: PathStep[]): string[] =>
+          (parseConfigResponse(raw, steps)?.children ?? [])
+            .filter(
+              (child): child is XmlElement =>
+                child.tag === 'entry' && typeof child.attributes.name === 'string' && child.attributes.name !== ''
+            )
+            .map((child) => child.attributes.name ?? '')
         setZones(
           (parsedZones?.children ?? []).filter(
             (child): child is XmlElement =>
@@ -312,11 +453,29 @@ export function ZonesPage(): JSX.Element {
           )
         )
         setInterfaces(interfaceEntries(parsedInterfaces ?? emptyElement('interface')))
+        setZoneProtectionProfiles(
+          namesFrom(profileResult.raw, [
+            { key: 'devices' },
+            { key: 'entry', name: DEVICE_NAME },
+            { key: 'network' },
+            { key: 'profiles' },
+            { key: 'zone-protection-profile' }
+          ]).sort((left, right) => left.localeCompare(right, undefined, { numeric: true }))
+        )
+        setLogSettings(
+          namesFrom(logResult.raw, [
+            { key: 'shared' },
+            { key: 'log-settings' },
+            { key: 'profiles' }
+          ]).sort((left, right) => left.localeCompare(right, undefined, { numeric: true }))
+        )
       } catch (loadError) {
         if (cancelled) return
         setError(messageOf(loadError))
         setZones([])
         setInterfaces([])
+        setZoneProtectionProfiles([])
+        setLogSettings([])
       } finally {
         if (!cancelled) setLoading(false)
       }
@@ -351,6 +510,18 @@ export function ZonesPage(): JSX.Element {
       members: [],
       userId: false,
       deviceId: false,
+      zoneProtectionProfile: '',
+      packetBufferProtection: true,
+      headerInspection: false,
+      logSetting: '',
+      preNatUserId: false,
+      preNatDeviceId: false,
+      preNatSourceLookup: false,
+      preNatOriginalIdDownstream: false,
+      userAclInclude: [],
+      userAclExclude: [],
+      deviceAclInclude: [],
+      deviceAclExclude: [],
       entry: null,
       allMembers: []
     })
@@ -369,6 +540,7 @@ export function ZonesPage(): JSX.Element {
       members,
       userId: readText(entry, 'enable-user-identification') === 'yes',
       deviceId: readText(entry, 'enable-device-identification') === 'yes',
+      ...readZoneExtras(entry),
       entry: cloneElement(entry),
       allMembers: []
     })
@@ -391,7 +563,8 @@ export function ZonesPage(): JSX.Element {
       members: readMembers(entry, type),
       userId: readText(entry, 'enable-user-identification') === 'yes',
       deviceId: readText(entry, 'enable-device-identification') === 'yes',
-      entry: null,
+      ...readZoneExtras(entry),
+      entry: cloneElement(entry),
       allMembers: []
     })
     setFormError('')
@@ -710,7 +883,7 @@ export function ZonesPage(): JSX.Element {
               </Field>
               <Field label={isEnglish ? 'Zone Type' : '安全域类型'} hint={isEnglish ? 'Only interfaces compatible with the selected type can be added as members.' : '仅可选择与所选类型匹配的接口作为成员。'}>
                 <div className="zone-type-grid" role="radiogroup" aria-label={isEnglish ? 'Zone type' : '安全域类型'}>
-                  {ZONE_TYPES.map((type) => (
+                  {ZONE_TYPES.filter((type) => type.id !== 'external' || editor.type === 'external').map((type) => (
                     <button
                       key={type.id}
                       type="button"
@@ -754,7 +927,21 @@ export function ZonesPage(): JSX.Element {
                   </Button>
                 ) : null}
               </div>
-              {eligibleInterfaces.length === 0 ? (
+              {editor.type === 'tunnel' || editor.type === 'external' ? (
+                <div className="zone-empty-members">
+                  {editor.type === 'tunnel'
+                    ? isEnglish
+                      ? 'Tunnel security zones do not contain interface members.'
+                      : '隧道安全域不包含接口成员。'
+                    : editor.members.length > 0
+                      ? isEnglish
+                        ? `External zone members are virtual systems; preserved members: ${editor.members.join(', ')}.`
+                        : `外部安全域的成员为虚拟系统；保留已有成员：${editor.members.join(', ')}。`
+                      : isEnglish
+                        ? 'External zone members are virtual systems; this page preserves existing members and does not offer interface selection.'
+                        : '外部安全域的成员为虚拟系统；本页保留已有成员，不提供接口选择。'}
+                </div>
+              ) : eligibleInterfaces.length === 0 ? (
                 <div className="zone-empty-members">
                   {interfaces.length === 0
                     ? isEnglish
@@ -799,9 +986,126 @@ export function ZonesPage(): JSX.Element {
               </div>
             </section>
 
+            <section className="zone-editor-section">
+              <div className="zone-editor-section-head">
+                <div>
+                  <h3>{isEnglish ? 'Zone Protection' : '区域保护'}</h3>
+                  <p>{isEnglish ? 'Assign a Zone Protection profile, packet buffer protection, L3/L4 header inspection and log forwarding.' : '配置区域保护配置文件、数据包缓冲保护、L3/L4 头部检查与日志转发。'}</p>
+                </div>
+              </div>
+              <div className="form-grid-2">
+                <Field label={isEnglish ? 'Zone Protection Profile' : '区域保护配置'} hint={isEnglish ? 'Optional zone protection profile name.' : '可选，区域保护配置文件名称。'}>
+                  <TextInput
+                    value={editor.zoneProtectionProfile}
+                    list="zone-protection-profile-options"
+                    onChange={(event) => updateEditor({ zoneProtectionProfile: event.target.value })}
+                    spellCheck={false}
+                    disabled={saving}
+                  />
+                  <datalist id="zone-protection-profile-options">
+                    {zoneProtectionProfiles.map((name) => <option key={name} value={name} />)}
+                  </datalist>
+                </Field>
+                <Field label={isEnglish ? 'Log Setting' : '日志设置'} hint={isEnglish ? 'Optional log forwarding profile for scan logs.' : '可选，用于转发扫描日志的日志设置名称。'}>
+                  <TextInput
+                    value={editor.logSetting}
+                    list="zone-log-setting-options"
+                    onChange={(event) => updateEditor({ logSetting: event.target.value })}
+                    spellCheck={false}
+                    disabled={saving}
+                  />
+                  <datalist id="zone-log-setting-options">
+                    {logSettings.map((name) => <option key={name} value={name} />)}
+                  </datalist>
+                </Field>
+              </div>
+              <div className="zone-toggle-row">
+                <Checkbox
+                  checked={editor.packetBufferProtection}
+                  onChange={(event) => updateEditor({ packetBufferProtection: event.target.checked })}
+                  label={isEnglish ? 'Enable Packet Buffer Protection' : '启用数据包缓冲保护'}
+                />
+                <Checkbox
+                  checked={editor.headerInspection}
+                  onChange={(event) => updateEditor({ headerInspection: event.target.checked })}
+                  label={isEnglish ? 'Enable L3 & L4 Header Inspection' : '启用 L3 与 L4 头部检查'}
+                />
+              </div>
+            </section>
+
+            <section className="zone-editor-section">
+              <div className="zone-editor-section-head">
+                <div>
+                  <h3>{isEnglish ? 'Pre-NAT Identification' : 'Pre-NAT 识别'}</h3>
+                  <p>{isEnglish ? 'Apply policies based on identification and source established on upstream Security Processing Nodes.' : '基于上游安全处理节点建立的识别与源信息应用策略。'}</p>
+                </div>
+              </div>
+              <div className="zone-toggle-row">
+                <Checkbox checked={editor.preNatUserId} onChange={(event) => updateEditor({ preNatUserId: event.target.checked })} label="User-ID" />
+                <Checkbox checked={editor.preNatDeviceId} onChange={(event) => updateEditor({ preNatDeviceId: event.target.checked })} label="Device-ID" />
+                <Checkbox checked={editor.preNatSourceLookup} onChange={(event) => updateEditor({ preNatSourceLookup: event.target.checked })} label={isEnglish ? 'Source Lookup' : '源查找'} />
+                <Checkbox checked={editor.preNatOriginalIdDownstream} onChange={(event) => updateEditor({ preNatOriginalIdDownstream: event.target.checked })} label={isEnglish ? 'Enable Original ID Downstream' : '启用原始 ID 下游'} />
+              </div>
+            </section>
+
+            <section className="zone-editor-section">
+              <div className="zone-editor-section-head">
+                <div>
+                  <h3>{isEnglish ? 'Identification ACLs' : '识别 ACL'}</h3>
+                  <p>{isEnglish ? 'Addresses, address groups or subnets used to identify users and devices; press Enter to add an entry.' : '用于识别用户和设备的地址、地址组或子网；输入后按 Enter 添加。'}</p>
+                </div>
+              </div>
+              <div className="form-grid-2">
+                <Field label={isEnglish ? 'User Include List' : '用户包含列表'}>
+                  <MultiSelect
+                    value={editor.userAclInclude}
+                    onChange={(userAclInclude) => updateEditor({ userAclInclude })}
+                    options={[]}
+                    allowCustom
+                    exclusiveAny={false}
+                    placeholder={isEnglish ? 'Type address or subnet then Enter...' : '输入地址或子网后回车...'}
+                    disabled={saving}
+                  />
+                </Field>
+                <Field label={isEnglish ? 'User Exclude List' : '用户排除列表'}>
+                  <MultiSelect
+                    value={editor.userAclExclude}
+                    onChange={(userAclExclude) => updateEditor({ userAclExclude })}
+                    options={[]}
+                    allowCustom
+                    exclusiveAny={false}
+                    placeholder={isEnglish ? 'Type address or subnet then Enter...' : '输入地址或子网后回车...'}
+                    disabled={saving}
+                  />
+                </Field>
+                <Field label={isEnglish ? 'Device Include List' : '设备包含列表'}>
+                  <MultiSelect
+                    value={editor.deviceAclInclude}
+                    onChange={(deviceAclInclude) => updateEditor({ deviceAclInclude })}
+                    options={[]}
+                    allowCustom
+                    exclusiveAny={false}
+                    placeholder={isEnglish ? 'Type address or subnet then Enter...' : '输入地址或子网后回车...'}
+                    disabled={saving}
+                  />
+                </Field>
+                <Field label={isEnglish ? 'Device Exclude List' : '设备排除列表'}>
+                  <MultiSelect
+                    value={editor.deviceAclExclude}
+                    onChange={(deviceAclExclude) => updateEditor({ deviceAclExclude })}
+                    options={[]}
+                    allowCustom
+                    exclusiveAny={false}
+                    placeholder={isEnglish ? 'Type address or subnet then Enter...' : '输入地址或子网后回车...'}
+                    disabled={saving}
+                  />
+                </Field>
+              </div>
+            </section>
+
             {formError ? <Notice tone="danger">{formError}</Notice> : null}
             <div className="zone-editor-note">
-              {isEnglish ? 'Other advanced zone settings are preserved when editing an existing zone.' : '编辑已有安全域时，本页未展示的高级字段会原样保留。'}
+              {isEnglish ? 'Other advanced zone settings that are not shown remain unchanged when editing an existing zone.' : '编辑已有安全域时，本页未展示的其他高级字段会原样保留。'}
             </div>
           </div>
         ) : null}

@@ -17,6 +17,7 @@ import {
 import { useApp } from '../lib/app-context'
 import { messageOf, unwrap } from '../lib/api'
 import { uniqueCopyName } from '../lib/copyName'
+import { TAG_COLOR_OPTIONS, tagColorHex, tagColorLabel } from '../lib/tagColors'
 import {
   CwActionBar,
   CwDialog,
@@ -27,15 +28,9 @@ import {
 import './classic/cwui.css'
 
 const DEVICE_NAME = 'localhost.localdomain'
-const COLOR_VALUES = ['color1', 'color2', 'color3', 'color4', 'color5', 'color6', 'color7', 'color8', 'color9', 'color10', 'color11', 'color12', 'color13', 'color14', 'color15', 'color16', 'color17', 'color19', 'color20', 'color21', 'color22', 'color23', 'color24', 'color25', 'color26', 'color27', 'color28', 'color29', 'color30', 'color31', 'color32', 'color33', 'color34', 'color35', 'color36', 'color37', 'color38', 'color39', 'color40', 'color41', 'color42']
-const COLOR_LABELS = ['Red', 'Maroon', 'Chestnut', 'Copper', 'Red-Orange', 'Orange', 'Yellow-Orange', 'Gold', 'Yellow', 'Lime', 'Olive', 'Forest Green', 'Green', 'Light Green', 'Cyan', 'Turquoise Blue', 'Azure Blue', 'Cerulean Blue', 'Midnight Blue', 'Blue', 'Medium Blue', 'Cobalt Blue', 'Violet Blue', 'Blue Violet', 'Medium Violet', 'Medium Rose', 'Lavender', 'Orchid', 'Thistle', 'Peach', 'Salmon', 'Magenta', 'Red Violet', 'Purple', 'Mahogany', 'Burnt Sienna', 'Brown', 'Black', 'Gray', 'Blue Gray', 'Light Gray']
-const COLOR_OPTIONS = COLOR_VALUES.map((value, index) => ({ value, label: COLOR_LABELS[index] ?? value }))
 type TagRow = { entry: XmlElement; name: string; color: string; comments: string }
 type TagEditor = { isNew: boolean; originalName: string; name: string; color: string; comments: string; entry: XmlElement | null }
 
-function colorLabel(value: string): string {
-  return COLOR_OPTIONS.find((option) => option.value === value)?.label ?? (value || 'None')
-}
 function readTag(entry: XmlElement): { color: string; comments: string } {
   return {
     color: entry.children.find((child) => child.tag === 'color')?.text?.trim() ?? '',
@@ -116,8 +111,8 @@ export function ClassicTagsPage(): JSX.Element {
     const needle = query.trim().toLowerCase()
     const sorted = entries.map((entry) => ({ entry, name: entry.attributes.name ?? '', ...readTag(entry) } as TagRow)).sort((left, right) => left.name.localeCompare(right.name, undefined, { numeric: true }))
     if (!needle) return sorted
-    return sorted.filter((row) => [row.name, colorLabel(row.color), row.comments].join(' ').toLowerCase().includes(needle))
-  }, [entries, query])
+    return sorted.filter((row) => [row.name, tagColorLabel(row.color, isEnglish), row.comments].join(' ').toLowerCase().includes(needle))
+  }, [entries, query, isEnglish])
   const selectedEntries = useMemo(() => rows.filter((row) => selectedKeys.includes(row.name)), [rows, selectedKeys])
   const hasSelection = selectedEntries.length > 0
 
@@ -224,7 +219,7 @@ export function ClassicTagsPage(): JSX.Element {
   }
   const exportCsv = (): void => {
     const header = ['Name', 'Location', 'Color', 'Comments']
-    const lines = rows.map((row) => [row.name, vsysName, colorLabel(row.color), row.comments].map((value) => `"${String(value).replace(/"/g, '""')}"`).join(','))
+    const lines = rows.map((row) => [row.name, vsysName, tagColorLabel(row.color, isEnglish), row.comments].map((value) => `"${String(value).replace(/"/g, '""')}"`).join(','))
     const blob = new Blob([[header.join(','), ...lines].join('\r\n')], { type: 'text/csv;charset=utf-8' })
     const url = URL.createObjectURL(blob)
     const anchor = document.createElement('a')
@@ -237,7 +232,7 @@ export function ClassicTagsPage(): JSX.Element {
   const columns = [
     { key: 'name', label: isEnglish ? 'NAME' : '名称', width: 306, render: (row: TagRow) => <button type="button" className="cwui-link" title={row.name} onClick={(event) => { event.stopPropagation(); openEdit(row) }}>{row.name}</button> },
     { key: 'location', label: isEnglish ? 'LOCATION' : '位置', width: 306, render: () => vsysName },
-    { key: 'color', label: isEnglish ? 'COLOR' : '颜色', width: 306, render: (row: TagRow) => colorLabel(row.color) },
+    { key: 'color', label: isEnglish ? 'COLOR' : '颜色', width: 306, render: (row: TagRow) => <span className="cwui-color-cell"><span className="cwui-color-dot" style={{ background: tagColorHex(row.color) }} />{tagColorLabel(row.color, isEnglish)}</span> },
     { key: 'comments', label: isEnglish ? 'COMMENTS' : '注释', width: 306, render: (row: TagRow) => row.comments || '—' }
   ]
   const actions = [
@@ -277,7 +272,7 @@ export function ClassicTagsPage(): JSX.Element {
             <CwFormRow label={isEnglish ? 'Color' : '颜色'}>
               <select id="cw-tag-color" className="cwui-select" value={editor.color} onChange={(event) => updateEditor({ color: event.target.value })}>
                 <option value="">{isEnglish ? 'None' : '无'}</option>
-                {COLOR_OPTIONS.map((option) => <option key={option.value} value={option.value}>{isEnglish ? option.label : option.label}</option>)}
+                {TAG_COLOR_OPTIONS.map((option) => <option key={option.value} value={option.value}>{isEnglish ? option.label : option.labelZh}</option>)}
               </select>
             </CwFormRow>
             <CwFormRow label={isEnglish ? 'Comments' : '注释'}>

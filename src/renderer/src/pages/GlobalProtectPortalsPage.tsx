@@ -1,4 +1,5 @@
 import type { JSX } from 'react'
+import ipaddr from 'ipaddr.js'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import {
   Copy,
@@ -27,6 +28,7 @@ import {
   EmptyState,
   Field,
   IconButton,
+  MultiSelect,
   Notice,
   PageHeader,
   SearchInput,
@@ -41,10 +43,12 @@ import {
   collectGpInterfaceNames,
   gpChild,
   gpEntryNames,
+  gpJoinMembers,
   gpReadBool,
   gpReadText,
   gpRemoveChildren,
   gpSetBool,
+  gpSetMemberArray,
   gpSetText,
   readGpClientAuthRows,
   readGpLocalAddress,
@@ -58,6 +62,42 @@ const IP_FAMILIES = [
   { value: 'ipv6', label: 'IPv6 Only', labelZh: '仅 IPv6' },
   { value: 'ipv4_ipv6', label: 'IPv4 and IPv6', labelZh: 'IPv4 与 IPv6' }
 ]
+
+export interface ClientRootCaRow {
+  name: string
+  installInCertStore: boolean
+}
+
+export interface PortalClientConfigRow {
+  key: string
+  name: string
+  saveUserCredentials: '0' | '1' | '2' | '3'
+  portal2fa: boolean
+  internalGateway2fa: boolean
+  autoDiscoveryExternalGateway2fa: boolean
+  manualOnlyGateway2fa: boolean
+  sourceUser: string
+  certificateProfile: string
+  original?: XmlElement
+}
+
+export interface SatelliteGatewayRow {
+  key: string
+  name: string
+  type: 'fqdn' | 'ipv4' | 'ipv6'
+  address: string
+  priority: string
+  ipv6Preferred: boolean
+}
+
+export interface SatelliteConfigRow {
+  key: string
+  name: string
+  refreshInterval: string
+  sourceUsers: string
+  devices: string
+  gateways: SatelliteGatewayRow[]
+}
 
 export interface PortalEditor {
   isNew: boolean
@@ -75,7 +115,486 @@ export interface PortalEditor {
   customHomePage: string
   customHelpPage: string
   clientAuthRows: GpClientAuthRow[]
+  clientlessHostname: string
+  clientlessZone: string
+  clientlessDnsProxy: string
+  clientlessLoginUnit: 'hours' | 'minutes'
+  clientlessLoginValue: string
+  clientlessInactivityUnit: 'minutes' | 'hours'
+  clientlessInactivityValue: string
+  clientlessMaxUser: string
+  clientlessExcludedDomains: string[]
+  clientConfigRootCas: ClientRootCaRow[]
+  clientConfigRows: PortalClientConfigRow[]
+  clientAgentOverrideKey: string
+  clientAgentOverrideKeySet: boolean
+  clientAgentOverrideKeyClear: boolean
+  satelliteRootCas: string[]
+  satelliteClientCertMode: 'local' | 'scep'
+  satelliteIssuingCert: string
+  satelliteOcspResponder: string
+  satelliteCertLifetime: string
+  satelliteCertRenewal: string
+  satelliteScep: string
+  satelliteScepRenewal: string
+  satelliteConfigs: SatelliteConfigRow[]
   entry: XmlElement | null
+}
+
+const CLIENTLESS_MANAGED_TAGS = new Set(['hostname', 'security-zone', 'dns-proxy', 'login-lifetime', 'inactivity-logout', 'max-user', 'rewrite-exclude-domain-list'])
+
+const SATELLITE_MANAGED_TAGS = new Set(['root-ca', 'client-certificate', 'configs'])
+
+const CLIENT_CONFIG_MANAGED_TAGS = new Set(['root-ca', 'agent-user-override-key', 'configs'])
+
+function readClientConfig(entry: XmlElement): Pick<PortalEditor, 'clientConfigRootCas' | 'clientConfigRows' | 'clientAgentOverrideKey' | 'clientAgentOverrideKeySet' | 'clientAgentOverrideKeyClear'> {
+  const clientConfig = gpChild(entry, 'client-config')
+  const rootCa = clientConfig ? gpChild(clientConfig, 'root-ca') : null
+  const configs = clientConfig ? gpChild(clientConfig, 'configs') : null
+  return {
+    clientConfigRootCas: (rootCa?.children ?? [])
+      .filter((child) => child.tag === 'entry' && Boolean(child.attributes.name))
+      .map((child) => ({
+        name: child.attributes.name ?? '',
+        installInCertStore: gpReadBool(child, 'install-in-cert-store')
+      })),
+    clientConfigRows: (configs?.children ?? [])
+      .filter((child) => child.tag === 'entry' && Boolean(child.attributes.name))
+      .map((child) => {
+        const certificate = gpChild(child, 'certificate')
+        const criteria = certificate ? gpChild(certificate, 'criteria') : null
+        return {
+          key: `client-config-${nextPortalRowKey('client-config')}`,
+          name: child.attributes.name ?? '',
+          saveUserCredentials: (['0', '1', '2', '3'].includes(gpReadText(child, 'save-user-credentials')) ? gpReadText(child, 'save-user-credentials') : '1') as PortalClientConfigRow['saveUserCredentials'],
+          portal2fa: gpReadBool(child, 'portal-2fa'),
+          internalGateway2fa: gpReadBool(child, 'internal-gateway-2fa'),
+          autoDiscoveryExternalGateway2fa: gpReadBool(child, 'auto-discovery-external-gateway-2fa'),
+          manualOnlyGateway2fa: gpReadBool(child, 'manual-only-gateway-2fa'),
+          sourceUser: (child.children.find((node) => node.tag === 'source-user')?.children ?? []).filter((node) => node.tag === 'member').map((node) => node.text?.trim() ?? '').filter(Boolean).join(', '),
+          certificateProfile: gpReadText(criteria, 'certificate-profile'),
+          original: cloneElement(child)
+        }
+      }),
+    clientAgentOverrideKey: '',
+    clientAgentOverrideKeySet: Boolean(gpReadText(clientConfig, 'agent-user-override-key')),
+    clientAgentOverrideKeyClear: false
+  }
+}
+
+function clientConfigWillExist(editor: PortalEditor): boolean {
+  const existing = editor.entry ? gpChild(editor.entry, 'client-config') : null
+  const hasHidden = Boolean(existing?.children.some((child) => !CLIENT_CONFIG_MANAGED_TAGS.has(child.tag)))
+  return editor.clientConfigRootCas.length > 0 || editor.clientConfigRows.length > 0 || Boolean(editor.clientAgentOverrideKey.trim()) || (editor.clientAgentOverrideKeySet && !editor.clientAgentOverrideKeyClear) || hasHidden
+}
+
+export function validatePortalClientConfig(editor: PortalEditor, isEnglish: boolean, certificates: string[]): string | null {
+  if (!clientConfigWillExist(editor)) return null
+  const seen = new Set<string>()
+  for (const rawRow of editor.clientConfigRootCas) {
+    const name = rawRow.name.trim()
+    if (!name) return isEnglish ? 'Trusted root CAs cannot be blank.' : '受信任根 CA 不能为空。'
+    if (name.length > 255) return isEnglish ? 'Each root CA name can be up to 255 characters.' : '每条根 CA 名称最多 255 个字符。'
+    if (!certificates.includes(name)) return isEnglish ? `Root CA “${name}” was not found on this device.` : `未在设备上找到根 CA“${name}”。`
+    const key = name.toLowerCase()
+    if (seen.has(key)) return isEnglish ? `Root CA “${name}” is duplicated.` : `根 CA“${name}”重复。`
+    seen.add(key)
+  }
+  const configNames = new Set<string>()
+  for (const row of editor.clientConfigRows) {
+    const name = row.name.trim()
+    if (!name) return isEnglish ? 'Every client configuration needs a name.' : '每个客户端配置都需要填写名称。'
+    if (name.length > 31) return isEnglish ? 'Each client configuration name can be up to 31 characters.' : '每条客户端配置名称最多 31 个字符。'
+    const key = name.toLowerCase()
+    if (configNames.has(key)) return isEnglish ? `Client configuration “${name}” is duplicated.` : `客户端配置“${name}”重复。`
+    configNames.add(key)
+    if (!['0', '1', '2', '3'].includes(row.saveUserCredentials)) return isEnglish ? 'Select a valid save-user-credentials option.' : '请选择有效的凭据保存策略。'
+    for (const user of row.sourceUser.split(/[,\n]/).map((part) => part.trim()).filter(Boolean)) {
+      if (user.length > 1023) return isEnglish ? `Source user “${user}” can be up to 1023 characters.` : `源用户“${user}”最多 1023 个字符。`
+    }
+  }
+  const overrideKey = editor.clientAgentOverrideKey.trim()
+  if (overrideKey && overrideKey.length > 4) {
+    return isEnglish ? 'Agent user override key can be 1–4 characters.' : 'Agent 用户覆盖密钥长度需为 1–4 个字符。'
+  }
+  return null
+}
+
+function applyClientConfig(entry: XmlElement, editor: PortalEditor): void {
+  const existing = editor.entry ? gpChild(editor.entry, 'client-config') : null
+  const hasManaged = editor.clientConfigRootCas.length > 0 || editor.clientConfigRows.length > 0 || Boolean(editor.clientAgentOverrideKey.trim()) || (editor.clientAgentOverrideKeySet && !editor.clientAgentOverrideKeyClear)
+  const hasHidden = Boolean(existing?.children.some((child) => !CLIENT_CONFIG_MANAGED_TAGS.has(child.tag)))
+  gpRemoveChildren(entry, 'client-config')
+  if (!hasManaged && !hasHidden) return
+  const node = existing ? cloneElement(existing) : emptyElement('client-config')
+  gpRemoveChildren(node, 'root-ca')
+  if (editor.clientAgentOverrideKey.trim()) {
+    gpSetText(node, 'agent-user-override-key', editor.clientAgentOverrideKey.trim())
+  } else if (editor.clientAgentOverrideKeyClear) {
+    gpRemoveChildren(node, 'agent-user-override-key')
+  }
+  if (editor.clientConfigRootCas.length > 0) {
+    const rootCa = emptyElement('root-ca')
+    for (const row of editor.clientConfigRootCas) {
+      const name = row.name.trim()
+      if (!name) continue
+      const item = emptyElement('entry', { name })
+      gpSetBool(item, 'install-in-cert-store', row.installInCertStore)
+      rootCa.children.push(item)
+    }
+    if (rootCa.children.length > 0) node.children.push(rootCa)
+  }
+  gpRemoveChildren(node, 'configs')
+  if (editor.clientConfigRows.length > 0) {
+    const configs = emptyElement('configs')
+    for (const row of editor.clientConfigRows) {
+      if (!row.name.trim()) continue
+      const item = row.original ? cloneElement(row.original) : emptyElement('entry', { name: row.name.trim() })
+      item.attributes.name = row.name.trim()
+      gpSetText(item, 'save-user-credentials', row.saveUserCredentials)
+      gpSetBool(item, 'portal-2fa', row.portal2fa)
+      gpSetBool(item, 'internal-gateway-2fa', row.internalGateway2fa)
+      gpSetBool(item, 'auto-discovery-external-gateway-2fa', row.autoDiscoveryExternalGateway2fa)
+      gpSetBool(item, 'manual-only-gateway-2fa', row.manualOnlyGateway2fa)
+      gpRemoveChildren(item, 'source-user')
+      const users = row.sourceUser.split(/[,\n]/).map((part) => part.trim()).filter(Boolean)
+      if (users.length > 0) {
+        const sourceUser = emptyElement('source-user')
+        for (const user of users) {
+          const member = emptyElement('member')
+          member.text = user
+          sourceUser.children.push(member)
+        }
+        item.children.push(sourceUser)
+      }
+      const existingCertificate = gpChild(item, 'certificate')
+      const certificate = existingCertificate ? cloneElement(existingCertificate) : emptyElement('certificate')
+      const existingCriteria = gpChild(certificate, 'criteria')
+      const criteria = existingCriteria ? cloneElement(existingCriteria) : emptyElement('criteria')
+      gpRemoveChildren(criteria, 'certificate-profile')
+      if (row.certificateProfile.trim()) gpSetText(criteria, 'certificate-profile', row.certificateProfile.trim())
+      gpRemoveChildren(certificate, 'criteria')
+      if (criteria.children.length > 0) certificate.children.push(criteria)
+      gpRemoveChildren(item, 'certificate')
+      if (certificate.children.length > 0) item.children.push(certificate)
+      configs.children.push(item)
+    }
+    if (configs.children.length > 0) node.children.push(configs)
+  }
+  if (node.children.length > 0) entry.children.push(node)
+}
+
+let portalRowKey = 0
+function nextPortalRowKey(prefix: string): string {
+  portalRowKey += 1
+  return `${prefix}-${portalRowKey}`
+}
+
+function splitPortalList(value: string): string[] {
+  return value.split(/[,\n]/).map((item) => item.trim()).filter(Boolean)
+}
+
+function validSatelliteAddress(type: SatelliteGatewayRow['type'], address: string): boolean {
+  const value = address.trim()
+  if (!value) return false
+  if (type === 'fqdn') return value.length <= 255 && /^[:/a-zA-Z0-9._-]+$/.test(value)
+  if (!ipaddr.isValid(value)) return false
+  return ipaddr.parse(value).kind() === type
+}
+
+function readSatelliteConfigs(entry: XmlElement): SatelliteConfigRow[] {
+  const satellite = gpChild(entry, 'satellite-config')
+  const configs = gpChild(satellite, 'configs')
+  return (configs?.children ?? []).filter((child) => child.tag === 'entry' && Boolean(child.attributes.name)).map((config) => {
+    const gateways = gpChild(config, 'gateways')
+    const gatewayRows: SatelliteGatewayRow[] = (gateways?.children ?? []).filter((child) => child.tag === 'entry' && Boolean(child.attributes.name)).map((gateway) => {
+      const fqdn = gpReadText(gateway, 'fqdn')
+      const ip = gpChild(gateway, 'ip')
+      const ipv4 = gpReadText(ip, 'ipv4')
+      const ipv6 = gpReadText(ip, 'ipv6')
+      const type: SatelliteGatewayRow['type'] = fqdn ? 'fqdn' : ipv4 ? 'ipv4' : ipv6 ? 'ipv6' : 'fqdn'
+      return {
+        key: nextPortalRowKey('satgw'),
+        name: gateway.attributes.name ?? '',
+        type,
+        address: type === 'fqdn' ? fqdn : type === 'ipv4' ? ipv4 : ipv6,
+        priority: gpReadText(gateway, 'priority') || '1',
+        ipv6Preferred: gpReadBool(gateway, 'ipv6-preferred')
+      }
+    })
+    return {
+      key: nextPortalRowKey('satcfg'),
+      name: config.attributes.name ?? '',
+      refreshInterval: gpReadText(config, 'config-refresh-interval') || '24',
+      sourceUsers: gpJoinMembers(config, 'source-user'),
+      devices: gpJoinMembers(config, 'devices'),
+      gateways: gatewayRows
+    }
+  })
+}
+
+function readSatellite(entry: XmlElement): Pick<PortalEditor, 'satelliteRootCas' | 'satelliteClientCertMode' | 'satelliteIssuingCert' | 'satelliteOcspResponder' | 'satelliteCertLifetime' | 'satelliteCertRenewal' | 'satelliteScep' | 'satelliteScepRenewal'> {
+  const satellite = gpChild(entry, 'satellite-config')
+  const clientCert = gpChild(satellite, 'client-certificate')
+  const local = gpChild(clientCert, 'local')
+  const scep = gpChild(clientCert, 'scep')
+  return {
+    satelliteRootCas: (satellite ? gpChild(satellite, 'root-ca')?.children ?? [] : [])
+      .filter((child) => child.tag === 'member' && Boolean(child.text?.trim()))
+      .map((child) => (child.text ?? '').trim()),
+    satelliteClientCertMode: scep ? 'scep' : 'local',
+    satelliteIssuingCert: gpReadText(local, 'issuing-certificate'),
+    satelliteOcspResponder: gpReadText(local, 'ocsp-responder'),
+    satelliteCertLifetime: gpReadText(local, 'certificate-life-time') || (local ? '7' : ''),
+    satelliteCertRenewal: gpReadText(local, 'certificate-renewal-period') || (local ? '3' : ''),
+    satelliteScep: gpReadText(scep, 'scep'),
+    satelliteScepRenewal: gpReadText(scep, 'certificate-renewal-period') || (scep ? '3' : '')
+  }
+}
+
+function satelliteHasManaged(editor: PortalEditor): boolean {
+  return Boolean(
+    editor.satelliteRootCas.length > 0 || editor.satelliteIssuingCert.trim() || editor.satelliteOcspResponder.trim() ||
+    editor.satelliteCertLifetime.trim() || editor.satelliteCertRenewal.trim() || editor.satelliteScep.trim() ||
+    editor.satelliteScepRenewal.trim() || editor.satelliteConfigs.length > 0
+  )
+}
+
+function satelliteWillExist(editor: PortalEditor): boolean {
+  const existing = editor.entry ? gpChild(editor.entry, 'satellite-config') : null
+  const hasHidden = Boolean(existing?.children.some((child) => !SATELLITE_MANAGED_TAGS.has(child.tag)))
+  return satelliteHasManaged(editor) || hasHidden
+}
+
+export function validatePortalSatellite(editor: PortalEditor, isEnglish: boolean, certificates: string[]): string | null {
+  if (!satelliteWillExist(editor)) return null
+  if (editor.satelliteRootCas.length > 200) {
+    return isEnglish ? 'Trusted root CAs can contain at most 200 entries.' : '受信任根 CA 最多 200 条。'
+  }
+  const seen = new Set<string>()
+  for (const rawName of editor.satelliteRootCas) {
+    const name = rawName.trim()
+    if (!name) return isEnglish ? 'Trusted root CAs cannot be blank.' : '受信任根 CA 不能为空。'
+    if (name.length > 255) return isEnglish ? 'Each root CA name can be up to 255 characters.' : '每条根 CA 名称最多 255 个字符。'
+    if (!certificates.includes(name)) return isEnglish ? `Root CA “${name}” was not found on this device.` : `未在设备上找到根 CA“${name}”。`
+    if (seen.has(name.toLowerCase())) return isEnglish ? `Root CA “${name}” is duplicated.` : `根 CA“${name}”重复。`
+    seen.add(name.toLowerCase())
+  }
+  const issuing = editor.satelliteIssuingCert.trim()
+  if (issuing) {
+    if (issuing.length > 255) return isEnglish ? 'Issuing certificate name can be up to 255 characters.' : '签发证书名称最多 255 个字符。'
+    if (!certificates.includes(issuing)) return isEnglish ? 'Select an existing certificate as the issuing certificate.' : '请选择设备上已存在的证书作为签发证书。'
+  }
+  if (editor.satelliteOcspResponder.trim().length > 255) {
+    return isEnglish ? 'OCSP responder can be up to 255 characters.' : 'OCSP 响应器最多 255 个字符。'
+  }
+  if (editor.satelliteClientCertMode === 'scep') {
+    if (!editor.satelliteScep.trim()) return isEnglish ? 'Enter the SCEP URL for SCEP client certificate enrollment.' : '使用 SCEP 客户端证书时请填写 SCEP 地址。'
+    if (editor.satelliteScep.trim().length > 255) return isEnglish ? 'SCEP URL can be up to 255 characters.' : 'SCEP 地址最多 255 个字符。'
+    const renewal = editor.satelliteScepRenewal.trim()
+    if (renewal && (!/^\d+$/.test(renewal) || Number(renewal) < 3 || Number(renewal) > 30)) {
+      return isEnglish ? 'Certificate renewal period must be a whole number from 3 to 30 days.' : '证书续订周期必须是 3–30 天之间的整数。'
+    }
+  } else {
+    const lifetime = editor.satelliteCertLifetime.trim()
+    if (lifetime && (!/^\d+$/.test(lifetime) || Number(lifetime) < 7 || Number(lifetime) > 365)) {
+      return isEnglish ? 'Certificate validity period must be a whole number from 7 to 365 days.' : '证书有效期必须是 7–365 天之间的整数。'
+    }
+    const renewal = editor.satelliteCertRenewal.trim()
+    if (renewal && (!/^\d+$/.test(renewal) || Number(renewal) < 3 || Number(renewal) > 30)) {
+      return isEnglish ? 'Certificate renewal period must be a whole number from 3 to 30 days.' : '证书续订周期必须是 3–30 天之间的整数。'
+    }
+  }
+  const configNames = new Set<string>()
+  for (const config of editor.satelliteConfigs) {
+    const configName = config.name.trim()
+    if (!configName) return isEnglish ? 'Enter a name for every satellite configuration.' : '请为每条卫星配置填写名称。'
+    if (configName.length > 31) return isEnglish ? 'Satellite configuration names can be up to 31 characters.' : '卫星配置名称最多 31 个字符。'
+    const key = configName.toLowerCase()
+    if (configNames.has(key)) return isEnglish ? `Satellite configuration “${configName}” is duplicated.` : `卫星配置“${configName}”重复。`
+    configNames.add(key)
+    const refresh = config.refreshInterval.trim()
+    if (refresh && (!/^\d+$/.test(refresh) || Number(refresh) < 1 || Number(refresh) > 48)) {
+      return isEnglish ? 'Configuration refresh interval must be a whole number from 1 to 48 hours.' : '配置刷新间隔必须是 1–48 小时之间的整数。'
+    }
+    for (const user of splitPortalList(config.sourceUsers)) {
+      if (user.length > 1023) return isEnglish ? 'Each satellite source user can be up to 1023 characters.' : '每条卫星源用户最多 1023 个字符。'
+    }
+    for (const serial of splitPortalList(config.devices)) {
+      if (serial.length > 63 || !/^[0-9A-F]+$/.test(serial)) {
+        return isEnglish ? 'Satellite device serial numbers must use uppercase hexadecimal characters, up to 63 characters.' : '卫星设备序列号必须为大写十六进制字符，最多 63 个字符。'
+      }
+    }
+    if (config.gateways.length > 25) return isEnglish ? 'A satellite configuration can contain at most 25 gateways.' : '每条卫星配置最多包含 25 个网关。'
+    const gatewayNames = new Set<string>()
+    for (const gateway of config.gateways) {
+      const gatewayName = gateway.name.trim()
+      if (!gatewayName) return isEnglish ? 'Enter a name for every satellite gateway.' : '请为每个卫星网关填写名称。'
+      if (gatewayName.length > 255) return isEnglish ? 'Satellite gateway names can be up to 255 characters.' : '卫星网关名称最多 255 个字符。'
+      if (gatewayNames.has(gatewayName.toLowerCase())) return isEnglish ? `Satellite gateway “${gatewayName}” is duplicated.` : `卫星网关“${gatewayName}”重复。`
+      gatewayNames.add(gatewayName.toLowerCase())
+      if (!validSatelliteAddress(gateway.type, gateway.address)) {
+        return isEnglish ? `Satellite gateway “${gatewayName}” has an invalid ${gateway.type === 'fqdn' ? 'FQDN' : gateway.type.toUpperCase()} address.` : `卫星网关“${gatewayName}”的地址无效（类型：${gateway.type}）。`
+      }
+      const priority = gateway.priority.trim()
+      if (!/^\d+$/.test(priority) || Number(priority) < 1 || Number(priority) > 25) {
+        return isEnglish ? 'Satellite gateway priority must be a whole number from 1 to 25.' : '卫星网关优先级必须是 1–25 之间的整数。'
+      }
+    }
+  }
+  return null
+}
+
+function applySatellite(entry: XmlElement, editor: PortalEditor): void {
+  const existing = editor.entry ? gpChild(editor.entry, 'satellite-config') : null
+  const hasManaged = satelliteHasManaged(editor)
+  const hasHidden = Boolean(existing?.children.some((child) => !SATELLITE_MANAGED_TAGS.has(child.tag)))
+  gpRemoveChildren(entry, 'satellite-config')
+  if (!hasManaged && !hasHidden) return
+  const node = existing ? cloneElement(existing) : emptyElement('satellite-config')
+  gpRemoveChildren(node, 'root-ca')
+  gpRemoveChildren(node, 'client-certificate')
+  gpRemoveChildren(node, 'configs')
+  if (hasManaged) {
+    if (editor.satelliteRootCas.length > 0) {
+      gpSetMemberArray(node, 'root-ca', editor.satelliteRootCas.map((name) => name.trim()).filter(Boolean))
+    }
+    const hasClientCert = Boolean(
+      editor.satelliteIssuingCert.trim() || editor.satelliteOcspResponder.trim() || editor.satelliteCertLifetime.trim() ||
+      editor.satelliteCertRenewal.trim() || editor.satelliteScep.trim() || editor.satelliteScepRenewal.trim()
+    )
+    if (hasClientCert) {
+      const clientCert = emptyElement('client-certificate')
+      if (editor.satelliteClientCertMode === 'scep') {
+        const scep = emptyElement('scep')
+        gpSetText(scep, 'scep', editor.satelliteScep.trim())
+        gpSetText(scep, 'certificate-renewal-period', editor.satelliteScepRenewal.trim())
+        clientCert.children.push(scep)
+      } else {
+        const local = emptyElement('local')
+        gpSetText(local, 'issuing-certificate', editor.satelliteIssuingCert.trim())
+        gpSetText(local, 'ocsp-responder', editor.satelliteOcspResponder.trim())
+        gpSetText(local, 'certificate-life-time', editor.satelliteCertLifetime.trim())
+        gpSetText(local, 'certificate-renewal-period', editor.satelliteCertRenewal.trim())
+        clientCert.children.push(local)
+      }
+      node.children.push(clientCert)
+    }
+    if (editor.satelliteConfigs.length > 0) {
+      const configs = emptyElement('configs')
+      for (const config of editor.satelliteConfigs) {
+        const item = emptyElement('entry', { name: config.name.trim() })
+        gpSetText(item, 'config-refresh-interval', config.refreshInterval.trim())
+        gpSetMemberArray(item, 'source-user', splitPortalList(config.sourceUsers))
+        gpSetMemberArray(item, 'devices', splitPortalList(config.devices))
+        const gateways = emptyElement('gateways')
+        for (const gateway of config.gateways) {
+          const gw = emptyElement('entry', { name: gateway.name.trim() })
+          if (gateway.type === 'fqdn') gpSetText(gw, 'fqdn', gateway.address.trim())
+          else {
+            const ip = emptyElement('ip')
+            gpSetText(ip, gateway.type === 'ipv4' ? 'ipv4' : 'ipv6', gateway.address.trim())
+            gw.children.push(ip)
+          }
+          gpSetBool(gw, 'ipv6-preferred', gateway.ipv6Preferred)
+          gpSetText(gw, 'priority', gateway.priority.trim())
+          gateways.children.push(gw)
+        }
+        if (gateways.children.length > 0) item.children.push(gateways)
+        configs.children.push(item)
+      }
+      node.children.push(configs)
+    }
+  }
+  if (node.children.length > 0) entry.children.push(node)
+}
+
+function readUnionUnit(parent: XmlElement | null | undefined, units: readonly string[], fallback: string): { unit: string; value: string } {
+  for (const unit of units) {
+    const value = gpReadText(parent, unit)
+    if (value) return { unit, value }
+  }
+  return { unit: fallback, value: '' }
+}
+
+function readClientless(entry: XmlElement): Pick<PortalEditor, 'clientlessHostname' | 'clientlessZone' | 'clientlessDnsProxy' | 'clientlessLoginUnit' | 'clientlessLoginValue' | 'clientlessInactivityUnit' | 'clientlessInactivityValue' | 'clientlessMaxUser' | 'clientlessExcludedDomains'> {
+  const clientless = gpChild(entry, 'clientless-vpn')
+  const login = readUnionUnit(gpChild(clientless, 'login-lifetime'), ['hours', 'minutes'], 'hours')
+  const inactivity = readUnionUnit(gpChild(clientless, 'inactivity-logout'), ['minutes', 'hours'], 'minutes')
+  return {
+    clientlessHostname: gpReadText(clientless, 'hostname'),
+    clientlessZone: gpReadText(clientless, 'security-zone'),
+    clientlessDnsProxy: gpReadText(clientless, 'dns-proxy'),
+    clientlessLoginUnit: login.unit === 'minutes' ? 'minutes' : 'hours',
+    clientlessLoginValue: login.value,
+    clientlessInactivityUnit: inactivity.unit === 'hours' ? 'hours' : 'minutes',
+    clientlessInactivityValue: inactivity.value,
+    clientlessMaxUser: gpReadText(clientless, 'max-user'),
+    clientlessExcludedDomains: (clientless ? gpChild(clientless, 'rewrite-exclude-domain-list')?.children ?? [] : [])
+      .filter((child) => child.tag === 'member' && Boolean(child.text?.trim()))
+      .map((child) => (child.text ?? '').trim())
+  }
+}
+
+function clientlessWillExist(editor: PortalEditor): boolean {
+  const hasManaged = Boolean(
+    editor.clientlessHostname.trim() || editor.clientlessZone.trim() || editor.clientlessDnsProxy.trim() ||
+    editor.clientlessLoginValue.trim() || editor.clientlessInactivityValue.trim() || editor.clientlessMaxUser.trim() ||
+    editor.clientlessExcludedDomains.length > 0
+  )
+  const existing = editor.entry ? gpChild(editor.entry, 'clientless-vpn') : null
+  const hasHidden = Boolean(existing?.children.some((child) => !CLIENTLESS_MANAGED_TAGS.has(child.tag)))
+  return hasManaged || hasHidden
+}
+
+export function validatePortalClientless(editor: PortalEditor, isEnglish: boolean, zones: string[], dnsProxies: string[]): string | null {
+  if (!clientlessWillExist(editor)) return null
+  const hostname = editor.clientlessHostname.trim()
+  if (hostname && (hostname.length > 255 || !/^[a-zA-Z0-9._-]+$/.test(hostname))) {
+    return isEnglish ? 'Clientless VPN hostname can be up to 255 letters, numbers, dots, underscores or hyphens.' : '无客户端 VPN 主机名最多 255 个字符，仅支持字母、数字、点、下划线和短横线。'
+  }
+  const zone = editor.clientlessZone.trim()
+  if (zone && !zones.includes(zone)) {
+    return isEnglish ? 'Select an existing security zone for clientless VPN.' : '请为无客户端 VPN 选择设备上已存在的安全区域。'
+  }
+  const dnsProxy = editor.clientlessDnsProxy.trim()
+  if (!dnsProxy) return isEnglish ? 'Select a DNS Proxy object for clientless VPN.' : '无客户端 VPN 需要选择 DNS Proxy 对象。'
+  if (!dnsProxies.includes(dnsProxy)) return isEnglish ? 'Select an existing DNS Proxy object for clientless VPN.' : '请为无客户端 VPN 选择设备上已存在的 DNS Proxy 对象。'
+  const loginValue = editor.clientlessLoginValue.trim()
+  if (loginValue) {
+    const [min, max] = editor.clientlessLoginUnit === 'hours' ? [1, 24] : [60, 1440]
+    if (!/^\d+$/.test(loginValue) || Number(loginValue) < min || Number(loginValue) > max) {
+      return isEnglish
+        ? `Clientless login lifetime must be a whole number in range: hours 1–24, minutes 60–1440.`
+        : '无客户端登录有效期必须是有效范围内的整数（小时 1–24、分钟 60–1440）。'
+    }
+  }
+  const inactivityValue = editor.clientlessInactivityValue.trim()
+  if (inactivityValue) {
+    const [min, max] = editor.clientlessInactivityUnit === 'minutes' ? [5, 1440] : [1, 24]
+    if (!/^\d+$/.test(inactivityValue) || Number(inactivityValue) < min || Number(inactivityValue) > max) {
+      return isEnglish
+        ? 'Clientless inactivity timeout must be a whole number in range: minutes 5–1440, hours 1–24.'
+        : '无客户端非活动注销必须是有效范围内的整数（分钟 5–1440、小时 1–24）。'
+    }
+  }
+  const maxUser = editor.clientlessMaxUser.trim()
+  if (maxUser && (!/^\d+$/.test(maxUser) || Number(maxUser) < 1 || Number(maxUser) > 30000)) {
+    return isEnglish ? 'Maximum clientless users must be a whole number from 1 to 30000.' : '无客户端最大用户数必须是 1–30000 之间的整数。'
+  }
+  if (editor.clientlessExcludedDomains.length > 200) {
+    return isEnglish ? 'Clientless excluded domains can contain at most 200 entries.' : '无客户端排除域名最多 200 条。'
+  }
+  const seenDomains = new Set<string>()
+  for (const rawDomain of editor.clientlessExcludedDomains) {
+    const domain = rawDomain.trim()
+    if (!domain) return isEnglish ? 'Excluded domains cannot be blank.' : '排除域名不能为空。'
+    if (domain.length > 256) return isEnglish ? 'Each excluded domain can be up to 256 characters.' : '每条排除域名最多 256 个字符。'
+    const key = domain.toLowerCase()
+    if (seenDomains.has(key)) return isEnglish ? `Excluded domain “${domain}” is duplicated.` : `排除域名“${domain}”重复。`
+    seenDomains.add(key)
+  }
+  return null
 }
 
 export function readEditor(entry: XmlElement): Omit<PortalEditor, 'isNew' | 'originalName' | 'name' | 'entry'> {
@@ -90,10 +609,14 @@ export function readEditor(entry: XmlElement): Omit<PortalEditor, 'isNew' | 'ori
     logSuccess: gpReadBool(portalConfig, 'log-success'),
     logFail: gpReadBool(portalConfig, 'log-fail', true),
     logSetting: gpReadText(portalConfig, 'log-setting'),
-    customLoginPage: gpReadText(portalConfig, 'custom-login-page'),
-    customHomePage: gpReadText(portalConfig, 'custom-home-page'),
+    customLoginPage: gpReadText(portalConfig, 'custom-login-page') || 'factory-default',
+    customHomePage: gpReadText(portalConfig, 'custom-home-page') || 'factory-default',
     customHelpPage: gpReadText(portalConfig, 'custom-help-page'),
-    clientAuthRows: readGpClientAuthRows(portalConfig)
+    clientAuthRows: readGpClientAuthRows(portalConfig),
+    ...readClientless(entry),
+    ...readClientConfig(entry),
+    ...readSatellite(entry),
+    satelliteConfigs: readSatelliteConfigs(entry)
   }
 }
 
@@ -107,10 +630,33 @@ export function defaultEditor(): Omit<PortalEditor, 'isNew' | 'originalName' | '
     logSuccess: false,
     logFail: true,
     logSetting: '',
-    customLoginPage: '',
-    customHomePage: '',
+    customLoginPage: 'factory-default',
+    customHomePage: 'factory-default',
     customHelpPage: '',
-    clientAuthRows: []
+    clientAuthRows: [],
+    clientlessHostname: '',
+    clientlessZone: '',
+    clientlessDnsProxy: '',
+    clientlessLoginUnit: 'hours',
+    clientlessLoginValue: '',
+    clientlessInactivityUnit: 'minutes',
+    clientlessInactivityValue: '',
+    clientlessMaxUser: '',
+    clientlessExcludedDomains: [],
+    clientConfigRootCas: [],
+    clientConfigRows: [],
+    clientAgentOverrideKey: '',
+    clientAgentOverrideKeySet: false,
+    clientAgentOverrideKeyClear: false,
+    satelliteRootCas: [],
+    satelliteClientCertMode: 'local',
+    satelliteIssuingCert: '',
+    satelliteOcspResponder: '',
+    satelliteCertLifetime: '',
+    satelliteCertRenewal: '',
+    satelliteScep: '',
+    satelliteScepRenewal: '',
+    satelliteConfigs: []
   }
 }
 
@@ -131,8 +677,8 @@ export function applyEditor(editor: PortalEditor): XmlElement {
   gpSetBool(portalConfig, 'log-success', editor.logSuccess)
   gpSetBool(portalConfig, 'log-fail', editor.logFail)
   gpSetText(portalConfig, 'log-setting', editor.logSetting.trim())
-  gpSetText(portalConfig, 'custom-login-page', editor.customLoginPage.trim())
-  gpSetText(portalConfig, 'custom-home-page', editor.customHomePage.trim())
+  gpSetText(portalConfig, 'custom-login-page', editor.customLoginPage.trim() || 'factory-default')
+  gpSetText(portalConfig, 'custom-home-page', editor.customHomePage.trim() || 'factory-default')
   gpSetText(portalConfig, 'custom-help-page', editor.customHelpPage.trim())
   const existingAuth = existingConfig ? gpChild(existingConfig, 'client-auth') : null
   gpRemoveChildren(portalConfig, 'client-auth')
@@ -141,7 +687,41 @@ export function applyEditor(editor: PortalEditor): XmlElement {
   }
   gpRemoveChildren(entry, 'portal-config')
   entry.children.push(portalConfig)
+  applyClientlessVpn(entry, editor.entry, editor)
+  applyClientConfig(entry, editor)
+  applySatellite(entry, editor)
   return entry
+}
+
+function applyClientlessVpn(entry: XmlElement, existingEntry: XmlElement | null, editor: PortalEditor): void {
+  const existing = existingEntry ? gpChild(existingEntry, 'clientless-vpn') : null
+  const hasManaged = Boolean(
+    editor.clientlessHostname.trim() || editor.clientlessZone.trim() || editor.clientlessDnsProxy.trim() ||
+    editor.clientlessLoginValue.trim() || editor.clientlessInactivityValue.trim() || editor.clientlessMaxUser.trim() ||
+    editor.clientlessExcludedDomains.length > 0
+  )
+  const hasHidden = Boolean(existing?.children.some((child) => !CLIENTLESS_MANAGED_TAGS.has(child.tag)))
+  gpRemoveChildren(entry, 'clientless-vpn')
+  if (!hasManaged && !hasHidden) return
+  const node = existing ? cloneElement(existing) : emptyElement('clientless-vpn')
+  gpSetText(node, 'hostname', editor.clientlessHostname.trim())
+  gpSetText(node, 'security-zone', editor.clientlessZone.trim())
+  gpSetText(node, 'dns-proxy', editor.clientlessDnsProxy.trim())
+  gpRemoveChildren(node, 'login-lifetime')
+  if (editor.clientlessLoginValue.trim()) {
+    const login = emptyElement('login-lifetime')
+    gpSetText(login, editor.clientlessLoginUnit, editor.clientlessLoginValue.trim())
+    node.children.push(login)
+  }
+  gpRemoveChildren(node, 'inactivity-logout')
+  if (editor.clientlessInactivityValue.trim()) {
+    const inactivity = emptyElement('inactivity-logout')
+    gpSetText(inactivity, editor.clientlessInactivityUnit, editor.clientlessInactivityValue.trim())
+    node.children.push(inactivity)
+  }
+  gpSetText(node, 'max-user', editor.clientlessMaxUser.trim())
+  gpSetMemberArray(node, 'rewrite-exclude-domain-list', editor.clientlessExcludedDomains.map((domain) => domain.trim()).filter(Boolean))
+  entry.children.push(node)
 }
 
 export function validLocalIp(value: string): boolean {
@@ -183,6 +763,9 @@ export function GlobalProtectPortalsPage(): JSX.Element {
   const [interfaces, setInterfaces] = useState<string[]>([])
   const [sslProfiles, setSslProfiles] = useState<string[]>([])
   const [authProfiles, setAuthProfiles] = useState<string[]>([])
+  const [zones, setZones] = useState<string[]>([])
+  const [dnsProxies, setDnsProxies] = useState<string[]>([])
+  const [certificates, setCertificates] = useState<string[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
   const [reloadKey, setReloadKey] = useState(0)
@@ -205,11 +788,15 @@ export function GlobalProtectPortalsPage(): JSX.Element {
           if (isMissingNodeError(failure)) return { raw: '' } as { raw: string }
           throw failure
         }
-        const [result, ifaceResult, sslResult, authResult] = await Promise.all([
+        const [result, ifaceResult, sslResult, authResult, zoneResult, sharedDnsResult, vsysDnsResult, certificateResult] = await Promise.all([
           unwrap(window.pa.executeRawApi({ action: 'get', xpath: baseXPath })),
           unwrap(window.pa.executeRawApi({ action: 'get', xpath: `${base}/network/interface` })).catch(emptyIfMissing),
           unwrap(window.pa.executeRawApi({ action: 'get', xpath: '/config/shared/ssl-tls-service-profile' })).catch(emptyIfMissing),
-          unwrap(window.pa.executeRawApi({ action: 'get', xpath: '/config/shared/authentication-profile' })).catch(emptyIfMissing)
+          unwrap(window.pa.executeRawApi({ action: 'get', xpath: '/config/shared/authentication-profile' })).catch(emptyIfMissing),
+          unwrap(window.pa.executeRawApi({ action: 'get', xpath: `${base}/vsys/entry[@name='${vsysName}']/zone` })).catch(emptyIfMissing),
+          unwrap(window.pa.executeRawApi({ action: 'get', xpath: `${base}/network/dns-proxy` })).catch(emptyIfMissing),
+          unwrap(window.pa.executeRawApi({ action: 'get', xpath: `${base}/vsys/entry[@name='${vsysName}']/dns-proxy` })).catch(emptyIfMissing),
+          unwrap(window.pa.executeRawApi({ action: 'get', xpath: '/config/shared/certificate' })).catch(emptyIfMissing)
         ])
         if (cancelled) return
         const node = parseConfigResponse(result.raw, steps)
@@ -220,6 +807,15 @@ export function GlobalProtectPortalsPage(): JSX.Element {
         setInterfaces(collectGpInterfaceNames(parseConfigResponse(ifaceResult.raw, ifaceSteps)))
         setSslProfiles(gpEntryNames(parseConfigResponse(sslResult.raw, [{ key: 'shared' }, { key: 'ssl-tls-service-profile' }])))
         setAuthProfiles(gpEntryNames(parseConfigResponse(authResult.raw, [{ key: 'shared' }, { key: 'authentication-profile' }])))
+        const zoneSteps: PathStep[] = [{ key: 'devices' }, { key: 'entry', name: DEVICE_NAME }, { key: 'vsys' }, { key: 'entry', name: vsysName }, { key: 'zone' }]
+        const sharedDnsSteps: PathStep[] = [{ key: 'devices' }, { key: 'entry', name: DEVICE_NAME }, { key: 'network' }, { key: 'dns-proxy' }]
+        const vsysDnsSteps: PathStep[] = [{ key: 'devices' }, { key: 'entry', name: DEVICE_NAME }, { key: 'vsys' }, { key: 'entry', name: vsysName }, { key: 'dns-proxy' }]
+        setZones(gpEntryNames(parseConfigResponse(zoneResult.raw, zoneSteps)))
+        setDnsProxies([...new Set([
+          ...gpEntryNames(parseConfigResponse(sharedDnsResult.raw, sharedDnsSteps)),
+          ...gpEntryNames(parseConfigResponse(vsysDnsResult.raw, vsysDnsSteps))
+        ])].sort((left, right) => left.localeCompare(right, undefined, { numeric: true })))
+        setCertificates(gpEntryNames(parseConfigResponse(certificateResult.raw, [{ key: 'shared' }, { key: 'certificate' }])))
       } catch (loadError) {
         if (cancelled) return
         if (isMissingNodeError(loadError)) setEntries([])
@@ -283,6 +879,78 @@ export function GlobalProtectPortalsPage(): JSX.Element {
     setEditor((current) => (current ? { ...current, ...patch } : current))
     setDirty(true)
     setFormError('')
+  }
+
+  const addClientRootCa = (): void => {
+    if (!editor) return
+    updateEditor({ clientConfigRootCas: [...editor.clientConfigRootCas, { name: '', installInCertStore: false }] })
+  }
+
+  const updateClientRootCa = (index: number, patch: Partial<ClientRootCaRow>): void => {
+    if (!editor) return
+    updateEditor({ clientConfigRootCas: editor.clientConfigRootCas.map((row, rowIndex) => (rowIndex === index ? { ...row, ...patch } : row)) })
+  }
+
+  const removeClientRootCa = (index: number): void => {
+    if (!editor) return
+    updateEditor({ clientConfigRootCas: editor.clientConfigRootCas.filter((_, rowIndex) => rowIndex !== index) })
+  }
+
+  const addClientConfigRow = (): void => {
+    if (!editor) return
+    updateEditor({ clientConfigRows: [...editor.clientConfigRows, { key: `client-config-${nextPortalRowKey('client-config')}`, name: '', saveUserCredentials: '1', portal2fa: false, internalGateway2fa: false, autoDiscoveryExternalGateway2fa: false, manualOnlyGateway2fa: false, sourceUser: '', certificateProfile: '' }] })
+  }
+
+  const updateClientConfigRow = (key: string, patch: Partial<PortalClientConfigRow>): void => {
+    if (!editor) return
+    updateEditor({ clientConfigRows: editor.clientConfigRows.map((row) => (row.key === key ? { ...row, ...patch } : row)) })
+  }
+
+  const removeClientConfigRow = (key: string): void => {
+    if (!editor) return
+    updateEditor({ clientConfigRows: editor.clientConfigRows.filter((row) => row.key !== key) })
+  }
+
+  const addSatelliteConfig = (): void => {
+    if (!editor) return
+    updateEditor({ satelliteConfigs: [...editor.satelliteConfigs, { key: nextPortalRowKey('satcfg'), name: '', refreshInterval: '24', sourceUsers: '', devices: '', gateways: [] }] })
+  }
+
+  const updateSatelliteConfig = (key: string, patch: Partial<SatelliteConfigRow>): void => {
+    if (!editor) return
+    updateEditor({ satelliteConfigs: editor.satelliteConfigs.map((row) => (row.key === key ? { ...row, ...patch } : row)) })
+  }
+
+  const removeSatelliteConfig = (key: string): void => {
+    if (!editor) return
+    updateEditor({ satelliteConfigs: editor.satelliteConfigs.filter((row) => row.key !== key) })
+  }
+
+  const addSatelliteGateway = (configKey: string): void => {
+    if (!editor) return
+    updateEditor({
+      satelliteConfigs: editor.satelliteConfigs.map((row) => row.key === configKey
+        ? { ...row, gateways: [...row.gateways, { key: nextPortalRowKey('satgw'), name: '', type: 'fqdn' as const, address: '', priority: '1', ipv6Preferred: false }] }
+        : row)
+    })
+  }
+
+  const updateSatelliteGateway = (configKey: string, gatewayKey: string, patch: Partial<SatelliteGatewayRow>): void => {
+    if (!editor) return
+    updateEditor({
+      satelliteConfigs: editor.satelliteConfigs.map((row) => row.key === configKey
+        ? { ...row, gateways: row.gateways.map((gateway) => (gateway.key === gatewayKey ? { ...gateway, ...patch } : gateway)) }
+        : row)
+    })
+  }
+
+  const removeSatelliteGateway = (configKey: string, gatewayKey: string): void => {
+    if (!editor) return
+    updateEditor({
+      satelliteConfigs: editor.satelliteConfigs.map((row) => row.key === configKey
+        ? { ...row, gateways: row.gateways.filter((gateway) => gateway.key !== gatewayKey) }
+        : row)
+    })
   }
 
   const requestClose = async (): Promise<void> => {
@@ -354,6 +1022,21 @@ export function GlobalProtectPortalsPage(): JSX.Element {
         return
       }
     }
+    const clientlessError = validatePortalClientless(editor, isEnglish, zones, dnsProxies)
+    if (clientlessError) {
+      setFormError(clientlessError)
+      return
+    }
+    const clientConfigError = validatePortalClientConfig(editor, isEnglish, certificates)
+    if (clientConfigError) {
+      setFormError(clientConfigError)
+      return
+    }
+    const satelliteError = validatePortalSatellite(editor, isEnglish, certificates)
+    if (satelliteError) {
+      setFormError(satelliteError)
+      return
+    }
     setSaving(true)
     setFormError('')
     try {
@@ -408,7 +1091,7 @@ export function GlobalProtectPortalsPage(): JSX.Element {
       <PageHeader
         eyebrow={isEnglish ? 'Network > GlobalProtect > Portals' : '网络 > GlobalProtect > 门户'}
         title={isEnglish ? 'GlobalProtect Portals' : 'GlobalProtect 门户'}
-        description={isEnglish ? 'Configure GlobalProtect portals with local interface/TLS, client authentication entries, portal pages and TLS logging.' : '配置 GlobalProtect 门户：本地接口与 TLS、客户端认证、门户页面与 TLS 日志。'}
+        description={isEnglish ? 'Configure GlobalProtect portals with local interface/TLS, agent root CAs, client authentication entries, portal pages, TLS logging, Clientless VPN and satellite settings.' : '配置 GlobalProtect 门户：本地接口与 TLS、Agent 根 CA、客户端认证、门户页面、TLS 日志、无客户端 VPN 与卫星设置。'}
         actions={
           <Button variant="secondary" icon={<RefreshCw size={15} className={loading ? 'spin' : ''} />} onClick={reload} disabled={loading}>
             {isEnglish ? 'Refresh' : '刷新'}
@@ -576,11 +1259,269 @@ export function GlobalProtectPortalsPage(): JSX.Element {
             <section className="gp-section">
               <div className="gp-section-head">
                 <div>
+                  <h3>{isEnglish ? 'Agent Configuration' : 'Agent 配置'}</h3>
+                  <p>{isEnglish ? 'Optional. Select trusted root CAs and set an agent user override key. Client configuration entries not shown here are preserved.' : '可选。选择受信任根 CA 并设置 Agent 用户覆盖密钥；未展示的客户端配置条目会原样保留。'}</p>
+                </div>
+              </div>
+              <Field label={isEnglish ? 'Agent User Override Key' : 'Agent 用户覆盖密钥'} hint={editor.clientAgentOverrideKeySet ? (isEnglish ? 'An encrypted key is already set. Leave blank to keep it, enter a new 1–4 character value to replace it, or clear it explicitly.' : '已设置加密密钥。留空保持不变，输入新的 1–4 个字符可替换，或显式清除。') : (isEnglish ? 'Optional; 1–4 characters. The value is stored encrypted by the device.' : '可选；1–4 个字符，设备会加密保存。')}>
+                <TextInput type="password" value={editor.clientAgentOverrideKey} spellCheck={false} autoComplete="off" maxLength={4} disabled={editor.clientAgentOverrideKeyClear} placeholder={editor.clientAgentOverrideKeySet ? (isEnglish ? 'Set (encrypted); leave blank to keep' : '已设置（加密）；留空保持不变') : (isEnglish ? 'Optional; 1–4 characters' : '可选；1–4 个字符')} aria-label={isEnglish ? 'Agent user override key' : 'Agent 用户覆盖密钥'} onChange={(event) => updateEditor({ clientAgentOverrideKey: event.target.value })} />
+              </Field>
+              {editor.clientAgentOverrideKeySet ? (
+                <Checkbox checked={editor.clientAgentOverrideKeyClear} label={isEnglish ? 'Clear Existing Override Key' : '清除现有覆盖密钥'} onChange={(event) => updateEditor({ clientAgentOverrideKeyClear: event.target.checked })} />
+              ) : null}
+              <div className="gp-agent-root-head">
+                <span>{isEnglish ? 'Trusted Root CAs' : '受信任根 CA'}</span>
+                <Button variant="secondary" size="sm" icon={<Plus size={13} />} onClick={addClientRootCa}>{isEnglish ? 'Add Root CA' : '添加根 CA'}</Button>
+              </div>
+              {editor.clientConfigRootCas.length === 0 ? (
+                <div className="gp-agent-root-empty">{isEnglish ? 'No trusted root CAs configured for agents.' : '尚未为 Agent 配置受信任根 CA。'}</div>
+              ) : (
+                <table className="gp-agent-root-table">
+                  <thead>
+                    <tr><th>{isEnglish ? 'Certificate' : '证书'}</th><th>{isEnglish ? 'Install in Local Root Store' : '安装到本地根证书存储'}</th><th /></tr>
+                  </thead>
+                  <tbody>
+                    {editor.clientConfigRootCas.map((row, index) => (
+                      <tr key={`client-root-ca-${index}`}>
+                        <td>
+                          <SelectInput value={row.name} aria-label={isEnglish ? `Trusted root CA ${index + 1}` : `受信任根 CA ${index + 1}`} onChange={(event) => updateClientRootCa(index, { name: event.target.value })}>
+                            <option value="">{isEnglish ? 'Select a certificate...' : '请选择证书...'}</option>
+                            {certificates.map((name) => <option key={name} value={name}>{name}</option>)}
+                            {row.name && !certificates.includes(row.name) ? <option value={row.name}>{row.name}</option> : null}
+                          </SelectInput>
+                        </td>
+                        <td>
+                          <Checkbox checked={row.installInCertStore} label={isEnglish ? 'Install in Local Root Certificate Store' : '安装到本地根证书存储'} onChange={(event) => updateClientRootCa(index, { installInCertStore: event.target.checked })} />
+                        </td>
+                        <td>
+                          <IconButton label={isEnglish ? 'Remove root CA' : '移除根 CA'} tone="danger" onClick={() => removeClientRootCa(index)}><Trash2 size={14} /></IconButton>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              )}
+            </section>
+
+            <section className="gp-section">
+              <div className="gp-section-head">
+                <div>
                   <h3>{isEnglish ? 'Client Authentication' : '客户端认证'}</h3>
                   <p>{isEnglish ? 'Add one or more authentication entries; each entry selects an OS and an existing authentication profile.' : '添加一个或多个认证条目：每个条目选择客户端系统与已有认证配置文件。'}</p>
                 </div>
               </div>
               <GpClientAuthEditor rows={editor.clientAuthRows} onChange={(rows) => updateEditor({ clientAuthRows: rows })} authProfiles={authProfiles} isEnglish={isEnglish} allowUseDefaultBrowser />
+            </section>
+
+            <section className="gp-section">
+              <div className="gp-section-head">
+                <div>
+                  <h3>{isEnglish ? 'Clientless VPN' : '无客户端 VPN'}</h3>
+                  <p>{isEnglish ? 'Optional. Leave all fields blank to disable; when configured, a DNS Proxy object is required. Existing advanced Clientless settings are preserved.' : '可选。所有字段留空表示禁用；启用时必须选择 DNS Proxy 对象。已有的无客户端高级设置会原样保留。'}</p>
+                </div>
+              </div>
+              <div className="gp-local-grid">
+                <Field label={isEnglish ? 'Hostname' : '主机名'} hint={isEnglish ? 'Optional FQDN or IP address.' : '可选的 FQDN 或 IP 地址。'}>
+                  <TextInput value={editor.clientlessHostname} spellCheck={false} aria-label={isEnglish ? 'Clientless hostname' : '无客户端主机名'} placeholder="clientless.example.com" onChange={(event) => updateEditor({ clientlessHostname: event.target.value })} />
+                </Field>
+                <Field label={isEnglish ? 'Security Zone' : '安全区域'} hint={isEnglish ? 'Optional zone used for Clientless VPN traffic.' : '可选：用于无客户端 VPN 流量的区域。'}>
+                  <SelectInput value={editor.clientlessZone} aria-label={isEnglish ? 'Clientless security zone' : '无客户端安全区域'} onChange={(event) => updateEditor({ clientlessZone: event.target.value })}>
+                    <option value="">{isEnglish ? 'Not set (optional)' : '未设置（可选）'}</option>
+                    {zones.map((name) => <option key={name} value={name}>{name}</option>)}
+                    {editor.clientlessZone && !zones.includes(editor.clientlessZone) ? <option value={editor.clientlessZone}>{editor.clientlessZone}</option> : null}
+                  </SelectInput>
+                </Field>
+                <Field label="DNS Proxy" hint={isEnglish ? 'Required when Clientless VPN is configured.' : '启用无客户端 VPN 时必填。'}>
+                  <SelectInput value={editor.clientlessDnsProxy} aria-label={isEnglish ? 'Clientless DNS Proxy' : '无客户端 DNS Proxy'} onChange={(event) => updateEditor({ clientlessDnsProxy: event.target.value })}>
+                    <option value="">{isEnglish ? 'Select a DNS Proxy...' : '请选择 DNS Proxy...'}</option>
+                    {dnsProxies.map((name) => <option key={name} value={name}>{name}</option>)}
+                    {editor.clientlessDnsProxy && !dnsProxies.includes(editor.clientlessDnsProxy) ? <option value={editor.clientlessDnsProxy}>{editor.clientlessDnsProxy}</option> : null}
+                  </SelectInput>
+                </Field>
+                <Field label={isEnglish ? 'Login Lifetime Unit' : '登录有效期单位'}>
+                  <SelectInput value={editor.clientlessLoginUnit} aria-label={isEnglish ? 'Clientless login lifetime unit' : '无客户端登录有效期单位'} onChange={(event) => updateEditor({ clientlessLoginUnit: event.target.value === 'minutes' ? 'minutes' : 'hours' })}>
+                    <option value="hours">{isEnglish ? 'Hours' : '小时'}</option>
+                    <option value="minutes">{isEnglish ? 'Minutes' : '分钟'}</option>
+                  </SelectInput>
+                </Field>
+                <Field label={isEnglish ? 'Login Lifetime' : '登录有效期'} hint={editor.clientlessLoginUnit === 'hours' ? (isEnglish ? '1–24 hours; blank uses default 3.' : '1–24 小时；留空使用默认 3 小时。') : (isEnglish ? '60–1440 minutes; blank uses default 180.' : '60–1440 分钟；留空使用默认 180 分钟。')}>
+                  <TextInput value={editor.clientlessLoginValue} spellCheck={false} aria-label={isEnglish ? 'Clientless login lifetime' : '无客户端登录有效期'} placeholder={editor.clientlessLoginUnit === 'hours' ? '3' : '180'} onChange={(event) => updateEditor({ clientlessLoginValue: event.target.value })} />
+                </Field>
+                <Field label={isEnglish ? 'Inactivity Timeout Unit' : '非活动注销单位'}>
+                  <SelectInput value={editor.clientlessInactivityUnit} aria-label={isEnglish ? 'Clientless inactivity unit' : '无客户端非活动注销单位'} onChange={(event) => updateEditor({ clientlessInactivityUnit: event.target.value === 'hours' ? 'hours' : 'minutes' })}>
+                    <option value="minutes">{isEnglish ? 'Minutes' : '分钟'}</option>
+                    <option value="hours">{isEnglish ? 'Hours' : '小时'}</option>
+                  </SelectInput>
+                </Field>
+                <Field label={isEnglish ? 'Inactivity Timeout' : '非活动注销'} hint={editor.clientlessInactivityUnit === 'minutes' ? (isEnglish ? '5–1440 minutes; blank uses default 30.' : '5–1440 分钟；留空使用默认 30 分钟。') : (isEnglish ? '1–24 hours.' : '1–24 小时。')}>
+                  <TextInput value={editor.clientlessInactivityValue} spellCheck={false} aria-label={isEnglish ? 'Clientless inactivity timeout' : '无客户端非活动注销'} placeholder={editor.clientlessInactivityUnit === 'minutes' ? '30' : '1'} onChange={(event) => updateEditor({ clientlessInactivityValue: event.target.value })} />
+                </Field>
+                <Field label={isEnglish ? 'Max Users' : '最大用户数'} hint={isEnglish ? 'Optional; 1–30000.' : '可选；范围 1–30000。'}>
+                  <TextInput value={editor.clientlessMaxUser} spellCheck={false} aria-label={isEnglish ? 'Clientless max users' : '无客户端最大用户数'} placeholder="30000" onChange={(event) => updateEditor({ clientlessMaxUser: event.target.value })} />
+                </Field>
+              </div>
+              <Field label={isEnglish ? 'Excluded Domains' : '排除的域名'} hint={isEnglish ? 'Optional advanced setting; up to 200 domains, each up to 256 characters. A domain may start with *.' : '可选高级设置；最多 200 条，每条最多 256 个字符，域名可以 * 开头。'}>
+                <MultiSelect
+                  value={editor.clientlessExcludedDomains}
+                  onChange={(clientlessExcludedDomains) => updateEditor({ clientlessExcludedDomains })}
+                  options={[]}
+                  allowCustom
+                  exclusiveAny={false}
+                  placeholder={isEnglish ? 'Type a domain and press Enter...' : '输入域名后按 Enter...'}
+                />
+              </Field>
+              {dnsProxies.length === 0 ? (
+                <Notice tone="warning">
+                  {isEnglish ? 'No DNS Proxy objects were found. Create one under Network > DNS Proxy before enabling Clientless VPN.' : '尚未找到 DNS Proxy 对象；启用无客户端 VPN 前请先到 网络 > DNS 代理 创建。'}
+                </Notice>
+              ) : null}
+              <div className="gp-agent-root-head">
+                <span>{isEnglish ? 'Client Configurations' : '客户端配置'}</span>
+                <Button variant="secondary" size="sm" icon={<Plus size={13} />} onClick={addClientConfigRow}>{isEnglish ? 'Add Client Configuration' : '添加客户端配置'}</Button>
+              </div>
+              {editor.clientConfigRows.length === 0 ? (
+                <div className="gp-agent-root-empty">{isEnglish ? 'No client configurations configured.' : '尚未配置客户端配置。'}</div>
+              ) : (
+                <table className="gp-agent-root-table">
+                  <thead><tr><th>{isEnglish ? 'Name' : '名称'}</th><th>{isEnglish ? 'Save Credentials' : '凭据保存'}</th><th>{isEnglish ? 'Portal 2FA' : '门户 2FA'}</th><th>{isEnglish ? 'Internal Gateway 2FA' : '内部网关 2FA'}</th><th>{isEnglish ? 'Auto Discovery 2FA' : '自动发现 2FA'}</th><th>{isEnglish ? 'Manual Only 2FA' : '仅手动 2FA'}</th><th>{isEnglish ? 'Source User' : '源用户'}</th><th>{isEnglish ? 'Certificate Profile' : '证书配置文件'}</th><th /></tr></thead>
+                  <tbody>
+                    {editor.clientConfigRows.map((row, index) => (
+                      <tr key={row.key}>
+                        <td><TextInput value={row.name} spellCheck={false} maxLength={31} aria-label={isEnglish ? `Client configuration name ${index + 1}` : `客户端配置名称 ${index + 1}`} onChange={(event) => updateClientConfigRow(row.key, { name: event.target.value })} /></td>
+                        <td><SelectInput value={row.saveUserCredentials} aria-label={isEnglish ? `Save credentials ${index + 1}` : `凭据保存策略 ${index + 1}`} onChange={(event) => updateClientConfigRow(row.key, { saveUserCredentials: event.target.value as PortalClientConfigRow['saveUserCredentials'] })}>
+                          <option value="0">{isEnglish ? 'No' : '否'}</option>
+                          <option value="1">{isEnglish ? 'Yes' : '是'}</option>
+                          <option value="2">{isEnglish ? 'Username Only' : '仅用户名'}</option>
+                          <option value="3">{isEnglish ? 'Only with Fingerprint' : '仅指纹'}</option>
+                        </SelectInput></td>
+                        <td><Checkbox checked={row.portal2fa} label="" onChange={(event) => updateClientConfigRow(row.key, { portal2fa: event.target.checked })} /></td>
+                        <td><Checkbox checked={row.internalGateway2fa} label="" onChange={(event) => updateClientConfigRow(row.key, { internalGateway2fa: event.target.checked })} /></td>
+                        <td><Checkbox checked={row.autoDiscoveryExternalGateway2fa} label="" onChange={(event) => updateClientConfigRow(row.key, { autoDiscoveryExternalGateway2fa: event.target.checked })} /></td>
+                        <td><Checkbox checked={row.manualOnlyGateway2fa} label="" onChange={(event) => updateClientConfigRow(row.key, { manualOnlyGateway2fa: event.target.checked })} /></td>
+                        <td><TextInput value={row.sourceUser} spellCheck={false} placeholder="any" aria-label={isEnglish ? `Source user ${index + 1}` : `源用户 ${index + 1}`} onChange={(event) => updateClientConfigRow(row.key, { sourceUser: event.target.value })} /></td>
+                        <td><TextInput value={row.certificateProfile} spellCheck={false} aria-label={isEnglish ? `Certificate profile ${index + 1}` : `证书配置文件 ${index + 1}`} onChange={(event) => updateClientConfigRow(row.key, { certificateProfile: event.target.value })} /></td>
+                        <td><IconButton label={isEnglish ? 'Remove client configuration' : '移除客户端配置'} tone="danger" onClick={() => removeClientConfigRow(row.key)}><Trash2 size={14} /></IconButton></td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              )}
+            </section>
+
+            <section className="gp-section">
+              <div className="gp-section-head">
+                <div>
+                  <h3>{isEnglish ? 'GlobalProtect Satellite' : 'GlobalProtect 卫星'}</h3>
+                  <p>{isEnglish ? 'Optional. Configure trusted root CAs and client certificate issuance for GlobalProtect satellite devices. Satellite device configurations not shown here are preserved.' : '可选。为 GlobalProtect 卫星设备配置受信任根 CA 与客户端证书签发；未展示的卫星设备配置会原样保留。'}</p>
+                </div>
+              </div>
+              <div className="gp-local-grid">
+                <Field label={isEnglish ? 'Trusted Root CAs' : '受信任根 CA'} hint={isEnglish ? 'Select CA certificates trusted by satellite devices.' : '选择卫星设备信任的 CA 证书。'}>
+                  <MultiSelect
+                    value={editor.satelliteRootCas}
+                    onChange={(satelliteRootCas) => updateEditor({ satelliteRootCas })}
+                    options={certificates}
+                    allowCustom={false}
+                    exclusiveAny={false}
+                    placeholder={isEnglish ? 'Select root CA certificates...' : '选择根 CA 证书...'}
+                    emptyText={isEnglish ? 'No certificates are available.' : '尚未找到可用证书。'}
+                  />
+                </Field>
+                <Field label={isEnglish ? 'Client Certificate' : '客户端证书'}>
+                  <SelectInput value={editor.satelliteClientCertMode} aria-label={isEnglish ? 'Satellite client certificate mode' : '卫星客户端证书方式'} onChange={(event) => updateEditor({ satelliteClientCertMode: event.target.value === 'scep' ? 'scep' : 'local' })}>
+                    <option value="local">{isEnglish ? 'Local Certificate' : '本地证书'}</option>
+                    <option value="scep">{isEnglish ? 'SCEP' : 'SCEP'}</option>
+                  </SelectInput>
+                </Field>
+              </div>
+              {editor.satelliteClientCertMode === 'local' ? (
+                <div className="gp-local-grid">
+                  <Field label={isEnglish ? 'Issuing Certificate' : '签发证书'} hint={isEnglish ? 'Optional CA certificate used to issue satellite certificates.' : '可选：用于签发卫星证书的 CA 证书。'}>
+                    <SelectInput value={editor.satelliteIssuingCert} aria-label={isEnglish ? 'Satellite issuing certificate' : '卫星签发证书'} onChange={(event) => updateEditor({ satelliteIssuingCert: event.target.value })}>
+                      <option value="">{isEnglish ? 'Not set (optional)' : '未设置（可选）'}</option>
+                      {certificates.map((name) => <option key={name} value={name}>{name}</option>)}
+                      {editor.satelliteIssuingCert && !certificates.includes(editor.satelliteIssuingCert) ? <option value={editor.satelliteIssuingCert}>{editor.satelliteIssuingCert}</option> : null}
+                    </SelectInput>
+                  </Field>
+                  <Field label={isEnglish ? 'OCSP Responder' : 'OCSP 响应器'} hint={isEnglish ? 'Optional OCSP responder name.' : '可选的 OCSP 响应器名称。'}>
+                    <TextInput value={editor.satelliteOcspResponder} spellCheck={false} aria-label={isEnglish ? 'Satellite OCSP responder' : '卫星 OCSP 响应器'} onChange={(event) => updateEditor({ satelliteOcspResponder: event.target.value })} />
+                  </Field>
+                  <Field label={isEnglish ? 'Validity Period (Days)' : '证书有效期（天）'} hint={isEnglish ? '7–365; blank uses default 7.' : '7–365；留空使用默认 7 天。'}>
+                    <TextInput value={editor.satelliteCertLifetime} spellCheck={false} aria-label={isEnglish ? 'Satellite certificate validity' : '卫星证书有效期'} placeholder="7" onChange={(event) => updateEditor({ satelliteCertLifetime: event.target.value })} />
+                  </Field>
+                  <Field label={isEnglish ? 'Renewal Period (Days)' : '续订周期（天）'} hint={isEnglish ? '3–30; blank uses default 3.' : '3–30；留空使用默认 3 天。'}>
+                    <TextInput value={editor.satelliteCertRenewal} spellCheck={false} aria-label={isEnglish ? 'Satellite certificate renewal' : '卫星证书续订周期'} placeholder="3" onChange={(event) => updateEditor({ satelliteCertRenewal: event.target.value })} />
+                  </Field>
+                </div>
+              ) : (
+                <div className="gp-local-grid">
+                  <Field label={isEnglish ? 'SCEP URL' : 'SCEP 地址'} hint={isEnglish ? 'SCEP server used to enroll satellite certificates.' : '用于注册卫星证书的 SCEP 服务器。'}>
+                    <TextInput value={editor.satelliteScep} spellCheck={false} aria-label={isEnglish ? 'Satellite SCEP URL' : '卫星 SCEP 地址'} onChange={(event) => updateEditor({ satelliteScep: event.target.value })} />
+                  </Field>
+                  <Field label={isEnglish ? 'Renewal Period (Days)' : '续订周期（天）'} hint={isEnglish ? '3–30; blank uses default 3.' : '3–30；留空使用默认 3 天。'}>
+                    <TextInput value={editor.satelliteScepRenewal} spellCheck={false} aria-label={isEnglish ? 'Satellite SCEP renewal' : '卫星 SCEP 续订周期'} placeholder="3" onChange={(event) => updateEditor({ satelliteScepRenewal: event.target.value })} />
+                  </Field>
+                </div>
+              )}
+              <div className="gp-agent-root-head">
+                <span>{isEnglish ? 'Satellite Configurations' : '卫星配置'}</span>
+                <Button variant="secondary" size="sm" icon={<Plus size={13} />} onClick={addSatelliteConfig}>{isEnglish ? 'Add Satellite Configuration' : '添加卫星配置'}</Button>
+              </div>
+              {editor.satelliteConfigs.length === 0 ? (
+                <div className="gp-agent-root-empty">{isEnglish ? 'No satellite configurations. Add one to assign gateways to satellite devices.' : '尚未配置卫星配置；添加后可向卫星设备分配网关。'}</div>
+              ) : editor.satelliteConfigs.map((config, configIndex) => (
+                <div className="gp-sat-config" key={config.key}>
+                  <div className="gp-sat-config-head">
+                    <strong>{isEnglish ? `Configuration ${configIndex + 1}` : `配置 ${configIndex + 1}`}</strong>
+                    <IconButton label={isEnglish ? 'Remove satellite configuration' : '移除卫星配置'} tone="danger" onClick={() => removeSatelliteConfig(config.key)}><Trash2 size={14} /></IconButton>
+                  </div>
+                  <div className="gp-local-grid">
+                    <Field label={isEnglish ? 'Name' : '名称'}>
+                      <TextInput value={config.name} spellCheck={false} aria-label={isEnglish ? `Satellite configuration name ${configIndex + 1}` : `卫星配置名称 ${configIndex + 1}`} onChange={(event) => updateSatelliteConfig(config.key, { name: event.target.value })} />
+                    </Field>
+                    <Field label={isEnglish ? 'Refresh Interval (Hours)' : '刷新间隔（小时）'} hint={isEnglish ? '1–48; default 24.' : '1–48；默认 24。'}>
+                      <TextInput value={config.refreshInterval} spellCheck={false} aria-label={isEnglish ? `Satellite configuration refresh interval ${configIndex + 1}` : `卫星配置刷新间隔 ${configIndex + 1}`} placeholder="24" onChange={(event) => updateSatelliteConfig(config.key, { refreshInterval: event.target.value })} />
+                    </Field>
+                    <Field label={isEnglish ? 'Source Users' : '源用户'} hint={isEnglish ? 'Optional; comma-separated users or groups. Leave blank for any.' : '可选；以逗号分隔的用户或用户组，留空表示 any。'}>
+                      <TextInput value={config.sourceUsers} spellCheck={false} aria-label={isEnglish ? `Satellite configuration source users ${configIndex + 1}` : `卫星配置源用户 ${configIndex + 1}`} placeholder="any, user1, ..." onChange={(event) => updateSatelliteConfig(config.key, { sourceUsers: event.target.value })} />
+                    </Field>
+                    <Field label={isEnglish ? 'Device Serial Numbers' : '设备序列号'} hint={isEnglish ? 'Optional; comma-separated uppercase hexadecimal serial numbers.' : '可选；以逗号分隔的大写十六进制序列号。'}>
+                      <TextInput value={config.devices} spellCheck={false} aria-label={isEnglish ? `Satellite configuration devices ${configIndex + 1}` : `卫星配置设备序列号 ${configIndex + 1}`} onChange={(event) => updateSatelliteConfig(config.key, { devices: event.target.value })} />
+                    </Field>
+                  </div>
+                  <div className="gp-agent-root-head">
+                    <span>{isEnglish ? 'Gateways' : '网关'}</span>
+                    <Button variant="secondary" size="sm" icon={<Plus size={13} />} onClick={() => addSatelliteGateway(config.key)}>{isEnglish ? 'Add Satellite Gateway' : '添加卫星网关'}</Button>
+                  </div>
+                  {config.gateways.length === 0 ? (
+                    <div className="gp-agent-root-empty">{isEnglish ? 'No gateways for this satellite configuration.' : '此卫星配置尚未添加网关。'}</div>
+                  ) : (
+                    <table className="gp-agent-root-table">
+                      <thead>
+                        <tr><th>{isEnglish ? 'Name' : '名称'}</th><th>{isEnglish ? 'Type' : '类型'}</th><th>{isEnglish ? 'Address' : '地址'}</th><th>{isEnglish ? 'Priority' : '优先级'}</th><th>{isEnglish ? 'IPv6 Preferred' : 'IPv6 优先'}</th><th /></tr>
+                      </thead>
+                      <tbody>
+                        {config.gateways.map((gateway, gatewayIndex) => (
+                          <tr key={gateway.key}>
+                            <td><TextInput value={gateway.name} spellCheck={false} aria-label={isEnglish ? `Satellite gateway name ${configIndex + 1}-${gatewayIndex + 1}` : `卫星网关名称 ${configIndex + 1}-${gatewayIndex + 1}`} onChange={(event) => updateSatelliteGateway(config.key, gateway.key, { name: event.target.value })} /></td>
+                            <td>
+                              <SelectInput value={gateway.type} aria-label={isEnglish ? `Satellite gateway type ${configIndex + 1}-${gatewayIndex + 1}` : `卫星网关类型 ${configIndex + 1}-${gatewayIndex + 1}`} onChange={(event) => updateSatelliteGateway(config.key, gateway.key, { type: event.target.value as SatelliteGatewayRow['type'] })}>
+                                <option value="fqdn">FQDN</option>
+                                <option value="ipv4">IPv4</option>
+                                <option value="ipv6">IPv6</option>
+                              </SelectInput>
+                            </td>
+                            <td><TextInput value={gateway.address} spellCheck={false} aria-label={isEnglish ? `Satellite gateway address ${configIndex + 1}-${gatewayIndex + 1}` : `卫星网关地址 ${configIndex + 1}-${gatewayIndex + 1}`} onChange={(event) => updateSatelliteGateway(config.key, gateway.key, { address: event.target.value })} /></td>
+                            <td><TextInput value={gateway.priority} spellCheck={false} aria-label={isEnglish ? `Satellite gateway priority ${configIndex + 1}-${gatewayIndex + 1}` : `卫星网关优先级 ${configIndex + 1}-${gatewayIndex + 1}`} placeholder="1" onChange={(event) => updateSatelliteGateway(config.key, gateway.key, { priority: event.target.value })} /></td>
+                            <td><Checkbox checked={gateway.ipv6Preferred} label={isEnglish ? 'IPv6 Preferred' : 'IPv6 优先'} onChange={(event) => updateSatelliteGateway(config.key, gateway.key, { ipv6Preferred: event.target.checked })} /></td>
+                            <td><IconButton label={isEnglish ? 'Remove satellite gateway' : '移除卫星网关'} tone="danger" onClick={() => removeSatelliteGateway(config.key, gateway.key)}><Trash2 size={14} /></IconButton></td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  )}
+                </div>
+              ))}
             </section>
 
             <section className="gp-section">
@@ -618,7 +1559,7 @@ export function GlobalProtectPortalsPage(): JSX.Element {
 
             {formError ? <Notice tone="danger">{formError}</Notice> : null}
             <div className="gp-editor-note">
-              {isEnglish ? 'Advanced portal sections such as client configurations, clientless VPN, satellite configuration, authentication overrides and log settings are preserved when editing.' : '编辑已有门户时，客户端配置、无客户端 VPN、卫星配置、认证覆盖与日志设置等高级内容会原样保留。'}
+              {isEnglish ? 'Advanced portal sections such as client configurations and authentication overrides are preserved when editing. Clientless VPN and satellite fields not shown here are preserved as well.' : '编辑已有门户时，客户端配置与认证覆盖等高级内容会原样保留；未展示的无客户端 VPN 与卫星高级字段也会保留。'}
             </div>
           </div>
         ) : null}

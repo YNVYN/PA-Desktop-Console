@@ -14,8 +14,10 @@ import {
   Trash2
 } from 'lucide-react'
 import { RuleForm } from '../components/forms/RuleForm'
+import { parseConfigResponse, serializeElement } from '../lib/configSchema'
+import type { PathStep } from '../lib/configSchema'
 import { useApp } from '../lib/app-context'
-import { messageOf } from '../lib/api'
+import { messageOf, unwrap } from '../lib/api'
 import { uniqueCopyName } from '../lib/copyName'
 import { RULE_ACTION_LABELS, RULE_ACTION_OPTIONS } from '../lib/constants'
 import { usePagedList } from '../lib/use-paged-list'
@@ -40,7 +42,7 @@ function actionTone(action: string): 'green' | 'red' | 'amber' | 'violet' | 'neu
   if (action === 'allow') return 'green'
   if (action === 'deny') return 'red'
   if (action === 'drop') return 'amber'
-  if (action === 'reset-client' || action === 'reset-server') return 'violet'
+  if (action === 'reset-client' || action === 'reset-server' || action === 'reset-both') return 'violet'
   return 'neutral'
 }
 
@@ -78,7 +80,9 @@ export function SecurityPoliciesPage({ embedded = false }: { embedded?: boolean 
     deleteRecord,
     moveRule,
     notify,
-    confirm
+    confirm,
+    refresh,
+    session
   } = useApp()
   const [query, setQuery] = useState('')
   const [actionFilter, setActionFilter] = useState('all')
@@ -99,7 +103,32 @@ export function SecurityPoliciesPage({ embedded = false }: { embedded?: boolean 
     if (offline) return
     const name = uniqueCopyName(rule.name, snapshot.securityRules.map((item) => item.name), 63)
     try {
-      await createRecord('securityRules', { ...rule, name })
+      const vsys = (session.vsys ?? '').trim() || 'vsys1'
+      const base = `/config/devices/entry[@name='localhost.localdomain']/vsys/entry[@name='${vsys}']/rulebase/security/rules`
+      const steps: PathStep[] = [
+        { key: 'devices' },
+        { key: 'entry', name: 'localhost.localdomain' },
+        { key: 'vsys' },
+        { key: 'entry', name: vsys },
+        { key: 'rulebase' },
+        { key: 'security' },
+        { key: 'rules' }
+      ]
+      const response = await unwrap(window.pa.executeRawApi({ action: 'get', xpath: base }))
+      const tree = parseConfigResponse(response.raw, steps)
+      const entry = tree?.children.find(
+        (child) => child.tag === 'entry' && child.attributes.name === rule.name
+      )
+      if (!entry) throw new Error('未找到原始规则数据，无法复制')
+      entry.attributes.name = name
+      await unwrap(
+        window.pa.executeRawApi({
+          action: 'set',
+          xpath: base,
+          element: serializeElement(entry)
+        })
+      )
+      await refresh(['securityRules'])
       notify(`已复制安全策略“${rule.name}”为“${name}”`, 'success')
     } catch (err) {
       notify(`复制失败：${messageOf(err)}`, 'error')

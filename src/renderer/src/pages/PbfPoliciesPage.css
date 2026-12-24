@@ -1,0 +1,85 @@
+.pbf-page .panel {
+  padding-bottom: 8px;
+}
+
+.pbf-table {
+  min-width: 1120px;
+}
+
+.pbf-table td {
+  vertical-align: top;
+}
+
+.pbf-name-link {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: #0b6fa1;
+  font: inherit;
+  font-weight: 700;
+  text-align: left;
+  cursor: pointer;
+}
+
+.pbf-name-link:hover {
+  text-decoration: underline;
+}
+
+.pbf-cell-note {
+  margin-top: 2px;
+  overflow: hidden;
+  color: #7b8892;
+  font-size: 11px;
+  line-height: 1.35;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.pbf-editor {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.pbf-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin-bottom: 14px;
+  padding: 6px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: #f7f9fb;
+}
+
+.pbf-tab {
+  min-height: 30px;
+  padding: 5px 10px;
+  border: 1px solid transparent;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--text-soft);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.pbf-tab:hover {
+  border-color: var(--border);
+  background: #fff;
+}
+
+.pbf-tab.is-active {
+  border-color: var(--blue);
+  background: var(--blue-soft);
+  color: var(--blue-dark);
+}
+
+.pbf-form {
+  gap: 14px;
+}
+
+.pbf-form .field {
+  margin: 0;
+}

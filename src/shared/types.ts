@@ -7,7 +7,7 @@ export const DEFAULT_REQUEST_TIMEOUT_MS = 30_000
 export const DEFAULT_REQUEST_RETRIES = 2
 
 export type AddressType = 'ip-netmask' | 'ip-range' | 'ip-wildcard' | 'fqdn'
-export type RuleAction = 'allow' | 'deny' | 'drop' | 'reset-client' | 'reset-server'
+export type RuleAction = 'allow' | 'deny' | 'drop' | 'reset-client' | 'reset-server' | 'reset-both'
 export type RuleMoveWhere = 'before' | 'after' | 'top' | 'bottom'
 
 export interface AddressObject {
@@ -60,22 +60,44 @@ export interface SecurityRule {
   disabled: boolean
   negateSource: boolean
   negateDestination: boolean
+  ruleType?: 'universal' | 'intrazone' | 'interzone' | string
+  logStart?: boolean
+  logEnd?: boolean
+  icmpUnreachable?: boolean
+  disableServerResponseInspection?: boolean
+  groupTag?: string
 }
 
-export type NatTranslationType = 'none' | 'dynamic-ip-and-port' | 'dynamic-ip' | 'static-ip'
+export type NatTranslationType =
+  | 'none'
+  | 'dynamic-ip-and-port'
+  | 'persistent-dynamic-ip-and-port'
+  | 'dynamic-ip'
+  | 'static-ip'
 
 export interface NatSourceTranslation {
   type: NatTranslationType
-  /** Used by dynamic-ip-and-port when translating to an egress interface address. */
+  /** Used by dynamic-ip-and-port / persistent-dynamic-ip-and-port when translating to an egress interface address. */
   interfaceAddress?: string
-  /** Used by dynamic-ip-and-port / dynamic-ip / static-ip. */
+  /** Used by dynamic-ip-and-port / persistent-dynamic-ip-and-port / dynamic-ip / static-ip. */
   translatedAddresses: string[]
+  /** Optional fallback for dynamic-ip source translation. */
+  fallbackTranslatedAddresses?: string[]
+  fallbackInterfaceAddress?: string
   biDirectional?: boolean
 }
 
 export interface NatDestinationTranslation {
   translatedAddress?: string
   translatedPort?: string
+  dnsRewrite?: boolean
+  dnsRewriteDirection?: 'reverse' | 'forward'
+}
+
+export interface NatDynamicDestinationTranslation {
+  translatedAddress?: string
+  translatedPort?: string
+  distribution?: string
 }
 
 export interface NatRule {
@@ -90,6 +112,10 @@ export interface NatRule {
   toInterface: string
   sourceTranslation: NatSourceTranslation
   destinationTranslation: NatDestinationTranslation
+  dynamicDestinationTranslation?: NatDynamicDestinationTranslation
+  natType?: 'ipv4' | 'nat64' | 'nptv6' | string
+  haBinding?: 'primary' | 'both' | '0' | '1' | string
+  groupTag?: string
   disabled: boolean
 }
 
@@ -207,7 +233,7 @@ export interface SessionProfile extends ProfileSummary {}
 
 export interface PendingEdit {
   id: string
-  dataset: CrudDatasetName
+  dataset: string
   name: string
   action: 'create' | 'update' | 'delete' | 'move'
   time: string

@@ -1,0 +1,85 @@
+.app-override-page .panel {
+  padding-bottom: 8px;
+}
+
+.app-override-table {
+  min-width: 1080px;
+}
+
+.app-override-table td {
+  vertical-align: top;
+}
+
+.app-override-name-link {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: #0b6fa1;
+  font: inherit;
+  font-weight: 700;
+  text-align: left;
+  cursor: pointer;
+}
+
+.app-override-name-link:hover {
+  text-decoration: underline;
+}
+
+.app-override-cell-note {
+  margin-top: 2px;
+  overflow: hidden;
+  color: #7b8892;
+  font-size: 11px;
+  line-height: 1.35;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.app-override-editor {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.app-override-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin-bottom: 14px;
+  padding: 6px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: #f7f9fb;
+}
+
+.app-override-tab {
+  min-height: 30px;
+  padding: 5px 10px;
+  border: 1px solid transparent;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--text-soft);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.app-override-tab:hover {
+  border-color: var(--border);
+  background: #fff;
+}
+
+.app-override-tab.is-active {
+  border-color: var(--blue);
+  background: var(--blue-soft);
+  color: var(--blue-dark);
+}
+
+.app-override-form {
+  gap: 14px;
+}
+
+.app-override-form .field {
+  margin: 0;
+}

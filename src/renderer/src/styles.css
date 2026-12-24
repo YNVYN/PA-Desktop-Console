@@ -1176,7 +1176,7 @@ summary:focus-visible {
   align-items: center;
   justify-content: space-between;
   width: 100%;
-  padding: 7px 10px 4px 28px;
+  padding: 7px 10px 4px 10px;
   border: 0;
   background: transparent;
   color: #7f8c95;
@@ -2943,6 +2943,11 @@ summary:focus-visible {
   align-items: center;
   justify-content: center;
   padding: 28px;
+}
+
+/* Confirmations must stay above classic WebUI dialogs (z-index 200). */
+.confirm-overlay {
+  z-index: 1000;
 }
 
 .modal {
@@ -6656,15 +6661,18 @@ summary:focus-visible {
 .nav-subgroup.nav-depth-3 > .nav-subgroup-title { padding-left: 46px; }
 .nav-subgroup.nav-depth-4 > .nav-subgroup-title { padding-left: 58px; }
 .nav-subgroup .nav-subgroup-body .nav-item {
-  padding-left: 34px;
+  padding-left: 22px;
 }
 .nav-subgroup .nav-subgroup-body .nav-subgroup-body .nav-item {
-  padding-left: 46px;
+  padding-left: 34px;
 }
 .nav-subgroup .nav-subgroup-body .nav-subgroup-body .nav-subgroup-body .nav-item {
-  padding-left: 58px;
+  padding-left: 46px;
 }
 .nav-subgroup .nav-subgroup-body .nav-subgroup-body .nav-subgroup-body .nav-subgroup-body .nav-item {
+  padding-left: 58px;
+}
+.nav-subgroup .nav-subgroup-body .nav-subgroup-body .nav-subgroup-body .nav-subgroup-body .nav-subgroup-body .nav-item {
   padding-left: 70px;
 }
 
@@ -7720,7 +7728,7 @@ summary:focus-visible {
 /* ---------- Nested navigation directories share one consistent row style ---------- */
 .nav-subgroup > .nav-subgroup-title,
 .nav-subgroup.is-collapsed > .nav-subgroup-title {
-  min-height: 34px;
+  min-height: 36px;
   padding-top: 7px;
   padding-bottom: 7px;
   color: #b8c4cc;
@@ -8041,4 +8049,140 @@ body[data-ui-style='panos'] .modal-footer {
   padding: 9px 14px;
   border-top: 1px solid #b9b9b9;
   background: linear-gradient(#f7f7f7, #e7e7e7);
+}
+
+/* ---------- Native navigation hierarchy and current-location bar (v0.0.7) ---------- */
+.nav-group-title-main {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+.nav-group-title-icon {
+  display: inline-flex;
+  align-items: center;
+  flex: none;
+  color: #85929c;
+}
+.nav-group-title.is-active-path {
+  color: #dfe6eb;
+}
+.nav-group-title.is-active-path .nav-group-title-icon {
+  color: var(--brand-yellow);
+}
+.nav-group-title.is-active-path svg,
+.nav-subgroup-title.is-active-path svg {
+  opacity: 1;
+}
+.nav-subgroup-title {
+  gap: 8px;
+}
+.nav-subgroup-title-main {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  flex: 1;
+  text-align: left;
+}
+.nav-subgroup-label {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.nav-subgroup-title .nav-icon {
+  width: 18px;
+  height: 18px;
+  flex: none;
+  color: #8996a0;
+}
+.nav-subgroup-title .nav-icon svg {
+  width: 18px;
+  height: 18px;
+}
+.nav-subgroup-body .nav-subgroup-title .nav-icon {
+  width: 16px;
+  height: 16px;
+}
+.nav-subgroup-body .nav-subgroup-title .nav-icon svg {
+  width: 15px;
+  height: 15px;
+}
+.nav-subgroup-title.is-active-path {
+  color: #eff4f7;
+}
+.nav-subgroup-title.is-active-path .nav-icon {
+  color: var(--brand-yellow);
+}
+.nav-context {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  max-width: 1480px;
+  margin: 0 auto 12px;
+  padding: 0 0 10px;
+  border-bottom: 1px solid rgba(29, 39, 47, 0.08);
+  color: #61707a;
+  font-size: 11.5px;
+}
+.nav-back-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  flex: none;
+  height: 28px;
+  padding: 0 9px 0 5px;
+  border: 1px solid rgba(29, 39, 47, 0.14);
+  border-radius: 999px;
+  background: #fff;
+  color: #34434d;
+  font-family: inherit;
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.nav-back-button:hover {
+  background: #f2f6f8;
+  border-color: rgba(29, 39, 47, 0.24);
+}
+.nav-breadcrumbs {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  min-width: 0;
+}
+.nav-breadcrumb {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+  color: #6f7c86;
+}
+.nav-breadcrumb-icon {
+  display: inline-flex;
+  align-items: center;
+  flex: none;
+}
+.nav-breadcrumb-icon svg {
+  width: 14px;
+  height: 14px;
+}
+.nav-breadcrumb-sep {
+  flex: none;
+  color: #a9b4bc;
+}
+.nav-breadcrumb-label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.nav-breadcrumb-group {
+  color: #42535f;
+  font-weight: 700;
+}
+.nav-breadcrumb.is-current {
+  color: #1d272f;
+  font-weight: 700;
 }

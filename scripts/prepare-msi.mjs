@@ -70,6 +70,15 @@ replaceOnce(
   'downgrade warning'
 )
 
+// Keep the caller-supplied directory when msiexec elevates. Windows Installer
+// only forwards SecureCustomProperties from the client to the elevated server,
+// so without this marker an in-app update can fall back to Program Files.
+replaceOnce(
+  '<Property Id="WIXUI_INSTALLDIR" Value="APPLICATIONFOLDER"/>',
+  '<Property Id="WIXUI_INSTALLDIR" Value="APPLICATIONFOLDER"/>\n    <Property Id="APPLICATIONFOLDER" Secure="yes"/>',
+  'secure install directory property'
+)
+
 const blockEndMarker = '    <Directory Id="TARGETDIR" Name="SourceDir">'
 if (!template.includes('PDCModernUI')) {
   const blockStartMarker = '      {{ if (isRunAfterFinish) { }}\n        <Property Id="WIXUI_EXITDIALOGOPTIONALCHECKBOX"'

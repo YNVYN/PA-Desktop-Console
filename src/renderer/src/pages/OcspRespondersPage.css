@@ -1,0 +1,11 @@
+.ocsp-page .ocsp-footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+}
+
+.ocsp-page .ocsp-editor {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}

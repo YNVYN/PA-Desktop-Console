@@ -1,0 +1,17 @@
+.cert-page .cert-footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+}
+
+.cert-page .cert-editor {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.cert-page .cert-usage-note {
+  color: #6b7d88;
+  font-size: 11px;
+  line-height: 1.5;
+}

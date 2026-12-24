@@ -188,26 +188,37 @@ export function normalizeRule(entry: XmlNode): SecurityRule {
     schedule: textOf(entry.schedule),
     disabled: boolOf(entry.disabled),
     negateSource: boolOf(entry['negate-source']),
-    negateDestination: boolOf(entry['negate-destination'])
+    negateDestination: boolOf(entry['negate-destination']),
+    ruleType: textOf(entry['rule-type']) || 'universal',
+    logStart: boolOf(entry['log-start']),
+    logEnd: entry['log-end'] === undefined ? true : boolOf(entry['log-end']),
+    icmpUnreachable: boolOf(entry['icmp-unreachable']),
+    disableServerResponseInspection: boolOf((entry.option as Record<string, unknown> | undefined)?.['disable-server-response-inspection']),
+    groupTag: textOf(entry['group-tag'])
   }
 }
 
 function normalizeSourceTranslation(entry: XmlNode): NatSourceTranslation {
   const node = entry['source-translation']
   if (!node) return { type: 'none', translatedAddresses: [] }
-  if (node['dynamic-ip-and-port']) {
-    const t = node['dynamic-ip-and-port']
+  if (node['dynamic-ip-and-port'] || node['persistent-dynamic-ip-and-port']) {
+    const persistent = Boolean(node['persistent-dynamic-ip-and-port'])
+    const t = node[persistent ? 'persistent-dynamic-ip-and-port' : 'dynamic-ip-and-port']
     const iface = textOf(t['interface-address']?.interface)
     return {
-      type: 'dynamic-ip-and-port',
+      type: persistent ? 'persistent-dynamic-ip-and-port' : 'dynamic-ip-and-port',
       interfaceAddress: iface || undefined,
       translatedAddresses: memberList(t, 'translated-address')
     }
   }
   if (node['dynamic-ip']) {
+    const t = node['dynamic-ip']
+    const fallback = t.fallback
     return {
       type: 'dynamic-ip',
-      translatedAddresses: memberList(node['dynamic-ip'], 'translated-address')
+      translatedAddresses: memberList(t, 'translated-address'),
+      fallbackTranslatedAddresses: fallback ? memberList(fallback, 'translated-address') : undefined,
+      fallbackInterfaceAddress: textOf(fallback?.['interface-address']?.interface) || undefined
     }
   }
   if (node['static-ip']) {
@@ -222,6 +233,12 @@ function normalizeSourceTranslation(entry: XmlNode): NatSourceTranslation {
 
 export function normalizeNatRule(entry: XmlNode): NatRule {
   const destinationTranslation = entry['destination-translation'] ?? {}
+  const dnsRewrite = destinationTranslation['dns-rewrite']
+  const dynamicDestination = entry['dynamic-destination-translation'] ?? {}
+  const dynamicAddress = textOf(dynamicDestination['translated-address']) || undefined
+  const dynamicPort = textOf(dynamicDestination['translated-port']) || undefined
+  const dynamicDistribution = textOf(dynamicDestination.distribution) || undefined
+  const hasDynamicDestination = Boolean(dynamicAddress || dynamicPort || dynamicDistribution)
   return {
     name: textOf(entry['@_name']),
     description: textOf(entry.description),
@@ -235,8 +252,20 @@ export function normalizeNatRule(entry: XmlNode): NatRule {
     sourceTranslation: normalizeSourceTranslation(entry),
     destinationTranslation: {
       translatedAddress: textOf(destinationTranslation['translated-address']) || undefined,
-      translatedPort: textOf(destinationTranslation['translated-port']) || undefined
+      translatedPort: textOf(destinationTranslation['translated-port']) || undefined,
+      dnsRewrite: Boolean(dnsRewrite),
+      dnsRewriteDirection: textOf(dnsRewrite?.direction) === 'forward' ? 'forward' : 'reverse'
     },
+    dynamicDestinationTranslation: hasDynamicDestination
+      ? {
+          translatedAddress: dynamicAddress,
+          translatedPort: dynamicPort,
+          distribution: dynamicDistribution || 'round-robin'
+        }
+      : undefined,
+    natType: textOf(entry['nat-type']) || 'ipv4',
+    haBinding: textOf(entry['active-active-device-binding']) || 'primary',
+    groupTag: textOf(entry['group-tag']),
     disabled: boolOf(entry.disabled)
   }
 }
@@ -357,15 +386,22 @@ const RULE_KEYS = [
   'disabled',
   'schedule',
   'negate-source',
-  'negate-destination'
+  'negate-destination',
+  'rule-type',
+  'log-start',
+  'log-end',
+  'icmp-unreachable',
+  'option',
+  'group-tag'
 ]
 
 export function buildRuleEntry(data: SecurityRule): XmlNode {
+  const ruleType = data.ruleType === 'intrazone' || data.ruleType === 'interzone' ? data.ruleType : 'universal'
   const entry: XmlNode = { '@_name': data.name }
   if (data.description.trim()) entry.description = data.description.trim()
   setIf(entry, 'tag', tagContent(data.tags))
   setList(entry, 'from', data.fromZones)
-  setList(entry, 'to', data.toZones)
+  setList(entry, 'to', ruleType === 'intrazone' ? data.fromZones : data.toZones)
   setList(entry, 'source', data.sources)
   setList(entry, 'destination', data.destinations)
   setList(entry, 'source-user', data.sourceUsers)
@@ -378,6 +414,14 @@ export function buildRuleEntry(data: SecurityRule): XmlNode {
   if (data.schedule.trim()) entry.schedule = data.schedule.trim()
   if (data.negateSource) entry['negate-source'] = 'yes'
   if (data.negateDestination) entry['negate-destination'] = 'yes'
+  if (ruleType !== 'universal') entry['rule-type'] = ruleType
+  entry['log-start'] = data.logStart ? 'yes' : 'no'
+  entry['log-end'] = data.logEnd === undefined ? 'yes' : data.logEnd ? 'yes' : 'no'
+  if (data.icmpUnreachable) entry['icmp-unreachable'] = 'yes'
+  if (data.disableServerResponseInspection) {
+    entry.option = { 'disable-server-response-inspection': 'yes' }
+  }
+  if (data.groupTag?.trim()) entry['group-tag'] = data.groupTag.trim()
   return entry
 }
 
@@ -394,27 +438,32 @@ function buildSourceTranslation(data: NatRule): Record<string, unknown> | undefi
   const st = data.sourceTranslation
   if (st.type === 'none') return undefined
 
-  if (st.type === 'dynamic-ip-and-port') {
+  if (st.type === 'dynamic-ip-and-port' || st.type === 'persistent-dynamic-ip-and-port') {
+    const key = st.type === 'persistent-dynamic-ip-and-port' ? 'persistent-dynamic-ip-and-port' : 'dynamic-ip-and-port'
     if (st.interfaceAddress) {
       return {
-        'dynamic-ip-and-port': {
+        [key]: {
           'interface-address': { interface: st.interfaceAddress }
         }
       }
     }
     return {
-      'dynamic-ip-and-port': {
+      [key]: {
         'translated-address': { member: st.translatedAddresses }
       }
     }
   }
 
   if (st.type === 'dynamic-ip') {
-    return {
-      'dynamic-ip': {
-        'translated-address': { member: st.translatedAddresses }
-      }
+    const node: Record<string, unknown> = {
+      'translated-address': { member: st.translatedAddresses }
     }
+    if (st.fallbackInterfaceAddress?.trim()) {
+      node.fallback = { 'interface-address': { interface: st.fallbackInterfaceAddress.trim() } }
+    } else if (st.fallbackTranslatedAddresses && st.fallbackTranslatedAddresses.length > 0) {
+      node.fallback = { 'translated-address': { member: st.fallbackTranslatedAddresses } }
+    }
+    return { 'dynamic-ip': node }
   }
 
   return {
@@ -436,6 +485,10 @@ const NAT_KEYS = [
   'to-interface',
   'source-translation',
   'destination-translation',
+  'dynamic-destination-translation',
+  'nat-type',
+  'active-active-device-binding',
+  'group-tag',
   'disabled'
 ]
 
@@ -450,13 +503,31 @@ export function buildNatEntry(data: NatRule): XmlNode {
   entry.service = data.service.trim() || 'any'
   if (data.toInterface.trim()) entry['to-interface'] = data.toInterface.trim()
   setIf(entry, 'source-translation', buildSourceTranslation(data))
+  const dynamicDest = data.dynamicDestinationTranslation
   const dt = data.destinationTranslation
-  if (dt.translatedAddress || dt.translatedPort) {
+  if (
+    dynamicDest &&
+    (dynamicDest.translatedAddress || dynamicDest.translatedPort || dynamicDest.distribution)
+  ) {
+    const node: Record<string, unknown> = {}
+    if (dynamicDest.translatedAddress) node['translated-address'] = dynamicDest.translatedAddress
+    if (dynamicDest.translatedPort) node['translated-port'] = dynamicDest.translatedPort
+    if (dynamicDest.distribution) node.distribution = dynamicDest.distribution
+    entry['dynamic-destination-translation'] = node
+  } else if (dt.translatedAddress || dt.translatedPort || dt.dnsRewrite) {
     const node: Record<string, unknown> = {}
     if (dt.translatedAddress) node['translated-address'] = dt.translatedAddress
     if (dt.translatedPort) node['translated-port'] = dt.translatedPort
+    if (dt.dnsRewrite) {
+      node['dns-rewrite'] = { direction: dt.dnsRewriteDirection === 'forward' ? 'forward' : 'reverse' }
+    }
     entry['destination-translation'] = node
   }
+  if (data.natType && data.natType !== 'ipv4') entry['nat-type'] = data.natType
+  if (data.haBinding && data.haBinding !== 'primary') {
+    entry['active-active-device-binding'] = data.haBinding
+  }
+  if (data.groupTag?.trim()) entry['group-tag'] = data.groupTag.trim()
   if (data.disabled) entry.disabled = 'yes'
   return entry
 }

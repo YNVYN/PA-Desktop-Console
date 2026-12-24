@@ -1,5 +1,20 @@
 # Changelog
 
+## [0.0.7] - 2026-12-24
+
+### Added
+- PAN-OS version compatibility: read the logged-in firewall's `sw-version` and hide completed configuration features that are unavailable on the detected release. Supports 10.1, 11.1, 12.1 and 12.2; current gates cover IPSec transport mode (11.0+), per-rule Persistent DIPP (11.1.1+) and transport-mode Proxy IDs (11.1.5+).
+- Version-gated controls are hidden in both native and classic pages; existing values are preserved with an in-place explanation, and an out-of-range PAN-OS version is noted in the device header.
+- Native and classic graphical configuration pages expanded across Policies, Objects, Network and Device, including Security/NAT deep options, Policy Based Forwarding, SD-WAN, Authentication, DoS Protection, Tunnel Inspection, Application Override, Interfaces, Zones, DHCP, DNS Proxy, IPSec/IKE, GlobalProtect portal/gateway, Certificates/Certificate Profiles, OCSP Responders and SSL/TLS Service Profiles.
+- Virtual Routers gained shared native/classic editing for ECMP and administrative distances, RIP, redistribution profiles, OSPF/OSPFv3, Multicast (including interface groups, candidate RPs, group permissions and PIM) and BGP (peers, redistribution, aggregation and import/export policies).
+- Added per-page option research reports under `docs/option-research/` and the PAN-OS version compatibility matrix.
+
+### Fixed
+- Windows in-app updates now keep the current installation directory after UAC elevation by marking the MSI `APPLICATIONFOLDER` directory property as secure (`SecureCustomProperties`). Without this, updates could fall back to the default `C:\Program Files` location.
+- Fixed classic-mode modal stacking so security-policy confirmation dialogs are no longer hidden behind configuration dialogs.
+- Unified configuration write feedback (candidate change / local record / refresh), tag colors and editing, and multi-level navigation, icons, current-location breadcrumbs and return paths.
+
+
 ## [0.0.6] - 2026-12-23
 
 ### Added

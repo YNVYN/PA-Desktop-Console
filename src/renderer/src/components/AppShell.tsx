@@ -1,5 +1,5 @@
 import type { JSX, ReactNode } from 'react'
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import {
   Activity,
   AppWindow,
@@ -8,11 +8,13 @@ import {
   Cable,
   Check,
   ChevronDown,
+  ChevronLeft,
   ChevronRight,
   ChevronUp,
   CloudUpload,
   ExternalLink,
   FileSearch,
+  FolderTree,
   Globe,
   History,
   Layers3,
@@ -66,6 +68,7 @@ interface NavAction {
 interface NavSubgroup {
   id: string
   title: string
+  icon: JSX.Element
   entries: NavEntry[]
 }
 
@@ -79,9 +82,38 @@ function isNavAction(entry: NavEntry): entry is NavAction {
   return 'onSelect' in entry
 }
 
+function isNavSubgroup(entry: NavEntry): entry is NavSubgroup {
+  return 'entries' in entry
+}
+
+function findTrailInEntries(entries: NavEntry[], target: Route): NavEntry[] | null {
+  for (const entry of entries) {
+    if (isNavItem(entry)) {
+      if (entry.route === target) return [entry]
+      continue
+    }
+    if (isNavAction(entry)) continue
+    const nested = findTrailInEntries(entry.entries, target)
+    if (nested) return [entry, ...nested]
+  }
+  return null
+}
+
+function findNavTrail(
+  groups: NavGroup[],
+  target: Route
+): { group: NavGroup; path: NavEntry[] } | null {
+  for (const group of groups) {
+    const path = findTrailInEntries(group.entries, target)
+    if (path) return { group, path }
+  }
+  return null
+}
+
 interface NavGroup {
   id: string
   title: string
+  icon: JSX.Element
   entries: NavEntry[]
 }
 
@@ -138,6 +170,29 @@ export function AppShell({ children }: { children: ReactNode }): JSX.Element {
   } = useApp()
 
   const webUiNavGroups = getMappedWebUiNavigationGroups()
+  const groupIconFor = (id: string): JSX.Element => {
+    if (id === 'policies') return <ShieldCheck size={16} />
+    if (id === 'objects') return <Boxes size={16} />
+    if (id === 'network') return <Network size={16} />
+    if (id === 'device') return <Server size={16} />
+    return <FolderTree size={16} />
+  }
+  const subgroupIconFor = (node: WebUiNavNode): JSX.Element => {
+    if (node.id === 'objects/security-profiles') return <ShieldCheck size={18} />
+    if (node.id === 'objects/custom-objects') return <Boxes size={18} />
+    if (node.id.startsWith('objects/global-protect')) return <Globe size={18} />
+    if (node.id.startsWith('objects/decryption')) return <ShieldCheck size={18} />
+    if (node.id.startsWith('objects/sdwan')) return <Waypoints size={18} />
+    if (node.id === 'network/routing') return <RouteIcon size={18} />
+    if (node.id === 'network/routing/routing-profiles') return <Router size={18} />
+    if (node.id.startsWith('network/global-protect')) return <Globe size={18} />
+    if (node.id === 'network/network-profiles') return <Layers3 size={18} />
+    if (node.id.startsWith('device/iot-security')) return <Network size={18} />
+    if (node.id.startsWith('device/certificate-management')) return <ShieldCheck size={18} />
+    if (node.id.startsWith('device/server-profile')) return <Server size={18} />
+    if (node.id.startsWith('device/local-user-database')) return <Settings2 size={18} />
+    return <FolderTree size={18} />
+  }
   const mapWebUiNodes = (nodes: WebUiNavNode[]): NavEntry[] =>
     nodes.map((node): NavEntry => {
       if (node.route) {
@@ -151,6 +206,7 @@ export function AppShell({ children }: { children: ReactNode }): JSX.Element {
       return {
         id: `webui-sub-${node.id.replace(/[^a-zA-Z0-9]+/g, '-')}`,
         title: language === 'en' ? node.title : node.titleZh,
+        icon: subgroupIconFor(node),
         entries: mapWebUiNodes(node.children)
       }
     })
@@ -159,6 +215,7 @@ export function AppShell({ children }: { children: ReactNode }): JSX.Element {
     {
       id: 'dashboard',
       title: '仪表盘',
+      icon: <LayoutDashboard size={16} />,
       entries: [
         { route: 'dashboard', label: '设备概览', icon: <LayoutDashboard size={18} /> }
       ]
@@ -166,6 +223,7 @@ export function AppShell({ children }: { children: ReactNode }): JSX.Element {
     {
       id: 'monitor',
       title: '监视器',
+      icon: <Activity size={16} />,
       entries: [
         { route: 'acc', label: 'ACC', icon: <Activity size={18} /> },
         { route: 'logs', label: '日志查询', icon: <FileSearch size={18} /> }
@@ -174,11 +232,13 @@ export function AppShell({ children }: { children: ReactNode }): JSX.Element {
     ...webUiNavGroups.map((group): NavGroup => ({
       id: `webui-${group.id}`,
       title: language === 'en' ? group.title : group.titleZh,
+      icon: groupIconFor(group.id),
       entries: mapWebUiNodes(group.nodes)
     })),
     {
       id: 'tools',
       title: '工具',
+      icon: <Wrench size={16} />,
       entries: [
         { route: 'ssh', label: '终端', icon: <Terminal size={18} /> },
         {
@@ -194,6 +254,7 @@ export function AppShell({ children }: { children: ReactNode }): JSX.Element {
     {
       id: 'console',
       title: 'PA Desktop Console',
+      icon: <Settings2 size={16} />,
       entries: [
         {
           route: 'commit',
@@ -247,6 +308,97 @@ export function AppShell({ children }: { children: ReactNode }): JSX.Element {
     document.title = `PA Desktop Console · ${title}`
   }, [route, language])
 
+  const [routeHistory, setRouteHistory] = useState<Route[]>([])
+  const previousRouteRef = useRef<Route>(route)
+  const skipHistoryRef = useRef(false)
+
+  useEffect(() => {
+    if (skipHistoryRef.current) {
+      skipHistoryRef.current = false
+      previousRouteRef.current = route
+      return
+    }
+    if (previousRouteRef.current !== route) {
+      const previous = previousRouteRef.current
+      setRouteHistory((items) => [...items, previous].slice(-25))
+      previousRouteRef.current = route
+    }
+  }, [route])
+
+  const goBack = (): void => {
+    const previous = routeHistory[routeHistory.length - 1]
+    if (previous === undefined) return
+    skipHistoryRef.current = true
+    setRouteHistory((items) => items.slice(0, -1))
+    navigate(previous)
+  }
+
+  useEffect(() => {
+    const trail = findNavTrail(groups, route)
+    if (!trail) return
+    const ids = [
+      trail.group.id,
+      ...trail.path.filter(isNavSubgroup).map((entry) => entry.id)
+    ]
+    setCollapsedGroups((previous) => {
+      let changed = false
+      const next = { ...previous }
+      for (const id of ids) {
+        if (next[id] !== false) {
+          next[id] = false
+          changed = true
+        }
+      }
+      if (!changed) return previous
+      try {
+        window.localStorage.setItem('pa.nav.collapsed.v3', JSON.stringify(next))
+      } catch {
+        // Navigation still works when storage is unavailable.
+      }
+      return next
+    })
+  }, [route, language])
+
+  const navTrail = findNavTrail(groups, route)
+  const activeAncestorIds = new Set<string>()
+  if (navTrail) {
+    activeAncestorIds.add(navTrail.group.id)
+    for (const entry of navTrail.path) {
+      if (isNavSubgroup(entry)) activeAncestorIds.add(entry.id)
+    }
+  }
+  const breadcrumbEntries: Array<{
+    key: string
+    kind: 'group' | 'subgroup' | 'page'
+    label: string
+    icon: JSX.Element
+  }> = []
+  if (navTrail) {
+    breadcrumbEntries.push({
+      key: `group-${navTrail.group.id}`,
+      kind: 'group',
+      label: navTrail.group.title,
+      icon: navTrail.group.icon
+    })
+    for (const entry of navTrail.path) {
+      if (isNavItem(entry)) {
+        breadcrumbEntries.push({
+          key: `page-${entry.route}`,
+          kind: 'page',
+          label: entry.label,
+          icon: entry.icon
+        })
+      } else if (isNavSubgroup(entry)) {
+        breadcrumbEntries.push({
+          key: `subgroup-${entry.id}`,
+          kind: 'subgroup',
+          label: entry.title,
+          icon: entry.icon
+        })
+      }
+    }
+  }
+
   const renderNavItem = (item: NavItem): JSX.Element => {
     const active = route === item.route
     return (
@@ -291,11 +443,14 @@ export function AppShell({ children }: { children: ReactNode }): JSX.Element {
       >
         <button
           type="button"
-          className="nav-subgroup-title"
+          className={`nav-subgroup-title ${activeAncestorIds.has(entry.id) ? 'is-active-path' : ''}`}
           aria-expanded={!collapsed}
           onClick={() => toggleGroup(entry.id)}
         >
-          <span>{entry.title}</span>
+          <span className="nav-subgroup-title-main">
+            <span className="nav-icon" aria-hidden="true">{entry.icon}</span>
+            <span className="nav-subgroup-label">{entry.title}</span>
+          </span>
           {collapsed ? <ChevronRight size={11} /> : <ChevronDown size={11} />}
         </button>
         {!collapsed ? (
@@ -325,11 +480,14 @@ export function AppShell({ children }: { children: ReactNode }): JSX.Element {
               <div className={`nav-group ${groupCollapsed ? 'is-collapsed' : ''}`} key={group.id}>
                 <button
                   type="button"
-                  className="nav-group-title"
+                  className={`nav-group-title ${activeAncestorIds.has(group.id) ? 'is-active-path' : ''}`}
                   aria-expanded={!groupCollapsed}
                   onClick={() => toggleGroup(group.id)}
                 >
-                  <span>{group.title}</span>
+                  <span className="nav-group-title-main">
+                    <span className="nav-group-title-icon" aria-hidden="true">{group.icon}</span>
+                    <span>{group.title}</span>
+                  </span>
                   {groupCollapsed ? <ChevronRight size={12} /> : <ChevronDown size={12} />}
                 </button>
                 {!groupCollapsed ? (
@@ -529,7 +687,41 @@ export function AppShell({ children }: { children: ReactNode }): JSX.Element {
           </div>
         ) : null}
 
-        <main className="content-scroll">{children}</main>
+        <main className="content-scroll">
+          {breadcrumbEntries.length > 0 || routeHistory.length > 0 ? (
+            <nav className="nav-context" aria-label="当前菜单位置">
+              {routeHistory.length > 0 ? (
+                <button
+                  type="button"
+                  className="nav-back-button"
+                  onClick={goBack}
+                  title="返回上一页"
+                >
+                  <ChevronLeft size={15} />
+                  <span>返回</span>
+                </button>
+              ) : null}
+              <div className="nav-breadcrumbs">
+                {breadcrumbEntries.map((crumb, index) => {
+                  const current = index === breadcrumbEntries.length - 1
+                  return (
+                    <span
+                      className={`nav-breadcrumb nav-breadcrumb-${crumb.kind} ${current ? 'is-current' : ''}`}
+                      key={crumb.key}
+                    >
+                      {index > 0 ? (
+                        <ChevronRight size={12} className="nav-breadcrumb-sep" aria-hidden="true" />
+                      ) : null}
+                      <span className="nav-breadcrumb-icon" aria-hidden="true">{crumb.icon}</span>
+                      <span className="nav-breadcrumb-label">{crumb.label}</span>
+                    </span>
+                  )
+                })}
+              </div>
+            </nav>
+          ) : null}
+          {children}
+        </main>
       </div>
     </div>
   )

@@ -1,0 +1,95 @@
+.sdwan-policy-page .panel {
+  padding-bottom: 8px;
+}
+
+.sdwan-policy-table {
+  min-width: 1220px;
+}
+
+.sdwan-policy-table td {
+  vertical-align: top;
+}
+
+.sdwan-policy-name-link {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: #0b6fa1;
+  font: inherit;
+  font-weight: 700;
+  text-align: left;
+  cursor: pointer;
+}
+
+.sdwan-policy-name-link:hover {
+  text-decoration: underline;
+}
+
+.sdwan-policy-cell-note {
+  margin-top: 2px;
+  overflow: hidden;
+  color: #7b8892;
+  font-size: 11px;
+  line-height: 1.35;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.sdwan-policy-editor {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.sdwan-policy-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin-bottom: 14px;
+  padding: 6px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: #f7f9fb;
+}
+
+.sdwan-policy-tab {
+  min-height: 30px;
+  padding: 5px 10px;
+  border: 1px solid transparent;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--text-soft);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.sdwan-policy-tab:hover {
+  border-color: var(--border);
+  background: #fff;
+}
+
+.sdwan-policy-tab.is-active {
+  border-color: var(--blue);
+  background: var(--blue-soft);
+  color: var(--blue-dark);
+}
+
+.sdwan-policy-form {
+  gap: 14px;
+}
+
+.sdwan-policy-form .field {
+  margin: 0;
+}
+
+.sdwan-policy-note {
+  padding: 8px 10px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: #f7f9fb;
+  color: var(--text-soft);
+  font-size: 11.5px;
+  line-height: 1.5;
+}

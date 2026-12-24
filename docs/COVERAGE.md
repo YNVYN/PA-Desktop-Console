@@ -1,6 +1,6 @@
 # 功能覆盖矩阵
 
-本页列出 PA Desktop Console 对 PAN-OS 官方 XML API 和小型原生界面的覆盖情况。测试设备为 PAN-OS 11.1.4（PA-VM，单 vsys）。
+本页列出 PA Desktop Console 对 PAN-OS 官方 XML API 和小型原生界面的覆盖情况。测试设备为 PAN-OS 11.1.4（PA-VM，单 vsys）。当前版本适配支持 PAN-OS 10.1、11.1、12.1、12.2；已完成配置项中的版本差异见 [panos-version-compatibility.md](panos-version-compatibility.md)。
 
 ## 官方 XML API 请求类型
 

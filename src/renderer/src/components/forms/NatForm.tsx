@@ -4,6 +4,7 @@ import type { NatRule, NatTranslationType } from '@shared/types'
 import { useApp } from '../../lib/app-context'
 import { messageOf } from '../../lib/api'
 import { COMMON_SERVICES, NAT_TRANSLATION_LABELS } from '../../lib/constants'
+import { panosSupportsFeature } from '../../lib/panosVersion'
 import {
   Button,
   Checkbox,
@@ -27,7 +28,9 @@ function unique(values: string[]): string[] {
 }
 
 export function NatForm({ record, onClose }: NatFormProps): JSX.Element {
-  const { snapshot, createRecord, updateRecord, notify } = useApp()
+  const { snapshot, language, createRecord, updateRecord, notify } = useApp()
+  const isEnglish = language === 'en'
+  const persistentDippSupported = panosSupportsFeature(snapshot.info?.swVersion, 'nat.persistentDipp')
   const isEdit = Boolean(record)
   const [name, setName] = useState(record?.name ?? '')
   const [description, setDescription] = useState(record?.description ?? '')
@@ -48,7 +51,8 @@ export function NatForm({ record, onClose }: NatFormProps): JSX.Element {
     record?.sourceTranslation.type ?? 'dynamic-ip-and-port'
   )
   const [translationMode, setTranslationMode] = useState<'interface' | 'address'>(
-    record?.sourceTranslation.type === 'dynamic-ip-and-port' &&
+    (record?.sourceTranslation.type === 'dynamic-ip-and-port' ||
+      record?.sourceTranslation.type === 'persistent-dynamic-ip-and-port') &&
       record.sourceTranslation.interfaceAddress
       ? 'interface'
       : 'address'
@@ -62,11 +66,46 @@ export function NatForm({ record, onClose }: NatFormProps): JSX.Element {
   const [biDirectional, setBiDirectional] = useState(
     record?.sourceTranslation.biDirectional ?? false
   )
+  const [fallbackAddresses, setFallbackAddresses] = useState<string[]>(
+    record?.sourceTranslation.fallbackTranslatedAddresses ?? []
+  )
+  const [fallbackInterface, setFallbackInterface] = useState(
+    record?.sourceTranslation.fallbackInterfaceAddress ?? ''
+  )
+  const [natType, setNatType] = useState(record?.natType ?? 'ipv4')
+  const [haBinding, setHaBinding] = useState(record?.haBinding ?? 'primary')
+  const [groupTag, setGroupTag] = useState(record?.groupTag ?? '')
   const [destAddress, setDestAddress] = useState(record?.destinationTranslation.translatedAddress ?? '')
   const [destPort, setDestPort] = useState(record?.destinationTranslation.translatedPort ?? '')
+  const [dnsRewrite, setDnsRewrite] = useState(record?.destinationTranslation.dnsRewrite ?? false)
+  const [dnsDirection, setDnsDirection] = useState<'reverse' | 'forward'>(
+    record?.destinationTranslation.dnsRewriteDirection === 'forward' ? 'forward' : 'reverse'
+  )
+  const [destMode, setDestMode] = useState<'none' | 'static' | 'dynamic'>(() => {
+    const dynamic = record?.dynamicDestinationTranslation
+    if (dynamic && (dynamic.translatedAddress || dynamic.translatedPort || dynamic.distribution)) {
+      return 'dynamic'
+    }
+    const destination = record?.destinationTranslation
+    if (destination?.translatedAddress || destination?.translatedPort || destination?.dnsRewrite) {
+      return 'static'
+    }
+    return 'none'
+  })
+  const [dynamicDestAddress, setDynamicDestAddress] = useState(
+    record?.dynamicDestinationTranslation?.translatedAddress ?? ''
+  )
+  const [dynamicDestPort, setDynamicDestPort] = useState(
+    record?.dynamicDestinationTranslation?.translatedPort ?? ''
+  )
+  const [dynamicDistribution, setDynamicDistribution] = useState(
+    record?.dynamicDestinationTranslation?.distribution ?? 'round-robin'
+  )
   const [disabled, setDisabled] = useState(record?.disabled ?? false)
   const [error, setError] = useState('')
   const [saving, setSaving] = useState(false)
+  const isDynamicPort =
+    translationType === 'dynamic-ip-and-port' || translationType === 'persistent-dynamic-ip-and-port'
 
   const zoneOptions = useMemo(() => unique(['any', ...snapshot.zones]), [snapshot.zones])
   const toZoneOptions = useMemo(() => unique(snapshot.zones), [snapshot.zones])
@@ -82,6 +121,20 @@ export function NatForm({ record, onClose }: NatFormProps): JSX.Element {
     ...snapshot.serviceGroups.map((item) => item.name)
   ])
 
+  const chooseNatType = (next: string): void => {
+    setNatType(next)
+    if (next === 'nptv6') {
+      if (['dynamic-ip-and-port', 'persistent-dynamic-ip-and-port', 'dynamic-ip'].includes(translationType)) {
+        setTranslationType('none')
+      }
+      if (destMode === 'dynamic') setDestMode('none')
+      setDnsRewrite(false)
+    }
+    if (next !== 'ipv4') {
+      setDnsRewrite(false)
+    }
+  }
+
   const submit = async (event: FormEvent<HTMLFormElement>): Promise<void> => {
     event.preventDefault()
     setError('')
@@ -93,13 +146,13 @@ export function NatForm({ record, onClose }: NatFormProps): JSX.Element {
       setError("目的区域不能为 any，请至少选择一个区域。")
       return
     }
-    if (translationType === 'dynamic-ip-and-port' && translationMode === 'interface' && !interfaceAddress.trim()) {
+    if (isDynamicPort && translationMode === 'interface' && !interfaceAddress.trim()) {
       setError('请选择或输入转换接口')
       return
     }
     if (
       (translationType === 'dynamic-ip' ||
-        (translationType === 'dynamic-ip-and-port' && translationMode === 'address')) &&
+        (isDynamicPort && translationMode === 'address')) &&
       translatedAddresses.length === 0
     ) {
       setError('请输入至少一个转换后地址')
@@ -109,8 +162,30 @@ export function NatForm({ record, onClose }: NatFormProps): JSX.Element {
       setError('静态 IP 转换需要一个转换后地址')
       return
     }
-    if (translationType === 'none' && !destAddress.trim()) {
-      setError('未配置源地址转换时，必须填写目的转换地址')
+    if (fallbackInterface.trim() && fallbackAddresses.length > 0) {
+      setError('回退转换接口与回退转换后地址只能配置一种')
+      return
+    }
+    if (translationType === 'none') {
+      if (destMode === 'none') {
+        setError('未配置源地址转换时，必须至少配置目的地址转换')
+        return
+      }
+      if (destMode === 'static' && !destAddress.trim()) {
+        setError('未配置源地址转换时，必须填写目的转换地址')
+        return
+      }
+      if (destMode === 'dynamic' && !dynamicDestAddress.trim()) {
+        setError('动态目的转换需要填写转换后目的地址')
+        return
+      }
+    }
+    if (destMode === 'dynamic' && natType !== 'ipv4') {
+      setError('DNS Rewrite 与动态目的转换仅支持 IPv4 NAT')
+      return
+    }
+    if (destMode === 'static' && dnsRewrite && natType !== 'ipv4') {
+      setError('DNS Rewrite 仅支持 IPv4 NAT')
       return
     }
     setSaving(true)
@@ -128,7 +203,7 @@ export function NatForm({ record, onClose }: NatFormProps): JSX.Element {
         sourceTranslation: {
           type: translationType,
           interfaceAddress:
-            translationType === 'dynamic-ip-and-port' && translationMode === 'interface'
+            isDynamicPort && translationMode === 'interface'
               ? interfaceAddress.trim()
               : undefined,
           translatedAddresses:
@@ -136,15 +211,39 @@ export function NatForm({ record, onClose }: NatFormProps): JSX.Element {
               ? []
               : translationType === 'static-ip'
                 ? translatedAddresses.slice(0, 1)
-                : translationType === 'dynamic-ip-and-port' && translationMode === 'interface'
+                : isDynamicPort && translationMode === 'interface'
                   ? []
                   : translatedAddresses,
+          fallbackTranslatedAddresses:
+            translationType === 'dynamic-ip' && fallbackAddresses.length > 0
+              ? fallbackAddresses
+              : undefined,
+          fallbackInterfaceAddress:
+            translationType === 'dynamic-ip' && fallbackInterface.trim()
+              ? fallbackInterface.trim()
+              : undefined,
           biDirectional: translationType === 'static-ip' ? biDirectional : undefined
         },
         destinationTranslation: {
-          translatedAddress: destAddress.trim() || undefined,
-          translatedPort: destPort.trim() || undefined
+          translatedAddress:
+            destMode === 'static' ? destAddress.trim() || undefined : undefined,
+          translatedPort:
+            destMode === 'static' && natType !== 'nptv6' ? destPort.trim() || undefined : undefined,
+          dnsRewrite: destMode === 'static' && dnsRewrite && natType === 'ipv4',
+          dnsRewriteDirection:
+            destMode === 'static' && dnsRewrite && natType === 'ipv4' ? dnsDirection : undefined
         },
+        dynamicDestinationTranslation:
+          destMode === 'dynamic'
+            ? {
+                translatedAddress: dynamicDestAddress.trim() || undefined,
+                translatedPort: natType !== 'nptv6' ? dynamicDestPort.trim() || undefined : undefined,
+                distribution: dynamicDistribution
+              }
+            : undefined,
+        natType,
+        haBinding,
+        groupTag: groupTag.trim(),
         disabled
       }
       if (isEdit && record) {
@@ -220,6 +319,32 @@ export function NatForm({ record, onClose }: NatFormProps): JSX.Element {
           />
         </Field>
 
+        <div className="form-grid-2">
+          <Field label="NAT 类型" hint="NPTv6 不支持动态源地址转换与动态目的转换。">
+            <SelectInput
+              value={natType}
+              onChange={(event) => chooseNatType(event.target.value)}
+              disabled={saving}
+            >
+              <option value="ipv4">IPv4 (ipv4)</option>
+              <option value="nat64">NAT64 (nat64)</option>
+              <option value="nptv6">NPTv6 (nptv6)</option>
+            </SelectInput>
+          </Field>
+          <Field label="HA 活动-活动绑定" hint="仅在 HA Active-Active 时生效，默认 primary。">
+            <SelectInput
+              value={haBinding}
+              onChange={(event) => setHaBinding(event.target.value)}
+              disabled={saving}
+            >
+              <option value="primary">Active-Primary (primary)</option>
+              <option value="both">Both (both)</option>
+              <option value="0">Device 0 (0)</option>
+              <option value="1">Device 1 (1)</option>
+            </SelectInput>
+          </Field>
+        </div>
+
         <div className="form-section-title">匹配条件</div>
         <div className="form-grid-2">
           <Field label="源区域" required>
@@ -280,15 +405,29 @@ export function NatForm({ record, onClose }: NatFormProps): JSX.Element {
             onChange={(event) => setTranslationType(event.target.value as NatTranslationType)}
             disabled={saving}
           >
-            {(Object.keys(NAT_TRANSLATION_LABELS) as NatTranslationType[]).map((key) => (
-              <option key={key} value={key}>
-                {NAT_TRANSLATION_LABELS[key]}
-              </option>
-            ))}
+            {(Object.keys(NAT_TRANSLATION_LABELS) as NatTranslationType[])
+              .filter(
+                (key) =>
+                  (persistentDippSupported || key !== 'persistent-dynamic-ip-and-port' || translationType === 'persistent-dynamic-ip-and-port') &&
+                  (natType !== 'nptv6' ||
+                    !['dynamic-ip-and-port', 'persistent-dynamic-ip-and-port', 'dynamic-ip'].includes(key))
+              )
+              .map((key) => (
+                <option key={key} value={key}>
+                  {NAT_TRANSLATION_LABELS[key]}
+                </option>
+              ))}
           </SelectInput>
         </Field>
+        {translationType === 'persistent-dynamic-ip-and-port' && !persistentDippSupported ? (
+          <Notice tone="info">
+            {isEnglish
+              ? 'This rule uses Persistent Dynamic IP and Port, which requires PAN-OS 11.1.1 or later. The existing value is preserved and is not editable on this release.'
+              : '该规则使用持久动态 IP 和端口，需要 PAN-OS 11.1.1 或更高版本；当前版本会保留已有值但不可修改。'}
+          </Notice>
+        ) : null}
 
-        {translationType === 'dynamic-ip-and-port' ? (
+        {isDynamicPort ? (
           <>
             <Field label="转换方式">
               <div className="segmented">
@@ -339,18 +478,42 @@ export function NatForm({ record, onClose }: NatFormProps): JSX.Element {
         ) : null}
 
         {translationType === 'dynamic-ip' ? (
-          <Field label="转换后地址" required hint="输入 IP 或范围后按 Enter，可添加多个。">
-            <MultiSelect
-              value={translatedAddresses}
-              onChange={setTranslatedAddresses}
-              options={[]}
-              allowCustom
-              exclusiveAny={false}
-              placeholder="输入 IP 或范围后回车..."
-              disabled={saving}
-              emptyText="输入后按 Enter 添加"
-            />
-          </Field>
+          <>
+            <Field label="转换后地址" required hint="输入 IP 或范围后按 Enter，可添加多个。">
+              <MultiSelect
+                value={translatedAddresses}
+                onChange={setTranslatedAddresses}
+                options={[]}
+                allowCustom
+                exclusiveAny={false}
+                placeholder="输入 IP 或范围后回车..."
+                disabled={saving}
+                emptyText="输入后按 Enter 添加"
+              />
+            </Field>
+            <Field label="回退转换接口" hint="可选；回退到该接口地址，与回退转换后地址二选一。">
+              <DatalistInput
+                options={snapshot.interfaces}
+                value={fallbackInterface}
+                onChange={(event) => setFallbackInterface(event.target.value)}
+                placeholder="例如 ethernet1/2"
+                disabled={saving}
+                spellCheck={false}
+              />
+            </Field>
+            <Field label="回退转换后地址" hint="可选；回退到地址池，输入 IP 或范围后按 Enter。">
+              <MultiSelect
+                value={fallbackAddresses}
+                onChange={setFallbackAddresses}
+                options={[]}
+                allowCustom
+                exclusiveAny={false}
+                placeholder="输入 IP 或范围后回车..."
+                disabled={saving}
+                emptyText="输入后按 Enter 添加"
+              />
+            </Field>
+          </>
         ) : null}
 
         {translationType === 'static-ip' ? (
@@ -376,25 +539,110 @@ export function NatForm({ record, onClose }: NatFormProps): JSX.Element {
         ) : null}
 
         <div className="form-section-title">目的地址转换</div>
-        <div className="form-grid-2">
-          <Field label="转换后目的地址" hint="可选，例如将公网地址转换为内网服务器地址。">
-            <TextInput
-              value={destAddress}
-              onChange={(event) => setDestAddress(event.target.value)}
-              placeholder="例如 10.0.0.100"
-              disabled={saving}
-              spellCheck={false}
-            />
-          </Field>
-          <Field label="转换后端口" hint="可选，1-65535，仅填写数字。">
-            <TextInput
-              value={destPort}
-              onChange={(event) => setDestPort(event.target.value.replace(/[^\d]/g, ''))}
-              placeholder="例如 8080"
-              disabled={saving}
-            />
-          </Field>
-        </div>
+        <Field label="目的转换模式" hint="静态目的转换与动态目的转换互斥。">
+          <SelectInput
+            value={destMode}
+            onChange={(event) => setDestMode(event.target.value as 'none' | 'static' | 'dynamic')}
+            disabled={saving}
+          >
+            <option value="none">不转换目的地址</option>
+            <option value="static">静态地址/端口转换</option>
+            <option value="dynamic" disabled={natType !== 'ipv4'}>动态目的转换</option>
+          </SelectInput>
+        </Field>
+        {destMode === 'static' ? (
+          <div className="form-grid-2">
+            <Field label="转换后目的地址" hint="可选，例如将公网地址转换为内网服务器地址。">
+              <TextInput
+                value={destAddress}
+                onChange={(event) => setDestAddress(event.target.value)}
+                placeholder="例如 10.0.0.100"
+                disabled={saving}
+                spellCheck={false}
+              />
+            </Field>
+            <Field label="转换后端口" hint={natType === 'nptv6' ? 'NPTv6 不支持目的端口转换。' : '可选，1-65535，仅填写数字。'}>
+              <TextInput
+                value={destPort}
+                onChange={(event) => setDestPort(event.target.value.replace(/[^\d]/g, ''))}
+                placeholder="例如 8080"
+                disabled={saving || natType === 'nptv6'}
+              />
+            </Field>
+            <Field label="DNS Rewrite" hint="仅 IPv4 NAT 可用；可指定反向或正向重写。">
+              <div className="checkbox-stack">
+                <Checkbox
+                  checked={dnsRewrite}
+                  onChange={(event) => setDnsRewrite(event.target.checked)}
+                  label="启用 DNS Rewrite"
+                  disabled={saving || natType !== 'ipv4'}
+                />
+                {dnsRewrite ? (
+                  <SelectInput
+                    value={dnsDirection}
+                    onChange={(event) => setDnsDirection(event.target.value === 'forward' ? 'forward' : 'reverse')}
+                    disabled={saving || natType !== 'ipv4'}
+                  >
+                    <option value="reverse">reverse</option>
+                    <option value="forward">forward</option>
+                  </SelectInput>
+                ) : null}
+              </div>
+            </Field>
+          </div>
+        ) : null}
+        {destMode === 'dynamic' ? (
+          <div className="form-grid-2">
+            <Field label="动态目的地址" hint="可选；动态目的转换的目标地址。">
+              <TextInput
+                value={dynamicDestAddress}
+                onChange={(event) => setDynamicDestAddress(event.target.value)}
+                placeholder="例如 10.0.0.100"
+                disabled={saving}
+                spellCheck={false}
+              />
+            </Field>
+            <Field label="动态目的端口" hint="可选，1-65535，仅填写数字。">
+              <TextInput
+                value={dynamicDestPort}
+                onChange={(event) => setDynamicDestPort(event.target.value.replace(/[^\d]/g, ''))}
+                placeholder="例如 8080"
+                disabled={saving}
+              />
+            </Field>
+            <Field label="会话分发方式">
+              <SelectInput
+                value={dynamicDistribution}
+                onChange={(event) => setDynamicDistribution(event.target.value)}
+                disabled={saving}
+              >
+                <option value="round-robin">round-robin</option>
+                <option value="source-ip-hash">source-ip-hash</option>
+                <option value="ip-modulo">ip-modulo</option>
+                <option value="ip-hash">ip-hash</option>
+                <option value="least-sessions">least-sessions</option>
+              </SelectInput>
+            </Field>
+          </div>
+        ) : null}
+
+        <Field label="按标记分组规则" hint="可选，选择已定义的标签作为分组标记。">
+          <SelectInput
+            value={groupTag}
+            onChange={(event) => setGroupTag(event.target.value)}
+            disabled={saving}
+          >
+            <option value="">无</option>
+            {groupTag && !snapshot.tags.includes(groupTag) ? (
+              <option value={groupTag}>{groupTag}</option>
+            ) : null}
+            {snapshot.tags.map((tag) => (
+              <option key={tag} value={tag}>
+                {tag}
+              </option>
+            ))}
+          </SelectInput>
+        </Field>
 
         <Field label="标签" hint="只能使用已在防火墙上定义的标签。">
           <MultiSelect

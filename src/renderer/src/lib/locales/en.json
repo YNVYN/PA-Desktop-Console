@@ -4267,7 +4267,1524 @@
     "模式名称必须唯一。": "Pattern names must be unique.",
     "模式类型": "Pattern Type",
     "请至少添加一个模式。": "Add at least one pattern.",
-    "请输入数据模式配置文件名称。": "Enter a data pattern profile name."
+    "请输入数据模式配置文件名称。": "Enter a data pattern profile name.",
+    "Active/Active HA 绑定": "Active/Active HA Binding",
+    "FQDN 地址对象": "FQDN address object",
+    "both（两者）": "both",
+    "三层接口可加入一个虚拟路由器；选择“未分配”会从所有虚拟路由器中移除该接口。": "Layer3 interfaces can join one virtual router. Leave unassigned to remove the interface from all virtual routers.",
+    "下一跳 FQDN 对象": "Next Hop FQDN Object",
+    "下一跳 IP / 地址对象": "Next Hop IP / Address",
+    "下一跳或监控 IP 不可达时停用此规则": "Disable this rule if nexthop/monitor IP is unreachable",
+    "中玫瑰": "Medium Rose",
+    "中紫": "Medium Violet",
+    "中蓝": "Medium Blue",
+    "仅 forward 操作使用出接口、下一跳、监控与不可达选项。": "Only actions “forward” use egress interface, next hop, monitor and unreachable options.",
+    "仅列出与当前接口类型一致的安全域；选择“未分配”会从安全域中移除该接口。": "Only zones of the same interface type are listed. Leave unassigned to remove the interface from zones.",
+    "仅在设备处于 Active/Active HA 时生效；默认值为 both。": "Only applies when the device is in Active/Active HA. The default is both.",
+    "以专用界面配置策略路由的源/目的、应用服务、转发、监控与 HA 选项；修改写入候选配置，提交后生效。": "Configure PBF source/destination, application/service, forwarding, monitoring and HA options with a dedicated form; changes are written to the candidate configuration.",
+    "例如 198.51.100.1": "e.g. 198.51.100.1",
+    "例如 pbf-outbound": "e.g. pbf-outbound",
+    "保存后写入候选配置，需另行提交。": "The candidate configuration is updated; commit separately.",
+    "保存规则": "Save Rule",
+    "兰花紫": "Orchid",
+    "创建后名称不可修改；颜色与注释可以继续编辑。": "The name is fixed after creation; color and comments remain editable.",
+    "创建带颜色与注释的标记，供对象与策略引用。": "Create tags with colors and comments for objects and policies.",
+    "创建规则，将匹配的流量转发到指定下一跳。": "Create a rule to forward matching traffic through a next hop.",
+    "午夜蓝": "Midnight Blue",
+    "只能选择已存在的 FQDN 地址对象。": "Only existing FQDN address objects are valid.",
+    "可选择常用应用，也可输入自定义应用名称。": "Pick common applications or type a custom application name.",
+    "可选的规则分组标记，会显示在规则列表中。": "Optional group tag shown in the rule list.",
+    "名称唯一，创建后不可修改。": "Unique name; cannot be renamed after creation.",
+    "地址、地址组、外部动态列表或 any": "Addresses, address groups, EDLs or any",
+    "基于策略的转发": "Policy Based Forwarding",
+    "填写单播 IP 地址或已存在的 IPv4/IPv6 地址对象。": "Enter a unicast IP address or an existing IPv4/IPv6 address object.",
+    "天蓝": "Azure Blue",
+    "字段与默认值按 PAN-OS 11.x 的 PBF 表单对齐；WebUI 的 Target 页签仅用于 Panorama 管理的配置，这里不显示。": "Fields and defaults follow the PAN-OS 11.x PBF form. The WebUI target tab only applies to Panorama-managed configurations and is not shown here.",
+    "安全域与路由": "Zone & Routing",
+    "对称返回下一跳地址列表": "Symmetric Return Next Hop Addresses",
+    "将接口加入匹配类型的安全域；三层接口还可加入虚拟路由器。成员变更会与接口一起写入候选配置。": "Assign the interface to a matching security zone and, for Layer3 interfaces, a virtual router. Membership changes are saved together with the interface.",
+    "尚无匹配类型的安全域；请先在「网络 > 安全域」中创建。": "No matching security zones exist yet. Create one in Network > Zones first.",
+    "尚无虚拟路由器；请先在「网络 > 虚拟路由器」中创建。": "No virtual routers exist yet. Create one in Network > Virtual Routers first.",
+    "带有 PAN-OS 颜色与注释的标记，可在对象和策略中引用。": "Tags with PAN-OS colors and comments; they can be assigned to objects and policies.",
+    "应用程序或 any": "Applications or any",
+    "当前菜单位置": "Current menu location",
+    "按标记分组规则": "Group Rules By Tag",
+    "搜索标记...": "Search tags...",
+    "搜索策略路由...": "Search PBF rules...",
+    "新建标记": "New tag",
+    "新建策略路由规则": "New PBF Rule",
+    "服务或 any": "Services or any",
+    "未分配": "Unassigned",
+    "标记名称": "Tag name",
+    "栗棕色": "Chestnut",
+    "栗色": "Maroon",
+    "桃色": "Peach",
+    "棕色": "Brown",
+    "森林绿": "Forest Green",
+    "橄榄色": "Olive",
+    "橙色": "Orange",
+    "每一项必须是 IP 地址，按回车添加。": "Each entry must be an IP address. Press Enter to add.",
+    "没有匹配的标记": "No matching tags",
+    "没有匹配的策略路由": "No matching PBF rules",
+    "洋红": "Magenta",
+    "浅灰": "Light Gray",
+    "浅绿": "Light Green",
+    "源安全域": "Source Zone",
+    "源类型": "Source Type",
+    "灰色": "Gray",
+    "用户、用户组或 any": "Users, user groups or any",
+    "监控 IP 地址": "Monitor IP Address",
+    "监控 IP 必须是有效的 IP 地址。": "Monitor IP must be a valid IP address.",
+    "目的/应用/服务": "Destination/Application/Service",
+    "策略 > 基于策略的转发": "Policies > Policy Based Forwarding",
+    "策略路由规则页签": "PBF rule tabs",
+    "紫色": "Purple",
+    "紫蓝": "Violet Blue",
+    "红木色": "Mahogany",
+    "红橙色": "Red-Orange",
+    "红紫": "Red Violet",
+    "红色": "Red",
+    "绿松石蓝": "Turquoise Blue",
+    "绿色": "Green",
+    "编辑标记": "Edit tag",
+    "编辑策略路由规则": "Edit PBF Rule",
+    "蓝灰": "Blue Gray",
+    "蓝紫": "Blue Violet",
+    "蓝色": "Blue",
+    "蓟紫": "Thistle",
+    "蔚蓝": "Cerulean Blue",
+    "薰衣草": "Lavender",
+    "虚拟线": "Virtual Wire",
+    "赭色": "Burnt Sienna",
+    "返回上一页": "Back",
+    "还没有标记": "No tags yet",
+    "还没有策略路由规则": "No PBF rules yet",
+    "选择 “any” 时使用空 zone/interface 分支（PBF 的任意源写法）。": "Choose “any” to use an empty zone/interface branch (the native PBF form for any).",
+    "选择出接口": "Select an egress interface",
+    "选择或输入...": "Select or type...",
+    "选择或输入标记...": "Select or type tags...",
+    "配置不可达处理或监控 IP 时必须选择。": "Required when unreachable handling or a monitor IP is used.",
+    "配置不可达处理或监控 IP 时，必须选择监控配置文件。": "A monitor profile is required when unreachable handling or a monitor IP is configured.",
+    "配置节点": "Configuration node",
+    "重新读取": "Reload",
+    "金色": "Gold",
+    "钴蓝": "Cobalt Blue",
+    "铜色": "Copper",
+    "青柠色": "Lime",
+    "青色": "Cyan",
+    "鲑鱼色": "Salmon",
+    "黄橙色": "Yellow-Orange",
+    "黄色": "Yellow",
+    "黑色": "Black",
+    "1–65535，默认 10。": "1–65535; default 10.",
+    "40–300 字节，默认 40。": "40–300 bytes; default 40.",
+    "60–300 字节，默认 60。": "60–300 bytes; default 60.",
+    "Auto 自动检测物理链路；Up/Down 强制链路状态。": "Auto detects the physical link; Up/Down force the link state.",
+    "DHCP 发送的主机名最多 64 个字符。": "DHCP hostname can contain up to 64 characters.",
+    "DHCP 客户端": "DHCP Client",
+    "DHCP 默认路由度量必须是 1–65535 的整数。": "DHCP default route metric must be an integer from 1 to 65535.",
+    "DHCP 默认路由的度量值（1–65535），默认 10。": "Metric of the DHCP default route (1–65535); default 10.",
+    "IPv4 MSS 调整值": "IPv4 MSS Adjustment",
+    "IPv4 MSS 调整值必须是 40–300 的整数。": "IPv4 MSS adjustment must be an integer from 40 to 300.",
+    "IPv4 VIF / IPv6 VIF / 隧道 VIF（none）。": "IPv4 VIF / IPv6 VIF / Tunnel VIF (none).",
+    "IPv4 类型": "IPv4 Type",
+    "IPv4 配置": "IPv4 Configuration",
+    "IPv6 MSS 调整值": "IPv6 MSS Adjustment",
+    "IPv6 MSS 调整值必须是 60–300 的整数。": "IPv6 MSS adjustment must be an integer from 60 to 300.",
+    "Netflow 配置文件": "Netflow Profile",
+    "Netflow 配置文件名称最多 63 个字符。": "Netflow profile name can contain up to 63 characters.",
+    "PPPoE 服务名最多 255 个字符。": "PPPoE service name can contain up to 255 characters.",
+    "PPPoE 用户名最多 255 个字符。": "PPPoE username can contain up to 255 characters.",
+    "PPPoE 认证方式无效。": "Invalid PPPoE authentication method.",
+    "PPPoE 访问集中器最多 255 个字符。": "PPPoE access concentrator can contain up to 255 characters.",
+    "PPPoE 默认路由度量必须是 1–65535 的整数。": "PPPoE default route metric must be an integer from 1 to 65535.",
+    "SD-WAN 协议无效。": "Invalid SD-WAN protocol.",
+    "SD-WAN 接口配置文件": "SD-WAN Interface Profile",
+    "SD-WAN 接口配置文件名称最多 31 个字符。": "SD-WAN interface profile name can contain up to 31 characters.",
+    "SD-WAN 逻辑接口不是普通三层接口：它定义 VIF 协议并绑定成员接口，不写 IPv4/IPv6 或 MTU。": "SD-WAN logical interfaces are not routed Layer3 interfaces: they define a VIF protocol and bind member interfaces, without IPv4/IPv6 or MTU fields.",
+    "SD-WAN 链路 IPv6": "IPv6 on SD-WAN Link",
+    "SD-WAN 链路标记最多 127 个字符。": "SD-WAN link tag can contain up to 127 characters.",
+    "SD-WAN 集群名称最多 64 个字符。": "SD-WAN cluster name can contain up to 64 characters.",
+    "auto（自动选择）": "auto (auto-select)",
+    "为此接口导出流记录。": "Export flow records for this interface.",
+    "允许在此接口上使用所选管理服务。": "Allow selected management services on this interface.",
+    "发送主机名": "Send Hostname",
+    "启用 DHCP 客户端": "Enable DHCP Client",
+    "启用 PPPoE": "Enable PPPoE",
+    "启用 PPPoE 时必须填写密码。": "A password is required when PPPoE is enabled.",
+    "启用 PPPoE 时必须填写用户名。": "A username is required when PPPoE is enabled.",
+    "启用 SD-WAN 链路时必须选择 SD-WAN 接口配置文件。": "An SD-WAN interface profile is required when SD-WAN link settings are enabled.",
+    "启用 SD-WAN 链路设置": "Enable SD-WAN Link Settings",
+    "启用 SD-WAN 链路设置时必须选择。": "Required when SD-WAN link settings are enabled.",
+    "在此 SD-WAN 链路上启用 IPv6": "Enable IPv6 on this SD-WAN link",
+    "在此接口启用 LLDP": "Enable LLDP on this interface",
+    "字段与默认值按 PAN-OS 11.x 行为配置；Target 页签仅用于 Panorama 管理的配置，这里不显示。": "Fields and defaults follow PAN-OS 11.x behavior. Target only applies to Panorama-managed configurations and is not shown here.",
+    "安全域与虚拟路由器中的归属会自动清理；其它引用或策略需要一并检查。": "Zone and virtual router memberships are removed automatically; check other references or policies separately.",
+    "尚无 LLDP 配置文件；请先在「网络 > 网络配置文件 > LLDP Profile」中创建。": "No LLDP profiles exist yet; create one under Network > Network Profiles > LLDP Profile first.",
+    "尚无 Netflow 服务器配置文件；请先在「设备 > 服务器配置文件 > Netflow」中创建。": "No Netflow server profiles exist yet; create one under Device > Server Profiles > Netflow first.",
+    "尚无 SD-WAN 接口配置文件；请先在「网络 > 网络配置文件 > SD-WAN 接口配置文件」中创建。": "No SD-WAN interface profiles exist yet; create one under Network > Network Profiles > SD-WAN Interface Profile first.",
+    "尚无接口管理配置文件；请先在「网络 > 网络配置文件 > 接口管理」中创建。": "No interface management profiles exist yet; create one under Network > Network Profiles > Interface Mgmt first.",
+    "尚无标记；请先在「对象 > 标记」中创建。": "No tags exist yet; create one under Objects > Tags first.",
+    "已有密码；留空保持不变。": "A password is already set; leave blank to keep it.",
+    "接口管理配置文件名称最多 31 个字符。": "Interface management profile name can contain up to 31 characters.",
+    "最多 64 个字符。": "Up to 64 characters.",
+    "最多 64 个字符，发送给 DHCP 服务器。": "Up to 64 characters; sent to the DHCP server.",
+    "服务名": "Service",
+    "留空保持当前密码": "Leave blank to keep current password",
+    "自动创建默认路由": "Create Default Route",
+    "访问集中器": "Access Concentrator",
+    "调整 TCP MSS": "Adjust TCP MSS",
+    "选择 “any” 时保持源安全域/接口为空，表示任意源。": "Choose “any” to leave the source zone/interface empty, which means any source.",
+    "选择以太网或隧道接口...": "Select Ethernet or tunnel interfaces...",
+    "选择共享标记作为 SD-WAN 链路标记。": "Select a shared tag to use as the SD-WAN link tag.",
+    "选择已启用 SD-WAN 链路设置的以太网或隧道接口，加入此 SD-WAN VIF。": "Select Ethernet or tunnel interfaces with SD-WAN link settings enabled to join this SD-WAN VIF.",
+    "选择接口获取 IPv4 地址的方式，并填写对应选项。": "Choose how the interface obtains its IPv4 address, then configure the matching options.",
+    "选择配置文件": "Select a profile",
+    "配置接口管理 / Netflow Profile、LLDP 与 TCP MSS 调整；其它现有配置会保留。": "Bind management/netflow profiles, LLDP and TCP MSS adjustment. Other existing settings are preserved.",
+    "链路标记": "Link Tag",
+    "链路状态无效。": "Invalid link state.",
+    "集群名称": "Cluster Name",
+    "静态地址使用地址列表；DHCP 与 PPPoE 使用客户端配置。": "Static uses the address list; DHCP and PPPoE use the client configuration.",
+    "默认路由度量": "Default Route Metric",
+    "DHCPv6 客户端": "DHCPv6 Client",
+    "DHCPv6 默认路由度量必须是 1–65535 的整数。": "DHCPv6 default route metric must be an integer from 1 to 65535.",
+    "IPv6 地址 / 地址对象": "IPv6 ADDRESS / ADDRESS OBJECT",
+    "IPv6 模式": "IPv6 Mode",
+    "IPv6 配置": "IPv6 Configuration",
+    "仅 Layer3 模式或逻辑接口支持配置 IPv4/IPv6 地址。": "IPv4/IPv6 addresses are only available in Layer3 mode or on logical interfaces.",
+    "例如 2001:db8::1/64": "for example 2001:db8::1/64",
+    "尚未配置 IPv6 地址。": "No IPv6 address yet.",
+    "当前 IPv6 使用 PPPoEv6 模式；保留现有配置，暂不在此编辑。": "IPv6 uses PPPoEv6 on this interface. The existing configuration is preserved and is not edited here.",
+    "当前 IPv6 使用继承模式；保留现有配置，暂不在此编辑。": "IPv6 is inherited on this interface. The existing configuration is preserved and is not edited here.",
+    "当前接口的 IPv6 使用 PPPoEv6 模式；本页保留现有配置，暂不在此编辑。": "IPv6 on this interface uses PPPoEv6. The existing configuration is preserved and is not edited here.",
+    "当前接口的 IPv6 使用继承模式；本页保留现有配置，暂不在此编辑。": "IPv6 on this interface is inherited. The existing configuration is preserved and is not edited here.",
+    "接受 IPv6 路由器通告的默认路由。": "Accept the default route advertised by the IPv6 router.",
+    "接受 RA 路由": "Accept RA Route",
+    "接受路由器通告路由": "Accept Router Advertised Route",
+    "接口模式创建后不可在此修改。": "Interface mode cannot be changed here after creation.",
+    "添加 IPv6 地址": "Add IPv6 Address",
+    "移除 IPv6 地址": "Remove IPv6 address",
+    "配置 IPv6 静态地址或 DHCPv6 客户端；停用会移除接口上的 IPv6 配置。": "Configure static IPv6 addresses or the DHCPv6 client; disabling removes IPv6 configuration from this interface.",
+    "静态 IPv6": "Static IPv6",
+    "ARP / NDP 配置": "ARP / NDP Configuration",
+    "ARP 表": "ARP Table",
+    "NDP 代理地址": "NDP Proxy Addresses",
+    "启用 NDP 代理": "Enable NDP Proxy",
+    "尚未配置 ARP 项。": "No ARP entries yet.",
+    "尚未配置 NDP 代理地址。": "No NDP proxy addresses yet.",
+    "添加 ARP 项": "Add ARP Entry",
+    "添加 NDP 地址": "Add NDP Address",
+    "移除 ARP 项": "Remove ARP entry",
+    "移除 NDP 地址": "Remove NDP address",
+    "配置静态 ARP 项与 NDP 代理地址；空行会在保存时忽略。": "Configure static ARP entries and NDP proxy addresses. Empty rows are ignored when saving.",
+    "LLDP 配置文件名称最多 63 个字符。": "LLDP profile name can contain up to 63 characters.",
+    "为匹配的流量指定应用程序替代；修改写入候选配置，提交后生效。": "Override application identification for matching traffic. Changes are written to the candidate configuration.",
+    "例如 dns-override": "e.g. dns-override",
+    "创建规则，以自定义协议和端口替代应用识别结果。": "Create a rule to override application identification with a custom protocol and port.",
+    "协议 / 端口": "Protocol / Port",
+    "单个应用程序名称，可为预定义或自定义应用。": "Single application name, predefined or custom.",
+    "地址、地址组、外部动态列表或 any。": "Addresses, address groups, EDLs or any.",
+    "应用程序替代": "Application Override",
+    "应用程序替代规则页签": "Application override rule tabs",
+    "搜索应用程序替代...": "Search application overrides...",
+    "新建应用程序替代规则": "New Application Override Rule",
+    "有效值 0–65535：单个端口、范围（80-100）或逗号分隔的多个值（80,90-100）。": "Valid values 0–65535: single ports, ranges (80-100) or comma-separated values (80,90-100).",
+    "没有匹配的应用程序替代": "No matching application overrides",
+    "策略 > 应用程序替代": "Policies > Application Override",
+    "编辑应用程序替代规则": "Edit Application Override Rule",
+    "还没有应用程序替代规则": "No application overrides yet",
+    "选择“any”匹配所有源区域。": "Choose “any” to match all source zones.",
+    "选择“any”匹配所有目的区域。": "Choose “any” to match all destination zones.",
+    "选择区域或 any": "Select zones or any",
+    "选择或输入地址...": "Select or type addresses...",
+    "（取反）": "(negated)",
+    "同一时间只保留一个分支；切换会在保存时移除其它分支。": "Only one branch is kept at a time; switching removes the other branches on save.",
+    "此联合节点没有可用的分支。": "This union node has no available branches.",
+    "1–1440 分钟，默认 60。": "1–1440 minutes; default 60.",
+    "URL 类别或 any。": "URL categories or any.",
+    "例如 auth-web": "e.g. auth-web",
+    "创建规则，对匹配流量要求认证或绕过 Web 代理认证。": "Create a rule to require authentication or bypass web proxy authentication for matching traffic.",
+    "可选，日志转发配置名称。": "Optional log forwarding profile name.",
+    "启用绕过 Web 代理认证后，保存时会把源/目的匹配字段与服务设为 any、移除认证强制对象并取消目的地址取反；URL 类别只能选择自定义类别。": "When bypass is enabled, source/destination matching fields and service are forced to any, the enforcement object is removed, and destination negation is cleared on save. URL category may only use custom categories.",
+    "尚无自定义 URL 类别。": "No custom URL categories yet.",
+    "尚无认证强制对象。": "No authentication enforcement objects yet.",
+    "已启用绕过 Web 代理认证：不会写入认证强制对象。": "Bypass is enabled: authentication enforcement is not written.",
+    "已启用绕过 Web 代理认证：服务会在保存时设为 any；URL 类别只能选择自定义类别。": "Bypass is enabled: service is forced to any on save. Only custom URL categories are available for the URL category.",
+    "已启用绕过 Web 代理认证：源区域、地址、用户与设备固定为 any，不可编辑。": "Bypass is enabled: source zone, address, user and device are forced to any and cannot be edited.",
+    "已启用绕过 Web 代理认证：目的区域、地址与设备固定为 any，目的地址取反会被清除。": "Bypass is enabled: destination zone, address and device are forced to any, and destination negation is cleared.",
+    "搜索认证策略...": "Search authentication policies...",
+    "新建认证策略规则": "New Authentication Policy Rule",
+    "没有匹配的认证策略": "No matching authentication policies",
+    "没有可用的 URL 类别。": "No URL categories.",
+    "用户或 any": "Users or any",
+    "策略 > 认证": "Policies > Authentication",
+    "绕过": "Bypass",
+    "绕过模式下只能选择自定义 URL 类别；留空则不写入 URL 类别。": "Bypass mode only allows custom URL categories. Leave empty to omit URL category.",
+    "编辑认证策略规则": "Edit Authentication Policy Rule",
+    "认证强制 / 绕过": "Enforcement / Bypass",
+    "认证策略": "Authentication Policy",
+    "认证策略规则页签": "Authentication policy rule tabs",
+    "设备或 any": "Devices or any",
+    "请选择认证强制对象，或启用绕过 Web 代理认证。": "Select an authentication enforcement object, or enable bypass.",
+    "超时": "Timeout",
+    "还没有认证策略规则": "No authentication policies yet",
+    "选择 URL 类别或 any": "Select URL categories or any",
+    "选择自定义 URL 类别...": "Select custom URL categories...",
+    "配置认证与 Web 代理绕过规则；修改写入候选配置，提交后生效。": "Configure authentication and web proxy bypass rules. Changes are written to the candidate configuration.",
+    "DoS 保护策略规则页签": "DoS protection policy rule tabs",
+    "Protect 动作需要至少一个聚合或分类 DoS 配置文件，但当前都不存在。": "Protect action needs an aggregate or classified DoS profile, but none exist yet.",
+    "仅可选择类型为 aggregate 的 DoS 配置文件。": "Only DoS profiles of type aggregate are available.",
+    "仅可选择类型为 classified 的 DoS 配置文件。": "Only DoS profiles of type classified are available.",
+    "例如 dos-web": "e.g. dos-web",
+    "分类地址": "Classification Address",
+    "分类配置文件使用的地址判定条件。": "Address criterion used by the classified profile.",
+    "创建规则，对匹配的区域或接口流量执行拒绝、允许或保护动作。": "Create a rule to deny, allow or protect matching zone/interface traffic.",
+    "可选，计划名称。": "Optional schedule name.",
+    "尚无分类 DoS 配置文件。": "No classified DoS profiles exist yet.",
+    "尚无聚合 DoS 配置文件。": "No aggregate DoS profiles exist yet.",
+    "当前离线：DoS 保护策略编辑已禁用。": "Offline: editing is disabled.",
+    "搜索 DoS 保护策略...": "Search DoS protection policies...",
+    "新建 DoS 保护策略": "New DoS Protection Policy",
+    "没有匹配的 DoS 保护策略": "No matching DoS protection policies",
+    "源/目的区域或接口至少需要选择一个值；不能使用 any。": "Source and destination zone/interface need at least one value; any is not accepted.",
+    "源/目的地址和服务至少需要一个值。": "Source/Destination Address and Service need at least one value.",
+    "策略 > DoS 保护": "Policies > DoS Protection",
+    "编辑 DoS 保护策略": "Edit DoS Protection Policy",
+    "聚合配置文件": "Aggregate Profile",
+    "至少选择一个值；DoS 源区域/接口不接受 any。": "Select at least one value. any is not accepted for DoS source zone/interface.",
+    "至少选择一个值；不接受 any；目的区域可选 multicast。": "Select at least one value. any is not accepted; multicast is available for destination zone.",
+    "还没有 DoS 保护策略": "No DoS protection policies yet",
+    "选择或输入源接口": "Select or type source interfaces",
+    "选择或输入目的接口": "Select or type destination interfaces",
+    "选择源区域": "Select source zones",
+    "选择目的区域": "Select destination zones",
+    "配置基于区域或接口的 DoS 保护规则；修改写入候选配置，提交后生效。": "Configure zone or interface based DoS protection rules. Changes are written to the candidate configuration.",
+    "DoS 源/目的区域或接口不能使用 any。": "DoS source/destination zone or interface cannot be any.",
+    "SD-WAN 策略规则页签": "SD-WAN policy rule tabs",
+    "SD-WAN 策略读取失败：": "Failed to load SD-WAN policies: ",
+    "SaaS 质量配置文件": "SaaS Quality Profile",
+    "SaaS 质量配置文件与纠错配置文件不能同时选择。": "SaaS quality profile and error correction profile cannot both be selected.",
+    "仅列出三层区域。": "Only layer3 zones are available.",
+    "例如 sdwan-web": "e.g. sdwan-web",
+    "创建规则，根据路径质量与流量分发配置文件引导流量。": "Create a rule to steer traffic using path quality and traffic distribution profiles.",
+    "删除 SD-WAN 策略": "Delete SD-WAN Policy",
+    "可选；不能与 SaaS 质量配置文件同时选择。": "Optional. Cannot be combined with SaaS quality.",
+    "可选；不能与纠错配置文件同时选择。": "Optional. Cannot be combined with error correction.",
+    "尚无 SaaS 质量配置文件。": "No SaaS quality profiles exist yet.",
+    "尚无流量分发配置文件。": "No traffic distribution profiles exist yet.",
+    "尚无纠错配置文件。": "No error correction profiles exist yet.",
+    "尚无路径质量配置文件。": "No path quality profiles exist yet.",
+    "已存在同名 SD-WAN 策略。": "An SD-WAN policy with this name already exists.",
+    "应用、应用组、应用过滤器或 any。": "Applications, application groups, filters or any.",
+    "应用与服务": "Application & Service",
+    "当前 SD-WAN 策略的修改尚未保存，关闭后会丢失。": "Changes to this SD-WAN policy will be lost on close.",
+    "当前离线：SD-WAN 策略编辑已禁用。": "Offline: editing is disabled.",
+    "必填；仅列出路径质量配置文件。": "Required. Only path quality profiles are available.",
+    "必填；选择流量在链路间的分发方式。": "Required. Select how traffic is distributed across links.",
+    "搜索 SD-WAN 策略...": "Search SD-WAN policies...",
+    "新建 SD-WAN 策略": "New SD-WAN Policy",
+    "服务、服务组或 any。": "Services, service groups or any.",
+    "没有匹配的 SD-WAN 策略": "No matching SD-WAN policies",
+    "流量分发": "Traffic Distribution",
+    "流量分发配置文件": "Traffic Distribution Profile",
+    "源/目的、应用和服务至少需要一个值。": "Source/Destination, Application and Service need at least one value.",
+    "策略 > SD-WAN": "Policies > SD-WAN",
+    "纠错": "Error correction",
+    "纠错配置文件": "Error Correction Profile",
+    "编辑 SD-WAN 策略": "Edit SD-WAN Policy",
+    "编辑并保存时会自动保留已有的 NAT 会话故障切换设置。": "Existing NAT session failover settings are preserved automatically when the rule is saved.",
+    "请输入 SD-WAN 策略名称。": "Enter an SD-WAN policy name.",
+    "请选择流量分发配置文件。": "Select a traffic distribution profile.",
+    "请选择路径质量配置文件。": "Select a path quality profile.",
+    "路径质量": "Path Quality",
+    "路径质量配置文件": "Path Quality Profile",
+    "路径选择": "Path Selection",
+    "还没有 SD-WAN 策略": "No SD-WAN policies yet",
+    "选择或输入应用...": "Select or type applications...",
+    "选择或输入服务...": "Select or type services...",
+    "配置 SD-WAN 路径选择策略；修改写入候选配置，提交后生效。": "Configure SD-WAN path selection policies. Changes are written to the candidate configuration.",
+    "SD-WAN 策略": "SD-WAN Policy",
+    "SaaS / 纠错": "SaaS / Error Correction",
+    "1 表示检测一层隧道；2 同时检测隧道内的隧道。": "1 inspects one tunnel level; 2 also inspects tunnels inside tunnels.",
+    "ID 或 100-200,300": "ID or 100-200,300",
+    "VNI 名称": "VNI name",
+    "VXLAN 返回源": "return VXLAN",
+    "严格头部检查失败时丢包": "Drop if strict header check fails",
+    "严格检查失败丢包": "drop strict fail",
+    "仅接受 gre、gtp、ipsec 和 vxlan 四个协议关键字。": "Only gre, gtp, ipsec and vxlan are accepted; VPN/tunnel protocols are written using those keywords.",
+    "会话开始时记录日志": "Log at session start",
+    "会话结束时记录日志": "Log at session end",
+    "例如 tunnel-inspect": "e.g. tunnel-inspect",
+    "创建规则，对 GRE、GTP-U、IPSec 或 VXLAN 隧道进行检测。": "Create a rule to inspect GRE, GTP-U, IPSec or VXLAN tunnels.",
+    "可选 VXLAN VNI 列表；名称必填，ID 支持 0–16777215、范围（100-200）或逗号分隔值；不配置表示所有 VNI。": "Optional VXLAN VNI list. Name is required; ID accepts 0–16777215, ranges (100-200) or comma-separated values. No entries means all VNIs.",
+    "可选；最多 31 个字符。": "Optional; up to 31 characters.",
+    "可选；范围 1–16777215。": "Optional; 1–16777215.",
+    "启用安全选项": "Enable Security Options",
+    "将已检测的 VXLAN 隧道返回源": "Return scanned VXLAN tunnel to source",
+    "应用于本规则解封装后隧道流量的来源安全区域。": "Security zone applied to decapsulated tunnel traffic originating from this rule.",
+    "应用于本规则解封装后隧道流量的目的安全区域。": "Security zone applied to decapsulated tunnel traffic destined for this rule.",
+    "当前离线：隧道检测策略编辑已禁用。": "Offline: editing is disabled.",
+    "搜索隧道检测策略...": "Search tunnel inspection policies...",
+    "新建隧道检测策略": "New Tunnel Inspection Policy",
+    "更改隧道协议、将最大检测层级提高到 2，或启用/更改安全区域分配，可能影响已有 TCP 会话；已有会话可能需要 Zone Protection 中的 Reject Non-SYN TCP 设置。是否继续保存？": "Changing tunnel protocols, raising the inspection level to 2, or enabling or changing security zone assignment can affect existing TCP sessions. Existing sessions may require Reject Non-SYN TCP in Zone Protection. Continue saving?",
+    "最大隧道检测层级": "Max Tunnel Inspection Levels",
+    "未知协议丢包": "drop unknown",
+    "检测": "Inspection",
+    "检测层级必须为 1 或 2。": "Inspection level must be 1 or 2.",
+    "检测选项": "Inspection Options",
+    "没有匹配的隧道检测策略": "No matching tunnel inspection policies",
+    "添加 VNI": "Add VNI",
+    "监视器名称": "Monitor Name",
+    "监视器名称最多 31 个字符。": "Monitor name must be at most 31 characters.",
+    "监视器标记": "Monitor Tag",
+    "监视器标记必须在 1–16777215 之间。": "Monitor tag must be between 1 and 16777215.",
+    "监视选项": "Monitor Options",
+    "策略 > 隧道检测": "Policies > Tunnel Inspection",
+    "继续保存": "Continue",
+    "编辑隧道检测策略": "Edit Tunnel Inspection Policy",
+    "至少选择一个：GRE、GTP-U、非加密 IPSec 或 VXLAN。": "Select at least one: GRE, GTP-U, Non-encrypted IPSec or VXLAN.",
+    "覆盖安全策略日志设置": "Override Security Rule Log Setting",
+    "超过最大层级丢包": "drop over max",
+    "超过最大检测层级时丢包": "Drop if over max inspection level",
+    "还没有隧道检测策略": "No tunnel inspection policies yet",
+    "配置隧道检测策略；修改写入候选配置，提交后生效。": "Configure tunnel inspection policies. Changes are written to the candidate configuration.",
+    "隧道检测": "Tunnel Inspection",
+    "隧道检测已有会话提示": "Tunnel Inspection Existing Session Warning",
+    "隧道检测策略规则页签": "Tunnel inspection policy rule tabs",
+    "隧道检测选项分区": "Tunnel inspection option sections",
+    "隧道源区域": "Tunnel Source Zone",
+    "隧道目的区域": "Tunnel Destination Zone",
+    "非加密 IPSec": "Non-encrypted IPSec",
+    "VXLAN 隧道不支持两层检测；请将最大检测层级设为 1 或移除 VXLAN。": "VXLAN tunnels cannot use two inspection levels; set max level to 1 or remove VXLAN.",
+    "尚无隧道类型区域。": "No tunnel zones exist yet.",
+    "应用于本规则解封装后隧道流量的来源安全区域；仅可选择隧道类型区域。": "Security zone applied to decapsulated tunnel traffic originating from this rule. Only tunnel zones can be selected.",
+    "应用于本规则解封装后隧道流量的目的安全区域；仅可选择隧道类型区域。": "Security zone applied to decapsulated tunnel traffic destined for this rule. Only tunnel zones can be selected.",
+    "不支持的规则类型": "Unsupported rule type",
+    "分组标记不能超过 127 个字符": "Group tag cannot exceed 127 characters",
+    "区域内 (intrazone)": "Intrazone (intrazone)",
+    "区域内规则保存时目的区域自动等于源区域。": "For intrazone rules, the destination zone is automatically set to the source zone on save.",
+    "区域间 (interzone)": "Interzone (interzone)",
+    "发送 ICMP 不可达": "Send ICMP Unreachable",
+    "可选，用于在规则列表中按标记分组。": "Optional; groups rules by tag in the rule list.",
+    "日志与会话选项": "Logging and Session Options",
+    "未找到原始规则数据，无法复制": "Original rule data was not found; unable to duplicate",
+    "禁用服务器响应检查": "Disable Server Response Inspection",
+    "通用 (universal)": "Universal (universal)",
+    "重置双方": "Reset Both",
+    "重置双方 (reset-both)": "Reset Both (reset-both)",
+    "分组标记必须引用已定义的标签": "Group tag must reference a defined tag",
+    "可选，选择已定义的标签作为分组标记。": "Optional; select a defined tag as the group tag.",
+    "未找到原始 NAT 规则数据，无法复制": "Original NAT rule data was not found; unable to duplicate",
+    "DNS Rewrite 与动态目的转换仅支持 IPv4 NAT": "DNS Rewrite and dynamic destination translation are supported only for IPv4 NAT",
+    "DNS Rewrite 仅支持 IPv4 NAT": "DNS Rewrite is supported only for IPv4 NAT",
+    "HA 活动-活动绑定": "HA Active-Active Binding",
+    "NPTv6 不支持动态源地址转换": "NPTv6 does not support dynamic source translation",
+    "NPTv6 不支持动态源地址转换与动态目的转换。": "NPTv6 does not support dynamic source or dynamic destination translation.",
+    "NPTv6 不支持动态目的地址转换": "NPTv6 does not support dynamic destination translation",
+    "NPTv6 不支持目的端口转换。": "NPTv6 does not support destination port translation.",
+    "不支持的 HA 绑定方式": "Unsupported HA binding mode",
+    "不支持的 NAT 类型": "Unsupported NAT type",
+    "不支持的动态目的转换分发方式": "Unsupported dynamic destination distribution method",
+    "不支持的源地址转换类型": "Unsupported source translation type",
+    "不转换目的地址": "No destination translation",
+    "仅 IPv4 NAT 可用；可指定反向或正向重写。": "Available only for IPv4 NAT; choose reverse or forward rewrite.",
+    "仅在 HA Active-Active 时生效，默认 primary。": "Effective only in HA Active-Active; defaults to primary.",
+    "会话分发方式": "Session Distribution Method",
+    "动态目的地址": "Dynamic Destination Address",
+    "动态目的端口": "Dynamic Destination Port",
+    "动态目的转换": "Dynamic Destination Translation",
+    "动态目的转换地址必须是 IP 地址": "Dynamic destination address must be an IP address",
+    "动态目的转换端口必须是 1-65535 的数字": "Dynamic destination port must be a number between 1 and 65535",
+    "动态目的转换需要填写转换后目的地址": "Dynamic destination translation requires a destination address",
+    "可选；动态目的转换的目标地址。": "Optional; target address for dynamic destination translation.",
+    "可选；回退到地址池，输入 IP 或范围后按 Enter。": "Optional; fallback to an address pool. Enter an IP or range and press Enter.",
+    "可选；回退到该接口地址，与回退转换后地址二选一。": "Optional; fallback to the interface address. Use either this or fallback addresses.",
+    "启用 DNS Rewrite": "Enable DNS Rewrite",
+    "回退转换后地址": "Fallback Translated Address",
+    "回退转换接口": "Fallback Interface",
+    "回退转换接口与回退转换后地址只能配置一种": "Configure either a fallback interface or fallback addresses, not both",
+    "回退转换接口名称格式不正确": "Invalid fallback interface name",
+    "持久动态 IP 和端口 (Persistent DIPP)": "Persistent Dynamic IP and Port (Persistent DIPP)",
+    "目的转换模式": "Destination Translation Mode",
+    "目的静态转换与动态目的转换不能同时配置": "Static and dynamic destination translation cannot both be configured",
+    "静态地址/端口转换": "Static Address/Port Translation",
+    "静态目的转换与动态目的转换互斥。": "Static and dynamic destination translation are mutually exclusive.",
+    "DNS Rewrite 仅支持 IPv4 NAT。": "DNS Rewrite is supported only for IPv4 NAT.",
+    "NPTv6 不支持动态源地址转换。": "NPTv6 does not support dynamic source translation.",
+    "动态目的转换仅支持 IPv4 NAT。": "Dynamic destination translation is supported only for IPv4 NAT.",
+    "动态目的转换端口必须在 1–65535 之间。": "Dynamic destination port must be between 1 and 65535.",
+    "动态目的转换需要填写转换后目的地址。": "Dynamic destination translation requires a destination address.",
+    "回退转换接口与回退转换后地址只能配置一种。": "Configure either a fallback interface or fallback addresses, not both.",
+    "可选，区域保护配置文件名称。": "Optional zone protection profile name.",
+    "可选，用于转发扫描日志的日志设置名称。": "Optional log setting profile for forwarding scan logs.",
+    "基于上游安全处理节点建立的识别与源信息应用策略。": "Apply policies based on identification and source information established on upstream Security Processing Nodes.",
+    "外部安全域": "External Zone",
+    "外部安全域的成员为虚拟系统；本页保留已有成员，不提供接口选择。": "External zone members are virtual systems; this page preserves existing members and does not offer interface selection.",
+    "用于共享网关场景的外部安全域，当前页面保留已有虚拟系统成员": "External zone for shared-gateway deployments; existing virtual system members are preserved",
+    "用于识别用户和设备的地址、地址组或子网；输入后按 Enter 添加。": "Addresses, address groups or subnets used to identify users and devices; press Enter to add an entry.",
+    "用于隧道检测内容的安全域，不包含接口成员": "Security zone for tunnel inspection content; no interface members",
+    "用户包含列表": "User Include List",
+    "用户排除列表": "User Exclude List",
+    "编辑已有安全域时，本页未展示的其他高级字段会原样保留。": "Other advanced zone settings not shown on this page remain unchanged when editing an existing zone.",
+    "设备包含列表": "Device Include List",
+    "设备排除列表": "Device Exclude List",
+    "识别 ACL": "Identification ACLs",
+    "输入地址或子网后回车...": "Type address or subnet then Enter...",
+    "配置区域保护配置文件、数据包缓冲保护、L3/L4 头部检查与日志转发。": "Assign a Zone Protection profile, packet buffer protection, L3/L4 header inspection and log forwarding.",
+    "隧道安全域": "Tunnel Zone",
+    "隧道安全域不包含接口成员。": "Tunnel security zones do not contain interface members.",
+    "IPv4 / IPv6 静态路由": "IPv4 / IPv6 Static Routes",
+    "IPv6 下一跳，例如 2001:db8::1": "IPv6 next hop, e.g. 2001:db8::1",
+    "IPv6 目标网段，例如 2001:db8::/32": "IPv6 destination, e.g. 2001:db8::/32",
+    "OSPF、BGP 与 ECMP 等高级配置会原样保留；本页当前管理接口成员与 IPv4/IPv6 静态路由。": "Routing protocols and ECMP settings are preserved; this page manages interfaces and IPv4/IPv6 static routes.",
+    "下一跳：与目标网段同地址族的 IPv4/IPv6 地址、discard（丢弃）或 receive（接收）。": "Next hop: an IPv4/IPv6 address matching the destination family, discard, or receive.",
+    "地址族": "Family",
+    "按 WebUI 方式为虚拟路由器选择路由接口，并管理 IPv4/IPv6 静态路由；修改写入候选配置，提交后生效。": "Assign routing interfaces and manage IPv4/IPv6 static routes graphically.",
+    "每行一条路由，可用逗号、制表符或空格分隔：目标网段, 下一跳[, 出接口][, 路由名称]；会根据目标网段自动识别 IPv4 或 IPv6；以 # 开头的行会被忽略。": "One route per line. Columns can be separated by comma, tab or spaces: destination, next hop[, egress interface][, route name]. IPv4 or IPv6 is detected from the destination; lines starting with # are ignored.",
+    "请输入有效的 IPv6 目标网段，例如 2001:db8::/32。": "Enter a valid IPv6 destination network, for example 2001:db8::/32.",
+    "请输入有效的下一跳 IPv6 地址，例如 2001:db8::1。": "Enter a valid next-hop IPv6 address, for example 2001:db8::1.",
+    "GlobalProtect 卫星设置会原样保留且无法在此页编辑；目前仅可更新备注。": "GlobalProtect Satellite settings are preserved unchanged and cannot be edited on this page; only the comment can be updated.",
+    "保存此隧道时，手动密钥与 GlobalProtect 卫星分支会原样保留。": "Manual Key and GlobalProtect Satellite branches are preserved unchanged when this tunnel is saved.",
+    "手动密钥设置会原样保留且无法在此页编辑；目前仅可更新备注。": "Manual Key settings are preserved unchanged and cannot be edited on this page; only the comment can be updated.",
+    "此隧道使用 GlobalProtect 卫星。其专有设置会原样保留且无法在此页编辑；目前仅可更新备注。": "This tunnel uses GlobalProtect Satellite. Its type-specific settings are preserved unchanged and cannot be edited on this page; only the comment can be updated.",
+    "此隧道使用手动密钥。其专有设置会原样保留且无法在此页编辑；目前仅可更新备注。": "This tunnel uses Manual Key. Its type-specific settings are preserved unchanged and cannot be edited on this page; only the comment can be updated.",
+    "网关 / 对端": "Gateway / Peer",
+    "配置自动密钥 IPSec 隧道：隧道接口、IKE 网关、IPSec 加密配置文件、反重放/GRE 选项与监控。手动密钥与 GlobalProtect 卫星分支会安全保留。": "Configure Auto Key IPSec tunnels with tunnel interface, IKE gateway, crypto profile, anti-replay/GRE options and monitoring. Manual Key and GlobalProtect Satellite branches are preserved safely.",
+    "隧道类型在此不可更改；已有专有设置会原样保留。": "The tunnel type cannot be changed here; existing type-specific settings are preserved.",
+    "DHCP 中继": "DHCP Relay",
+    "DHCP 中继至少需要启用 IPv4 或 IPv6 之一。": "Enable at least DHCPv4 or DHCPv6 relay.",
+    "DHCP 服务器": "DHCP Server",
+    "DHCP 服务器至少需要配置 IP 地址池或保留地址。": "A DHCP server needs at least an IP pool or a reserved address.",
+    "DHCP 角色": "DHCP roles",
+    "DHCP 配置读取失败：": "Failed to load DHCP configuration: ",
+    "DHCPv4 中继最多支持 8 个服务器。": "A DHCPv4 relay can have at most 8 servers.",
+    "DHCPv4 中继服务器必须是有效的 IPv4 地址。": "DHCPv4 relay servers must be valid IPv4 addresses.",
+    "DHCPv4 服务器": "DHCPv4 Servers",
+    "DHCPv6 中继最多支持 8 个服务器。": "A DHCPv6 relay can have at most 8 servers.",
+    "DHCPv6 中继服务器必须是有效的 IPv6 地址。": "DHCPv6 relay servers must be valid IPv6 addresses.",
+    "DHCPv6 服务器": "DHCPv6 Servers",
+    "DNS 后缀长度需为 1–63 个字符。": "DNS suffixes must be 1–63 characters.",
+    "IPv4 地址、范围（例如 10.0.0.10-10.0.0.100）或子网（例如 10.0.0.0/24）。": "IPv4 address, range such as 10.0.0.10-10.0.0.100, or subnet such as 10.0.0.0/24.",
+    "MAC 地址": "MAC Address",
+    "“自动”会先探测网络中是否已有 DHCP 服务器，再决定是否应答。": "Auto probes for an existing DHCP server before answering requests.",
+    "中继角色与服务器角色分别存储；IPv4 中继与 IPv4 服务器不能配置在同一接口上。": "The relay role is stored independently from the server role; an IPv4 relay and an IPv4 server cannot share an interface.",
+    "为接口添加 DHCP 中继，将客户端请求转发到 DHCPv4 或 DHCPv6 服务器。": "Add a DHCP relay to forward client requests to DHCPv4 or DHCPv6 servers.",
+    "为接口添加 DHCP 服务器，向客户端分配地址、DNS、网关与地址池。": "Add a DHCP server to lease addresses, DNS, gateways and pools to clients on an interface.",
+    "主 DNS": "Primary DNS",
+    "主 NIS": "Primary NIS",
+    "主 NTP": "Primary NTP",
+    "主 WINS": "Primary WINS",
+    "保存 DHCP 中继": "Save DHCP Relay",
+    "保存 DHCP 服务器": "Save DHCP Server",
+    "保存服务器时，接口上已有的自定义 DHCP 选项会原样保留。": "Custom DHCP options already stored on this interface are preserved when the server is saved.",
+    "保留地址": "Reserved Addresses",
+    "保留地址描述最多 255 个字符。": "Reserved descriptions can be up to 255 characters.",
+    "保留地址的 MAC 格式需为 xx:xx:xx:xx:xx:xx。": "Reserved MAC addresses must use the format xx:xx:xx:xx:xx:xx.",
+    "分配前探测 IP": "Probe IP before allocating",
+    "只会删除当前角色；同一接口上的另一 DHCP 角色及其设置会保留。": "Only this role is removed. Other DHCP roles on the same interface and their settings are preserved.",
+    "可选以太网与 VLAN 接口；每个接口只能有一个服务器角色。": "Ethernet and VLAN interfaces are offered; each interface can have one server role.",
+    "可选：从 PPPoE 或上联接口继承 DHCP 设置。": "Optional: inherit DHCP settings from an interface such as a PPPoE or uplink interface.",
+    "同一接口只能配置 IPv4 DHCP 服务器或 IPv4 DHCP 中继之一。": "An interface can have either an IPv4 DHCP server or an IPv4 DHCP relay, not both.",
+    "启用 DHCPv4 中继": "Enable DHCPv4 Relay",
+    "启用 DHCPv4 中继时至少添加一个 DHCPv4 服务器地址。": "Add at least one DHCPv4 server address when IPv4 relay is enabled.",
+    "启用 DHCPv6 中继": "Enable DHCPv6 Relay",
+    "启用 DHCPv6 中继时至少添加一个 DHCPv6 服务器地址。": "Add at least one DHCPv6 server address when IPv6 relay is enabled.",
+    "地址池 / 保留": "Pools / Reserved",
+    "地址池与保留地址": "Address Pools and Reservations",
+    "备用 NIS": "Secondary NIS",
+    "备用 NTP": "Secondary NTP",
+    "备用 WINS": "Secondary WINS",
+    "子网掩码": "Subnet Mask",
+    "子网掩码必须是有效的 IPv4 地址。": "Subnet mask must be a valid IPv4 address.",
+    "尚未添加 DHCPv6 服务器。": "No DHCPv6 servers.",
+    "尚未添加保留地址。": "No reserved addresses.",
+    "尚未配置 DHCP 中继": "No DHCP relay configured",
+    "尚未配置 DHCP 服务器": "No DHCP server configured",
+    "当前没有可用于此角色的以太网或 VLAN 接口。": "No available Ethernet or VLAN interface is left for this role.",
+    "当前离线：DHCP 编辑已禁用。": "Offline: editing is disabled.",
+    "按接口管理 DHCP 服务器与中继，各角色独立保存且不会互相覆盖。IPv4 DHCP 服务器与 IPv4 DHCP 中继不能配置在同一接口上。": "Manage DHCP servers and relays by interface; each role is stored independently without overwriting the other. An IPv4 DHCP server and an IPv4 DHCP relay cannot share the same interface.",
+    "接口与模式": "Interface and Mode",
+    "提供给客户端的子网掩码。": "Subnet mask offered to clients.",
+    "提供给客户端的默认网关。": "Default gateway offered to clients.",
+    "最多 8 个 IPv4 服务器地址。": "Up to 8 IPv4 server addresses.",
+    "服务器 IPv6 地址": "Server IPv6 Address",
+    "服务器角色与中继角色分别存储；IPv4 服务器与 IPv4 中继不能配置在同一接口上。": "The server role is stored independently from the relay role; an IPv4 server and an IPv4 relay cannot share an interface.",
+    "每个保留地址都必须是有效的 IPv4 地址。": "Each reserved address must be a valid IPv4 address.",
+    "每个地址池条目必须是 IPv4 地址、IPv4 范围或 IPv4 子网。": "Each pool entry must be an IPv4 address, IPv4 range, or IPv4 subnet.",
+    "永久": "Unlimited",
+    "添加 DHCP 中继": "Add DHCP Relay",
+    "添加 DHCP 服务器": "Add DHCP Server",
+    "添加 DHCPv6 服务器": "Add DHCPv6 Server",
+    "添加保留地址": "Add Reservation",
+    "租约": "Lease",
+    "租约超时必须为 0–1000000 的整数分钟。": "Lease timeout must be a whole number from 0 to 1000000 minutes.",
+    "租约超时（分钟）": "Lease Timeout (minutes)",
+    "移除 DHCPv6 服务器": "Remove DHCPv6 server",
+    "移除保留地址": "Remove reservation",
+    "继承来源": "Inheritance Source",
+    "网关": "Gateway",
+    "网关 / 掩码": "Gateway / Mask",
+    "网关必须是有效的 IPv4 地址。": "Gateway must be a valid IPv4 address.",
+    "网络 > DHCP": "Network > DHCP",
+    "网络与 DNS": "Network and DNS",
+    "请为 DHCPv6 中继服务器选择已存在的出接口。": "Select an existing outgoing interface for the DHCPv6 relay server.",
+    "请选择尚未配置 DHCP 中继的接口。": "Select an interface that does not already have a DHCP relay.",
+    "请选择尚未配置 DHCP 服务器的接口。": "Select an interface that does not already have a DHCP server.",
+    "请选择接口。": "Select an interface.",
+    "输入 IPv4 地址后回车...": "Enter IPv4 address then Enter...",
+    "输入地址池条目后回车...": "Enter pool entry then Enter...",
+    "输入域名后缀后回车...": "Enter domain suffix then Enter...",
+    "高级 DHCP 选项（WINS、NIS、NTP、POP3、SMTP）": "Advanced DHCP options (WINS, NIS, NTP, POP3, SMTP)",
+    "DHCP 中继角色": "DHCP relay roles",
+    "DHCP 服务器角色": "DHCP server roles",
+    "只会删除选中的角色；同一接口上的另一 DHCP 角色会保留。": "Only the selected roles are removed. Another DHCP role on the same interface is preserved.",
+    "ASCII 自定义选项取值必须为 1–255 个字符。": "ASCII custom option values must be 1–255 characters.",
+    "DHCP 选项代码警告": "DHCP Option Code Warning",
+    "HEX 自定义选项取值必须为 1–510 个十六进制字符。": "HEX custom option values must be 1–510 hexadecimal characters.",
+    "IP 自定义选项取值必须是有效的 IPv4 地址。": "IP custom option values must be valid IPv4 addresses.",
+    "代码": "Code",
+    "代码 1、3、4、6、15、41、44、69、70 为预定义选项代码；当取值与对应已有选项重复时会提示确认。厂商类别标识符仅适用于代码 43。": "Codes 1, 3, 4, 6, 15, 41, 44, 69 and 70 are predefined; if a value duplicates the matching existing option you will be asked to confirm. Vendor Class Identifier applies only to code 43.",
+    "值": "Values",
+    "厂商类别标识符": "Vendor Class Identifier",
+    "厂商类别标识符仅适用于选项代码 43。": "Vendor Class Identifier applies only to option code 43.",
+    "厂商类别标识符最多 255 个字符，且仅支持字母、数字、空格及 . / _ = : ; ? @ -。": "Vendor Class Identifier can be up to 255 allowed characters (letters, numbers, spaces and . / _ = : ; ? @ -).",
+    "尚未添加自定义选项。": "No custom DHCP options.",
+    "未继承的自定义选项至少需要一个取值。": "A custom option that is not inherited needs at least one value.",
+    "每个自定义选项的代码必须是 1–254 的整数。": "Every custom option code must be a whole number from 1 to 254.",
+    "每个自定义选项都需要填写名称，仅支持字母、数字、空格、点、下划线和短横线。": "Each custom option needs a name using letters, numbers, spaces, dots, underscores or hyphens.",
+    "添加自定义选项": "Add Custom Option",
+    "移除自定义选项": "Remove custom option",
+    "继承": "Inherited",
+    "自定义 DHCP 选项": "Custom DHCP Options",
+    "自定义选项": "Custom options",
+    "自定义选项代码": "Custom option code",
+    "自定义选项代码与预定义 DHCP 选项代码重叠。是否继续？": "Custom option code overlaps with a predefined DHCP option code. Do you want to continue?",
+    "自定义选项名称": "Custom option name",
+    "自定义选项类型": "Custom option type",
+    "输入 IPv4 后回车": "IPv4 then Enter",
+    "输入十六进制值后回车...": "Enter hex value then Enter...",
+    "输入十六进制后回车": "Hex then Enter",
+    "输入文本值后回车...": "Enter text value then Enter...",
+    "输入文本后回车": "Text then Enter",
+    "GlobalProtect 卫星字段会写入隧道；不会额外生成手动或自动密钥分支。": "GlobalProtect Satellite fields are saved to the tunnel; manual and auto-key branches are not created.",
+    "GlobalProtect 门户的 FQDN 或 IP 地址。": "FQDN or IP address of the GlobalProtect portal.",
+    "保存此隧道时，手动密钥设置会原样保留。": "Manual Key settings are preserved unchanged when this tunnel is saved.",
+    "发布到 GlobalProtect 网关的路由": "Routes Published to GlobalProtect Gateways",
+    "发布所有静态与直连路由": "Publish all static and connected routes",
+    "发布路由": "Published Routes",
+    "可选：与外置 CA 配合使用的客户端证书。": "Optional client certificate used with the external CA.",
+    "可选：所选接口上配置的带前缀精确地址。": "Optional exact address with prefix configured on the selected interface.",
+    "可选：用于验证网关证书的证书配置文件。": "Optional certificate profile for authenticating gateway certificates.",
+    "可选：要发布的 IP 地址或子网。": "Optional IP addresses or subnets to publish.",
+    "向 GlobalProtect 网关发布路由，并可使用外置证书颁发机构进行认证。": "Publish routes to GlobalProtect gateways and optionally authenticate with an external certificate authority.",
+    "填写门户地址、本地接口与可选本地地址；路由发布与外置 CA 设置在下方。": "Specify the portal address, local interface and optional local addresses, or publish routes and external CA settings below.",
+    "外置 CA 本地证书": "External CA Local Certificate",
+    "外置 CA 证书配置文件": "External CA Certificate Profile",
+    "本地 IPv4 地址": "Local IPv4 Address",
+    "本地 IPv4 地址必须是所选接口上配置的带前缀 IPv4 地址。": "The local IPv4 address must be an IPv4 address with prefix length configured on the selected interface.",
+    "本地 IPv6 地址": "Local IPv6 Address",
+    "本地 IPv6 地址必须是所选接口上配置的带前缀 IPv6 地址。": "The local IPv6 address must be an IPv6 address with prefix length configured on the selected interface.",
+    "本地地址类型": "Local address type",
+    "每条发布路由必须是有效的 IP 地址或子网。": "Each published route must be a valid IP address or subnet.",
+    "注册门户时优先使用 IPv6": "Prefer IPv6 for portal registration",
+    "浮动 IP": "Floating IP",
+    "浮动 IP 用于 HA 双主部署。": "Floating IP is for HA active-active deployments.",
+    "用于与门户通信的接口。": "Interface used to communicate with the portal.",
+    "证书与证书配置文件名称最多 255 个字符。": "Certificate and certificate profile names can be up to 255 characters.",
+    "请为 GlobalProtect 卫星隧道选择隧道接口。": "Select a tunnel interface for the GlobalProtect Satellite tunnel.",
+    "请填写 GlobalProtect 门户地址。": "Enter the GlobalProtect portal address.",
+    "请选择本地接口...": "Select a local interface...",
+    "请选择用于连接门户的本地接口。": "Select the local interface used to reach the portal.",
+    "路由发布与外置 CA": "Route Publication and External CA",
+    "输入路由后回车...": "Enter route then Enter...",
+    "配置自动密钥 IPSec 隧道与 GlobalProtect 卫星设置；手动密钥分支在完整编辑能力提供前会原样保留。": "Configure Auto Key IPSec tunnels and GlobalProtect Satellite settings. Manual Key branches are preserved unchanged until full manual-key editing is available.",
+    "门户地址": "Portal Address",
+    "门户地址最多 255 个字符。": "The portal address can be up to 255 characters.",
+    "DNS 后缀最多 63 个字符。": "The DNS suffix can be up to 63 characters.",
+    "1–31 个字符，支持字母、数字、点、下划线和短横线。": "1–31 characters: letters, numbers, dots, underscores or hyphens.",
+    "DNS 代理": "DNS Proxy",
+    "DNS 代理条目按共享与虚拟系统范围分别存储。创建后名称与位置不可更改；如需重命名或移动，请删除后重新创建。": "DNS Proxy entries are stored separately for shared and virtual-system scope. The entry name and location cannot be changed after creation; delete and recreate the object to rename or move it.",
+    "DNS 代理规则": "DNS Proxy Rules",
+    "DNS 代理读取失败：": "Failed to load DNS Proxy entries: ",
+    "DNS 服务器配置文件": "DNS Server Profile",
+    "UDP 最大重试次数": "UDP Max Retry Attempts",
+    "UDP 最大重试次数必须是 1–30 之间的整数。": "UDP retry attempts must be an integer from 1 to 30.",
+    "UDP 重试间隔必须是 1–30 之间的整数。": "UDP retry interval must be an integer from 1 to 30.",
+    "UDP 重试间隔（秒）": "UDP Retry Interval (seconds)",
+    "保存 DNS 代理": "Save DNS Proxy",
+    "共享": "Shared",
+    "共享条目使用网络级默认 DNS 与规则主/备服务器；虚拟系统条目使用 DNS 服务器配置文件。虚拟系统的监听接口必须已加入该虚拟系统的区域。": "Shared entries use the network DNS defaults and per-rule primary/secondary servers. Virtual-system entries use DNS server profiles. A listening interface for a virtual system must belong to a zone in that system.",
+    "删除 DNS 代理？": "Delete DNS Proxy?",
+    "删除规则": "Remove rule",
+    "删除静态条目": "Remove static entry",
+    "协议查询": "Protocol Queries",
+    "可缓存": "Cache this rule",
+    "可选的动态来源，例如接口。": "Optional dynamic source such as an interface.",
+    "名称需为 1–31 个字符，仅支持字母、数字、点、下划线和短横线。": "Name must be 1–31 characters: letters, numbers, dots, underscores or hyphens.",
+    "启用 DNS 代理": "Enable DNS Proxy",
+    "启用 TCP 查询": "Enable TCP Queries",
+    "启用时范围为 60–86400 秒。": "60–86400 seconds when enabled.",
+    "启用最大 TTL": "Enable Max TTL",
+    "启用缓存": "Enable Cache",
+    "在这些接口上处理 DNS 请求。": "Interfaces on which DNS requests are processed.",
+    "域名必须是 1–128 个字符，仅支持字母、数字、点、下划线、短横线和星号。": "Domains must be 1–128 characters: letters, numbers, dots, underscores, hyphens or asterisks.",
+    "对象存储位置；创建后不可更改。": "Where the object is stored; cannot be changed after creation.",
+    "将匹配域名转发到指定的 DNS 服务器或服务器配置文件。": "Forward matching domains to the specified DNS servers or server profiles.",
+    "将指定完整域名解析为固定 IP 地址。": "Resolve specific fully qualified domain names to individual IP addresses.",
+    "尚未添加 DNS 代理规则。": "No DNS Proxy rules.",
+    "尚未添加静态 DNS 条目。": "No static DNS entries.",
+    "当前 DNS 代理条目的修改尚未保存，关闭后会丢失。": "Changes to this DNS Proxy entry will be lost on close.",
+    "当前离线：DNS 代理编辑已禁用。": "Offline: editing is disabled.",
+    "当前虚拟系统 DNS 代理使用的默认服务器配置文件。": "Default server profile used by this virtual-system DNS Proxy.",
+    "当前虚拟系统中没有接口已加入区域。保存虚拟系统 DNS 代理前，请先在区域中分配接口。": "No interface in this virtual system is assigned to a zone. Assign interfaces to zones before saving a virtual-system DNS Proxy entry.",
+    "当前虚拟系统没有已加入区域的接口。": "No interfaces in this virtual system belong to a zone yet.",
+    "所选 DNS 服务器配置文件不存在。": "Select an existing DNS server profile.",
+    "所选接口不存在于当前设备配置中。": "One of the selected interfaces does not exist on this device.",
+    "控制 DNS 缓存及 TCP/UDP 转发行为。": "Control DNS caching and TCP/UDP forwarding behavior.",
+    "搜索名称、接口、域名或配置文件...": "Search names, interfaces, domains or profiles...",
+    "新建 DNS 代理": "Add DNS Proxy",
+    "新建共享或虚拟系统 DNS 代理，配置监听接口、默认 DNS 或服务器配置文件、域名规则与可选静态条目。": "Create a shared or virtual-system DNS proxy with listening interfaces, default DNS settings or a server profile, domain rules and optional static entries.",
+    "最大 TTL 必须是 60–86400 之间的整数。": "Maximum TTL must be an integer from 60 to 86400.",
+    "最大 TTL（秒）": "Max TTL (seconds)",
+    "最大待处理 TCP 请求数": "Max Pending TCP Requests",
+    "最大待处理 TCP 请求数必须是 64–256 之间的整数。": "Maximum pending TCP requests must be an integer from 64 to 256.",
+    "服务器配置文件": "Server Profile",
+    "每个静态条目至少需要一个 IP 地址。": "Each static entry needs at least one IP address.",
+    "每条规则必须填写 DNS 服务器配置文件。": "Each rule needs a DNS server profile.",
+    "每条规则必须填写主 DNS 服务器。": "Each rule needs a primary DNS server.",
+    "每条规则所选的 DNS 服务器配置文件不存在。": "Select an existing DNS server profile for each rule.",
+    "每条规则至少需要一个域名。": "Each rule needs at least one domain name.",
+    "没有匹配的 DNS 代理": "No matching DNS Proxy entries",
+    "添加静态条目": "Add Static Entry",
+    "用于没有匹配 DNS 代理规则的域名。": "Used for domains without a matching DNS Proxy rule.",
+    "监听接口": "Listening Interfaces",
+    "缓存": "Cache",
+    "缓存 EDNS 响应": "Cache EDNS Responses",
+    "缓存与查询设置": "Cache and Query Settings",
+    "网络 > DNS 代理": "Network > DNS Proxy",
+    "范围 1–30 次。": "1–30 attempts.",
+    "范围 1–30 秒。": "1–30 seconds.",
+    "范围 64–256。": "64–256.",
+    "规则主 DNS": "Rule primary DNS",
+    "规则主 DNS 服务器必须是有效的 IP 地址。": "Rule primary DNS server must be a valid IP address.",
+    "规则名称不能重复。": "Rule names must be unique.",
+    "规则备用 DNS": "Rule secondary DNS",
+    "规则备用 DNS 服务器必须是有效的 IP 地址。": "Rule secondary DNS server must be a valid IP address.",
+    "规则服务器配置文件": "Rule server profile",
+    "该位置已存在同名 DNS 代理。": "A DNS Proxy with this name already exists at this location.",
+    "请仅选择当前虚拟系统中已加入区域的接口。": "Select only interfaces assigned to zones in this virtual system.",
+    "请填写 DNS 服务器配置文件。": "Enter a DNS server profile.",
+    "请填写规则名称。": "Enter a rule name.",
+    "请填写静态条目名称。": "Enter a static entry name.",
+    "请填写静态条目的域名。": "Enter the static entry domain.",
+    "请填写默认主 DNS 服务器。": "Enter the default primary DNS server.",
+    "请至少选择一个接口。": "Select at least one interface.",
+    "请输入 DNS 代理名称。": "Enter a DNS Proxy name.",
+    "输入 DNS 服务器配置文件名称。": "Enter the name of a DNS server profile.",
+    "输入 IP 后回车...": "Enter IP then Enter...",
+    "输入域名后回车...": "Enter domain then Enter...",
+    "还没有 DNS 代理条目": "No DNS Proxy entries yet",
+    "配置共享与虚拟系统的 DNS 代理：监听接口、默认 DNS 或服务器配置文件、域名规则、静态条目、缓存与查询参数。": "Configure shared and virtual-system DNS proxy objects: listening interfaces, default DNS servers or server profiles, domain rules, static entries, cache and query settings.",
+    "静态 DNS 条目": "Static DNS Entries",
+    "静态条目": "Static Entries",
+    "静态条目名称": "Static entry name",
+    "静态条目名称不能重复。": "Static entry names must be unique.",
+    "静态条目名称最多 31 个字符，仅支持字母、数字、点、下划线和短横线。": "Static entry name must be 1–31 characters: letters, numbers, dots, underscores or hyphens.",
+    "静态条目域名": "Static entry domain",
+    "静态条目的 IP 地址必须是有效的 IPv4 或 IPv6 地址。": "Static entry addresses must be valid IPv4 or IPv6 addresses.",
+    "静态条目的域名最多 255 个字符。": "The static entry domain can be up to 255 characters.",
+    "默认 DNS / 配置文件": "Default DNS / Profile",
+    "默认 DNS 服务器": "Default DNS Servers",
+    "默认主 DNS 服务器必须是有效的 IP 地址。": "The default primary DNS server must be a valid IP address.",
+    "默认备用 DNS 服务器必须是有效的 IP 地址。": "The default secondary DNS server must be a valid IP address.",
+    "共享条目使用网络级默认 DNS 与规则主/备服务器；虚拟系统条目使用 DNS 服务器配置文件。虚拟系统的监听接口必须已分配给该虚拟系统。": "Shared entries use the network DNS defaults and per-rule primary/secondary servers. Virtual-system entries use DNS server profiles. A listening interface for a virtual system must be assigned to that system.",
+    "当前虚拟系统尚未分配接口。": "No interfaces are assigned to this virtual system yet.",
+    "当前虚拟系统尚未分配接口。保存虚拟系统 DNS 代理前，请先将接口分配到该虚拟系统。": "No interface is assigned to this virtual system. Assign interfaces to the virtual system before saving a virtual-system DNS Proxy entry.",
+    "请仅选择当前虚拟系统已分配的接口。": "Select only interfaces assigned to this virtual system.",
+    "0–128；自定义模式使用。": "0–128; used with custom mode.",
+    "0–32；自定义模式使用。": "0–32; used with custom mode.",
+    "DHCP 超时": "DHCP Timeout",
+    "DHCP 重试次数": "DHCP Retries",
+    "GP DHCP 超时": "GP DHCP Timeout",
+    "GP DHCP 超时必须是 1–120 之间的整数。": "GP DHCP timeout must be a whole number from 1 to 120.",
+    "GP DHCP 重试次数": "GP DHCP Retries",
+    "GP DHCP 重试次数必须是 0–5 之间的整数。": "GP DHCP retries must be a whole number from 0 to 5.",
+    "会话与角色": "Session and Roles",
+    "会话到期前 0–60 分钟通知。": "Notify 0–60 minutes before the session expires.",
+    "会话到期提前通知时间": "Lifetime notify prior",
+    "到期提前通知": "Lifetime notify prior",
+    "到期提前通知（分钟）": "Lifetime Notify Prior (minutes)",
+    "到期通知消息": "Lifetime Notify Message",
+    "加固 GlobalProtect 会话，并可选择通过 Cookie 绑定强制原始源 IP。": "Harden GlobalProtect sessions and optionally enforce the original source IP through cookie binding.",
+    "原始源 IP": "Original source IP",
+    "可选的 GlobalProtect 用户 DHCP 地址分配。": "Optional DHCP-based IP assignment for GlobalProtect users.",
+    "可选；范围 5–43200 分钟。": "Optional; 5–43200 minutes.",
+    "启用 GP DHCP": "Enable GP DHCP",
+    "启用源 IP 强制": "Enable source IP enforcement",
+    "启用自定义源 IP 强制时，源 IPv4 掩码需为 0–32，源 IPv6 掩码需为 0–128。": "When custom source IP enforcement is enabled, the source IPv4 netmask must be 0–32 and the source IPv6 netmask must be 0–128.",
+    "安全限制": "Security Restrictions",
+    "最多 127 个字符。": "Up to 127 characters.",
+    "源 IP 模式": "Source IP Mode",
+    "源 IPv4 掩码": "Source IPv4 Netmask",
+    "源 IPv6 掩码": "Source IPv6 Netmask",
+    "登录会话有效期必须是有效范围内的整数（天 1–30、小时 2–720、分钟 120–43200）。": "Login lifetime must be a whole number in range: days 1–30, hours 2–720, minutes 120–43200.",
+    "登录有效期": "Login Lifetime",
+    "登录有效期单位": "Login Lifetime Unit",
+    "禁止自动恢复 SSL VPN": "Disallow automatic restoration of SSL VPN",
+    "管理员注销时通知用户": "Notify users on admin logout",
+    "管理员注销消息": "Admin Logout Message",
+    "编辑已有网关时，HIP 通知、卫星隧道及认证条目中未展示的高级字段会原样保留；远程用户隧道已有绑定时会直接复用。": "HIP notifications, satellite tunnel settings and existing client-auth extra fields are preserved when editing. Remote user tunnel bindings are reused when already present.",
+    "自定义掩码": "Custom netmask",
+    "范围 0–5。": "0–5.",
+    "范围 120–43200 分钟。": "120–43200 minutes.",
+    "范围 1–120。": "1–120.",
+    "范围 1–30 天。": "1–30 days.",
+    "范围 2–720 小时。": "2–720 hours.",
+    "配置 GlobalProtect 网关：本地接口与 TLS、客户端认证、远程用户隧道，以及会话角色、安全限制与 GP DHCP。": "Configure GlobalProtect gateways with local interface/TLS, client authentication, remote user tunnel configurations, session roles, security restrictions and GP DHCP.",
+    "非活动提前通知": "Inactivity notify prior",
+    "非活动提前通知（分钟）": "Inactivity Notify Prior (minutes)",
+    "非活动注销": "Inactivity logout",
+    "非活动注销前 0–60 分钟通知。": "Notify 0–60 minutes before inactivity logout.",
+    "非活动注销提前通知时间": "Inactivity notify prior",
+    "非活动注销时间必须是 5–43200 之间的整数（分钟）。": "Inactivity logout must be a whole number from 5 to 43200 minutes.",
+    "非活动注销（分钟）": "Inactivity Logout (minutes)",
+    "非活动通知消息": "Inactivity Notify Message",
+    "默认角色的会话有效期、非活动注销与通知消息。": "Session lifetime, inactivity logout and notification messages for the default role.",
+    "启用隧道模式": "Enable tunnel mode",
+    "启用隧道模式时请选择隧道接口。": "Select a tunnel interface when tunnel mode is enabled.",
+    "必填；从已有 SSL/TLS 服务配置中选择。": "Required; select from existing profiles.",
+    "网关已保存，但清理旧隧道绑定失败：": "Gateway saved, but old tunnel binding cleanup failed: ",
+    "网关已删除，但清理旧隧道绑定失败：": "Gateway deleted, but old tunnel binding cleanup failed: ",
+    "请为网关选择 SSL/TLS 服务配置。": "Select an SSL/TLS service profile for the gateway.",
+    "请先启用隧道模式再选择隧道接口。": "Enable tunnel mode before selecting a tunnel interface.",
+    "请选择服务配置...": "Select a profile...",
+    "远程用户的隧道接口；保存时自动创建或复用对应的 GlobalProtect 网关隧道绑定。": "Tunnel interface for remote users. Saving creates or reuses a GlobalProtect gateway tunnel binding for it.",
+    "HIP 通知": "HIP Notifications",
+    "HIP 通知消息最多 10239 个字符。": "HIP notification messages can be up to 10239 characters.",
+    "HIP 配置文件名称最多 31 个字符，仅支持字母、数字、点、下划线和短横线。": "HIP profile names must be up to 31 letters, numbers, dots, underscores or hyphens.",
+    "不匹配通知显示方式": "Not Match Notification Style",
+    "不匹配通知消息": "Not Match Notification Message",
+    "候选项来自 对象 > GlobalProtect > HIP 配置文件。": "Profiles are read from Objects > GlobalProtect > HIP Profiles.",
+    "匹配通知中包含移动应用列表": "Include mobile app list in match notification",
+    "匹配通知显示方式": "Match Notification Style",
+    "匹配通知消息": "Match Notification Message",
+    "同一 HIP 配置文件在 HIP 通知中只能使用一次。": "Each HIP profile can be used only once in HIP notifications.",
+    "尚未找到 HIP 配置文件；请先在 对象 > GlobalProtect > HIP 配置文件 创建。": "No HIP profiles were found. Create one under Objects > GlobalProtect > HIP Profiles first.",
+    "尚未配置 HIP 通知；添加后可基于 HIP 配置文件显示匹配与不匹配通知。": "No HIP notifications yet. Add one to show match and non-match messages based on a HIP profile.",
+    "尚未配置 HIP 通知；添加后可选择 HIP 配置文件并设置通知消息。": "No HIP notifications configured. Add one to select a HIP profile and optional messages.",
+    "弹出消息": "Pop-up Message",
+    "最多 10239 个字符。": "Up to 10239 characters.",
+    "根据所选 HIP 配置文件在 GlobalProtect 客户端显示匹配与不匹配通知。": "Show match and non-match messages on GlobalProtect clients according to the selected HIP profile.",
+    "添加 HIP 通知": "Add HIP Notification",
+    "移除 HIP 通知": "Remove HIP Notification",
+    "系统托盘气泡": "System Tray Balloon",
+    "编辑已有网关时，卫星隧道及认证条目中未展示的高级字段会原样保留；远程用户隧道已有绑定时会直接复用。": "Satellite tunnel settings and existing client-auth extra fields are preserved when editing. Remote user tunnel bindings are reused when already present.",
+    "请为每条 HIP 通知选择 HIP 配置文件。": "Select a HIP profile for each notification.",
+    "请为每条 HIP 通知选择设备上已存在的 HIP 配置文件。": "Select an existing HIP profile for each notification.",
+    "请选择 HIP 配置文件...": "Select a HIP profile...",
+    "配置 GlobalProtect 网关：本地接口与 TLS、客户端认证、远程用户隧道，以及会话角色、安全限制、HIP 通知与 GP DHCP。": "Configure GlobalProtect gateways with local interface/TLS, client authentication, remote user tunnel configurations, session roles, security restrictions, HIP notifications and GP DHCP.",
+    "1–24 小时。": "1–24 hours.",
+    "1–24 小时；留空使用默认 3 小时。": "1–24 hours; blank uses default 3.",
+    "5–1440 分钟；留空使用默认 30 分钟。": "5–1440 minutes; blank uses default 30.",
+    "60–1440 分钟；留空使用默认 180 分钟。": "60–1440 minutes; blank uses default 180.",
+    "可选。所有字段留空表示禁用；启用时必须选择 DNS Proxy 对象。": "Optional. Leave all fields blank to disable; when configured, a DNS Proxy object is required.",
+    "可选。所有字段留空表示禁用；启用时必须选择 DNS Proxy 对象。已有的无客户端高级设置会原样保留。": "Optional. Leave all fields blank to disable; when configured, a DNS Proxy object is required. Existing advanced Clientless settings are preserved.",
+    "可选的 FQDN 或 IP 地址。": "Optional FQDN or IP address.",
+    "可选：用于无客户端 VPN 流量的区域。": "Optional zone used for Clientless VPN traffic.",
+    "可选；范围 1–30000。": "Optional; 1–30000.",
+    "启用无客户端 VPN 时必填。": "Required when Clientless VPN is configured.",
+    "尚未找到 DNS Proxy 对象；启用无客户端 VPN 前请先到 网络 > DNS 代理 创建。": "No DNS Proxy objects were found. Create one under Network > DNS Proxy before enabling Clientless VPN.",
+    "无客户端 DNS Proxy": "Clientless DNS Proxy",
+    "无客户端 VPN 主机名最多 255 个字符，仅支持字母、数字、点、下划线和短横线。": "Clientless VPN hostname can be up to 255 letters, numbers, dots, underscores or hyphens.",
+    "无客户端 VPN 需要选择 DNS Proxy 对象。": "Select a DNS Proxy object for clientless VPN.",
+    "无客户端主机名": "Clientless hostname",
+    "无客户端安全区域": "Clientless security zone",
+    "无客户端最大用户数": "Clientless max users",
+    "无客户端最大用户数必须是 1–30000 之间的整数。": "Maximum clientless users must be a whole number from 1 to 30000.",
+    "无客户端登录有效期": "Clientless login lifetime",
+    "无客户端登录有效期单位": "Clientless login lifetime unit",
+    "无客户端登录有效期必须是有效范围内的整数（小时 1–24、分钟 60–1440）。": "Clientless login lifetime must be a whole number in range: hours 1–24, minutes 60–1440.",
+    "无客户端非活动注销": "Clientless inactivity timeout",
+    "无客户端非活动注销单位": "Clientless inactivity unit",
+    "无客户端非活动注销必须是有效范围内的整数（分钟 5–1440、小时 1–24）。": "Clientless inactivity timeout must be a whole number in range: minutes 5–1440, hours 1–24.",
+    "编辑已有门户时，客户端配置、卫星配置与认证覆盖等高级内容会原样保留；未展示的无客户端 VPN 高级字段也会保留。": "Advanced portal sections such as client configurations, satellite configuration and authentication overrides are preserved when editing. Clientless VPN fields not shown here are preserved as well.",
+    "请为无客户端 VPN 选择设备上已存在的 DNS Proxy 对象。": "Select an existing DNS Proxy object for clientless VPN.",
+    "请为无客户端 VPN 选择设备上已存在的安全区域。": "Select an existing security zone for clientless VPN.",
+    "请选择 DNS Proxy...": "Select a DNS Proxy...",
+    "配置 GlobalProtect 门户：本地接口与 TLS、客户端认证、门户页面、TLS 日志与无客户端 VPN。": "Configure GlobalProtect portals with local interface/TLS, client authentication entries, portal pages, TLS logging and Clientless VPN.",
+    "非活动注销单位": "Inactivity Timeout Unit",
+    "ECMP 哈希种子": "ECMP Hash Seed",
+    "ECMP 哈希种子必须是 0–4294967295 之间的整数。": "ECMP hash seed must be a whole number from 0 to 4294967295.",
+    "ECMP 最大路径数": "ECMP Maximum Paths",
+    "ECMP 最大路径数必须是 2–4 之间的整数。": "ECMP maximum paths must be a whole number from 2 to 4.",
+    "ECMP 算法": "ECMP Algorithm",
+    "ECMP 配置变更": "ECMP Configuration Change",
+    "IP 取模": "IP Modulo",
+    "IP 哈希": "IP Hash",
+    "IPv6 静态路由": "Static IPv6",
+    "OSPF 内部": "OSPF Internal",
+    "OSPF 外部": "OSPF External",
+    "OSPFv3 内部": "OSPFv3 Internal",
+    "OSPFv3 外部": "OSPFv3 External",
+    "严格源路径": "Strict Source Path",
+    "仅使用源地址": "Use Source Address Only",
+    "以图形化方式为虚拟路由器选择路由接口，并管理 IPv4/IPv6 静态路由、ECMP 负载均衡与管理距离；修改写入候选配置，提交后生效。": "Assign routing interfaces and manage IPv4/IPv6 static routes, ECMP load balancing and administrative distances graphically.",
+    "使用源/目的端口": "Use Source/Destination Ports",
+    "加权轮询": "Weighted Round Robin",
+    "加权轮询接口不能重复。": "Weighted round-robin interfaces must be unique.",
+    "加权轮询接口权重必须是 1–255 之间的整数。": "Weighted round-robin weight must be a whole number from 1 to 255.",
+    "各类路由来源的管理距离，范围 10–240。": "Administrative distance for each route source; values 10–240.",
+    "启用 ECMP": "Enable ECMP",
+    "启用/禁用 ECMP 或修改最大路径数需要重启虚拟路由器，现有会话可能受影响。是否继续？": "Enabling or disabling ECMP, or changing the maximum paths, requires a virtual router restart and may affect existing sessions. Continue?",
+    "启用等价多路径，并选择流量在等价路径间的分发方式。": "Enable equal-cost multipath and choose how traffic is distributed across equal paths.",
+    "哈希种子": "Hash Seed",
+    "均衡轮询": "Balanced Round Robin",
+    "对称返回": "Symmetric Return",
+    "尚未设置接口权重；成员接口默认权重为 100。": "No interface weights. Default weight 100 is used for member interfaces.",
+    "接口权重": "Interface Weights",
+    "最大路径数": "Maximum Paths",
+    "权重": "Weight",
+    "添加接口权重": "Add Interface Weight",
+    "移除接口权重": "Remove interface weight",
+    "范围 0–4294967295。": "0–4294967295.",
+    "范围 2–4 条路径。": "2–4 paths.",
+    "请为每条加权轮询条目选择接口。": "Select an interface for each weighted round-robin entry.",
+    "请先在上方选择路由接口成员，再配置加权轮询。": "Select routing interfaces above before configuring weighted round robin.",
+    "负载均衡算法": "Load Balancing Method",
+    "路由协议配置会原样保留；本页管理接口成员、IPv4/IPv6 静态路由、ECMP 与管理距离。": "Routing protocol configuration is preserved; this page manages interfaces, IPv4/IPv6 static routes, ECMP and administrative distances.",
+    "GlobalProtect 站点到站点隧道接口；保存时自动创建或复用站点到站点绑定。": "Tunnel interface for GlobalProtect site-to-site tunnels. Saving creates or reuses a site-to-site binding.",
+    "卫星隧道": "Satellite Tunnel",
+    "编辑已有网关时，认证条目中未展示的高级字段会原样保留；远程用户与卫星隧道已有绑定时会直接复用。": "Existing client-auth extra fields are preserved when editing. Remote user and satellite tunnel bindings are reused when already present.",
+    "网关已保存，但清理旧站点到站点绑定失败：": "Gateway saved, but old site-to-site binding cleanup failed: ",
+    "网关已删除，但清理旧站点到站点绑定失败：": "Gateway deleted, but old site-to-site binding cleanup failed: ",
+    "请先启用隧道模式再选择卫星隧道。": "Enable tunnel mode before selecting a satellite tunnel.",
+    "请选择设备上已存在的隧道接口作为卫星隧道。": "Select a tunnel interface that exists on this device for satellite tunnel.",
+    "配置 GlobalProtect 网关：本地接口与 TLS、客户端认证、远程用户与卫星隧道绑定，以及会话角色、安全限制、HIP 通知与 GP DHCP。": "Configure GlobalProtect gateways with local interface/TLS, client authentication, remote user and satellite tunnel bindings, session roles, security restrictions, HIP notifications and GP DHCP.",
+    "可选高级设置；最多 200 条，每条最多 256 个字符，域名可以 * 开头。": "Optional advanced setting; up to 200 domains, each up to 256 characters. A domain may start with *.",
+    "排除域名不能为空。": "Excluded domains cannot be blank.",
+    "排除的域名": "Excluded Domains",
+    "无客户端排除域名最多 200 条。": "Clientless excluded domains can contain at most 200 entries.",
+    "每条排除域名最多 256 个字符。": "Each excluded domain can be up to 256 characters.",
+    "输入域名后按 Enter...": "Type a domain and press Enter...",
+    "3–30；留空使用默认 3 天。": "3–30; blank uses default 3 days.",
+    "7–365；留空使用默认 7 天。": "7–365; blank uses default 7 days.",
+    "OCSP 响应器": "OCSP Responder",
+    "OCSP 响应器最多 255 个字符。": "OCSP responder can be up to 255 characters.",
+    "SCEP 地址": "SCEP URL",
+    "SCEP 地址最多 255 个字符。": "SCEP URL can be up to 255 characters.",
+    "使用 SCEP 客户端证书时请填写 SCEP 地址。": "Enter the SCEP URL for SCEP client certificate enrollment.",
+    "卫星 OCSP 响应器": "Satellite OCSP responder",
+    "卫星 SCEP 地址": "Satellite SCEP URL",
+    "卫星 SCEP 续订周期": "Satellite SCEP renewal",
+    "卫星客户端证书方式": "Satellite client certificate mode",
+    "卫星签发证书": "Satellite issuing certificate",
+    "卫星证书有效期": "Satellite certificate validity",
+    "卫星证书续订周期": "Satellite certificate renewal",
+    "受信任根 CA": "Trusted Root CAs",
+    "受信任根 CA 不能为空。": "Trusted root CAs cannot be blank.",
+    "受信任根 CA 最多 200 条。": "Trusted root CAs can contain at most 200 entries.",
+    "可选。为 GlobalProtect 卫星设备配置受信任根 CA 与客户端证书签发；未展示的卫星设备配置会原样保留。": "Optional. Configure trusted root CAs and client certificate issuance for GlobalProtect satellite devices. Satellite device configurations not shown here are preserved.",
+    "可选。配置受信任根 CA 与客户端证书签发；卫星设备配置会原样保留。": "Optional. Configure trusted root CAs and client certificate issuance; satellite device configurations are preserved.",
+    "可选的 OCSP 响应器名称。": "Optional OCSP responder name.",
+    "可选：用于签发卫星证书的 CA 证书。": "Optional CA certificate used to issue satellite certificates.",
+    "客户端证书": "Client Certificate",
+    "尚未找到可用证书。": "No certificates are available.",
+    "每条根 CA 名称最多 255 个字符。": "Each root CA name can be up to 255 characters.",
+    "用于注册卫星证书的 SCEP 服务器。": "SCEP server used to enroll satellite certificates.",
+    "签发证书": "Issuing Certificate",
+    "签发证书名称最多 255 个字符。": "Issuing certificate name can be up to 255 characters.",
+    "续订周期（天）": "Renewal Period (Days)",
+    "编辑已有门户时，客户端配置与认证覆盖等高级内容会原样保留；未展示的无客户端 VPN 与卫星高级字段也会保留。": "Advanced portal sections such as client configurations and authentication overrides are preserved when editing. Clientless VPN and satellite fields not shown here are preserved as well.",
+    "证书有效期必须是 7–365 天之间的整数。": "Certificate validity period must be a whole number from 7 to 365 days.",
+    "证书有效期（天）": "Validity Period (Days)",
+    "证书续订周期必须是 3–30 天之间的整数。": "Certificate renewal period must be a whole number from 3 to 30 days.",
+    "请选择设备上已存在的证书作为签发证书。": "Select an existing certificate as the issuing certificate.",
+    "选择卫星设备信任的 CA 证书。": "Select CA certificates trusted by satellite devices.",
+    "选择根 CA 证书...": "Select root CA certificates...",
+    "Agent 用户覆盖密钥": "Agent User Override Key",
+    "Agent 用户覆盖密钥长度需为 1–4 个字符。": "Agent user override key can be 1–4 characters.",
+    "Agent 配置": "Agent Configuration",
+    "可选。选择受信任根 CA 并设置 Agent 用户覆盖密钥；客户端配置条目会原样保留。": "Optional. Select trusted root CAs and set an agent user override key. Client configuration entries are preserved.",
+    "可选。选择受信任根 CA 并设置 Agent 用户覆盖密钥；未展示的客户端配置条目会原样保留。": "Optional. Select trusted root CAs and set an agent user override key. Client configuration entries not shown here are preserved.",
+    "可选；1–4 个字符，设备会加密保存。": "Optional; 1–4 characters. The value is stored encrypted by the device.",
+    "安装到本地根证书存储": "Install in Local Root Certificate Store",
+    "尚未为 Agent 配置受信任根 CA。": "No trusted root CAs configured for agents.",
+    "添加根 CA": "Add Root CA",
+    "移除根 CA": "Remove root CA",
+    "请选择证书...": "Select a certificate...",
+    "配置 GlobalProtect 门户：本地接口与 TLS、Agent 根 CA、客户端认证、门户页面、TLS 日志、无客户端 VPN 与卫星设置。": "Configure GlobalProtect portals with local interface/TLS, agent root CAs, client authentication entries, portal pages, TLS logging, Clientless VPN and satellite settings.",
+    "可选；1–4 个字符": "Optional; 1–4 characters",
+    "已设置加密密钥。留空保持不变，输入新的 1–4 个字符可替换，或显式清除。": "An encrypted key is already set. Leave blank to keep it, enter a new 1–4 character value to replace it, or clear it explicitly.",
+    "已设置（加密）；留空保持不变": "Set (encrypted); leave blank to keep",
+    "清除现有覆盖密钥": "Clear Existing Override Key",
+    "1–48；默认 24。": "1–48; default 24.",
+    "IPv6 优先": "IPv6 Preferred",
+    "优先级": "Priority",
+    "刷新间隔（小时）": "Refresh Interval (Hours)",
+    "卫星网关优先级必须是 1–25 之间的整数。": "Satellite gateway priority must be a whole number from 1 to 25.",
+    "卫星网关名称最多 255 个字符。": "Satellite gateway names can be up to 255 characters.",
+    "卫星设备序列号必须为大写十六进制字符，最多 63 个字符。": "Satellite device serial numbers must use uppercase hexadecimal characters, up to 63 characters.",
+    "卫星配置": "Satellite Configurations",
+    "卫星配置名称最多 31 个字符。": "Satellite configuration names can be up to 31 characters.",
+    "可选；以逗号分隔的大写十六进制序列号。": "Optional; comma-separated uppercase hexadecimal serial numbers.",
+    "可选；以逗号分隔的用户或用户组，留空表示 any。": "Optional; comma-separated users or groups. Leave blank for any.",
+    "大写十六进制序列号": "Uppercase hex serial numbers",
+    "尚未配置卫星配置；添加后可向卫星设备分配网关。": "No satellite configurations. Add one to assign gateways to satellite devices.",
+    "此卫星配置尚未添加网关。": "No gateways for this satellite configuration.",
+    "每条卫星源用户最多 1023 个字符。": "Each satellite source user can be up to 1023 characters.",
+    "每条卫星配置最多包含 25 个网关。": "A satellite configuration can contain at most 25 gateways.",
+    "添加卫星网关": "Add Satellite Gateway",
+    "添加卫星配置": "Add Satellite Configuration",
+    "移除卫星网关": "Remove satellite gateway",
+    "移除卫星配置": "Remove satellite configuration",
+    "设备序列号": "Device Serial Numbers",
+    "请为每个卫星网关填写名称。": "Enter a name for every satellite gateway.",
+    "请为每条卫星配置填写名称。": "Enter a name for every satellite configuration.",
+    "配置刷新间隔必须是 1–48 小时之间的整数。": "Configuration refresh interval must be a whole number from 1 to 48 hours.",
+    "下一跳地址": "Next Hop IP",
+    "尚未配置静态路由。": "No static routes.",
+    "新建虚拟路由器": "Add Virtual Router",
+    "添加路由": "Add Route",
+    "CA 证书": "CA Certificates",
+    "CRL / OCSP 验证": "CRL / OCSP Verification",
+    "CRL 接收超时": "CRL receive timeout",
+    "CRL 接收超时（秒）": "CRL Receive Timeout (s)",
+    "OCSP 接收超时": "OCSP receive timeout",
+    "OCSP 接收超时（秒）": "OCSP Receive Timeout (s)",
+    "OCSP 验证证书": "OCSP Verify Certificate",
+    "主题备用名称：Email": "Subject Alternative Name: Email",
+    "主题备用名称：Principal Name": "Subject Alternative Name: Principal Name",
+    "主题通用名称": "Subject Common Name",
+    "使用 CRL": "Use CRL",
+    "使用 OCSP": "Use OCSP",
+    "保存证书配置": "Save Certificate Profile",
+    "创建证书配置以验证客户端证书。": "Create a profile to validate client certificates.",
+    "删除证书配置": "Delete Certificate Profile",
+    "删除配置": "Delete Profile",
+    "可选：从客户端证书提取用户名的来源。": "Optional source of the username from the client certificate.",
+    "可选：附加到提取用户名的域。": "Optional domain appended to extracted usernames.",
+    "尚无证书配置": "No certificate profiles",
+    "尚未配置 CA 证书。": "No CA certificates.",
+    "已存在同名证书配置。": "A certificate profile with this name already exists.",
+    "当前离线：证书配置编辑已禁用。": "Offline: editing is disabled.",
+    "排除 OCSP Nonce": "Exclude OCSP Nonce",
+    "搜索证书配置...": "Search certificate profiles...",
+    "新建证书配置": "Add Certificate Profile",
+    "模板名称/OID": "Template Name/OID",
+    "模板名称/OID 最多 255 个字符。": "Template name/OID can be up to 255 characters.",
+    "每条 CA 证书名称最多 255 个字符。": "Each CA certificate name can be up to 255 characters.",
+    "添加 CA 证书": "Add CA Certificate",
+    "用户名字段": "Username Field",
+    "用户域": "User Domain",
+    "用户域需为 1–63 个字符，仅支持字母、数字、点、下划线和短横线。": "User domain must be 1-63 letters, numbers, dots, underscores or hyphens.",
+    "移除 CA 证书": "Remove CA certificate",
+    "设备 > 证书管理": "Device > Certificate Management",
+    "证书状态未知时阻断": "Block if certificate status is unknown",
+    "证书状态超时": "Certificate status timeout",
+    "证书状态超时（秒）": "Certificate Status Timeout (s)",
+    "证书配置": "Certificate Profiles",
+    "证书配置名称": "Certificate profile name",
+    "证书配置名称需为 1–63 个字符，仅支持字母、数字、点、下划线和短横线。": "Certificate profile name must be 1-63 letters, numbers, dots, underscores or hyphens.",
+    "证书非签发给认证设备时阻断": "Block if certificate was not issued to the authenticating device",
+    "请为每条 CA 证书行选择证书。": "Select a CA certificate for every CA row.",
+    "请输入证书配置名称。": "Enter a certificate profile name.",
+    "请选择设备上已存在的 OCSP 验证证书。": "Select an existing OCSP verify certificate.",
+    "超时无法获取状态时阻断": "Block if status cannot be retrieved within timeout",
+    "配置用户名来源、CA 证书、CRL/OCSP 验证、超时与证书状态阻断。": "Configure username extraction, CA certificates, CRL/OCSP verification, timeouts and certificate status blocking.",
+    "阻断使用过期证书的会话": "Block sessions with expired certificates",
+    "默认 OCSP URL": "Default OCSP URL",
+    "默认 OCSP URL 需以 http:// 或 https:// 开头，最多 255 个字符。": "Default OCSP URL must start with http:// or https:// and be up to 255 characters.",
+    "证书配置名称需为 1–31 个字符，仅支持字母、数字、下划线和短横线。": "Certificate profile name must be 1-31 letters, numbers, underscores or hyphens.",
+    "每条 CA 证书名称最多 63 个字符。": "Each CA certificate name can be up to 63 characters.",
+    "OCSP 响应者": "OCSP Responders",
+    "OCSP 响应者主机名": "OCSP responder host name",
+    "OCSP 响应者主机名或 IP 地址。": "OCSP responder host name or IP address.",
+    "OCSP 响应者主机名需由字母、数字、点、下划线、短横线或冒号组成，最多 255 个字符。": "OCSP responder host name must contain letters, numbers, dots, underscores, hyphens or colons, up to 255 characters.",
+    "OCSP 响应者名称": "OCSP responder name",
+    "OCSP 响应者名称需为 1–63 个字符，仅支持字母、数字、点、下划线和短横线。": "OCSP responder name must be 1-63 letters, numbers, dots, underscores or hyphens.",
+    "保存 OCSP 响应者": "Save OCSP Responder",
+    "删除 OCSP 响应者": "Delete OCSP Responder",
+    "删除响应者": "Delete Responder",
+    "尚无 OCSP 响应者": "No OCSP responders",
+    "已存在同名 OCSP 响应者。": "An OCSP responder with this name already exists.",
+    "当前离线：OCSP 响应者编辑已禁用。": "Offline: editing is disabled.",
+    "搜索 OCSP 响应者...": "Search OCSP responders...",
+    "新建 OCSP 响应者": "Add OCSP Responder",
+    "添加 OCSP 响应者以供证书配置使用。": "Add an OCSP responder to use with certificate profiles.",
+    "请输入 OCSP 响应者主机名。": "Enter the OCSP responder host name.",
+    "请输入 OCSP 响应者名称。": "Enter an OCSP responder name.",
+    "配置用于证书状态检查的 OCSP 响应者名称与主机名。": "Configure OCSP responder names and host names for certificate status checks.",
+    "SSL/TLS 服务配置文件": "SSL/TLS Service Profiles",
+    "SSL/TLS 服务配置文件名称": "SSL/TLS service profile name",
+    "SSL/TLS 服务配置文件名称最多 127 个字符。": "SSL/TLS service profile name can be up to 127 characters.",
+    "保存 SSL/TLS 服务配置文件": "Save SSL/TLS Service Profile",
+    "创建服务配置文件以保护门户、网关与服务。": "Create a profile to secure portals, gateways and services.",
+    "删除 SSL/TLS 服务配置文件": "Delete SSL/TLS Service Profile",
+    "密钥交换算法": "Key Exchange Algorithms",
+    "尚无 SSL/TLS 服务配置文件": "No SSL/TLS service profiles",
+    "已存在同名 SSL/TLS 服务配置文件。": "An SSL/TLS service profile with this name already exists.",
+    "引用此配置的门户、网关或服务可能受到影响。": "Portals, gateways or services referencing this profile may be affected.",
+    "当前离线：SSL/TLS 服务配置文件编辑已禁用。": "Offline: editing is disabled.",
+    "搜索 SSL/TLS 服务配置文件...": "Search SSL/TLS service profiles...",
+    "新建 SSL/TLS 服务配置文件": "Add SSL/TLS Service Profile",
+    "最低 TLS 版本": "Minimum TLS Version",
+    "最低 TLS 版本不能高于最高 TLS 版本。": "Minimum TLS version cannot be higher than the maximum TLS version.",
+    "最高 TLS 版本": "Maximum TLS Version",
+    "此服务配置文件使用的证书。": "Certificate used by this service profile.",
+    "请为 SSL/TLS 服务配置文件选择证书。": "Select a certificate for the SSL/TLS service profile.",
+    "请输入 SSL/TLS 服务配置文件名称。": "Enter an SSL/TLS service profile name.",
+    "请选择设备上已存在的证书。": "Select an existing certificate for the SSL/TLS service profile.",
+    "配置证书、TLS 协议版本以及允许的密钥交换、加密与认证算法。": "Configure the certificate, TLS protocol versions and allowed key exchange, encryption and authentication algorithms.",
+    "RSA 密钥长度": "RSA Key Size",
+    "删除证书": "Delete Certificate",
+    "到期时间": "Expires",
+    "受信任 CA": "Trusted CA",
+    "如果证书仍被引用，设备会拒绝删除。": "The device rejects deletion if the certificate is still referenced.",
+    "密钥长度": "Key Size",
+    "尚无证书": "No certificates",
+    "已存在同名证书。": "A certificate with this name already exists.",
+    "当前离线：证书编辑已禁用。": "Offline: editing is disabled.",
+    "搜索证书...": "Search certificates...",
+    "摘要算法": "Digest",
+    "有效期（天）": "Validity (Days)",
+    "查看证书，并生成供门户、网关与服务使用的自签名证书。": "List certificates and generate self-signed certificates for use by portals, gateways and services.",
+    "生成": "Generate",
+    "生成失败：": "Generate failed: ",
+    "生成自签名证书以开始使用。": "Generate a self-signed certificate to get started.",
+    "生成自签名证书并写入候选配置，提交后生效。": "Generate a self-signed certificate and write it to the candidate configuration. Commit to activate it.",
+    "生成证书": "Generate Certificate",
+    "范围 1–3650 天。": "1–3650 days.",
+    "设备证书": "Device Certificate",
+    "证书主题通用名称。": "Subject common name for the certificate.",
+    "证书名称需为 1–63 个字符，仅支持字母、数字、点、下划线和短横线。": "Certificate name must be 1-63 letters, numbers, dots, underscores or hyphens.",
+    "证书有效期必须是 1–3650 天之间的整数。": "Certificate validity must be a whole number from 1 to 3650 days.",
+    "证书通用名称": "Certificate common name",
+    "证书颁发机构（CA）": "Certificate Authority (CA)",
+    "请输入证书名称。": "Enter a certificate name.",
+    "请输入证书的通用名称。": "Enter a common name for the certificate.",
+    "通用名称": "Common Name",
+    "通用名称最多 255 个字符。": "Common name can be up to 255 characters.",
+    "8 位十六进制数。": "8 hex digits.",
+    "8 位十六进制数，范围 00001000–1FFFFFFF。": "8 hex digits, range 00001000–1FFFFFFF.",
+    "NAT 穿越": "NAT Traversal",
+    "以短横线分隔的 8 位十六进制分组。": "Hex groups of 8 characters separated by hyphens.",
+    "保存时会写入手动密钥端点、SPI、算法与密钥；算法未变化且输入留空时，已有加密密钥会原样保留。": "Manual Key endpoints, SPIs, algorithms and keys are saved; unchanged encrypted keys are preserved when their input is left blank.",
+    "加密密钥": "Encryption Key",
+    "加密密钥需为所选算法对应长度的 8 位十六进制分组，以短横线分隔。": "Encryption key must be hex groups of 8 characters separated by hyphens for the selected algorithm.",
+    "加密盐值": "Encryption Salt",
+    "加密盐值必须为 8 位十六进制数。": "Encryption salt must be 8 hex digits.",
+    "可选：AES-GCM 使用的 8 位十六进制数。": "Optional 8 hex digits for AES-GCM.",
+    "可选：精确的本地地址。": "Optional exact local address.",
+    "对端地址必须是有效的 IPv4 或 IPv6 地址。": "Peer address must be a valid IPv4 or IPv6 address.",
+    "手动密钥加密密钥": "Manual key encryption key",
+    "手动密钥加密盐值": "Manual key encryption salt",
+    "手动密钥加密算法": "Manual key encryption algorithm",
+    "手动密钥协议": "Manual key protocol",
+    "手动密钥对端地址": "Manual key peer address",
+    "手动密钥本地 SPI": "Manual key local SPI",
+    "手动密钥本地地址": "Manual key local address",
+    "手动密钥本地地址类型": "Manual key local address type",
+    "手动密钥本地接口": "Manual key local interface",
+    "手动密钥认证密钥": "Manual key authentication key",
+    "手动密钥认证算法": "Manual key authentication algorithm",
+    "手动密钥远端 SPI": "Manual key remote SPI",
+    "手动密钥隧道接口": "Manual key tunnel interface",
+    "本地 SPI": "Local SPI",
+    "本地 SPI 必须为 00001000–1FFFFFFF 之间的 8 位十六进制数。": "Local SPI must be 8 hex digits between 00001000 and 1FFFFFFF.",
+    "本地地址必须是有效的 IPv4 或 IPv6 地址。": "Local address must be a valid IPv4 or IPv6 address.",
+    "用于连接对端的接口。": "Interface used to reach the peer.",
+    "认证密钥": "Authentication Key",
+    "认证密钥需为所选算法对应长度的 8 位十六进制分组，以短横线分隔。": "Authentication key must be hex groups of 8 characters separated by hyphens for the selected algorithm.",
+    "请为手动密钥隧道选择隧道接口。": "Select a tunnel interface for the Manual Key tunnel.",
+    "请输入加密密钥。": "Enter the encryption key.",
+    "请输入对端地址。": "Enter the peer address.",
+    "请输入认证密钥。": "Enter the authentication key.",
+    "请选择与所选协议匹配的认证算法。": "Select a valid authentication algorithm for the selected protocol.",
+    "请选择有效的加密算法。": "Select a valid encryption algorithm.",
+    "远端 SPI": "Remote SPI",
+    "远端 SPI 必须为 8 位十六进制数。": "Remote SPI must be 8 hex digits.",
+    "远端端点的 IPv4 或 IPv6 地址。": "IPv4 or IPv6 address of the remote endpoint.",
+    "配置手动密钥的端点、SPI、协议与 ESP/AH 算法。算法未变化且密钥输入留空时，已有加密密钥会原样保留。": "Configure the manual key endpoints, SPIs, protocol and ESP/AH algorithms. Existing encrypted keys are kept when the key fields are left blank and the algorithm is unchanged.",
+    "本地地址必须是有效的 IPv4 或 IPv6 地址或网段。": "Local address must be a valid IPv4 or IPv6 address or subnet.",
+    "可选：带前缀的精确本地地址，例如 198.51.100.1/24。": "Optional exact local address with prefix, for example 198.51.100.1/24.",
+    "保存用途": "Save Usage",
+    "只有 CA 证书可用于转发信任、转发不信任或受信任根 CA。": "Only CA certificates can be used for Forward Trust, Forward Untrust or Trusted Root CA.",
+    "用途": "Usage",
+    "转发不信任": "Forward Untrust",
+    "转发信任": "Forward Trust",
+    "转发信任与转发不信任各自使用一个 RSA 与一个 ECDSA 证书位置；受信任根 CA 可包含多个证书。": "Forward Trust and Forward Untrust use one RSA and one ECDSA certificate slot each. Trusted Root CA accepts multiple certificates.",
+    "选择此证书在 SSL 转发代理信任判定中的用途。保存后写入候选配置，提交后生效。": "Select how this certificate is used for SSL forward proxy trust decisions. Changes are written to the candidate configuration and take effect after commit.",
+    "CIDR 或地址范围，逗号或换行分隔；这些地址会加入防火墙路由表。": "CIDR or address ranges, comma or newline separated. These addresses are added to the firewall routing table.",
+    "为所选卫星隧道配置客户端 IP 地址池、DNS、拆分隧道、隧道监控、IPSec 加密配置文件与路由更新。": "Configure the satellite client IP pool, DNS, split tunneling, tunnel monitoring, IPSec crypto profile and routing updates for the selected satellite tunnel.",
+    "主 DNS 必须是有效的 IPv4 或 IPv6 地址。": "Primary DNS must be a valid IPv4 or IPv6 address.",
+    "允许的子网": "Permitted Subnets",
+    "可选：用于地址继承的动态接口。": "Optional dynamic interface for address inheritance.",
+    "备用 DNS 必须是有效的 IPv4 或 IPv6 地址。": "Secondary DNS must be a valid IPv4 or IPv6 address.",
+    "复制 TOS": "Copy TOS",
+    "拆分隧道访问路由": "Split Tunnel Access Routes",
+    "接受卫星发布路由的子网。": "Subnets accepted from routes published by the satellite.",
+    "接受发布的路由": "Accept Published Routes",
+    "每个 DNS 后缀最多 63 个字符。": "Each DNS suffix can be up to 63 characters.",
+    "添加到客户端路由表的子网。": "Subnets added to the client routing table.",
+    "站点到站点 DNS 后缀": "Site-to-site DNS suffixes",
+    "站点到站点 IP 地址池": "Site-to-site IP pools",
+    "站点到站点 IPSec 加密配置文件": "Site-to-site IPSec crypto profile",
+    "站点到站点主 DNS": "Site-to-site primary DNS",
+    "站点到站点允许的子网": "Site-to-site permitted subnets",
+    "站点到站点备用 DNS": "Site-to-site secondary DNS",
+    "站点到站点客户端": "Site-to-Site Client",
+    "站点到站点拆分隧道访问路由": "Site-to-site split tunnel access routes",
+    "站点到站点继承源": "Site-to-site inheritance source",
+    "站点到站点配置刷新间隔": "Site-to-site configuration refresh interval",
+    "站点到站点配置刷新间隔必须是 1–48 小时之间的整数。": "Site-to-site configuration refresh interval must be a whole number from 1 to 48 hours.",
+    "站点到站点隧道监控 IPv4 目标": "Site-to-site tunnel monitor IPv4 destination",
+    "站点到站点隧道监控 IPv6 目标": "Site-to-site tunnel monitor IPv6 destination",
+    "站点到站点隧道监控配置文件": "Site-to-site tunnel monitor profile",
+    "继承 DNS 后缀": "Inherit DNS Suffixes",
+    "继承源": "Inheritance Source",
+    "范围 1–48 小时，默认 2。": "1–48 hours; default 2.",
+    "请为站点到站点客户端选择 IPSec 加密配置文件。": "Select an IPSec crypto profile for the site-to-site client.",
+    "请启用隧道模式并选择卫星隧道后再配置站点到站点客户端设置。": "Enable tunnel mode and select a satellite tunnel to configure site-to-site client settings.",
+    "请填写隧道监控目标 IPv4 或 IPv6 地址。": "Enter a tunnel monitor destination IPv4 or IPv6 address.",
+    "请选择设备上已存在的 IPSec 加密配置文件。": "Select an existing IPSec crypto profile.",
+    "请选择设备上已存在的继承源接口。": "Select an inheritance source interface that exists on this device.",
+    "逗号或换行分隔；每个最多 63 个字符。": "Comma or newline separated; up to 63 characters each.",
+    "配置刷新间隔（小时）": "Configuration Refresh Interval (hours)",
+    "隧道监控 IPv4 目标": "Tunnel Monitor IPv4 Destination",
+    "隧道监控 IPv4 目标地址无效。": "Tunnel monitor IPv4 destination is invalid.",
+    "隧道监控 IPv6 目标": "Tunnel Monitor IPv6 Destination",
+    "隧道监控 IPv6 目标地址无效。": "Tunnel monitor IPv6 destination is invalid.",
+    "隧道监控配置文件": "Tunnel Monitor Profile",
+    "用于地址继承的动态接口（DHCP 或 PPPoE）。": "Dynamic interface (DHCP or PPPoE) used for address inheritance.",
+    "请为站点到站点客户端选择继承源接口（DHCP 或 PPPoE）。": "Select an inheritance source interface (DHCP or PPPoE) for the site-to-site client.",
+    "此证书的转发信任、转发不信任与受信任根 CA 用途会自动解除；其他引用仍可能导致删除失败。": "Forward Trust, Forward Untrust and Trusted Root CA usage for this certificate is cleared automatically; other references may still block deletion.",
+    "选中证书的转发信任、转发不信任与受信任根 CA 用途会自动解除；其他引用仍可能导致删除失败。": "Forward Trust, Forward Untrust and Trusted Root CA usage for selected certificates is cleared automatically; other references may still block deletion.",
+    "CIDR 或地址范围，逗号或换行分隔。": "CIDR or address ranges, comma or newline separated.",
+    "GlobalProtect IPSec 加密配置文件": "GlobalProtect IPSec Crypto Profile",
+    "为所选远程用户隧道配置最大用户数、IPSec、GlobalProtect IPSec 加密配置文件与客户端 IP 地址池。": "Configure the maximum number of users, IPsec, GlobalProtect IPsec crypto profile and client IP pools for the selected remote-user tunnel.",
+    "可选；范围 1–65535。": "Optional; 1–65535.",
+    "启用 IPSec": "Enable IPSec",
+    "客户端 IP 地址池": "Client IP Pools",
+    "最大用户数必须是 1–65535 之间的整数。": "Maximum users must be a whole number from 1 to 65535.",
+    "请选择 GlobalProtect IPSec 加密配置文件。": "Select a GlobalProtect IPSec crypto profile.",
+    "请选择设备上已存在的 GlobalProtect IPSec 加密配置文件。": "Select an existing GlobalProtect IPSec crypto profile.",
+    "远程用户隧道网络设置": "Remote User Tunnel Network Settings",
+    "IKE 重密钥时跳过认证": "Skip authentication on IKE rekey",
+    "X-Auth 组名称": "X-Auth Group Name",
+    "X-Auth 组名称最多 255 个字符。": "The X-Auth group name can be up to 255 characters.",
+    "X-Auth 组密码": "X-Auth Group Password",
+    "X-Auth 组密码最多 255 个字符。": "The X-Auth group password can be up to 255 characters.",
+    "启用 X-Auth 支持": "Enable X-Auth Support",
+    "由设备加密保存；留空则保留已有密码。": "Encrypted on the device; leave blank to keep the existing password.",
+    "第三方 IPSec 客户端的组名称。": "Group name for third-party IPSec clients.",
+    "请输入 X-Auth 组名称。": "Enter the X-Auth group name.",
+    "请输入 X-Auth 组密码。": "Enter the X-Auth group password.",
+    "重密钥时跳过认证": "Rekey Without Authentication",
+    "RIP 全局 BFD 配置文件": "RIP global BFD profile",
+    "RIP 删除间隔数": "RIP delete intervals",
+    "RIP 导出规则": "RIP Export Rules",
+    "RIP 接口": "RIP Interfaces",
+    "RIP 更新间隔数": "RIP update intervals",
+    "RIP 过期间隔数": "RIP expire intervals",
+    "RIP 间隔秒数": "RIP interval seconds",
+    "仅发送": "Send Only",
+    "允许重分发默认路由": "Allow Redistribute Default Route",
+    "全局 BFD 配置文件": "Global BFD Profile",
+    "删除间隔数": "Delete Intervals",
+    "发布默认路由": "Advertise Default",
+    "可选：BFD 配置文件引用。": "Optional BFD profile reference.",
+    "启用 RIP": "Enable RIP",
+    "尚未配置 RIP 导出规则。": "No RIP export rules configured.",
+    "尚未配置 RIP 接口。": "No RIP interfaces configured.",
+    "拒绝默认路由": "Reject Default Route",
+    "更新间隔数": "Update Intervals",
+    "正常": "Normal",
+    "每条 RIP 导出规则都需要填写名称。": "Every RIP export rule needs a name.",
+    "添加 RIP 接口": "Add RIP Interface",
+    "添加导出规则": "Add Export Rule",
+    "移除 RIP 导出规则": "Remove RIP export rule",
+    "移除 RIP 接口": "Remove RIP interface",
+    "请为每条 RIP 接口行选择接口。": "Select an interface for every RIP interface row.",
+    "请选择有效的 RIP 模式。": "Select a valid RIP mode.",
+    "过期间隔数": "Expire Intervals",
+    "配置 RIP 全局行为、定时器、接口与导出规则；已有 RIP 认证配置文件会保留。": "Configure RIP global behavior, timers, interfaces and export rules. Existing RIP authentication profiles are preserved.",
+    "间隔秒数": "Interval Seconds",
+    "不重分发": "Do Not Redistribute",
+    "定义路由重分发过滤条件与动作；这些配置文件可供 RIP 导出规则引用。": "Define route redistribution filters and actions. These profiles can be referenced by RIP export rules.",
+    "尚未配置重分发配置文件。": "No redistribution profiles configured.",
+    "每个重分发配置文件都需要填写名称。": "Every redistribution profile needs a name.",
+    "添加重分发配置文件": "Add Redistribution Profile",
+    "移除重分发配置文件": "Remove redistribution profile",
+    "请先添加重分发配置文件，再创建 RIP 导出规则。": "Add a redistribution profile before creating RIP export rules.",
+    "请选择配置文件...": "Select a profile...",
+    "重分发": "Redistribute",
+    "重分发配置文件": "Redistribution Profiles",
+    "清除认证密钥": "Clear Authentication Key",
+    "清除加密密钥": "Clear Encryption Key",
+    "请输入认证密钥，或选择不启用认证的算法。": "Enter the authentication key or select an algorithm without authentication.",
+    "请输入加密密钥，或选择 null 加密算法。": "Enter the encryption key or select the null encryption algorithm.",
+    "0.05–10 秒。": "0.05–10 seconds.",
+    "1–10 秒。": "1–10 seconds.",
+    "IPv4 地址；可选。": "IPv4 address; optional.",
+    "LSA 间隔": "LSA Interval",
+    "OSPF LSA 间隔": "OSPF LSA interval",
+    "OSPF SPF 延迟": "OSPF SPF delay",
+    "OSPF 全局 BFD 配置文件": "OSPF global BFD profile",
+    "OSPF 区域": "OSPF Areas",
+    "OSPF 路由器 ID": "OSPF router ID",
+    "RFC 1583 兼容": "RFC 1583 Compatibility",
+    "SPF 计算延迟": "SPF Calculation Delay",
+    "区域 ID": "Area ID",
+    "区域接口": "Area Interfaces",
+    "启用 OSPF": "Enable OSPF",
+    "尚未配置 OSPF 区域。": "No OSPF areas configured.",
+    "接受摘要": "Accept Summary",
+    "此区域尚未配置接口。": "No interfaces in this area.",
+    "添加 OSPF 区域": "Add OSPF Area",
+    "添加 OSPF 接口": "Add OSPF Interface",
+    "移除 OSPF 区域": "Remove OSPF area",
+    "移除 OSPF 接口": "Remove OSPF interface",
+    "移除区域": "Remove Area",
+    "请为每个 OSPF 区域填写区域 ID。": "Enter an area ID for every OSPF area.",
+    "请输入有效的 OSPF 路由器 ID。": "Enter a valid OSPF router ID.",
+    "请选择有效的 OSPF 区域类型。": "Select a valid OSPF area type.",
+    "请选择有效的 OSPF 链路类型。": "Select a valid OSPF link type.",
+    "路由器 ID": "Router ID",
+    "配置 OSPF 全局行为、定时器、区域与区域接口；未建模的 OSPF 节点会保留。": "Configure OSPF global behavior, timers, areas and area interfaces. Unmodeled OSPF nodes are preserved.",
+    "链路类型": "Link Type",
+    "默认路由度量值": "Default Route Metric",
+    "OSPFv3 LSA 间隔": "OSPFv3 LSA interval",
+    "OSPFv3 SPF 延迟": "OSPFv3 SPF delay",
+    "OSPFv3 全局 BFD 配置文件": "OSPFv3 global BFD profile",
+    "OSPFv3 区域": "OSPFv3 Areas",
+    "OSPFv3 路由器 ID": "OSPFv3 router ID",
+    "启用 OSPFv3": "Enable OSPFv3",
+    "实例 ID": "Instance ID",
+    "尚未配置 OSPFv3 区域。": "No OSPFv3 areas configured.",
+    "添加 OSPFv3 区域": "Add OSPFv3 Area",
+    "添加 OSPFv3 接口": "Add OSPFv3 Interface",
+    "禁用中转流量": "Disable Transit Traffic",
+    "移除 OSPFv3 区域": "Remove OSPFv3 area",
+    "移除 OSPFv3 接口": "Remove OSPFv3 interface",
+    "请为每个 OSPFv3 区域填写区域 ID。": "Enter an area ID for every OSPFv3 area.",
+    "请输入有效的 OSPFv3 路由器 ID。": "Enter a valid OSPFv3 router ID.",
+    "请选择有效的 OSPFv3 区域类型。": "Select a valid OSPFv3 area type.",
+    "请选择有效的 OSPFv3 链路类型。": "Select a valid OSPFv3 link type.",
+    "配置 OSPFv3 全局行为、定时器、区域与区域接口；未建模的 OSPFv3 节点会保留。": "Configure OSPFv3 global behavior, timers, areas and area interfaces. Unmodeled OSPFv3 nodes are preserved.",
+    "210–7200 秒。": "210–7200 seconds.",
+    "RP 地址": "RP Address",
+    "RP 接口": "RP Interface",
+    "SPT 阈值": "SPT Thresholds",
+    "SSM 地址空间": "SSM Address Space",
+    "包含": "Included",
+    "启用本地 RP": "Enable Local RP",
+    "启用组播": "Enable Multicast",
+    "外部汇聚点": "External Rendezvous Points",
+    "尚未配置 SPT 阈值。": "No SPT thresholds configured.",
+    "尚未配置 SSM 规则。": "No SSM rules configured.",
+    "尚未配置外部 RP。": "No external RPs configured.",
+    "带前缀长度的接口地址。": "Interface address with prefix length.",
+    "本地 RP 接口不是可用的路由接口。": "The local RP interface is not an available routing interface.",
+    "本地汇聚点": "Local Rendezvous Point",
+    "每条组播 SSM 规则都需要填写名称。": "Every multicast SSM rule needs a name.",
+    "添加 SPT 阈值": "Add SPT Threshold",
+    "添加 SSM 规则": "Add SSM Rule",
+    "添加外部 RP": "Add External RP",
+    "移除 SPT 阈值": "Remove SPT threshold",
+    "移除 SSM 规则": "Remove SSM rule",
+    "移除外部 RP": "Remove external RP",
+    "组地址": "Group Addresses",
+    "组播": "Multicast",
+    "组播本地 RP 地址": "Multicast local RP address",
+    "组播本地 RP 接口": "Multicast local RP interface",
+    "组播本地 RP 组地址": "Multicast local RP groups",
+    "组播路由老化时间": "Multicast route ageout time",
+    "组播路由老化时间必须是 210–7200 秒。": "Multicast route ageout time must be from 210 to 7200 seconds.",
+    "覆盖已学习 RP": "Override Learned RP",
+    "请输入带前缀长度的有效本地 RP 地址。": "Enter a valid local RP address with prefix length.",
+    "请选择本地 RP 接口。": "Select the local RP interface.",
+    "路由老化时间": "Route Ageout Time",
+    "逗号分隔的组前缀。": "Comma-separated group prefixes.",
+    "配置组播全局行为、SSM 地址空间、SPT 阈值与汇聚点；接口组和候选 RP 设置会保留。": "Configure multicast global behavior, SSM address space, SPT thresholds and rendezvous points. Interface groups and candidate RP settings are preserved.",
+    "BGP 全局 BFD 配置文件": "BGP global BFD profile",
+    "BGP 对等体组": "BGP Peer Groups",
+    "BGP 本地 AS": "BGP local AS",
+    "BGP 本地 AS 必须是 1–4294967295。": "BGP local AS must be from 1 to 4294967295.",
+    "BGP 路由器 ID": "BGP router ID",
+    "启用 BGP": "Enable BGP",
+    "多 AS ECMP": "ECMP Multi-AS",
+    "安装路由": "Install Route",
+    "对端 AS": "Peer AS",
+    "对等体": "Peers",
+    "对等体组名称": "Peer Group Name",
+    "对等体组类型": "Peer Group Type",
+    "尚未配置 BGP 对等体组。": "No BGP peer groups configured.",
+    "强制首 AS": "Enforce First AS",
+    "本地 AS": "Local AS",
+    "本端 IP": "Local IP",
+    "本端接口": "Local Interface",
+    "此对等体组尚未配置对等体。": "No peers in this group.",
+    "每个 BGP 对等体组都需要填写名称。": "Every BGP peer group needs a name.",
+    "添加 BGP 对等体": "Add BGP Peer",
+    "添加 BGP 对等体组": "Add BGP Peer Group",
+    "移除 BGP 对等体": "Remove BGP peer",
+    "移除 BGP 对等体组": "Remove BGP peer group",
+    "移除对等体组": "Remove Peer Group",
+    "请输入有效的 BGP 路由器 ID。": "Enter a valid BGP router ID.",
+    "请选择...": "Select...",
+    "请选择有效的 BGP 地址族。": "Select a valid BGP address family.",
+    "请选择有效的 BGP 对等体组类型。": "Select a valid BGP peer group type.",
+    "配置 BGP 全局行为、对等体组与对等体；未建模的 BGP 节点会保留。": "Configure BGP global behavior, peer groups and peers. Unmodeled BGP nodes are preserved.",
+    "为静态路由启用路径监控，设置失败条件与保持时间，并添加监控目标。": "Enable path monitoring for a static route, set the failure condition and hold time, and add monitor destinations.",
+    "保持时间（分钟）": "Hold Time (minutes)",
+    "启用路径监控": "Enable Path Monitoring",
+    "失败条件": "Failure Condition",
+    "尚未配置监控目标。": "No monitor destinations configured.",
+    "次数": "Count",
+    "每个路径监控目标都需要填写名称。": "Every path-monitoring destination needs a name.",
+    "添加监控目标": "Add Monitor Destination",
+    "监控目标": "Monitor Destinations",
+    "目标地址": "Destination",
+    "移除监控目标": "Remove monitor destination",
+    "请先添加静态路由，再配置路径监控。": "Add a static route before configuring path monitoring.",
+    "请选择有效的路径监控失败条件。": "Select a valid path-monitoring failure condition.",
+    "请选择路由...": "Select a route...",
+    "路径监控保持时间": "Path-monitoring hold time",
+    "路径监控保持时间必须是 0–1440 分钟。": "Path-monitoring hold time must be from 0 to 1440 minutes.",
+    "路径监控失败条件": "Path-monitoring failure condition",
+    "路径监控路由": "Path-monitoring route",
+    "静态路由路径监控": "Static Route Path Monitoring",
+    "AS 路径限制": "AS Path Limit",
+    "BGP 设置的 AS 路径限制": "BGP set AS path limit",
+    "BGP 设置的 MED": "BGP set MED",
+    "BGP 设置的本地优先级": "BGP set local preference",
+    "BGP 重分发度量值": "BGP redistribution metric",
+    "BGP 重分发规则": "BGP Redistribution Rules",
+    "两者": "Both",
+    "单播": "Unicast",
+    "尚未配置 BGP 重分发规则。": "No BGP redistribution rules configured.",
+    "扩展 Community": "Ext Community",
+    "本地优先级": "Local Pref",
+    "添加重分发规则": "Add Redistribution Rule",
+    "移除 BGP 重分发规则": "Remove BGP redistribution rule",
+    "请为每条 BGP 重分发规则选择重分发配置文件。": "Select a redistribution profile for every BGP redistribution rule.",
+    "请先添加重分发配置文件，再创建 BGP 重分发规则。": "Add a redistribution profile before creating BGP redistribution rules.",
+    "请选择有效的 BGP Origin。": "Select a valid BGP origin.",
+    "请选择有效的 BGP 重分发地址族。": "Select a valid BGP redistribution address family.",
+    "请选择有效的 BGP 重分发路由表。": "Select a valid BGP redistribution route table.",
+    "BGP 聚合": "BGP Aggregation",
+    "BGP 聚合 AS 路径限制": "BGP aggregation AS path limit",
+    "BGP 聚合 MED": "BGP aggregation MED",
+    "BGP 聚合本地优先级": "BGP aggregation local preference",
+    "BGP 聚合权重": "BGP aggregation weight",
+    "前缀": "Prefix",
+    "尚未配置 BGP 聚合规则。": "No BGP aggregation rules configured.",
+    "每条 BGP 聚合规则都需要填写名称。": "Every BGP aggregation rule needs a name.",
+    "添加聚合": "Add Aggregation",
+    "移除 BGP 聚合": "Remove BGP aggregation",
+    "请选择有效的 BGP 聚合 Origin。": "Select a valid BGP aggregation origin.",
+    "1–26214 秒。": "1–26214 seconds.",
+    "IGMP 最后成员查询": "IGMP last member query",
+    "IGMP 最大查询响应": "IGMP max query response",
+    "候选 RP 优先级必须是 0–255。": "Candidate RP priority must be from 0 to 255.",
+    "候选 RP 接口不是可用的路由接口。": "The candidate RP interface is not an available routing interface.",
+    "候选 RP 通告间隔必须是 1–26214 秒。": "Candidate RP advertisement interval must be from 1 to 26214 seconds.",
+    "候选汇聚点": "Candidate Rendezvous Point",
+    "健壮性": "Robustness",
+    "启用 IGMP": "IGMP Enable",
+    "启用候选 RP": "Enable Candidate RP",
+    "尚未配置组播接口组。": "No multicast interface groups configured.",
+    "最后成员查询": "Last Member Query",
+    "最大查询响应": "Max Query Response",
+    "每个组播接口组都需要填写名称。": "Every multicast interface group needs a name.",
+    "添加接口组": "Add Interface Group",
+    "移除组播接口组": "Remove multicast interface group",
+    "组播候选 RP 优先级": "Multicast candidate RP priority",
+    "组播候选 RP 地址": "Multicast candidate RP address",
+    "组播候选 RP 接口": "Multicast candidate RP interface",
+    "组播候选 RP 组地址": "Multicast candidate RP groups",
+    "组播候选 RP 通告间隔": "Multicast candidate RP advertisement interval",
+    "组播接口组": "Multicast Interface Groups",
+    "请输入带前缀长度的有效候选 RP 地址。": "Enter a valid candidate RP address with prefix length.",
+    "请选择候选 RP 接口。": "Select the candidate RP interface.",
+    "请选择有效的 IGMP 健壮性值。": "Select a valid IGMP robustness value.",
+    "请选择有效的 IGMP 版本。": "Select a valid IGMP version.",
+    "通告间隔": "Advertisement Interval",
+    "配置接口组与 IGMP 参数；组权限和 PIM 设置会保留。": "Configure interface groups and IGMP parameters. Group permissions and PIM settings are preserved.",
+    "仅手动 2FA": "Manual Only 2FA",
+    "仅指纹": "Only with Fingerprint",
+    "仅用户名": "Username Only",
+    "内部网关 2FA": "Internal Gateway 2FA",
+    "凭据保存": "Save Credentials",
+    "尚未配置客户端配置。": "No client configurations configured.",
+    "每个客户端配置都需要填写名称。": "Every client configuration needs a name.",
+    "每条客户端配置名称最多 31 个字符。": "Each client configuration name can be up to 31 characters.",
+    "添加客户端配置": "Add Client Configuration",
+    "移除客户端配置": "Remove client configuration",
+    "自动发现 2FA": "Auto Discovery 2FA",
+    "请选择有效的凭据保存策略。": "Select a valid save-user-credentials option.",
+    "门户 2FA": "Portal 2FA",
+    "BGP 导入策略": "BGP Import Policy",
+    "BGP 导出策略": "BGP Export Policy",
+    "BGP 策略 MED": "BGP policy MED",
+    "BGP 策略匹配 MED 必须是 0–4294967295。": "BGP policy match MED must be from 0 to 4294967295.",
+    "BGP 策略本地优先级": "BGP policy local preference",
+    "BGP 策略权重": "BGP policy weight",
+    "匹配 MED": "Match MED",
+    "导入": "Import",
+    "导出": "Export",
+    "尚未配置 BGP 导入策略规则。": "No BGP import policy rules configured.",
+    "尚未配置 BGP 导出策略规则。": "No BGP export policy rules configured.",
+    "应用对等体组": "Used By",
+    "添加导入规则": "Add Import Rule",
+    "移除 BGP 导入规则": "Remove BGP import rule",
+    "移除 BGP 导出规则": "Remove BGP export rule",
+    "请选择有效的 BGP 策略动作。": "Select a valid BGP policy action.",
+    "请选择有效的 BGP 策略路由表。": "Select a valid BGP policy route table.",
+    "下一步将打开保存对话框。导出文件仅包含证书。": "The save dialog opens next. The exported file contains the certificate only.",
+    "下一步将打开文件选择器。仅导入证书文件，不包含私钥。": "The file picker opens next. Only a certificate file is imported; the private key is not included.",
+    "导入失败：": "Import failed: ",
+    "导入证书": "Import Certificate",
+    "导入证书名称": "Imported certificate name",
+    "导出失败：": "Export failed: ",
+    "导出证书": "Export Certificate",
+    "导出证书名称": "Exported certificate name",
+    "将证书保存为 PEM 文件；不包含私钥。": "Save the certificate as a PEM file. The private key is not included.",
+    "证书格式": "Certificate format",
+    "选择 PEM 证书文件并导入候选配置，提交后生效。": "Select a PEM certificate file and import it into the candidate configuration. Commit to activate it.",
+    "选择位置并导出": "Choose Location and Export",
+    "0–18000 秒。": "0–18000 seconds.",
+    "0–65534 秒。": "0–65534 seconds.",
+    "1–18000 秒。": "1–18000 seconds.",
+    "ASM 组权限": "ASM Group Permissions",
+    "BSR 边界": "BSR Border",
+    "DR 优先级": "DR Priority",
+    "PIM DR 优先级": "PIM DR priority",
+    "PIM Hello 间隔": "PIM Hello interval",
+    "PIM Join/Prune 间隔": "PIM Join/Prune interval",
+    "PIM 断言间隔": "PIM assert interval",
+    "SSM 组权限": "SSM Group Permissions",
+    "为接口组配置 ASM/SSM 组权限与 PIM 计时器；未建模的 PIM 字段会保留。": "Configure ASM/SSM group permissions and PIM timers for an interface group. Unmodeled PIM fields are preserved.",
+    "启用 PIM 稀疏模式": "Enable PIM Sparse Mode",
+    "尚未配置 ASM 组权限。": "No ASM group permissions configured.",
+    "尚未配置 SSM 组权限。": "No SSM group permissions configured.",
+    "接口组": "Interface Group",
+    "断言间隔": "Assert Interval",
+    "每条组播 ASM 规则都需要填写名称。": "Every multicast ASM rule needs a name.",
+    "添加 ASM 规则": "Add ASM Rule",
+    "移除组播 ASM 规则": "Remove multicast ASM rule",
+    "移除组播 SSM 规则": "Remove multicast SSM rule",
+    "组播权限接口组": "Multicast permission group",
+    "组播组权限与 PIM": "Multicast Group Permissions & PIM",
+    "请先添加接口组。": "Add an interface group first.",
+    "（未命名）": "(unnamed)",
+    "传输模式代理 ID": "Transport Mode Proxy IDs",
+    "传输模式代理 ID 需要 PAN-OS 11.1.5 或更高版本；当前版本会保留已有代理 ID 但不可修改。": "Proxy IDs in transport mode require PAN-OS 11.1.5 or later. Existing proxy IDs are preserved and are not editable on this release.",
+    "持久动态 IP 和端口需要 PAN-OS 11.1.1 或更高版本；当前版本会保留已有值但不可修改。": "Persistent Dynamic IP and Port requires PAN-OS 11.1.1 or later. The existing value is preserved and is not editable on this release.",
+    "该规则使用持久动态 IP 和端口，需要 PAN-OS 11.1.1 或更高版本；当前版本会保留已有值但不可修改。": "This rule uses Persistent Dynamic IP and Port, which requires PAN-OS 11.1.1 or later. The existing value is preserved and is not editable on this release.",
+    "IPSec 传输模式": "IPSec transport mode",
+    "IPSec 传输模式需要 PAN-OS 11.0 或更高版本；当前版本会保留已有传输模式配置但不可修改。": "IPSec transport mode requires PAN-OS 11.0 or later. Existing transport-mode configuration is preserved and is not editable on this release.",
+    "当前 PAN-OS 版本不在 10.1 / 11.1 / 12.1 / 12.2 支持范围内": "Current PAN-OS release is outside the supported 10.1 / 11.1 / 12.1 / 12.2 range"
   },
   "patterns": [
     {
@@ -7793,6 +9310,1474 @@
     {
       "source": "第 __PA0__ 个模式：正则必填，且不超过 1024 个字符。",
       "target": "Pattern row __PA0__: regex is required and must be at most 1024 characters."
+    },
+    {
+      "source": "__PA0__ 处引用",
+      "target": "__PA0__ references"
+    },
+    {
+      "source": "上移 __PA0__",
+      "target": "Move __PA0__ up"
+    },
+    {
+      "source": "下一跳 FQDN 必须引用 FQDN 地址对象：“__PA0__”。",
+      "target": "FQDN next hop must reference an FQDN address object: “__PA0__”."
+    },
+    {
+      "source": "下一跳 IP 必须是 IP 地址或 IPv4/IPv6 地址对象：“__PA0__”。",
+      "target": "IP next hop must be an IP address or an IPv4/IPv6 address object: “__PA0__”."
+    },
+    {
+      "source": "下移 __PA0__",
+      "target": "Move __PA0__ down"
+    },
+    {
+      "source": "停用 __PA0__",
+      "target": "Disable __PA0__"
+    },
+    {
+      "source": "克隆 __PA0__",
+      "target": "Clone __PA0__"
+    },
+    {
+      "source": "共 __PA0__ 条",
+      "target": "Total: __PA0__ entries"
+    },
+    {
+      "source": "对称返回下一跳必须是 IP 地址：“__PA0__”。",
+      "target": "Symmetric return next hop must be an IP address: “__PA0__”."
+    },
+    {
+      "source": "已停用策略路由“__PA0__”（尚未提交）。",
+      "target": "PBF rule “__PA0__” disabled (not yet committed)."
+    },
+    {
+      "source": "已删除标记“__PA0__”（尚未提交）。",
+      "target": "Tag “__PA0__” deleted (not yet committed)."
+    },
+    {
+      "source": "已删除策略路由“__PA0__”（尚未提交）。",
+      "target": "PBF rule “__PA0__” deleted (not yet committed)."
+    },
+    {
+      "source": "已启用策略路由“__PA0__”（尚未提交）。",
+      "target": "PBF rule “__PA0__” enabled (not yet committed)."
+    },
+    {
+      "source": "已将策略路由“__PA0__”上移。",
+      "target": "Moved PBF rule “__PA0__” up."
+    },
+    {
+      "source": "已将策略路由“__PA0__”下移。",
+      "target": "Moved PBF rule “__PA0__” down."
+    },
+    {
+      "source": "当前接口类型没有可用的安全域“__PA0__”，请重新选择。",
+      "target": "Security zone “__PA0__” is not available for this interface type; choose another."
+    },
+    {
+      "source": "筛选出 __PA0__ 条",
+      "target": "Filtered: __PA0__ entries"
+    },
+    {
+      "source": "虚拟路由器“__PA0__”不存在，请重新选择。",
+      "target": "Virtual router “__PA0__” does not exist; choose another."
+    },
+    {
+      "source": "当前接口模式为 __PA0__。此模式当前提供链路状态、注释与安全域。",
+      "target": "The interface mode is __PA0__. This mode currently provides link state, comment and zone assignment."
+    },
+    {
+      "source": "链路标记“__PA0__”不存在，请选择已有标记。",
+      "target": "Link tag “__PA0__” does not exist; choose an existing tag."
+    },
+    {
+      "source": "“__PA0__”不是有效的 IPv6 地址/前缀或地址对象名称。",
+      "target": "“__PA0__” is not a valid IPv6 address/prefix or address object name."
+    },
+    {
+      "source": "IPv6 地址 __PA0__",
+      "target": "IPv6 address __PA0__"
+    },
+    {
+      "source": "IPv6 地址“__PA0__”重复。",
+      "target": "IPv6 address “__PA0__” is duplicated."
+    },
+    {
+      "source": "“__PA0__”不是有效的 IPv4 地址。",
+      "target": "“__PA0__” is not a valid IPv4 address."
+    },
+    {
+      "source": "“__PA0__”不是有效的 MAC 地址（格式 xx:xx:xx:xx:xx:xx）。",
+      "target": "“__PA0__” is not a valid MAC address (format xx:xx:xx:xx:xx:xx)."
+    },
+    {
+      "source": "ARP IP 地址 __PA0__",
+      "target": "ARP IP address __PA0__"
+    },
+    {
+      "source": "ARP MAC 地址 __PA0__",
+      "target": "ARP MAC address __PA0__"
+    },
+    {
+      "source": "ARP 地址“__PA0__”重复。",
+      "target": "ARP address “__PA0__” is duplicated."
+    },
+    {
+      "source": "NDP 代理地址 __PA0__",
+      "target": "NDP proxy address __PA0__"
+    },
+    {
+      "source": "NDP 代理地址“__PA0__”重复。",
+      "target": "NDP proxy address “__PA0__” is duplicated."
+    },
+    {
+      "source": "当前接口模式为 __PA0__。可用选项取决于该模式。",
+      "target": "The interface mode is __PA0__. Available options depend on the mode."
+    },
+    {
+      "source": "已停用应用程序替代“__PA0__”（尚未提交）。",
+      "target": "Application override “__PA0__” disabled (not yet committed)."
+    },
+    {
+      "source": "已启用应用程序替代“__PA0__”（尚未提交）。",
+      "target": "Application override “__PA0__” enabled (not yet committed)."
+    },
+    {
+      "source": "已删除应用程序替代“__PA0__”（尚未提交）。",
+      "target": "Application override “__PA0__” deleted (not yet committed)."
+    },
+    {
+      "source": "已停用认证策略“__PA0__”（尚未提交）。",
+      "target": "Authentication policy “__PA0__” disabled (not yet committed)."
+    },
+    {
+      "source": "已启用认证策略“__PA0__”（尚未提交）。",
+      "target": "Authentication policy “__PA0__” enabled (not yet committed)."
+    },
+    {
+      "source": "已删除认证策略“__PA0__”（尚未提交）。",
+      "target": "Authentication policy “__PA0__” deleted (not yet committed)."
+    },
+    {
+      "source": "绕过 Web 代理认证时只能选择自定义 URL 类别；“__PA0__”不是自定义类别。",
+      "target": "Bypass mode only accepts custom URL categories; “__PA0__” is not a custom category."
+    },
+    {
+      "source": "已停用 DoS 保护策略“__PA0__”（尚未提交）。",
+      "target": "DoS protection policy “__PA0__” disabled (not yet committed)."
+    },
+    {
+      "source": "已启用 DoS 保护策略“__PA0__”（尚未提交）。",
+      "target": "DoS protection policy “__PA0__” enabled (not yet committed)."
+    },
+    {
+      "source": "已删除 DoS 保护策略“__PA0__”（尚未提交）。",
+      "target": "DoS protection policy “__PA0__” deleted (not yet committed)."
+    },
+    {
+      "source": "已保存 SD-WAN 策略“__PA0__”（尚未提交）。",
+      "target": "SD-WAN policy “__PA0__” saved (not yet committed)."
+    },
+    {
+      "source": "已停用 SD-WAN 策略“__PA0__”（尚未提交）。",
+      "target": "SD-WAN policy “__PA0__” disabled (not yet committed)."
+    },
+    {
+      "source": "已创建 SD-WAN 策略“__PA0__”（尚未提交）。",
+      "target": "SD-WAN policy “__PA0__” created (not yet committed)."
+    },
+    {
+      "source": "已删除 SD-WAN 策略“__PA0__”（尚未提交）。",
+      "target": "SD-WAN policy “__PA0__” deleted (not yet committed)."
+    },
+    {
+      "source": "已启用 SD-WAN 策略“__PA0__”（尚未提交）。",
+      "target": "SD-WAN policy “__PA0__” enabled (not yet committed)."
+    },
+    {
+      "source": "已将 SD-WAN 策略“__PA0__”上移。",
+      "target": "Moved SD-WAN policy “__PA0__” up."
+    },
+    {
+      "source": "已将 SD-WAN 策略“__PA0__”下移。",
+      "target": "Moved SD-WAN policy “__PA0__” down."
+    },
+    {
+      "source": "确定删除 SD-WAN 策略“__PA0__”吗？",
+      "target": "Delete SD-WAN policy “__PA0__”?"
+    },
+    {
+      "source": "已停用 __PA0__ 条 SD-WAN 策略（尚未提交）。",
+      "target": "__PA0__ SD-WAN policies disabled (not yet committed)."
+    },
+    {
+      "source": "已启用 __PA0__ 条 SD-WAN 策略（尚未提交）。",
+      "target": "__PA0__ SD-WAN policies enabled (not yet committed)."
+    },
+    {
+      "source": "已删除 __PA0__ 条 SD-WAN 策略（尚未提交）。",
+      "target": "__PA0__ SD-WAN policies deleted (not yet committed)."
+    },
+    {
+      "source": "确定删除选中的 __PA0__ 条 SD-WAN 策略吗？",
+      "target": "Delete the __PA0__ selected SD-WAN policies?"
+    },
+    {
+      "source": "删除 VNI __PA0__",
+      "target": "Remove VNI __PA0__"
+    },
+    {
+      "source": "已停用隧道检测策略“__PA0__”（尚未提交）。",
+      "target": "Tunnel inspection policy “__PA0__” disabled (not yet committed)."
+    },
+    {
+      "source": "已启用隧道检测策略“__PA0__”（尚未提交）。",
+      "target": "Tunnel inspection policy “__PA0__” enabled (not yet committed)."
+    },
+    {
+      "source": "已删除隧道检测策略“__PA0__”（尚未提交）。",
+      "target": "Tunnel inspection policy “__PA0__” deleted (not yet committed)."
+    },
+    {
+      "source": "已将隧道检测策略“__PA0__”上移。",
+      "target": "Moved tunnel inspection policy “__PA0__” up."
+    },
+    {
+      "source": "已将隧道检测策略“__PA0__”下移。",
+      "target": "Moved tunnel inspection policy “__PA0__” down."
+    },
+    {
+      "source": "安全选项只能引用隧道类型区域；“__PA0__”不是隧道类型区域。",
+      "target": "Security options can only reference tunnel zones; “__PA0__” is not a tunnel zone."
+    },
+    {
+      "source": "回退转换后地址“__PA0__”不是有效的 IP 地址或范围",
+      "target": "Fallback translated address “__PA0__” is not a valid IP address or range"
+    },
+    {
+      "source": "外部安全域的成员为虚拟系统；保留已有成员：__PA0__。",
+      "target": "External zone members are virtual systems; preserved members: __PA0__."
+    },
+    {
+      "source": "第 __PA0__ 行：下一跳必须是 IPv6 地址、discard 或 receive。",
+      "target": "Line __PA0__: next hop must be an IPv6 address, discard or receive."
+    },
+    {
+      "source": "静态路由“__PA0__”引用的接口“__PA1__”未启用 IPv6。",
+      "target": "Static route “__PA0__” uses interface “__PA1__”, which does not have IPv6 enabled."
+    },
+    {
+      "source": "静态路由“__PA0__”的下一跳必须是有效的 IPv6 地址。",
+      "target": "Static route “__PA0__” needs a valid next-hop IPv6 address."
+    },
+    {
+      "source": "静态路由“__PA0__”的目标网段必须是有效的 IPv6/前缀。",
+      "target": "Static route “__PA0__” needs a valid destination IPv6/prefix."
+    },
+    {
+      "source": "__PA0__：必须是有效的 IPv4 地址。",
+      "target": "__PA0__: must be a valid IPv4 address."
+    },
+    {
+      "source": "DHCPv6 中继服务器 __PA0__ 重复。",
+      "target": "DHCPv6 relay server __PA0__ is duplicated."
+    },
+    {
+      "source": "保留地址 __PA0__ 重复。",
+      "target": "Reserved address __PA0__ is duplicated."
+    },
+    {
+      "source": "删除 __PA0__ 的 DHCP 中继",
+      "target": "Delete __PA0__ DHCP relay"
+    },
+    {
+      "source": "删除 __PA0__ 的 DHCP 服务器",
+      "target": "Delete __PA0__ DHCP server"
+    },
+    {
+      "source": "已保存接口 __PA0__ 的 DHCP 中继（尚未提交）。",
+      "target": "DHCP relay for __PA0__ saved (not yet committed)."
+    },
+    {
+      "source": "已保存接口 __PA0__ 的 DHCP 服务器（尚未提交）。",
+      "target": "DHCP server for __PA0__ saved (not yet committed)."
+    },
+    {
+      "source": "已删除接口 __PA0__ 的__PA1__（尚未提交）。",
+      "target": "__PA1__ on __PA0__ deleted (not yet committed)."
+    },
+    {
+      "source": "确定删除接口“__PA0__”的__PA1__配置吗？",
+      "target": "Delete the __PA1__ configuration on interface “__PA0__”?"
+    },
+    {
+      "source": "编辑 __PA0__ 的 DHCP 中继",
+      "target": "Edit __PA0__ DHCP relay"
+    },
+    {
+      "source": "编辑 __PA0__ 的 DHCP 服务器",
+      "target": "Edit __PA0__ DHCP server"
+    },
+    {
+      "source": "编辑 DHCP 中继 — __PA0__",
+      "target": "Edit DHCP Relay — __PA0__"
+    },
+    {
+      "source": "编辑 DHCP 服务器 — __PA0__",
+      "target": "Edit DHCP Server — __PA0__"
+    },
+    {
+      "source": "已删除 __PA0__ 个__PA1__（尚未提交）。",
+      "target": "__PA0__ __PA1__ deleted (not yet committed)."
+    },
+    {
+      "source": "确定删除选中的 __PA0__ 个__PA1__吗？",
+      "target": "Delete __PA0__ selected __PA1__?"
+    },
+    {
+      "source": "自定义选项“__PA0__”重复。",
+      "target": "Custom option “__PA0__” is duplicated."
+    },
+    {
+      "source": "自定义选项代码 __PA0__ 重复。",
+      "target": "Custom option code __PA0__ is duplicated."
+    },
+    {
+      "source": "__PA0__（虚拟系统）",
+      "target": "__PA0__ (Virtual System)"
+    },
+    {
+      "source": "共 __PA0__ 条 DNS 代理",
+      "target": "__PA0__ DNS Proxy entries"
+    },
+    {
+      "source": "共有 __PA0__ 个可用配置文件，可输入或选择。",
+      "target": "__PA0__ profile(s) available; type or choose one."
+    },
+    {
+      "source": "已保存 DNS 代理“__PA0__”（尚未提交）。",
+      "target": "DNS Proxy “__PA0__” saved (not yet committed)."
+    },
+    {
+      "source": "已创建 DNS 代理“__PA0__”（尚未提交）。",
+      "target": "DNS Proxy “__PA0__” created (not yet committed)."
+    },
+    {
+      "source": "已删除 DNS 代理“__PA0__”（尚未提交）。",
+      "target": "DNS Proxy “__PA0__” deleted (not yet committed)."
+    },
+    {
+      "source": "确定从__PA0__删除“__PA1__”吗？删除后需提交候选配置才会生效。",
+      "target": "Delete “__PA1__” from __PA0__? The change is not committed until you commit the candidate configuration."
+    },
+    {
+      "source": "编辑 DNS 代理 — __PA0__",
+      "target": "Edit DNS Proxy — __PA0__"
+    },
+    {
+      "source": "已删除 __PA0__ 条 DNS 代理（尚未提交）。",
+      "target": "__PA0__ DNS Proxy entries deleted (not yet committed)."
+    },
+    {
+      "source": "确定删除选中的 __PA0__ 条 DNS 代理吗？删除后需提交候选配置才会生效。",
+      "target": "Delete __PA0__ selected DNS Proxy entries? The change is not committed until you commit the candidate configuration."
+    },
+    {
+      "source": "__PA0__最多 127 个字符。",
+      "target": "__PA0__ can be up to 127 characters."
+    },
+    {
+      "source": "__PA0__必须是 0–60 之间的整数（分钟）。",
+      "target": "__PA0__ must be a whole number from 0 to 60 minutes."
+    },
+    {
+      "source": "HIP 通知 __PA0__",
+      "target": "HIP Notification __PA0__"
+    },
+    {
+      "source": "HIP 配置文件 __PA0__",
+      "target": "HIP profile __PA0__"
+    },
+    {
+      "source": "不匹配通知显示方式 __PA0__",
+      "target": "Not match notification style __PA0__"
+    },
+    {
+      "source": "不匹配通知消息 __PA0__",
+      "target": "Not match notification message __PA0__"
+    },
+    {
+      "source": "匹配通知显示方式 __PA0__",
+      "target": "Match notification style __PA0__"
+    },
+    {
+      "source": "匹配通知消息 __PA0__",
+      "target": "Match notification message __PA0__"
+    },
+    {
+      "source": "移除 HIP 通知 __PA0__",
+      "target": "Remove HIP notification __PA0__"
+    },
+    {
+      "source": "加权轮询接口“__PA0__”必须是此虚拟路由器的成员接口。",
+      "target": "Weighted round-robin interface “__PA0__” must be a member of this virtual router."
+    },
+    {
+      "source": "权重值 __PA0__",
+      "target": "Weight value __PA0__"
+    },
+    {
+      "source": "权重接口 __PA0__",
+      "target": "Weight interface __PA0__"
+    },
+    {
+      "source": "管理距离 __PA0__",
+      "target": "Administrative distance __PA0__"
+    },
+    {
+      "source": "管理距离“__PA0__”必须是 10–240 之间的整数。",
+      "target": "Administrative distance “__PA0__” must be a whole number from 10 to 240."
+    },
+    {
+      "source": "排除域名“__PA0__”重复。",
+      "target": "Excluded domain “__PA0__” is duplicated."
+    },
+    {
+      "source": "未在设备上找到根 CA“__PA0__”。",
+      "target": "Root CA “__PA0__” was not found on this device."
+    },
+    {
+      "source": "根 CA“__PA0__”重复。",
+      "target": "Root CA “__PA0__” is duplicated."
+    },
+    {
+      "source": "受信任根 CA __PA0__",
+      "target": "Trusted root CA __PA0__"
+    },
+    {
+      "source": "卫星网关“__PA0__”的地址无效（类型：__PA1__）。",
+      "target": "Satellite gateway “__PA0__” has an invalid __PA1__ address."
+    },
+    {
+      "source": "卫星网关“__PA0__”重复。",
+      "target": "Satellite gateway “__PA0__” is duplicated."
+    },
+    {
+      "source": "卫星网关优先级 __PA0__-__PA1__",
+      "target": "Satellite gateway priority __PA0__-__PA1__"
+    },
+    {
+      "source": "卫星网关名称 __PA0__-__PA1__",
+      "target": "Satellite gateway name __PA0__-__PA1__"
+    },
+    {
+      "source": "卫星网关地址 __PA0__-__PA1__",
+      "target": "Satellite gateway address __PA0__-__PA1__"
+    },
+    {
+      "source": "卫星网关类型 __PA0__-__PA1__",
+      "target": "Satellite gateway type __PA0__-__PA1__"
+    },
+    {
+      "source": "卫星配置“__PA0__”重复。",
+      "target": "Satellite configuration “__PA0__” is duplicated."
+    },
+    {
+      "source": "卫星配置刷新间隔 __PA0__",
+      "target": "Satellite configuration refresh interval __PA0__"
+    },
+    {
+      "source": "卫星配置名称 __PA0__",
+      "target": "Satellite configuration name __PA0__"
+    },
+    {
+      "source": "卫星配置源用户 __PA0__",
+      "target": "Satellite configuration source users __PA0__"
+    },
+    {
+      "source": "卫星配置设备序列号 __PA0__",
+      "target": "Satellite configuration devices __PA0__"
+    },
+    {
+      "source": "配置 __PA0__",
+      "target": "Configuration __PA0__"
+    },
+    {
+      "source": "已删除 __PA0__ 个虚拟路由器（尚未提交）。",
+      "target": "__PA0__ virtual router(s) deleted (not yet committed)."
+    },
+    {
+      "source": "确定删除选中的 __PA0__ 个虚拟路由器吗？",
+      "target": "Delete __PA0__ selected virtual routers?"
+    },
+    {
+      "source": "编辑虚拟路由器 — __PA0__",
+      "target": "Edit Virtual Router — __PA0__"
+    },
+    {
+      "source": "__PA0__必须是 __PA1__–__PA2__ 秒之间的整数。",
+      "target": "__PA0__ must be a whole number from __PA1__ to __PA2__ seconds."
+    },
+    {
+      "source": "CA 证书 __PA0__",
+      "target": "CA certificate __PA0__"
+    },
+    {
+      "source": "CA 证书“__PA0__”重复。",
+      "target": "CA certificate “__PA0__” is duplicated."
+    },
+    {
+      "source": "OCSP 验证证书 __PA0__",
+      "target": "OCSP verify certificate __PA0__"
+    },
+    {
+      "source": "已保存证书配置“__PA0__”（尚未提交）。",
+      "target": "Certificate profile “__PA0__” saved (not yet committed)."
+    },
+    {
+      "source": "已创建证书配置“__PA0__”（尚未提交）。",
+      "target": "Certificate profile “__PA0__” created (not yet committed)."
+    },
+    {
+      "source": "已删除 __PA0__ 个证书配置（尚未提交）。",
+      "target": "__PA0__ certificate profile(s) deleted (not yet committed)."
+    },
+    {
+      "source": "已删除证书配置“__PA0__”（尚未提交）。",
+      "target": "Certificate profile “__PA0__” deleted (not yet committed)."
+    },
+    {
+      "source": "未在设备上找到 CA 证书“__PA0__”。",
+      "target": "CA certificate “__PA0__” was not found on this device."
+    },
+    {
+      "source": "模板名称 __PA0__",
+      "target": "Template name __PA0__"
+    },
+    {
+      "source": "确定删除证书配置“__PA0__”吗？",
+      "target": "Delete certificate profile “__PA0__”?"
+    },
+    {
+      "source": "确定删除选中的 __PA0__ 个证书配置吗？",
+      "target": "Delete __PA0__ selected certificate profiles?"
+    },
+    {
+      "source": "编辑证书配置 — __PA0__",
+      "target": "Edit Certificate Profile — __PA0__"
+    },
+    {
+      "source": "编辑证书配置“__PA0__”",
+      "target": "Edit certificate profile “__PA0__”"
+    },
+    {
+      "source": "默认 OCSP URL __PA0__",
+      "target": "Default OCSP URL __PA0__"
+    },
+    {
+      "source": "已保存 OCSP 响应者“__PA0__”（尚未提交）。",
+      "target": "OCSP responder “__PA0__” saved (not yet committed)."
+    },
+    {
+      "source": "已创建 OCSP 响应者“__PA0__”（尚未提交）。",
+      "target": "OCSP responder “__PA0__” created (not yet committed)."
+    },
+    {
+      "source": "已删除 __PA0__ 个 OCSP 响应者（尚未提交）。",
+      "target": "__PA0__ OCSP responder(s) deleted (not yet committed)."
+    },
+    {
+      "source": "已删除 OCSP 响应者“__PA0__”（尚未提交）。",
+      "target": "OCSP responder “__PA0__” deleted (not yet committed)."
+    },
+    {
+      "source": "确定删除 OCSP 响应者“__PA0__”吗？",
+      "target": "Delete OCSP responder “__PA0__”?"
+    },
+    {
+      "source": "确定删除选中的 __PA0__ 个 OCSP 响应者吗？",
+      "target": "Delete __PA0__ selected OCSP responders?"
+    },
+    {
+      "source": "编辑 OCSP 响应者 — __PA0__",
+      "target": "Edit OCSP Responder — __PA0__"
+    },
+    {
+      "source": "编辑 OCSP 响应者“__PA0__”",
+      "target": "Edit OCSP responder “__PA0__”"
+    },
+    {
+      "source": "已保存 SSL/TLS 服务配置文件“__PA0__”（尚未提交）。",
+      "target": "SSL/TLS service profile “__PA0__” saved (not yet committed)."
+    },
+    {
+      "source": "已创建 SSL/TLS 服务配置文件“__PA0__”（尚未提交）。",
+      "target": "SSL/TLS service profile “__PA0__” created (not yet committed)."
+    },
+    {
+      "source": "已删除 __PA0__ 个 SSL/TLS 服务配置文件（尚未提交）。",
+      "target": "__PA0__ SSL/TLS service profile(s) deleted (not yet committed)."
+    },
+    {
+      "source": "已删除 SSL/TLS 服务配置文件“__PA0__”（尚未提交）。",
+      "target": "SSL/TLS service profile “__PA0__” deleted (not yet committed)."
+    },
+    {
+      "source": "确定删除 SSL/TLS 服务配置文件“__PA0__”吗？",
+      "target": "Delete SSL/TLS service profile “__PA0__”?"
+    },
+    {
+      "source": "确定删除选中的 __PA0__ 个 SSL/TLS 服务配置文件吗？",
+      "target": "Delete __PA0__ selected SSL/TLS service profiles?"
+    },
+    {
+      "source": "编辑 SSL/TLS 服务配置文件 — __PA0__",
+      "target": "Edit SSL/TLS Service Profile — __PA0__"
+    },
+    {
+      "source": "编辑 SSL/TLS 服务配置文件“__PA0__”",
+      "target": "Edit SSL/TLS service profile “__PA0__”"
+    },
+    {
+      "source": "已删除 __PA0__ 个证书（尚未提交）。",
+      "target": "__PA0__ certificate(s) deleted (not yet committed)."
+    },
+    {
+      "source": "已删除证书“__PA0__”（尚未提交）。",
+      "target": "Certificate “__PA0__” deleted (not yet committed)."
+    },
+    {
+      "source": "已生成证书“__PA0__”（尚未提交）。",
+      "target": "Certificate “__PA0__” generated (not yet committed)."
+    },
+    {
+      "source": "确定删除证书“__PA0__”吗？",
+      "target": "Delete certificate “__PA0__”?"
+    },
+    {
+      "source": "确定删除选中的 __PA0__ 个证书吗？",
+      "target": "Delete __PA0__ selected certificates?"
+    },
+    {
+      "source": "已保存证书“__PA0__”的用途（尚未提交）。",
+      "target": "Certificate usage for “__PA0__” saved (not yet committed)."
+    },
+    {
+      "source": "证书用途 — __PA0__",
+      "target": "Certificate Usage — __PA0__"
+    },
+    {
+      "source": "配置 __PA0__ 的用途",
+      "target": "Configure usage for __PA0__"
+    },
+    {
+      "source": "允许的子网“__PA0__”格式无效。",
+      "target": "Invalid permitted subnet “__PA0__”."
+    },
+    {
+      "source": "拆分隧道访问路由“__PA0__”格式无效。",
+      "target": "Invalid split-tunnel access route “__PA0__”."
+    },
+    {
+      "source": "站点到站点 IP 地址池“__PA0__”格式无效，请使用 CIDR 或地址范围。",
+      "target": "Invalid site-to-site IP pool “__PA0__”; use a CIDR or address range."
+    },
+    {
+      "source": "客户端 IP 地址池“__PA0__”格式无效，请使用 CIDR 或地址范围。",
+      "target": "Invalid client IP pool “__PA0__”; use a CIDR or address range."
+    },
+    {
+      "source": "RIP BFD 配置文件 __PA0__",
+      "target": "RIP BFD profile __PA0__"
+    },
+    {
+      "source": "RIP 导出度量值 __PA0__",
+      "target": "RIP export metric __PA0__"
+    },
+    {
+      "source": "RIP 导出规则 __PA0__",
+      "target": "RIP export rule __PA0__"
+    },
+    {
+      "source": "RIP 导出规则“__PA0__”的度量值必须是 1–16。",
+      "target": "RIP export rule “__PA0__” metric must be from 1 to 16."
+    },
+    {
+      "source": "RIP 导出规则“__PA0__”重复。",
+      "target": "RIP export rule “__PA0__” is duplicated."
+    },
+    {
+      "source": "RIP 导出规则“__PA0__”需为 1–16 个字符，仅支持字母、数字、点、下划线和短横线。",
+      "target": "RIP export rule “__PA0__” must be 1–16 letters, numbers, dots, underscores or hyphens."
+    },
+    {
+      "source": "RIP 度量值 __PA0__",
+      "target": "RIP metric __PA0__"
+    },
+    {
+      "source": "RIP 接口 __PA0__",
+      "target": "RIP interface __PA0__"
+    },
+    {
+      "source": "RIP 接口“__PA0__”不是可用的路由接口。",
+      "target": "RIP interface “__PA0__” is not an available routing interface."
+    },
+    {
+      "source": "RIP 接口“__PA0__”的默认路由度量值必须是 1–15。",
+      "target": "RIP default-route metric for “__PA0__” must be from 1 to 15."
+    },
+    {
+      "source": "RIP 接口“__PA0__”重复。",
+      "target": "RIP interface “__PA0__” is duplicated."
+    },
+    {
+      "source": "RIP 模式 __PA0__",
+      "target": "RIP mode __PA0__"
+    },
+    {
+      "source": "RIP 认证配置文件 __PA0__",
+      "target": "RIP auth profile __PA0__"
+    },
+    {
+      "source": "RIP 导出规则“__PA0__”必须引用已存在的重分发配置文件。",
+      "target": "RIP export rule “__PA0__” must reference an existing redistribution profile."
+    },
+    {
+      "source": "重分发下一跳 __PA0__",
+      "target": "Redistribution next hops __PA0__"
+    },
+    {
+      "source": "重分发下一跳“__PA0__”格式无效。",
+      "target": "Invalid redistribution next hop “__PA0__”."
+    },
+    {
+      "source": "重分发优先级 __PA0__",
+      "target": "Redistribution priority __PA0__"
+    },
+    {
+      "source": "重分发动作 __PA0__",
+      "target": "Redistribution action __PA0__"
+    },
+    {
+      "source": "重分发接口 __PA0__",
+      "target": "Redistribution interfaces __PA0__"
+    },
+    {
+      "source": "重分发源类型 __PA0__",
+      "target": "Redistribution source types __PA0__"
+    },
+    {
+      "source": "重分发目标 __PA0__",
+      "target": "Redistribution destinations __PA0__"
+    },
+    {
+      "source": "重分发目标“__PA0__”格式无效。",
+      "target": "Invalid redistribution destination “__PA0__”."
+    },
+    {
+      "source": "重分发配置文件“__PA0__”的优先级必须是 1–255。",
+      "target": "Redistribution profile “__PA0__” priority must be from 1 to 255."
+    },
+    {
+      "source": "重分发配置文件“__PA0__”重复。",
+      "target": "Redistribution profile “__PA0__” is duplicated."
+    },
+    {
+      "source": "重分发配置文件“__PA0__”需为 1–16 个字符，仅支持字母、数字、点、下划线和短横线。",
+      "target": "Redistribution profile “__PA0__” must be 1–16 letters, numbers, dots, underscores or hyphens."
+    },
+    {
+      "source": "重分发配置文件名称 __PA0__",
+      "target": "Redistribution profile name __PA0__"
+    },
+    {
+      "source": "__PA0__必须是 __PA1__–__PA2__ 之间的数值。",
+      "target": "__PA0__ must be a number from __PA1__ to __PA2__."
+    },
+    {
+      "source": "OSPF 区域 __PA0__ BFD 配置文件 __PA1__",
+      "target": "OSPF area __PA0__ BFD profile __PA1__"
+    },
+    {
+      "source": "OSPF 区域 __PA0__ Hello 间隔 __PA1__",
+      "target": "OSPF area __PA0__ hello __PA1__"
+    },
+    {
+      "source": "OSPF 区域 __PA0__ 优先级 __PA1__",
+      "target": "OSPF area __PA0__ priority __PA1__"
+    },
+    {
+      "source": "OSPF 区域 __PA0__ 失效计数 __PA1__",
+      "target": "OSPF area __PA0__ dead counts __PA1__"
+    },
+    {
+      "source": "OSPF 区域 __PA0__ 度量值 __PA1__",
+      "target": "OSPF area __PA0__ metric __PA1__"
+    },
+    {
+      "source": "OSPF 区域 __PA0__ 接口 __PA1__",
+      "target": "OSPF area __PA0__ interface __PA1__"
+    },
+    {
+      "source": "OSPF 区域 __PA0__ 认证配置文件 __PA1__",
+      "target": "OSPF area __PA0__ auth profile __PA1__"
+    },
+    {
+      "source": "OSPF 区域 __PA0__ 链路类型 __PA1__",
+      "target": "OSPF area __PA0__ link type __PA1__"
+    },
+    {
+      "source": "OSPF 区域 ID __PA0__",
+      "target": "OSPF area ID __PA0__"
+    },
+    {
+      "source": "OSPF 区域 ID“__PA0__”必须是 IPv4 地址。",
+      "target": "OSPF area ID “__PA0__” must be an IPv4 address."
+    },
+    {
+      "source": "OSPF 区域“__PA0__”的默认路由度量值必须是 1–255。",
+      "target": "OSPF default-route metric for area “__PA0__” must be from 1 to 255."
+    },
+    {
+      "source": "OSPF 区域“__PA0__”重复。",
+      "target": "OSPF area “__PA0__” is duplicated."
+    },
+    {
+      "source": "OSPF 区域类型 __PA0__",
+      "target": "OSPF area type __PA0__"
+    },
+    {
+      "source": "OSPF 接口“__PA0__”不是可用的路由接口。",
+      "target": "OSPF interface “__PA0__” is not an available routing interface."
+    },
+    {
+      "source": "OSPF 接口“__PA0__”在区域“__PA1__”中重复。",
+      "target": "OSPF interface “__PA0__” is duplicated in area “__PA1__”."
+    },
+    {
+      "source": "OSPF 接口“__PA0__”的 Hello 间隔必须是 0–3600。",
+      "target": "OSPF hello interval for “__PA0__” must be from 0 to 3600."
+    },
+    {
+      "source": "OSPF 接口“__PA0__”的优先级必须是 0–255。",
+      "target": "OSPF priority for “__PA0__” must be from 0 to 255."
+    },
+    {
+      "source": "OSPF 接口“__PA0__”的失效计数必须是 3–20。",
+      "target": "OSPF dead counts for “__PA0__” must be from 3 to 20."
+    },
+    {
+      "source": "OSPF 接口“__PA0__”的度量值必须是 1–65535。",
+      "target": "OSPF metric for “__PA0__” must be from 1 to 65535."
+    },
+    {
+      "source": "OSPF 默认路由度量值 __PA0__",
+      "target": "OSPF default-route metric __PA0__"
+    },
+    {
+      "source": "区域 __PA0__",
+      "target": "Area __PA0__"
+    },
+    {
+      "source": "请为区域“__PA0__”中的每条 OSPF 接口行选择接口。",
+      "target": "Select an interface for every OSPF interface row in area “__PA0__”."
+    },
+    {
+      "source": "OSPFv3 区域 __PA0__ BFD 配置文件 __PA1__",
+      "target": "OSPFv3 area __PA0__ BFD profile __PA1__"
+    },
+    {
+      "source": "OSPFv3 区域 __PA0__ Hello 间隔 __PA1__",
+      "target": "OSPFv3 area __PA0__ hello __PA1__"
+    },
+    {
+      "source": "OSPFv3 区域 __PA0__ 优先级 __PA1__",
+      "target": "OSPFv3 area __PA0__ priority __PA1__"
+    },
+    {
+      "source": "OSPFv3 区域 __PA0__ 失效计数 __PA1__",
+      "target": "OSPFv3 area __PA0__ dead counts __PA1__"
+    },
+    {
+      "source": "OSPFv3 区域 __PA0__ 实例 ID __PA1__",
+      "target": "OSPFv3 area __PA0__ instance ID __PA1__"
+    },
+    {
+      "source": "OSPFv3 区域 __PA0__ 度量值 __PA1__",
+      "target": "OSPFv3 area __PA0__ metric __PA1__"
+    },
+    {
+      "source": "OSPFv3 区域 __PA0__ 接口 __PA1__",
+      "target": "OSPFv3 area __PA0__ interface __PA1__"
+    },
+    {
+      "source": "OSPFv3 区域 __PA0__ 认证配置文件 __PA1__",
+      "target": "OSPFv3 area __PA0__ auth profile __PA1__"
+    },
+    {
+      "source": "OSPFv3 区域 __PA0__ 链路类型 __PA1__",
+      "target": "OSPFv3 area __PA0__ link type __PA1__"
+    },
+    {
+      "source": "OSPFv3 区域 ID __PA0__",
+      "target": "OSPFv3 area ID __PA0__"
+    },
+    {
+      "source": "OSPFv3 区域 ID“__PA0__”必须是 IPv4 地址。",
+      "target": "OSPFv3 area ID “__PA0__” must be an IPv4 address."
+    },
+    {
+      "source": "OSPFv3 区域“__PA0__”的默认路由度量值必须是 1–16777215。",
+      "target": "OSPFv3 default-route metric for area “__PA0__” must be from 1 to 16777215."
+    },
+    {
+      "source": "OSPFv3 区域“__PA0__”重复。",
+      "target": "OSPFv3 area “__PA0__” is duplicated."
+    },
+    {
+      "source": "OSPFv3 区域类型 __PA0__",
+      "target": "OSPFv3 area type __PA0__"
+    },
+    {
+      "source": "OSPFv3 接口“__PA0__”不是可用的路由接口。",
+      "target": "OSPFv3 interface “__PA0__” is not an available routing interface."
+    },
+    {
+      "source": "OSPFv3 接口“__PA0__”在区域“__PA1__”中重复。",
+      "target": "OSPFv3 interface “__PA0__” is duplicated in area “__PA1__”."
+    },
+    {
+      "source": "OSPFv3 接口“__PA0__”的 Hello 间隔必须是 1–3600。",
+      "target": "OSPFv3 hello interval for “__PA0__” must be from 1 to 3600."
+    },
+    {
+      "source": "OSPFv3 接口“__PA0__”的优先级必须是 0–255。",
+      "target": "OSPFv3 priority for “__PA0__” must be from 0 to 255."
+    },
+    {
+      "source": "OSPFv3 接口“__PA0__”的失效计数必须是 3–20。",
+      "target": "OSPFv3 dead counts for “__PA0__” must be from 3 to 20."
+    },
+    {
+      "source": "OSPFv3 接口“__PA0__”的实例 ID 必须是 0–255。",
+      "target": "OSPFv3 instance ID for “__PA0__” must be from 0 to 255."
+    },
+    {
+      "source": "OSPFv3 接口“__PA0__”的度量值必须是 1–65535。",
+      "target": "OSPFv3 metric for “__PA0__” must be from 1 to 65535."
+    },
+    {
+      "source": "OSPFv3 默认路由度量值 __PA0__",
+      "target": "OSPFv3 default-route metric __PA0__"
+    },
+    {
+      "source": "请为区域“__PA0__”中的每条 OSPFv3 接口行选择接口。",
+      "target": "Select an interface for every OSPFv3 interface row in area “__PA0__”."
+    },
+    {
+      "source": "外部 RP 地址 __PA0__",
+      "target": "External RP address __PA0__"
+    },
+    {
+      "source": "外部 RP 组地址 __PA0__",
+      "target": "External RP groups __PA0__"
+    },
+    {
+      "source": "外部 RP 组地址“__PA0__”格式无效。",
+      "target": "Invalid external RP group address “__PA0__”."
+    },
+    {
+      "source": "外部 RP“__PA0__”必须是 IPv4 地址。",
+      "target": "External RP “__PA0__” must be an IPv4 address."
+    },
+    {
+      "source": "外部 RP“__PA0__”重复。",
+      "target": "External RP “__PA0__” is duplicated."
+    },
+    {
+      "source": "本地 RP 组地址“__PA0__”格式无效。",
+      "target": "Invalid local RP group address “__PA0__”."
+    },
+    {
+      "source": "组播 SPT 组 __PA0__",
+      "target": "Multicast SPT group __PA0__"
+    },
+    {
+      "source": "组播 SPT 阈值 __PA0__",
+      "target": "Multicast SPT threshold __PA0__"
+    },
+    {
+      "source": "组播 SPT 阈值“__PA0__”必须是 0–4294967295。",
+      "target": "Multicast SPT threshold value “__PA0__” must be from 0 to 4294967295."
+    },
+    {
+      "source": "组播 SPT 阈值“__PA0__”必须是 IPv4 地址或前缀。",
+      "target": "Multicast SPT threshold “__PA0__” must be an IPv4 address or prefix."
+    },
+    {
+      "source": "组播 SPT 阈值“__PA0__”重复。",
+      "target": "Multicast SPT threshold “__PA0__” is duplicated."
+    },
+    {
+      "source": "组播 SSM 名称 __PA0__",
+      "target": "Multicast SSM name __PA0__"
+    },
+    {
+      "source": "组播 SSM 组地址 __PA0__",
+      "target": "Multicast SSM group __PA0__"
+    },
+    {
+      "source": "组播 SSM 组地址“__PA0__”格式无效。",
+      "target": "Multicast SSM group address “__PA0__” is invalid."
+    },
+    {
+      "source": "组播 SSM 规则“__PA0__”重复。",
+      "target": "Multicast SSM rule “__PA0__” is duplicated."
+    },
+    {
+      "source": "组播 SSM 规则“__PA0__”需为 1–16 个字符，仅支持字母、数字、点、下划线和短横线。",
+      "target": "Multicast SSM rule “__PA0__” must be 1–16 letters, numbers, dots, underscores or hyphens."
+    },
+    {
+      "source": "BGP 对等体 AS __PA0__-__PA1__",
+      "target": "BGP peer AS __PA0__-__PA1__"
+    },
+    {
+      "source": "BGP 对等体 BFD 配置文件 __PA0__-__PA1__",
+      "target": "BGP peer BFD profile __PA0__-__PA1__"
+    },
+    {
+      "source": "BGP 对等体“__PA0__”在对等体组“__PA1__”中重复。",
+      "target": "BGP peer “__PA0__” is duplicated in group “__PA1__”."
+    },
+    {
+      "source": "BGP 对等体“__PA0__”的多跳值必须是 0–255。",
+      "target": "BGP peer “__PA0__” multihop must be from 0 to 255."
+    },
+    {
+      "source": "BGP 对等体“__PA0__”的对端 AS 必须是 1–4294967295。",
+      "target": "BGP peer “__PA0__” peer AS must be from 1 to 4294967295."
+    },
+    {
+      "source": "BGP 对等体“__PA0__”的对端地址必须是 IPv4 地址。",
+      "target": "BGP peer “__PA0__” peer address must be an IPv4 address."
+    },
+    {
+      "source": "BGP 对等体“__PA0__”的本端地址必须是带前缀长度的 IPv4 地址。",
+      "target": "BGP peer “__PA0__” local address must be an IPv4 address with prefix length."
+    },
+    {
+      "source": "BGP 对等体“__PA0__”需为 1–31 个字符，仅支持字母、数字、点、下划线和短横线。",
+      "target": "BGP peer “__PA0__” must be 1–31 letters, numbers, dots, underscores or hyphens."
+    },
+    {
+      "source": "BGP 对等体名称 __PA0__-__PA1__",
+      "target": "BGP peer name __PA0__-__PA1__"
+    },
+    {
+      "source": "BGP 对等体地址族 __PA0__-__PA1__",
+      "target": "BGP peer address family __PA0__-__PA1__"
+    },
+    {
+      "source": "BGP 对等体多跳 __PA0__-__PA1__",
+      "target": "BGP peer multihop __PA0__-__PA1__"
+    },
+    {
+      "source": "BGP 对等体对端地址 __PA0__-__PA1__",
+      "target": "BGP peer IP __PA0__-__PA1__"
+    },
+    {
+      "source": "BGP 对等体本端地址 __PA0__-__PA1__",
+      "target": "BGP peer local IP __PA0__-__PA1__"
+    },
+    {
+      "source": "BGP 对等体本端接口 __PA0__-__PA1__",
+      "target": "BGP peer local interface __PA0__-__PA1__"
+    },
+    {
+      "source": "BGP 对等体组“__PA0__”重复。",
+      "target": "BGP peer group “__PA0__” is duplicated."
+    },
+    {
+      "source": "BGP 对等体组“__PA0__”需为 1–31 个字符，仅支持字母、数字、点、下划线和短横线。",
+      "target": "BGP peer group “__PA0__” must be 1–31 letters, numbers, dots, underscores or hyphens."
+    },
+    {
+      "source": "BGP 对等体组名称 __PA0__",
+      "target": "BGP peer group name __PA0__"
+    },
+    {
+      "source": "BGP 对等体组类型 __PA0__",
+      "target": "BGP peer group type __PA0__"
+    },
+    {
+      "source": "BGP 对等体认证配置文件 __PA0__-__PA1__",
+      "target": "BGP peer auth profile __PA0__-__PA1__"
+    },
+    {
+      "source": "对等体组 __PA0__",
+      "target": "Peer Group __PA0__"
+    },
+    {
+      "source": "对等体组“__PA0__”中的每个 BGP 对等体都需要填写名称。",
+      "target": "Every BGP peer in group “__PA0__” needs a name."
+    },
+    {
+      "source": "请为 BGP 对等体“__PA0__”选择有效的本端接口。",
+      "target": "Select a valid local interface for BGP peer “__PA0__”."
+    },
+    {
+      "source": "监控目标名称 __PA0__",
+      "target": "Monitor destination name __PA0__"
+    },
+    {
+      "source": "监控目标地址 __PA0__",
+      "target": "Monitor destination address __PA0__"
+    },
+    {
+      "source": "监控目标次数 __PA0__",
+      "target": "Monitor destination count __PA0__"
+    },
+    {
+      "source": "监控目标源地址 __PA0__",
+      "target": "Monitor destination source __PA0__"
+    },
+    {
+      "source": "监控目标间隔 __PA0__",
+      "target": "Monitor destination interval __PA0__"
+    },
+    {
+      "source": "路径监控源地址“__PA0__”格式无效。",
+      "target": "Path-monitoring source “__PA0__” is invalid."
+    },
+    {
+      "source": "路径监控目标“__PA0__”的 ping 次数必须是 3–10。",
+      "target": "Path-monitoring ping count for “__PA0__” must be from 3 to 10."
+    },
+    {
+      "source": "路径监控目标“__PA0__”的间隔必须是 1–60 秒。",
+      "target": "Path-monitoring interval for “__PA0__” must be from 1 to 60 seconds."
+    },
+    {
+      "source": "路径监控目标“__PA0__”重复。",
+      "target": "Path-monitoring destination “__PA0__” is duplicated."
+    },
+    {
+      "source": "路径监控目标“__PA0__”需为 1–31 个字符，仅支持字母、数字、点、下划线和短横线。",
+      "target": "Path-monitoring destination “__PA0__” must be 1–31 letters, numbers, dots, underscores or hyphens."
+    },
+    {
+      "source": "路径监控目标地址“__PA0__”格式无效。",
+      "target": "Path-monitoring destination address “__PA0__” is invalid."
+    },
+    {
+      "source": "__PA0__必须是 __PA1__–__PA2__。",
+      "target": "__PA0__ must be from __PA1__ to __PA2__."
+    },
+    {
+      "source": "BGP 重分发 AS 路径限制 __PA0__",
+      "target": "BGP redistribution AS path limit __PA0__"
+    },
+    {
+      "source": "BGP 重分发 Community __PA0__",
+      "target": "BGP redistribution community __PA0__"
+    },
+    {
+      "source": "BGP 重分发 MED __PA0__",
+      "target": "BGP redistribution MED __PA0__"
+    },
+    {
+      "source": "BGP 重分发 Origin __PA0__",
+      "target": "BGP redistribution origin __PA0__"
+    },
+    {
+      "source": "BGP 重分发地址族 __PA0__",
+      "target": "BGP redistribution address family __PA0__"
+    },
+    {
+      "source": "BGP 重分发度量值 __PA0__",
+      "target": "BGP redistribution metric __PA0__"
+    },
+    {
+      "source": "BGP 重分发扩展 Community __PA0__",
+      "target": "BGP redistribution extended community __PA0__"
+    },
+    {
+      "source": "BGP 重分发本地优先级 __PA0__",
+      "target": "BGP redistribution local preference __PA0__"
+    },
+    {
+      "source": "BGP 重分发规则“__PA0__”必须引用已存在的重分发配置文件。",
+      "target": "BGP redistribution rule “__PA0__” must reference an existing redistribution profile."
+    },
+    {
+      "source": "BGP 重分发规则“__PA0__”重复。",
+      "target": "BGP redistribution rule “__PA0__” is duplicated."
+    },
+    {
+      "source": "BGP 重分发规则配置文件 __PA0__",
+      "target": "BGP redistribution rule profile __PA0__"
+    },
+    {
+      "source": "BGP 重分发路由表 __PA0__",
+      "target": "BGP redistribution route table __PA0__"
+    },
+    {
+      "source": "BGP 聚合 AS 路径限制 __PA0__",
+      "target": "BGP aggregation AS path limit __PA0__"
+    },
+    {
+      "source": "BGP 聚合 MED __PA0__",
+      "target": "BGP aggregation MED __PA0__"
+    },
+    {
+      "source": "BGP 聚合 Origin __PA0__",
+      "target": "BGP aggregation origin __PA0__"
+    },
+    {
+      "source": "BGP 聚合“__PA0__”重复。",
+      "target": "BGP aggregation “__PA0__” is duplicated."
+    },
+    {
+      "source": "BGP 聚合“__PA0__”需为 1–31 个字符，仅支持字母、数字、点、下划线和短横线。",
+      "target": "BGP aggregation “__PA0__” must be 1–31 letters, numbers, dots, underscores or hyphens."
+    },
+    {
+      "source": "BGP 聚合下一跳 __PA0__",
+      "target": "BGP aggregation next hop __PA0__"
+    },
+    {
+      "source": "BGP 聚合下一跳“__PA0__”格式无效。",
+      "target": "BGP aggregation next hop “__PA0__” is invalid."
+    },
+    {
+      "source": "BGP 聚合前缀 __PA0__",
+      "target": "BGP aggregation prefix __PA0__"
+    },
+    {
+      "source": "BGP 聚合前缀“__PA0__”格式无效。",
+      "target": "BGP aggregation prefix “__PA0__” is invalid."
+    },
+    {
+      "source": "BGP 聚合名称 __PA0__",
+      "target": "BGP aggregation name __PA0__"
+    },
+    {
+      "source": "BGP 聚合本地优先级 __PA0__",
+      "target": "BGP aggregation local preference __PA0__"
+    },
+    {
+      "source": "BGP 聚合权重 __PA0__",
+      "target": "BGP aggregation weight __PA0__"
+    },
+    {
+      "source": "IGMP 健壮性 __PA0__",
+      "target": "IGMP robustness __PA0__"
+    },
+    {
+      "source": "IGMP 最后成员查询 __PA0__",
+      "target": "IGMP last member query __PA0__"
+    },
+    {
+      "source": "IGMP 最大查询响应 __PA0__",
+      "target": "IGMP max query response __PA0__"
+    },
+    {
+      "source": "IGMP 查询间隔 __PA0__",
+      "target": "IGMP query interval __PA0__"
+    },
+    {
+      "source": "IGMP 版本 __PA0__",
+      "target": "IGMP version __PA0__"
+    },
+    {
+      "source": "候选 RP 组地址“__PA0__”格式无效。",
+      "target": "Invalid candidate RP group address “__PA0__”."
+    },
+    {
+      "source": "组播接口组“__PA0__”引用了不可用的接口“__PA1__”。",
+      "target": "Multicast interface group “__PA0__” references unavailable interface “__PA1__”."
+    },
+    {
+      "source": "组播接口组“__PA0__”的 IGMP 查询间隔必须是 1–31744 秒。",
+      "target": "IGMP query interval for “__PA0__” must be from 1 to 31744 seconds."
+    },
+    {
+      "source": "组播接口组“__PA0__”重复。",
+      "target": "Multicast interface group “__PA0__” is duplicated."
+    },
+    {
+      "source": "组播接口组“__PA0__”需为 1–16 个字符，仅支持字母、数字、点、下划线和短横线。",
+      "target": "Multicast interface group “__PA0__” must be 1–16 letters, numbers, dots, underscores or hyphens."
+    },
+    {
+      "source": "组播接口组名称 __PA0__",
+      "target": "Multicast interface group name __PA0__"
+    },
+    {
+      "source": "组播接口组接口 __PA0__",
+      "target": "Multicast interface group interfaces __PA0__"
+    },
+    {
+      "source": "组播接口组描述 __PA0__",
+      "target": "Multicast interface group description __PA0__"
+    },
+    {
+      "source": "凭据保存策略 __PA0__",
+      "target": "Save credentials __PA0__"
+    },
+    {
+      "source": "客户端配置“__PA0__”重复。",
+      "target": "Client configuration “__PA0__” is duplicated."
+    },
+    {
+      "source": "客户端配置名称 __PA0__",
+      "target": "Client configuration name __PA0__"
+    },
+    {
+      "source": "源用户 __PA0__",
+      "target": "Source user __PA0__"
+    },
+    {
+      "source": "源用户“__PA0__”最多 1023 个字符。",
+      "target": "Source user “__PA0__” can be up to 1023 characters."
+    },
+    {
+      "source": "证书配置文件 __PA0__",
+      "target": "Certificate profile __PA0__"
+    },
+    {
+      "source": "BGP __PA0__策略规则“__PA1__”引用了不存在的对等体组“__PA2__”。",
+      "target": "BGP __PA0__ policy rule “__PA1__” references unknown peer group “__PA2__”."
+    },
+    {
+      "source": "BGP __PA0__策略规则“__PA1__”重复。",
+      "target": "BGP __PA0__ policy rule “__PA1__” is duplicated."
+    },
+    {
+      "source": "BGP __PA0__策略规则“__PA1__”需为 1–__PA2__ 个字符，仅支持字母、数字、点、下划线和短横线。",
+      "target": "BGP __PA0__ policy rule “__PA1__” must be 1–__PA2__ letters, numbers, dots, underscores or hyphens."
+    },
+    {
+      "source": "BGP 导入规则 MED __PA0__",
+      "target": "BGP import rule MED __PA0__"
+    },
+    {
+      "source": "BGP 导入规则下一跳 __PA0__",
+      "target": "BGP import rule next hops __PA0__"
+    },
+    {
+      "source": "BGP 导入规则动作 __PA0__",
+      "target": "BGP import rule action __PA0__"
+    },
+    {
+      "source": "BGP 导入规则匹配 MED __PA0__",
+      "target": "BGP import rule match MED __PA0__"
+    },
+    {
+      "source": "BGP 导入规则名称 __PA0__",
+      "target": "BGP import rule name __PA0__"
+    },
+    {
+      "source": "BGP 导入规则对等体组 __PA0__",
+      "target": "BGP import rule used by __PA0__"
+    },
+    {
+      "source": "BGP 导入规则本地优先级 __PA0__",
+      "target": "BGP import rule local preference __PA0__"
+    },
+    {
+      "source": "BGP 导入规则权重 __PA0__",
+      "target": "BGP import rule weight __PA0__"
+    },
+    {
+      "source": "BGP 导入规则路由表 __PA0__",
+      "target": "BGP import rule route table __PA0__"
+    },
+    {
+      "source": "BGP 导出规则 MED __PA0__",
+      "target": "BGP export rule MED __PA0__"
+    },
+    {
+      "source": "BGP 导出规则下一跳 __PA0__",
+      "target": "BGP export rule next hops __PA0__"
+    },
+    {
+      "source": "BGP 导出规则动作 __PA0__",
+      "target": "BGP export rule action __PA0__"
+    },
+    {
+      "source": "BGP 导出规则匹配 MED __PA0__",
+      "target": "BGP export rule match MED __PA0__"
+    },
+    {
+      "source": "BGP 导出规则名称 __PA0__",
+      "target": "BGP export rule name __PA0__"
+    },
+    {
+      "source": "BGP 导出规则对等体组 __PA0__",
+      "target": "BGP export rule used by __PA0__"
+    },
+    {
+      "source": "BGP 导出规则本地优先级 __PA0__",
+      "target": "BGP export rule local preference __PA0__"
+    },
+    {
+      "source": "BGP 导出规则权重 __PA0__",
+      "target": "BGP export rule weight __PA0__"
+    },
+    {
+      "source": "BGP 导出规则路由表 __PA0__",
+      "target": "BGP export rule route table __PA0__"
+    },
+    {
+      "source": "BGP 策略下一跳“__PA0__”格式无效。",
+      "target": "Invalid BGP policy next hop “__PA0__”."
+    },
+    {
+      "source": "每条 BGP __PA0__策略规则都需要填写名称。",
+      "target": "Every BGP __PA0__ policy rule needs a name."
+    },
+    {
+      "source": "导出 __PA0__",
+      "target": "Export __PA0__"
+    },
+    {
+      "source": "组播 ASM 组地址“__PA0__”格式无效。",
+      "target": "Invalid multicast ASM group address “__PA0__”."
+    },
+    {
+      "source": "组播 ASM 规则“__PA0__”重复。",
+      "target": "Multicast ASM rule “__PA0__” is duplicated."
+    },
+    {
+      "source": "组播 ASM 规则“__PA0__”需为 1–16 个字符，仅支持字母、数字、点、下划线和短横线。",
+      "target": "Multicast ASM rule “__PA0__” must be 1–16 letters, numbers, dots, underscores or hyphens."
+    },
+    {
+      "source": "组播 ASM 规则名称 __PA0__",
+      "target": "Multicast ASM rule name __PA0__"
+    },
+    {
+      "source": "组播 ASM 规则组地址 __PA0__",
+      "target": "Multicast ASM rule group __PA0__"
+    },
+    {
+      "source": "组播 SSM 源地址“__PA0__”格式无效。",
+      "target": "Invalid multicast SSM source address “__PA0__”."
+    },
+    {
+      "source": "组播 SSM 规则名称 __PA0__",
+      "target": "Multicast SSM rule name __PA0__"
+    },
+    {
+      "source": "组播 SSM 规则源地址 __PA0__",
+      "target": "Multicast SSM rule source __PA0__"
+    },
+    {
+      "source": "组播 SSM 规则组地址 __PA0__",
+      "target": "Multicast SSM rule group __PA0__"
     }
   ]
 }

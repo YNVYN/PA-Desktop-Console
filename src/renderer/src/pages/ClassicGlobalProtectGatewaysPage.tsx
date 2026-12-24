@@ -18,13 +18,26 @@ import { useApp } from '../lib/app-context'
 import { messageOf, unwrap } from '../lib/api'
 import {
   applyEditor,
+  cleanupGatewayNetworkBindings,
+  cleanupGatewaySiteToSiteBindings,
   defaultEditor,
+  defaultNetworkBinding,
+  defaultSiteClient,
+  ensureGatewayNetworkBinding,
+  ensureGatewaySiteToSiteBinding,
   readEditor,
+  readNetworkBinding,
+  readSiteClient,
   validDnsValue,
   validLocalIp,
   validName,
   validPoolValue,
-  type GatewayEditor
+  validateGatewayAdvanced,
+  validateGatewayHipNotifications,
+  validateNetworkBinding,
+  validateSiteClient,
+  type GatewayEditor,
+  type HipNotificationRow
 } from './GlobalProtectGatewaysPage'
 import {
   collectGpInterfaceNames,
@@ -93,8 +106,13 @@ export function ClassicGlobalProtectGatewaysPage(): JSX.Element {
   const [interfaces, setInterfaces] = useState<string[]>([])
   const [tunnels, setTunnels] = useState<string[]>([])
   const [bindings, setBindings] = useState<XmlElement[]>([])
+  const [site2siteBindings, setSite2siteBindings] = useState<XmlElement[]>([])
   const [sslProfiles, setSslProfiles] = useState<string[]>([])
   const [authProfiles, setAuthProfiles] = useState<string[]>([])
+  const [hipProfiles, setHipProfiles] = useState<string[]>([])
+  const [ipsecCryptoProfiles, setIpsecCryptoProfiles] = useState<string[]>([])
+  const [gpIpsecCryptoProfiles, setGpIpsecCryptoProfiles] = useState<string[]>([])
+  const [tunnelMonitorProfiles, setTunnelMonitorProfiles] = useState<string[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
   const [reloadKey, setReloadKey] = useState(0)
@@ -120,13 +138,18 @@ export function ClassicGlobalProtectGatewaysPage(): JSX.Element {
           if (isMissingNodeError(failure)) return { raw: '' } as { raw: string }
           throw failure
         }
-        const [result, ifaceResult, tunnelResult, bindingResult, sslResult, authResult] = await Promise.all([
+        const [result, ifaceResult, tunnelResult, bindingResult, site2siteResult, sslResult, authResult, hipResult, cryptoResult, monitorProfileResult, gpCryptoResult] = await Promise.all([
           unwrap(window.pa.executeRawApi({ action: 'get', xpath: baseXPath })),
           unwrap(window.pa.executeRawApi({ action: 'get', xpath: `${base}/network/interface` })).catch(emptyIfMissing),
           unwrap(window.pa.executeRawApi({ action: 'get', xpath: `${base}/network/interface/tunnel/units` })).catch(emptyIfMissing),
           unwrap(window.pa.executeRawApi({ action: 'get', xpath: `${base}/network/tunnel/global-protect-gateway` })).catch(emptyIfMissing),
+          unwrap(window.pa.executeRawApi({ action: 'get', xpath: `${base}/network/tunnel/global-protect-site-to-site` })).catch(emptyIfMissing),
           unwrap(window.pa.executeRawApi({ action: 'get', xpath: '/config/shared/ssl-tls-service-profile' })).catch(emptyIfMissing),
-          unwrap(window.pa.executeRawApi({ action: 'get', xpath: '/config/shared/authentication-profile' })).catch(emptyIfMissing)
+          unwrap(window.pa.executeRawApi({ action: 'get', xpath: '/config/shared/authentication-profile' })).catch(emptyIfMissing),
+          unwrap(window.pa.executeRawApi({ action: 'get', xpath: `${base}/vsys/entry[@name='${vsysName}']/profiles/hip-profiles` })).catch(emptyIfMissing),
+          unwrap(window.pa.executeRawApi({ action: 'get', xpath: `${base}/network/ike/crypto-profiles/ipsec-crypto-profiles` })).catch(emptyIfMissing),
+          unwrap(window.pa.executeRawApi({ action: 'get', xpath: `${base}/network/profiles/tunnel-monitor` })).catch(emptyIfMissing),
+          unwrap(window.pa.executeRawApi({ action: 'get', xpath: `${base}/network/ike/crypto-profiles/global-protect-app-crypto-profiles` })).catch(emptyIfMissing)
         ])
         if (cancelled) return
         const node = parseConfigResponse(result.raw, steps)
@@ -137,8 +160,15 @@ export function ClassicGlobalProtectGatewaysPage(): JSX.Element {
         setInterfaces(collectGpInterfaceNames(parseConfigResponse(ifaceResult.raw, ifaceSteps)))
         setTunnels(collectTunnelNames(parseConfigResponse(tunnelResult.raw, tunnelSteps)))
         setBindings((parseConfigResponse(bindingResult.raw, bindingSteps)?.children ?? []).filter((child): child is XmlElement => child.tag === 'entry' && Boolean(child.attributes.name)))
+        const site2siteSteps: PathStep[] = [{ key: 'devices' }, { key: 'entry', name: DEVICE_NAME }, { key: 'network' }, { key: 'tunnel' }, { key: 'global-protect-site-to-site' }]
+        setSite2siteBindings((parseConfigResponse(site2siteResult.raw, site2siteSteps)?.children ?? []).filter((child): child is XmlElement => child.tag === 'entry' && Boolean(child.attributes.name)))
         setSslProfiles(gpEntryNames(parseConfigResponse(sslResult.raw, [{ key: 'shared' }, { key: 'ssl-tls-service-profile' }])))
         setAuthProfiles(gpEntryNames(parseConfigResponse(authResult.raw, [{ key: 'shared' }, { key: 'authentication-profile' }])))
+        const hipSteps: PathStep[] = [{ key: 'devices' }, { key: 'entry', name: DEVICE_NAME }, { key: 'vsys' }, { key: 'entry', name: vsysName }, { key: 'profiles' }, { key: 'hip-profiles' }]
+        setHipProfiles(gpEntryNames(parseConfigResponse(hipResult.raw, hipSteps)))
+        setIpsecCryptoProfiles(gpEntryNames(parseConfigResponse(cryptoResult.raw, [{ key: 'devices' }, { key: 'entry', name: DEVICE_NAME }, { key: 'network' }, { key: 'ike' }, { key: 'crypto-profiles' }, { key: 'ipsec-crypto-profiles' }])))
+        setTunnelMonitorProfiles(gpEntryNames(parseConfigResponse(monitorProfileResult.raw, [{ key: 'devices' }, { key: 'entry', name: DEVICE_NAME }, { key: 'network' }, { key: 'profiles' }, { key: 'tunnel-monitor' }])))
+        setGpIpsecCryptoProfiles(gpEntryNames(parseConfigResponse(gpCryptoResult.raw, [{ key: 'devices' }, { key: 'entry', name: DEVICE_NAME }, { key: 'network' }, { key: 'ike' }, { key: 'crypto-profiles' }, { key: 'global-protect-app-crypto-profiles' }])))
       } catch (loadError) {
         if (cancelled) return
         if (isMissingNodeError(loadError)) setEntries([])
@@ -179,7 +209,10 @@ export function ClassicGlobalProtectGatewaysPage(): JSX.Element {
   }
   const openEdit = (entry: XmlElement): void => {
     const name = entry.attributes.name ?? ''
-    setEditor({ isNew: false, originalName: name, name, ...readEditor(entry), entry: cloneElement(entry) })
+    const base = readEditor(entry)
+    const networkBinding = bindings.find((binding) => gpReadText(binding, 'tunnel-interface') === base.remoteUserTunnel)
+    const siteBinding = site2siteBindings.find((binding) => gpReadText(binding, 'tunnel-interface') === base.satelliteTunnel)
+    setEditor({ isNew: false, originalName: name, name, ...base, ...(networkBinding ? readNetworkBinding(networkBinding) : {}), ...(siteBinding ? readSiteClient(siteBinding) : {}), entry: cloneElement(entry) })
     setActiveTab('general')
     setTunnelSelection([])
     setFormError('')
@@ -190,6 +223,16 @@ export function ClassicGlobalProtectGatewaysPage(): JSX.Element {
     setDirty(true)
     setFormError('')
   }
+  const siteClientForTunnel = (tunnel: string): Partial<GatewayEditor> => {
+    const binding = site2siteBindings.find((item) => gpReadText(item, 'tunnel-interface') === tunnel.trim())
+    return binding ? readSiteClient(binding) : defaultSiteClient()
+  }
+
+  const networkBindingForTunnel = (tunnel: string): Partial<GatewayEditor> => {
+    const binding = bindings.find((item) => gpReadText(item, 'tunnel-interface') === tunnel.trim())
+    return binding ? readNetworkBinding(binding) : defaultNetworkBinding()
+  }
+
   const requestClose = async (): Promise<void> => {
     if (saving) return
     if (dirty) {
@@ -240,6 +283,10 @@ export function ClassicGlobalProtectGatewaysPage(): JSX.Element {
       setFormError(isEnglish ? 'Select a tunnel interface that exists on this device for the remote user tunnel.' : '请选择设备上已存在的隧道接口作为远程用户隧道。')
       return
     }
+    if (editor.satelliteTunnel && tunnels.length > 0 && !tunnels.includes(editor.satelliteTunnel)) {
+      setFormError(isEnglish ? 'Select a tunnel interface that exists on this device for the satellite tunnel.' : '请选择设备上已存在的隧道接口作为卫星隧道。')
+      return
+    }
     for (const row of editor.clientAuthRows) {
       const rowName = row.name.trim()
       if (!rowName) {
@@ -277,33 +324,59 @@ export function ClassicGlobalProtectGatewaysPage(): JSX.Element {
         }
       }
     }
+    const networkBindingError = validateNetworkBinding(editor, isEnglish, gpIpsecCryptoProfiles)
+    if (networkBindingError) {
+      setFormError(networkBindingError)
+      return
+    }
+    const siteClientError = validateSiteClient(editor, isEnglish, interfaces, ipsecCryptoProfiles, tunnelMonitorProfiles)
+    if (siteClientError) {
+      setFormError(siteClientError)
+      return
+    }
+    const advancedError = validateGatewayAdvanced(editor, isEnglish)
+    if (advancedError) {
+      setFormError(advancedError)
+      return
+    }
+    const hipError = validateGatewayHipNotifications(editor, isEnglish, hipProfiles)
+    if (hipError) {
+      setFormError(hipError)
+      return
+    }
     setSaving(true)
     setFormError('')
     try {
       const entry = applyEditor({ ...editor, name })
-      const tunnelIface = editor.remoteUserTunnel.trim()
-      if (tunnelIface) {
-        const bound = bindings.some((binding) => gpReadText(binding, 'tunnel-interface') === tunnelIface)
-        if (!bound) {
-          const bindingName = name.slice(0, 33)
-          const existingBinding = bindings.find((binding) => (binding.attributes.name ?? '') === bindingName)
-          const binding = existingBinding ? cloneElement(existingBinding) : emptyElement('entry', { name: bindingName })
-          gpSetText(binding, 'tunnel-interface', tunnelIface)
-          let bindingLocal = gpChild(binding, 'local-address')
-          if (!bindingLocal) {
-            bindingLocal = emptyElement('local-address')
-            binding.children.push(bindingLocal)
-          }
-          gpSetText(bindingLocal, 'interface', editor.localInterface.trim())
-          const bindBase = `/config/devices/entry[@name='${DEVICE_NAME}']/network/tunnel/global-protect-gateway`
-          await unwrap(window.pa.executeRawApi(existingBinding
-            ? { action: 'edit', xpath: `${bindBase}/entry[@name='${bindingName.replace(/'/g, '&apos;')}']`, element: serializeElement(binding) }
-            : { action: 'set', xpath: bindBase, element: serializeElement(binding) }))
-        }
-      }
+      const previousTunnel = editor.isNew ? '' : gpReadText(editor.entry, 'remote-user-tunnel')
+      const newTunnel = editor.tunnelMode ? editor.remoteUserTunnel.trim() : ''
+      const staleBindings = previousTunnel && previousTunnel !== newTunnel
+        ? bindings.filter((binding) => gpReadText(binding, 'tunnel-interface') === previousTunnel)
+        : []
+      const usedBindingName = await ensureGatewayNetworkBinding(editor, bindings)
+      const previousSiteTunnel = editor.isNew ? '' : gpReadText(editor.entry, 'satellite-tunnel')
+      const newSiteTunnel = editor.tunnelMode ? editor.satelliteTunnel.trim() : ''
+      const staleSiteBindings = previousSiteTunnel && previousSiteTunnel !== newSiteTunnel
+        ? site2siteBindings.filter((binding) => gpReadText(binding, 'tunnel-interface') === previousSiteTunnel)
+        : []
+      const usedSiteBindingName = await ensureGatewaySiteToSiteBinding(editor, site2siteBindings)
       await unwrap(window.pa.executeRawApi(editor.isNew
         ? { action: 'set', xpath: baseXPath, element: serializeElement(entry) }
         : { action: 'edit', xpath: `${baseXPath}/entry[@name='${editor.originalName.replace(/'/g, '&apos;')}']`, element: serializeElement(entry) }))
+      if (staleBindings.length > 0) {
+        try {
+          await cleanupGatewayNetworkBindings(entries, previousTunnel, staleBindings, editor.isNew ? name : editor.originalName, usedBindingName)
+        } catch (cleanupError) {
+          notify(`${isEnglish ? 'Gateway saved, but old tunnel binding cleanup failed: ' : '网关已保存，但清理旧隧道绑定失败：'}${messageOf(cleanupError)}`, 'error')
+        }
+      }
+      if (staleSiteBindings.length > 0) {
+        try {
+          await cleanupGatewaySiteToSiteBindings(entries, previousSiteTunnel, staleSiteBindings, editor.isNew ? name : editor.originalName, usedSiteBindingName)
+        } catch (cleanupError) {
+          notify(`${isEnglish ? 'Gateway saved, but old site-to-site binding cleanup failed: ' : '网关已保存，但清理旧站点到站点绑定失败：'}${messageOf(cleanupError)}`, 'error')
+        }
+      }
       notify(editor.isNew
         ? isEnglish ? `GlobalProtect gateway “${name}” created (not yet committed).` : `已创建 GlobalProtect 网关“${name}”（尚未提交）。`
         : isEnglish ? `GlobalProtect gateway “${name}” saved (not yet committed).` : `已保存 GlobalProtect 网关“${name}”（尚未提交）。`, 'success')
@@ -331,8 +404,33 @@ export function ClassicGlobalProtectGatewaysPage(): JSX.Element {
     })
     if (!ok) return
     try {
+      const selectedNames = new Set(selectedEntries.map((entry) => entry.attributes.name ?? ''))
+      const remainingEntries = entries.filter((entry) => !selectedNames.has(entry.attributes.name ?? ''))
       for (const entry of selectedEntries) {
-        await unwrap(window.pa.executeRawApi({ action: 'delete', xpath: `${baseXPath}/entry[@name='${(entry.attributes.name ?? '').replace(/'/g, '&apos;')}']` }))
+        const entryName = entry.attributes.name ?? ''
+        const oldTunnel = gpReadText(entry, 'remote-user-tunnel')
+        const staleBindings = oldTunnel
+          ? bindings.filter((binding) => gpReadText(binding, 'tunnel-interface') === oldTunnel)
+          : []
+        const oldSiteTunnel = gpReadText(entry, 'satellite-tunnel')
+        const staleSiteBindings = oldSiteTunnel
+          ? site2siteBindings.filter((binding) => gpReadText(binding, 'tunnel-interface') === oldSiteTunnel)
+          : []
+        await unwrap(window.pa.executeRawApi({ action: 'delete', xpath: `${baseXPath}/entry[@name='${entryName.replace(/'/g, '&apos;')}']` }))
+        if (staleBindings.length > 0) {
+          try {
+            await cleanupGatewayNetworkBindings(remainingEntries, oldTunnel, staleBindings, entryName, '')
+          } catch (cleanupError) {
+            notify(`${isEnglish ? 'Gateway deleted, but old tunnel binding cleanup failed: ' : '网关已删除，但清理旧隧道绑定失败：'}${messageOf(cleanupError)}`, 'error')
+          }
+        }
+        if (staleSiteBindings.length > 0) {
+          try {
+            await cleanupGatewaySiteToSiteBindings(remainingEntries, oldSiteTunnel, staleSiteBindings, entryName, '')
+          } catch (cleanupError) {
+            notify(`${isEnglish ? 'Gateway deleted, but old site-to-site binding cleanup failed: ' : '网关已删除，但清理旧站点到站点绑定失败：'}${messageOf(cleanupError)}`, 'error')
+          }
+        }
       }
       notify(isEnglish ? `${selectedEntries.length} GlobalProtect gateway(s) deleted (not yet committed).` : `已删除 ${selectedEntries.length} 个 GlobalProtect 网关（尚未提交）。`, 'success')
       setSelectedKeys([])
@@ -368,6 +466,28 @@ export function ClassicGlobalProtectGatewaysPage(): JSX.Element {
     setTunnelSelection([])
   }
 
+  const addHipRow = (): void => {
+    if (!editor) return
+    const row: HipNotificationRow = {
+      key: `hip-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+      name: hipProfiles[0] ?? '',
+      matchMessage: '',
+      matchShowAs: 'system-tray-balloon',
+      matchIncludeAppList: false,
+      notMatchMessage: '',
+      notMatchShowAs: 'system-tray-balloon'
+    }
+    updateEditor({ hipNotifications: [...editor.hipNotifications, row] })
+  }
+  const updateHipRow = (key: string, patch: Partial<HipNotificationRow>): void => {
+    if (!editor) return
+    updateEditor({ hipNotifications: editor.hipNotifications.map((row) => (row.key === key ? { ...row, ...patch } : row)) })
+  }
+  const removeHipRow = (key: string): void => {
+    if (!editor) return
+    updateEditor({ hipNotifications: editor.hipNotifications.filter((row) => row.key !== key) })
+  }
+
   const columns = [
     { key: 'name', label: isEnglish ? 'NAME' : '名称', width: 172, render: ({ entry, name }: (typeof rows)[number]) => <button type="button" className="cwui-link" title={name} onClick={(event) => { event.stopPropagation(); openEdit(entry) }}>{name}</button> },
     { key: 'location', label: isEnglish ? 'LOCATION' : '位置', width: 172, render: () => vsysName },
@@ -384,7 +504,7 @@ export function ClassicGlobalProtectGatewaysPage(): JSX.Element {
   ]
 
   const interfaceOptions = useMemo(() => [...new Set([editor?.localInterface, ...interfaces].filter((value): value is string => Boolean(value)))], [editor?.localInterface, interfaces])
-  const tunnelOptions = useMemo(() => [...new Set([editor?.remoteUserTunnel, ...tunnels].filter((value): value is string => Boolean(value)))], [editor?.remoteUserTunnel, tunnels])
+  const tunnelOptions = useMemo(() => [...new Set([editor?.remoteUserTunnel, editor?.satelliteTunnel, ...tunnels].filter((value): value is string => Boolean(value)))], [editor?.remoteUserTunnel, editor?.satelliteTunnel, tunnels])
   const sslOptions = useMemo(() => [...new Set([editor?.sslProfile, ...sslProfiles].filter((value): value is string => Boolean(value)))], [editor?.sslProfile, sslProfiles])
 
   const generalTab = editor ? (
@@ -456,12 +576,55 @@ export function ClassicGlobalProtectGatewaysPage(): JSX.Element {
     <>
       <fieldset className="cwui-fieldset">
         <legend>{isEnglish ? 'Tunnel Settings' : '隧道设置'}</legend>
+        <CwFormRow label={isEnglish ? 'Tunnel Mode' : '隧道模式'}>
+          <label className="cwui-check"><input id="cw-gpgw-tunnel-mode" type="checkbox" checked={editor.tunnelMode} onChange={(event) => updateEditor(event.target.checked ? { tunnelMode: true } : { tunnelMode: false, remoteUserTunnel: '', satelliteTunnel: '' })} /><span>{isEnglish ? 'Enable tunnel mode' : '启用隧道模式'}</span></label>
+        </CwFormRow>
         <CwFormRow label={isEnglish ? 'Tunnel Interface' : '隧道接口'}>
-          <select id="cw-gpgw-tunnel" className="cwui-select" value={editor.remoteUserTunnel} onChange={(event) => updateEditor({ remoteUserTunnel: event.target.value })}>
+          <select id="cw-gpgw-tunnel" className="cwui-select" disabled={!editor.tunnelMode} value={editor.remoteUserTunnel} onChange={(event) => updateEditor({ remoteUserTunnel: event.target.value, ...networkBindingForTunnel(event.target.value) })}>
             <option value="">{isEnglish ? 'None' : '无'}</option>
             {tunnelOptions.map((name) => <option key={name} value={name}>{name}</option>)}
           </select>
         </CwFormRow>
+        <CwFormRow label={isEnglish ? 'Satellite Tunnel' : '卫星隧道'}>
+          <select id="cw-gpgw-satellite-tunnel" className="cwui-select" disabled={!editor.tunnelMode} value={editor.satelliteTunnel} onChange={(event) => updateEditor({ satelliteTunnel: event.target.value, ...siteClientForTunnel(event.target.value) })}>
+            <option value="">{isEnglish ? 'None' : '无'}</option>
+            {tunnelOptions.map((name) => <option key={name} value={name}>{name}</option>)}
+          </select>
+        </CwFormRow>
+        {editor.tunnelMode && editor.remoteUserTunnel ? (
+          <>
+            <CwFormRow label={isEnglish ? 'Maximum Users' : '最大用户数'}>
+              <input id="cw-gpgw-net-maxuser" className="cwui-input" value={editor.networkMaxUser} spellCheck={false} onChange={(event) => updateEditor({ networkMaxUser: event.target.value })} />
+            </CwFormRow>
+            <CwFormRow label={isEnglish ? 'GlobalProtect IPSec Crypto Profile' : 'GlobalProtect IPSec 加密配置文件'}>
+              <select id="cw-gpgw-net-crypto" className="cwui-select" value={editor.networkGpIpsecCryptoProfile} onChange={(event) => updateEditor({ networkGpIpsecCryptoProfile: event.target.value })}>
+                {[...new Set([editor.networkGpIpsecCryptoProfile, ...gpIpsecCryptoProfiles].filter(Boolean))].map((name) => <option key={name} value={name}>{name}</option>)}
+              </select>
+            </CwFormRow>
+            <CwFormRow label={isEnglish ? 'Client IP Pools' : '客户端 IP 地址池'}>
+              <textarea id="cw-gpgw-net-ippools" className="cwui-textarea" value={editor.networkIpPools} spellCheck={false} placeholder="10.20.0.0/24" onChange={(event) => updateEditor({ networkIpPools: event.target.value })} />
+            </CwFormRow>
+            <CwFormRow label="">
+              <label className="cwui-check"><input id="cw-gpgw-net-ipsec" type="checkbox" checked={editor.networkIpsecEnabled} onChange={(event) => updateEditor({ networkIpsecEnabled: event.target.checked })} /><span>{isEnglish ? 'Enable IPSec' : '启用 IPSec'}</span></label>
+            </CwFormRow>
+            <CwFormRow label="">
+              <label className="cwui-check"><input id="cw-gpgw-net-xauth" type="checkbox" checked={editor.networkThirdPartyEnabled} onChange={(event) => updateEditor({ networkThirdPartyEnabled: event.target.checked })} /><span>{isEnglish ? 'Enable X-Auth Support' : '启用 X-Auth 支持'}</span></label>
+            </CwFormRow>
+            {editor.networkThirdPartyEnabled ? (
+              <>
+                <CwFormRow label={isEnglish ? 'X-Auth Group Name' : 'X-Auth 组名称'}>
+                  <input id="cw-gpgw-net-xauth-group" className="cwui-input" value={editor.networkThirdPartyGroupName} spellCheck={false} onChange={(event) => updateEditor({ networkThirdPartyGroupName: event.target.value })} />
+                </CwFormRow>
+                <CwFormRow label={isEnglish ? 'X-Auth Group Password' : 'X-Auth 组密码'}>
+                  <input id="cw-gpgw-net-xauth-pass" type="password" className="cwui-input" value={editor.networkThirdPartyGroupPassword} spellCheck={false} autoComplete="off" placeholder={editor.networkThirdPartyPasswordSet ? (isEnglish ? 'Set (encrypted); leave blank to keep' : '已设置（加密）；留空保持不变') : ''} onChange={(event) => updateEditor({ networkThirdPartyGroupPassword: event.target.value })} />
+                </CwFormRow>
+                <CwFormRow label="">
+                  <label className="cwui-check"><input id="cw-gpgw-net-xauth-rekey" type="checkbox" checked={editor.networkThirdPartyRekeyNoAuth} onChange={(event) => updateEditor({ networkThirdPartyRekeyNoAuth: event.target.checked })} /><span>{isEnglish ? 'Skip authentication on IKE rekey' : 'IKE 重密钥时跳过认证'}</span></label>
+                </CwFormRow>
+              </>
+            ) : null}
+          </>
+        ) : null}
       </fieldset>
       <div className="cwui-section-title">{isEnglish ? 'Remote User Tunnel Configs' : '远程用户隧道配置'}</div>
       <div className="cwui-auth-grid-wrap">
@@ -502,7 +665,189 @@ export function ClassicGlobalProtectGatewaysPage(): JSX.Element {
         { key: 'add', label: isEnglish ? 'Add' : '添加', icon: <CirclePlus size={14} />, onClick: addTunnelRow },
         { key: 'delete', label: isEnglish ? 'Delete' : '删除', icon: <CircleMinus size={14} />, onClick: removeTunnelRows, disabled: tunnelSelection.length === 0 }
       ]} />
+      <fieldset className="cwui-fieldset">
+        <legend>{isEnglish ? 'Session and Roles' : '会话与角色'}</legend>
+        <CwFormRow label={isEnglish ? 'Login Lifetime Unit' : '登录有效期单位'}>
+          <select id="cw-gpgw-login-unit" className="cwui-select" value={editor.roleLoginUnit} onChange={(event) => updateEditor({ roleLoginUnit: event.target.value === 'hours' ? 'hours' : event.target.value === 'minutes' ? 'minutes' : 'days' })}>
+            <option value="days">{isEnglish ? 'Days' : '天'}</option>
+            <option value="hours">{isEnglish ? 'Hours' : '小时'}</option>
+            <option value="minutes">{isEnglish ? 'Minutes' : '分钟'}</option>
+          </select>
+        </CwFormRow>
+        <CwFormRow label={isEnglish ? 'Login Lifetime' : '登录有效期'}>
+          <input id="cw-gpgw-login-value" className="cwui-input" value={editor.roleLoginValue} spellCheck={false} placeholder="30" onChange={(event) => updateEditor({ roleLoginValue: event.target.value })} />
+        </CwFormRow>
+        <CwFormRow label={isEnglish ? 'Inactivity Logout (minutes)' : '非活动注销（分钟）'}>
+          <input id="cw-gpgw-inactivity-logout" className="cwui-input" value={editor.roleInactivityLogout} spellCheck={false} placeholder="30" onChange={(event) => updateEditor({ roleInactivityLogout: event.target.value })} />
+        </CwFormRow>
+        <CwFormRow label={isEnglish ? 'Lifetime Notify Prior (minutes)' : '到期提前通知（分钟）'}>
+          <input id="cw-gpgw-lifetime-prior" className="cwui-input" value={editor.roleLifetimeNotifyPrior} spellCheck={false} placeholder="30" onChange={(event) => updateEditor({ roleLifetimeNotifyPrior: event.target.value })} />
+        </CwFormRow>
+        <CwFormRow label={isEnglish ? 'Lifetime Notify Message' : '到期通知消息'}>
+          <input id="cw-gpgw-lifetime-message" className="cwui-input" value={editor.roleLifetimeNotifyMessage} spellCheck={false} maxLength={127} onChange={(event) => updateEditor({ roleLifetimeNotifyMessage: event.target.value })} />
+        </CwFormRow>
+        <CwFormRow label={isEnglish ? 'Inactivity Notify Prior (minutes)' : '非活动提前通知（分钟）'}>
+          <input id="cw-gpgw-inactivity-prior" className="cwui-input" value={editor.roleInactivityNotifyPrior} spellCheck={false} placeholder="30" onChange={(event) => updateEditor({ roleInactivityNotifyPrior: event.target.value })} />
+        </CwFormRow>
+        <CwFormRow label={isEnglish ? 'Inactivity Notify Message' : '非活动通知消息'}>
+          <input id="cw-gpgw-inactivity-message" className="cwui-input" value={editor.roleInactivityNotifyMessage} spellCheck={false} maxLength={127} onChange={(event) => updateEditor({ roleInactivityNotifyMessage: event.target.value })} />
+        </CwFormRow>
+        <CwFormRow label={isEnglish ? 'Admin Logout Message' : '管理员注销消息'}>
+          <input id="cw-gpgw-admin-message" className="cwui-input" value={editor.roleAdminLogoutNotifyMessage} spellCheck={false} maxLength={127} onChange={(event) => updateEditor({ roleAdminLogoutNotifyMessage: event.target.value })} />
+        </CwFormRow>
+        <CwFormRow label="">
+          <label className="cwui-check"><input id="cw-gpgw-admin-notify" type="checkbox" checked={editor.roleAdminLogoutNotify} onChange={(event) => updateEditor({ roleAdminLogoutNotify: event.target.checked })} /><span>{isEnglish ? 'Notify users on admin logout' : '管理员注销时通知用户'}</span></label>
+        </CwFormRow>
+      </fieldset>
+      <fieldset className="cwui-fieldset">
+        <legend>{isEnglish ? 'Security Restrictions' : '安全限制'}</legend>
+        <CwFormRow label="">
+          <label className="cwui-check"><input id="cw-gpgw-disallow-restoration" type="checkbox" checked={editor.disallowAutoRestoration} onChange={(event) => updateEditor({ disallowAutoRestoration: event.target.checked })} /><span>{isEnglish ? 'Disallow automatic restoration of SSL VPN' : '禁止自动恢复 SSL VPN'}</span></label>
+        </CwFormRow>
+        <CwFormRow label="">
+          <label className="cwui-check"><input id="cw-gpgw-source-enforce" type="checkbox" checked={editor.sourceIpEnforcement} onChange={(event) => updateEditor({ sourceIpEnforcement: event.target.checked })} /><span>{isEnglish ? 'Enable source IP enforcement' : '启用源 IP 强制'}</span></label>
+        </CwFormRow>
+        <CwFormRow label={isEnglish ? 'Source IP Mode' : '源 IP 模式'}>
+          <select id="cw-gpgw-source-choice" className="cwui-select" disabled={!editor.sourceIpEnforcement} value={editor.sourceIpChoice} onChange={(event) => updateEditor({ sourceIpChoice: event.target.value === 'custom' ? 'custom' : 'default' })}>
+            <option value="default">{isEnglish ? 'Original source IP' : '原始源 IP'}</option>
+            <option value="custom">{isEnglish ? 'Custom netmask' : '自定义掩码'}</option>
+          </select>
+        </CwFormRow>
+        <CwFormRow label={isEnglish ? 'Source IPv4 Netmask' : '源 IPv4 掩码'}>
+          <input id="cw-gpgw-source-v4" className="cwui-input" value={editor.sourceIpv4Netmask} disabled={!editor.sourceIpEnforcement || editor.sourceIpChoice !== 'custom'} spellCheck={false} placeholder="32" onChange={(event) => updateEditor({ sourceIpv4Netmask: event.target.value })} />
+        </CwFormRow>
+        <CwFormRow label={isEnglish ? 'Source IPv6 Netmask' : '源 IPv6 掩码'}>
+          <input id="cw-gpgw-source-v6" className="cwui-input" value={editor.sourceIpv6Netmask} disabled={!editor.sourceIpEnforcement || editor.sourceIpChoice !== 'custom'} spellCheck={false} placeholder="128" onChange={(event) => updateEditor({ sourceIpv6Netmask: event.target.value })} />
+        </CwFormRow>
+      </fieldset>
+      <fieldset className="cwui-fieldset">
+        <legend>{isEnglish ? 'GlobalProtect DHCP' : 'GlobalProtect DHCP'}</legend>
+        <CwFormRow label="">
+          <label className="cwui-check"><input id="cw-gpgw-dhcp-enable" type="checkbox" checked={editor.gpDhcpEnabled} onChange={(event) => updateEditor({ gpDhcpEnabled: event.target.checked })} /><span>{isEnglish ? 'Enable GP DHCP' : '启用 GP DHCP'}</span></label>
+        </CwFormRow>
+        <CwFormRow label={isEnglish ? 'DHCP Timeout' : 'DHCP 超时'}>
+          <input id="cw-gpgw-dhcp-timeout" className="cwui-input" value={editor.gpDhcpTimeout} disabled={!editor.gpDhcpEnabled} spellCheck={false} placeholder="5" onChange={(event) => updateEditor({ gpDhcpTimeout: event.target.value })} />
+        </CwFormRow>
+        <CwFormRow label={isEnglish ? 'DHCP Retries' : 'DHCP 重试次数'}>
+          <input id="cw-gpgw-dhcp-retry" className="cwui-input" value={editor.gpDhcpRetries} disabled={!editor.gpDhcpEnabled} spellCheck={false} placeholder="0" onChange={(event) => updateEditor({ gpDhcpRetries: event.target.value })} />
+        </CwFormRow>
+      </fieldset>
+      <div className="cwui-section-title">{isEnglish ? 'HIP Notifications' : 'HIP 通知'}</div>
+      {editor.hipNotifications.length === 0 ? (
+        <div className="cwui-acl-help">{isEnglish ? 'No HIP notifications configured. Add one to select a HIP profile and optional messages.' : '尚未配置 HIP 通知；添加后可选择 HIP 配置文件并设置通知消息。'}</div>
+      ) : editor.hipNotifications.map((row, index) => (
+        <fieldset className="cwui-fieldset" key={row.key}>
+          <legend>{isEnglish ? `HIP Notification ${index + 1}` : `HIP 通知 ${index + 1}`}</legend>
+          <CwFormRow label={isEnglish ? 'HIP Profile' : 'HIP 配置文件'}>
+            <select id={`cw-gpgw-hip-name-${index}`} className="cwui-select" value={row.name} onChange={(event) => updateHipRow(row.key, { name: event.target.value })}>
+              <option value="">{isEnglish ? 'Select a HIP profile...' : '请选择 HIP 配置文件...'}</option>
+              {hipProfiles.map((name) => <option key={name} value={name}>{name}</option>)}
+              {row.name && !hipProfiles.includes(row.name) ? <option value={row.name}>{row.name}</option> : null}
+            </select>
+          </CwFormRow>
+          <CwFormRow label={isEnglish ? 'Match Notification Style' : '匹配通知显示方式'}>
+            <select id={`cw-gpgw-hip-match-style-${index}`} className="cwui-select" value={row.matchShowAs} onChange={(event) => updateHipRow(row.key, { matchShowAs: event.target.value === 'pop-up-message' ? 'pop-up-message' : 'system-tray-balloon' })}>
+              <option value="system-tray-balloon">{isEnglish ? 'System Tray Balloon' : '系统托盘气泡'}</option>
+              <option value="pop-up-message">{isEnglish ? 'Pop-up Message' : '弹出消息'}</option>
+            </select>
+          </CwFormRow>
+          <CwFormRow label={isEnglish ? 'Not Match Notification Style' : '不匹配通知显示方式'}>
+            <select id={`cw-gpgw-hip-notmatch-style-${index}`} className="cwui-select" value={row.notMatchShowAs} onChange={(event) => updateHipRow(row.key, { notMatchShowAs: event.target.value === 'pop-up-message' ? 'pop-up-message' : 'system-tray-balloon' })}>
+              <option value="system-tray-balloon">{isEnglish ? 'System Tray Balloon' : '系统托盘气泡'}</option>
+              <option value="pop-up-message">{isEnglish ? 'Pop-up Message' : '弹出消息'}</option>
+            </select>
+          </CwFormRow>
+          <CwFormRow label={isEnglish ? 'Match Notification Message' : '匹配通知消息'}>
+            <input id={`cw-gpgw-hip-match-msg-${index}`} className="cwui-input" value={row.matchMessage} maxLength={10239} spellCheck={false} onChange={(event) => updateHipRow(row.key, { matchMessage: event.target.value })} />
+          </CwFormRow>
+          <CwFormRow label={isEnglish ? 'Not Match Notification Message' : '不匹配通知消息'}>
+            <input id={`cw-gpgw-hip-notmatch-msg-${index}`} className="cwui-input" value={row.notMatchMessage} maxLength={10239} spellCheck={false} onChange={(event) => updateHipRow(row.key, { notMatchMessage: event.target.value })} />
+          </CwFormRow>
+          <CwFormRow label="">
+            <label className="cwui-check"><input id={`cw-gpgw-hip-include-${index}`} type="checkbox" checked={row.matchIncludeAppList} onChange={(event) => updateHipRow(row.key, { matchIncludeAppList: event.target.checked })} /><span>{isEnglish ? 'Include mobile app list in match notification' : '匹配通知中包含移动应用列表'}</span></label>
+          </CwFormRow>
+          <CwFormRow label="">
+            <button type="button" className="cwui-btn" onClick={() => removeHipRow(row.key)}>{isEnglish ? 'Remove HIP Notification' : '移除 HIP 通知'}</button>
+          </CwFormRow>
+        </fieldset>
+      ))}
+      <div className="cwui-gpgw-hip-actions">
+        <button type="button" className="cwui-btn" onClick={addHipRow}>{isEnglish ? 'Add HIP Notification' : '添加 HIP 通知'}</button>
+      </div>
+      {hipProfiles.length === 0 ? <div className="cwui-acl-help">{isEnglish ? 'No HIP profiles were found. Create one under Objects > GlobalProtect > HIP Profiles first.' : '尚未找到 HIP 配置文件；请先在 对象 > GlobalProtect > HIP 配置文件 创建。'}</div> : null}
     </>
+  ) : null
+
+  const satelliteTab = editor ? (
+    editor.tunnelMode && editor.satelliteTunnel ? (
+      <>
+        <CwFormRow label={isEnglish ? 'Configuration Refresh Interval (hours)' : '配置刷新间隔（小时）'}>
+          <input id="cw-gpgw-site-refresh" className="cwui-input" value={editor.siteConfigRefresh} spellCheck={false} onChange={(event) => updateEditor({ siteConfigRefresh: event.target.value })} />
+        </CwFormRow>
+        <CwFormRow label={isEnglish ? 'IP Pools' : 'IP 地址池'}>
+          <textarea id="cw-gpgw-site-ippools" className="cwui-textarea" value={editor.siteIpPools} spellCheck={false} placeholder="10.20.30.0/24" onChange={(event) => updateEditor({ siteIpPools: event.target.value })} />
+        </CwFormRow>
+        <CwFormRow label={isEnglish ? 'Inheritance Source' : '继承源'}>
+          <select id="cw-gpgw-site-inheritance" className="cwui-select" value={editor.siteInheritanceSource} onChange={(event) => updateEditor({ siteInheritanceSource: event.target.value })}>
+            <option value="">{isEnglish ? 'None' : '无'}</option>
+            {interfaces.map((name) => <option key={name} value={name}>{name}</option>)}
+            {editor.siteInheritanceSource && !interfaces.includes(editor.siteInheritanceSource) ? <option value={editor.siteInheritanceSource}>{editor.siteInheritanceSource}</option> : null}
+          </select>
+        </CwFormRow>
+        <CwFormRow label={isEnglish ? 'Primary DNS' : '主 DNS'}>
+          <input id="cw-gpgw-site-dns-primary" className="cwui-input" value={editor.siteDnsPrimary} spellCheck={false} onChange={(event) => updateEditor({ siteDnsPrimary: event.target.value })} />
+        </CwFormRow>
+        <CwFormRow label={isEnglish ? 'Secondary DNS' : '备用 DNS'}>
+          <input id="cw-gpgw-site-dns-secondary" className="cwui-input" value={editor.siteDnsSecondary} spellCheck={false} onChange={(event) => updateEditor({ siteDnsSecondary: event.target.value })} />
+        </CwFormRow>
+        <CwFormRow label="">
+          <label className="cwui-check"><input id="cw-gpgw-site-dns-suffix-inherited" type="checkbox" checked={editor.siteDnsSuffixInherited} onChange={(event) => updateEditor({ siteDnsSuffixInherited: event.target.checked })} /><span>{isEnglish ? 'Inherit DNS Suffixes' : '继承 DNS 后缀'}</span></label>
+        </CwFormRow>
+        <CwFormRow label={isEnglish ? 'DNS Suffixes' : 'DNS 后缀'}>
+          <textarea id="cw-gpgw-site-dns-suffixes" className="cwui-textarea" value={editor.siteDnsSuffixes} spellCheck={false} placeholder="example.com" onChange={(event) => updateEditor({ siteDnsSuffixes: event.target.value })} />
+        </CwFormRow>
+        <CwFormRow label={isEnglish ? 'Split Tunnel Access Routes' : '拆分隧道访问路由'}>
+          <textarea id="cw-gpgw-site-split" className="cwui-textarea" value={editor.siteSplitRoutes} spellCheck={false} placeholder="172.16.1.0/24" onChange={(event) => updateEditor({ siteSplitRoutes: event.target.value })} />
+        </CwFormRow>
+        <CwFormRow label={isEnglish ? 'IPSec Crypto Profile' : 'IPSec 加密配置文件'}>
+          <select id="cw-gpgw-site-crypto" className="cwui-select" value={editor.siteIpsecCryptoProfile} onChange={(event) => updateEditor({ siteIpsecCryptoProfile: event.target.value })}>
+            {[...new Set([editor.siteIpsecCryptoProfile, ...ipsecCryptoProfiles].filter(Boolean))].map((name) => <option key={name} value={name}>{name}</option>)}
+          </select>
+        </CwFormRow>
+        <CwFormRow label="">
+          <div className="cwui-check-row">
+            <label className="cwui-check"><input id="cw-gpgw-site-monitor-enabled" type="checkbox" checked={editor.siteTunnelMonitorEnabled} onChange={(event) => updateEditor({ siteTunnelMonitorEnabled: event.target.checked })} /><span>{isEnglish ? 'Enable Tunnel Monitoring' : '启用隧道监控'}</span></label>
+            <label className="cwui-check"><input id="cw-gpgw-site-accept-routes" type="checkbox" checked={editor.siteAcceptPublishedRoutes} onChange={(event) => updateEditor({ siteAcceptPublishedRoutes: event.target.checked })} /><span>{isEnglish ? 'Accept Published Routes' : '接受发布的路由'}</span></label>
+            <label className="cwui-check"><input id="cw-gpgw-site-antireplay" type="checkbox" checked={editor.siteAntiReplay} onChange={(event) => updateEditor({ siteAntiReplay: event.target.checked })} /><span>{isEnglish ? 'Anti-Replay' : '反重放'}</span></label>
+            <label className="cwui-check"><input id="cw-gpgw-site-copytos" type="checkbox" checked={editor.siteCopyTos} onChange={(event) => updateEditor({ siteCopyTos: event.target.checked })} /><span>{isEnglish ? 'Copy TOS' : '复制 TOS'}</span></label>
+          </div>
+        </CwFormRow>
+        {editor.siteTunnelMonitorEnabled ? (
+          <>
+            <CwFormRow label={isEnglish ? 'Tunnel Monitor IPv4 Destination' : '隧道监控 IPv4 目标'}>
+              <input id="cw-gpgw-site-monitor-v4" className="cwui-input" value={editor.siteTunnelMonitorDestination} spellCheck={false} onChange={(event) => updateEditor({ siteTunnelMonitorDestination: event.target.value })} />
+            </CwFormRow>
+            <CwFormRow label={isEnglish ? 'Tunnel Monitor IPv6 Destination' : '隧道监控 IPv6 目标'}>
+              <input id="cw-gpgw-site-monitor-v6" className="cwui-input" value={editor.siteTunnelMonitorDestination6} spellCheck={false} onChange={(event) => updateEditor({ siteTunnelMonitorDestination6: event.target.value })} />
+            </CwFormRow>
+            <CwFormRow label={isEnglish ? 'Tunnel Monitor Profile' : '隧道监控配置文件'}>
+              <select id="cw-gpgw-site-monitor-profile" className="cwui-select" value={editor.siteTunnelMonitorProfile} onChange={(event) => updateEditor({ siteTunnelMonitorProfile: event.target.value })}>
+                <option value="">{isEnglish ? 'None' : '无'}</option>
+                {tunnelMonitorProfiles.map((name) => <option key={name} value={name}>{name}</option>)}
+                {editor.siteTunnelMonitorProfile && !tunnelMonitorProfiles.includes(editor.siteTunnelMonitorProfile) ? <option value={editor.siteTunnelMonitorProfile}>{editor.siteTunnelMonitorProfile}</option> : null}
+              </select>
+            </CwFormRow>
+          </>
+        ) : null}
+        {editor.siteAcceptPublishedRoutes ? (
+          <CwFormRow label={isEnglish ? 'Permitted Subnets' : '允许的子网'}>
+            <textarea id="cw-gpgw-site-valid-networks" className="cwui-textarea" value={editor.siteValidNetworks} spellCheck={false} placeholder="10.0.0.0/8" onChange={(event) => updateEditor({ siteValidNetworks: event.target.value })} />
+          </CwFormRow>
+        ) : null}
+      </>
+    ) : (
+      <div className="cwui-acl-help">{isEnglish ? 'Enable tunnel mode and select a satellite tunnel to configure site-to-site client settings.' : '请启用隧道模式并选择卫星隧道后再配置站点到站点客户端设置。'}</div>
+    )
   ) : null
 
   const placeholderTab = (tab: GatewayTab): JSX.Element => {
@@ -550,7 +895,7 @@ export function ClassicGlobalProtectGatewaysPage(): JSX.Element {
                 {activeTab === 'general' ? <div className="cwui-form">{generalTab}</div> : null}
                 {activeTab === 'authentication' ? <div className="cwui-form">{authenticationTab}</div> : null}
                 {activeTab === 'agent' ? <div className="cwui-form">{agentTab}</div> : null}
-                {activeTab === 'satellite' ? placeholderTab('satellite') : null}
+                {activeTab === 'satellite' ? <div className="cwui-form">{satelliteTab}</div> : null}
                 {formError ? <div className="cwui-form-error">{formError}</div> : null}
               </div>
             </div>

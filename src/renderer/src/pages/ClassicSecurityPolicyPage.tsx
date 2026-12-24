@@ -227,7 +227,7 @@ function setBool(entry: XmlElement, tag: string, value: boolean): void {
   setLeaf(entry, tag, value ? 'yes' : '')
 }
 function applyRule(editor: RuleEditor): XmlElement {
-  const entry = editor.isNew ? emptyElement('entry', { name: editor.name.trim() }) : cloneElement(editor.entry ?? emptyElement('entry', { name: editor.originalName }))
+  const entry = editor.entry ? cloneElement(editor.entry) : emptyElement('entry', { name: editor.name.trim() })
   entry.attributes.name = editor.name.trim()
   setMembers(entry, 'from', editor.from.length > 0 ? editor.from : ['any'])
   setMembers(entry, 'to', editor.to.length > 0 ? editor.to : ['any'])
@@ -393,7 +393,7 @@ export function ClassicSecurityPolicyPage(): JSX.Element {
     if (selectedCustom.length !== 1) return
     const row = selectedCustom[0]
     const editor = toEditor(row)
-    setEditor({ ...editor, isNew: true, originalName: '', name: uniqueCopyName(row.name, entries.filter((item) => !item.isDefault).map((item) => item.name), 63), entry: null })
+    setEditor({ ...editor, isNew: true, originalName: '', name: uniqueCopyName(row.name, entries.filter((item) => !item.isDefault).map((item) => item.name), 63), entry: cloneElement(row.entry) })
     setDialogTab('general')
     setFormError('')
     setDirty(false)

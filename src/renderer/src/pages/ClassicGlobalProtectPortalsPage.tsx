@@ -27,7 +27,13 @@ import {
   readEditor,
   validLocalIp,
   validName,
-  type PortalEditor
+  validatePortalClientConfig,
+  validatePortalClientless,
+  validatePortalSatellite,
+  type PortalEditor,
+  type PortalClientConfigRow,
+  type SatelliteConfigRow,
+  type SatelliteGatewayRow
 } from './GlobalProtectPortalsPage'
 import {
   GP_OS_OPTIONS,
@@ -40,7 +46,8 @@ import {
   CwDialog,
   CwFormRow,
   CwGrid,
-  CwSearchBar
+  CwSearchBar,
+  CwTagInput
 } from './classic/CwKit'
 import './classic/cwui.css'
 
@@ -102,6 +109,9 @@ export function ClassicGlobalProtectPortalsPage(): JSX.Element {
   const [interfaces, setInterfaces] = useState<string[]>([])
   const [sslProfiles, setSslProfiles] = useState<string[]>([])
   const [authProfiles, setAuthProfiles] = useState<string[]>([])
+  const [zones, setZones] = useState<string[]>([])
+  const [dnsProxies, setDnsProxies] = useState<string[]>([])
+  const [certificates, setCertificates] = useState<string[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
   const [reloadKey, setReloadKey] = useState(0)
@@ -129,11 +139,15 @@ export function ClassicGlobalProtectPortalsPage(): JSX.Element {
           if (isMissingNodeError(failure)) return { raw: '' } as { raw: string }
           throw failure
         }
-        const [result, ifaceResult, sslResult, authResult] = await Promise.all([
+        const [result, ifaceResult, sslResult, authResult, zoneResult, sharedDnsResult, vsysDnsResult, certificateResult] = await Promise.all([
           unwrap(window.pa.executeRawApi({ action: 'get', xpath: baseXPath })),
           unwrap(window.pa.executeRawApi({ action: 'get', xpath: `${base}/network/interface` })).catch(emptyIfMissing),
           unwrap(window.pa.executeRawApi({ action: 'get', xpath: '/config/shared/ssl-tls-service-profile' })).catch(emptyIfMissing),
-          unwrap(window.pa.executeRawApi({ action: 'get', xpath: '/config/shared/authentication-profile' })).catch(emptyIfMissing)
+          unwrap(window.pa.executeRawApi({ action: 'get', xpath: '/config/shared/authentication-profile' })).catch(emptyIfMissing),
+          unwrap(window.pa.executeRawApi({ action: 'get', xpath: `${base}/vsys/entry[@name='${vsysName}']/zone` })).catch(emptyIfMissing),
+          unwrap(window.pa.executeRawApi({ action: 'get', xpath: `${base}/network/dns-proxy` })).catch(emptyIfMissing),
+          unwrap(window.pa.executeRawApi({ action: 'get', xpath: `${base}/vsys/entry[@name='${vsysName}']/dns-proxy` })).catch(emptyIfMissing),
+          unwrap(window.pa.executeRawApi({ action: 'get', xpath: '/config/shared/certificate' })).catch(emptyIfMissing)
         ])
         if (cancelled) return
         const node = parseConfigResponse(result.raw, steps)
@@ -142,6 +156,15 @@ export function ClassicGlobalProtectPortalsPage(): JSX.Element {
         setInterfaces(collectGpInterfaceNames(parseConfigResponse(ifaceResult.raw, ifaceSteps)))
         setSslProfiles(gpEntryNames(parseConfigResponse(sslResult.raw, [{ key: 'shared' }, { key: 'ssl-tls-service-profile' }])))
         setAuthProfiles(gpEntryNames(parseConfigResponse(authResult.raw, [{ key: 'shared' }, { key: 'authentication-profile' }])))
+        const zoneSteps: PathStep[] = [{ key: 'devices' }, { key: 'entry', name: DEVICE_NAME }, { key: 'vsys' }, { key: 'entry', name: vsysName }, { key: 'zone' }]
+        const sharedDnsSteps: PathStep[] = [{ key: 'devices' }, { key: 'entry', name: DEVICE_NAME }, { key: 'network' }, { key: 'dns-proxy' }]
+        const vsysDnsSteps: PathStep[] = [{ key: 'devices' }, { key: 'entry', name: DEVICE_NAME }, { key: 'vsys' }, { key: 'entry', name: vsysName }, { key: 'dns-proxy' }]
+        setZones(gpEntryNames(parseConfigResponse(zoneResult.raw, zoneSteps)))
+        setDnsProxies([...new Set([
+          ...gpEntryNames(parseConfigResponse(sharedDnsResult.raw, sharedDnsSteps)),
+          ...gpEntryNames(parseConfigResponse(vsysDnsResult.raw, vsysDnsSteps))
+        ])].sort((left, right) => left.localeCompare(right, undefined, { numeric: true })))
+        setCertificates(gpEntryNames(parseConfigResponse(certificateResult.raw, [{ key: 'shared' }, { key: 'certificate' }])))
       } catch (loadError) {
         if (cancelled) return
         if (isMissingNodeError(loadError)) setEntries([])
@@ -345,6 +368,21 @@ export function ClassicGlobalProtectPortalsPage(): JSX.Element {
         return
       }
     }
+    const clientlessError = validatePortalClientless(editor, isEnglish, zones, dnsProxies)
+    if (clientlessError) {
+      setFormError(clientlessError)
+      return
+    }
+    const clientConfigError = validatePortalClientConfig(editor, isEnglish, certificates)
+    if (clientConfigError) {
+      setFormError(clientConfigError)
+      return
+    }
+    const satelliteError = validatePortalSatellite(editor, isEnglish, certificates)
+    if (satelliteError) {
+      setFormError(satelliteError)
+      return
+    }
     setSaving(true)
     setFormError('')
     try {
@@ -545,6 +583,310 @@ export function ClassicGlobalProtectPortalsPage(): JSX.Element {
     </>
   ) : null
 
+  const clientlessTab = editor ? (
+    <>
+      <fieldset className="cwui-fieldset">
+        <legend>{isEnglish ? 'Clientless VPN' : '无客户端 VPN'}</legend>
+        <div className="cwui-acl-help">{isEnglish ? 'Optional. Leave all fields blank to disable; when configured, a DNS Proxy object is required.' : '可选。所有字段留空表示禁用；启用时必须选择 DNS Proxy 对象。'}</div>
+        <CwFormRow label={isEnglish ? 'Hostname' : '主机名'}>
+          <input id="cw-gp-portal-clientless-hostname" className="cwui-input" value={editor.clientlessHostname} spellCheck={false} placeholder="clientless.example.com" onChange={(event) => updateEditor({ clientlessHostname: event.target.value })} />
+        </CwFormRow>
+        <CwFormRow label={isEnglish ? 'Security Zone' : '安全区域'}>
+          <select id="cw-gp-portal-clientless-zone" className="cwui-select" value={editor.clientlessZone} onChange={(event) => updateEditor({ clientlessZone: event.target.value })}>
+            <option value="">{isEnglish ? 'Not set (optional)' : '未设置（可选）'}</option>
+            {zones.map((name) => <option key={name} value={name}>{name}</option>)}
+            {editor.clientlessZone && !zones.includes(editor.clientlessZone) ? <option value={editor.clientlessZone}>{editor.clientlessZone}</option> : null}
+          </select>
+        </CwFormRow>
+        <CwFormRow label="DNS Proxy">
+          <select id="cw-gp-portal-clientless-dnsproxy" className="cwui-select" value={editor.clientlessDnsProxy} onChange={(event) => updateEditor({ clientlessDnsProxy: event.target.value })}>
+            <option value="">{isEnglish ? 'Select a DNS Proxy...' : '请选择 DNS Proxy...'}</option>
+            {dnsProxies.map((name) => <option key={name} value={name}>{name}</option>)}
+            {editor.clientlessDnsProxy && !dnsProxies.includes(editor.clientlessDnsProxy) ? <option value={editor.clientlessDnsProxy}>{editor.clientlessDnsProxy}</option> : null}
+          </select>
+        </CwFormRow>
+        <CwFormRow label={isEnglish ? 'Login Lifetime Unit' : '登录有效期单位'}>
+          <select id="cw-gp-portal-clientless-login-unit" className="cwui-select" value={editor.clientlessLoginUnit} onChange={(event) => updateEditor({ clientlessLoginUnit: event.target.value === 'minutes' ? 'minutes' : 'hours' })}>
+            <option value="hours">{isEnglish ? 'Hours' : '小时'}</option>
+            <option value="minutes">{isEnglish ? 'Minutes' : '分钟'}</option>
+          </select>
+        </CwFormRow>
+        <CwFormRow label={isEnglish ? 'Login Lifetime' : '登录有效期'}>
+          <input id="cw-gp-portal-clientless-login-value" className="cwui-input" value={editor.clientlessLoginValue} spellCheck={false} placeholder={editor.clientlessLoginUnit === 'hours' ? '3' : '180'} onChange={(event) => updateEditor({ clientlessLoginValue: event.target.value })} />
+        </CwFormRow>
+        <CwFormRow label={isEnglish ? 'Inactivity Timeout Unit' : '非活动注销单位'}>
+          <select id="cw-gp-portal-clientless-inactivity-unit" className="cwui-select" value={editor.clientlessInactivityUnit} onChange={(event) => updateEditor({ clientlessInactivityUnit: event.target.value === 'hours' ? 'hours' : 'minutes' })}>
+            <option value="minutes">{isEnglish ? 'Minutes' : '分钟'}</option>
+            <option value="hours">{isEnglish ? 'Hours' : '小时'}</option>
+          </select>
+        </CwFormRow>
+        <CwFormRow label={isEnglish ? 'Inactivity Timeout' : '非活动注销'}>
+          <input id="cw-gp-portal-clientless-inactivity-value" className="cwui-input" value={editor.clientlessInactivityValue} spellCheck={false} placeholder={editor.clientlessInactivityUnit === 'minutes' ? '30' : '1'} onChange={(event) => updateEditor({ clientlessInactivityValue: event.target.value })} />
+        </CwFormRow>
+        <CwFormRow label={isEnglish ? 'Max Users' : '最大用户数'}>
+          <input id="cw-gp-portal-clientless-maxuser" className="cwui-input" value={editor.clientlessMaxUser} spellCheck={false} placeholder="30000" onChange={(event) => updateEditor({ clientlessMaxUser: event.target.value })} />
+        </CwFormRow>
+        <CwFormRow label={isEnglish ? 'Excluded Domains' : '排除的域名'}>
+          <CwTagInput
+            value={editor.clientlessExcludedDomains}
+            onChange={(clientlessExcludedDomains) => updateEditor({ clientlessExcludedDomains })}
+            placeholder={isEnglish ? 'Type a domain and press Enter...' : '输入域名后按 Enter...'}
+            isEnglish={isEnglish}
+            inputId="cw-gp-portal-clientless-excluded-domains"
+          />
+        </CwFormRow>
+        {dnsProxies.length === 0 ? <div className="cwui-acl-help">{isEnglish ? 'No DNS Proxy objects were found. Create one under Network > DNS Proxy before enabling Clientless VPN.' : '尚未找到 DNS Proxy 对象；启用无客户端 VPN 前请先到 网络 > DNS 代理 创建。'}</div> : null}
+      </fieldset>
+    </>
+  ) : null
+
+  const addSatelliteConfig = (): void => {
+    if (!editor) return
+    updateEditor({ satelliteConfigs: [...editor.satelliteConfigs, { key: `satcfg-${Date.now()}-${Math.random()}`, name: '', refreshInterval: '24', sourceUsers: '', devices: '', gateways: [] }] })
+  }
+
+  const updateSatelliteConfig = (key: string, patch: Partial<SatelliteConfigRow>): void => {
+    if (!editor) return
+    updateEditor({ satelliteConfigs: editor.satelliteConfigs.map((row) => (row.key === key ? { ...row, ...patch } : row)) })
+  }
+
+  const removeSatelliteConfig = (key: string): void => {
+    if (!editor) return
+    updateEditor({ satelliteConfigs: editor.satelliteConfigs.filter((row) => row.key !== key) })
+  }
+
+  const addSatelliteGateway = (configKey: string): void => {
+    if (!editor) return
+    updateEditor({
+      satelliteConfigs: editor.satelliteConfigs.map((row) => row.key === configKey
+        ? { ...row, gateways: [...row.gateways, { key: `satgw-${Date.now()}-${Math.random()}`, name: '', type: 'fqdn' as const, address: '', priority: '1', ipv6Preferred: false }] }
+        : row)
+    })
+  }
+
+  const updateSatelliteGateway = (configKey: string, gatewayKey: string, patch: Partial<SatelliteGatewayRow>): void => {
+    if (!editor) return
+    updateEditor({
+      satelliteConfigs: editor.satelliteConfigs.map((row) => row.key === configKey
+        ? { ...row, gateways: row.gateways.map((gateway) => (gateway.key === gatewayKey ? { ...gateway, ...patch } : gateway)) }
+        : row)
+    })
+  }
+
+  const removeSatelliteGateway = (configKey: string, gatewayKey: string): void => {
+    if (!editor) return
+    updateEditor({
+      satelliteConfigs: editor.satelliteConfigs.map((row) => row.key === configKey
+        ? { ...row, gateways: row.gateways.filter((gateway) => gateway.key !== gatewayKey) }
+        : row)
+    })
+  }
+
+  const satelliteTab = editor ? (
+    <>
+      <fieldset className="cwui-fieldset">
+        <legend>{isEnglish ? 'GlobalProtect Satellite' : 'GlobalProtect 卫星'}</legend>
+        <div className="cwui-acl-help">{isEnglish ? 'Optional. Configure trusted root CAs and client certificate issuance; satellite device configurations are preserved.' : '可选。配置受信任根 CA 与客户端证书签发；卫星设备配置会原样保留。'}</div>
+        <CwFormRow label={isEnglish ? 'Trusted Root CAs' : '受信任根 CA'}>
+          <CwTagInput
+            value={editor.satelliteRootCas}
+            onChange={(satelliteRootCas) => updateEditor({ satelliteRootCas })}
+            suggestions={certificates}
+            placeholder={isEnglish ? 'Select root CA certificates...' : '选择根 CA 证书...'}
+            isEnglish={isEnglish}
+            inputId="cw-gp-portal-satellite-rootca"
+          />
+        </CwFormRow>
+        <CwFormRow label={isEnglish ? 'Client Certificate' : '客户端证书'}>
+          <select id="cw-gp-portal-satellite-mode" className="cwui-select" value={editor.satelliteClientCertMode} onChange={(event) => updateEditor({ satelliteClientCertMode: event.target.value === 'scep' ? 'scep' : 'local' })}>
+            <option value="local">{isEnglish ? 'Local Certificate' : '本地证书'}</option>
+            <option value="scep">SCEP</option>
+          </select>
+        </CwFormRow>
+        {editor.satelliteClientCertMode === 'local' ? (
+          <>
+            <CwFormRow label={isEnglish ? 'Issuing Certificate' : '签发证书'}>
+              <select id="cw-gp-portal-satellite-issuing" className="cwui-select" value={editor.satelliteIssuingCert} onChange={(event) => updateEditor({ satelliteIssuingCert: event.target.value })}>
+                <option value="">{isEnglish ? 'Not set (optional)' : '未设置（可选）'}</option>
+                {certificates.map((name) => <option key={name} value={name}>{name}</option>)}
+                {editor.satelliteIssuingCert && !certificates.includes(editor.satelliteIssuingCert) ? <option value={editor.satelliteIssuingCert}>{editor.satelliteIssuingCert}</option> : null}
+              </select>
+            </CwFormRow>
+            <CwFormRow label={isEnglish ? 'OCSP Responder' : 'OCSP 响应器'}>
+              <input id="cw-gp-portal-satellite-ocsp" className="cwui-input" value={editor.satelliteOcspResponder} spellCheck={false} onChange={(event) => updateEditor({ satelliteOcspResponder: event.target.value })} />
+            </CwFormRow>
+            <CwFormRow label={isEnglish ? 'Validity Period (Days)' : '证书有效期（天）'}>
+              <input id="cw-gp-portal-satellite-lifetime" className="cwui-input" value={editor.satelliteCertLifetime} spellCheck={false} placeholder="7" onChange={(event) => updateEditor({ satelliteCertLifetime: event.target.value })} />
+            </CwFormRow>
+            <CwFormRow label={isEnglish ? 'Renewal Period (Days)' : '续订周期（天）'}>
+              <input id="cw-gp-portal-satellite-renewal" className="cwui-input" value={editor.satelliteCertRenewal} spellCheck={false} placeholder="3" onChange={(event) => updateEditor({ satelliteCertRenewal: event.target.value })} />
+            </CwFormRow>
+          </>
+        ) : (
+          <>
+            <CwFormRow label={isEnglish ? 'SCEP URL' : 'SCEP 地址'}>
+              <input id="cw-gp-portal-satellite-scep" className="cwui-input" value={editor.satelliteScep} spellCheck={false} onChange={(event) => updateEditor({ satelliteScep: event.target.value })} />
+            </CwFormRow>
+            <CwFormRow label={isEnglish ? 'Renewal Period (Days)' : '续订周期（天）'}>
+              <input id="cw-gp-portal-satellite-scep-renewal" className="cwui-input" value={editor.satelliteScepRenewal} spellCheck={false} placeholder="3" onChange={(event) => updateEditor({ satelliteScepRenewal: event.target.value })} />
+            </CwFormRow>
+          </>
+        )}
+      </fieldset>
+      <div className="cwui-section-title">
+        {isEnglish ? 'Satellite Configurations' : '卫星配置'}
+        <button type="button" className="cwui-btn" onClick={addSatelliteConfig}>{isEnglish ? 'Add Satellite Configuration' : '添加卫星配置'}</button>
+      </div>
+      {editor.satelliteConfigs.length === 0 ? (
+        <div className="cwui-acl-help">{isEnglish ? 'No satellite configurations. Add one to assign gateways to satellite devices.' : '尚未配置卫星配置；添加后可向卫星设备分配网关。'}</div>
+      ) : editor.satelliteConfigs.map((config, configIndex) => (
+        <div className="cwui-sat-config" key={config.key}>
+          <div className="cwui-sat-config-head">
+            <strong>{isEnglish ? `Configuration ${configIndex + 1}` : `配置 ${configIndex + 1}`}</strong>
+            <button type="button" className="cwui-btn" onClick={() => removeSatelliteConfig(config.key)}>{isEnglish ? 'Remove' : '移除'}</button>
+          </div>
+          <CwFormRow label={isEnglish ? 'Name' : '名称'}>
+            <input id={`cw-gp-portal-satellite-config-name-${configIndex}`} className="cwui-input" value={config.name} spellCheck={false} onChange={(event) => updateSatelliteConfig(config.key, { name: event.target.value })} />
+          </CwFormRow>
+          <CwFormRow label={isEnglish ? 'Refresh Interval (Hours)' : '刷新间隔（小时）'}>
+            <input id={`cw-gp-portal-satellite-config-refresh-${configIndex}`} className="cwui-input" value={config.refreshInterval} spellCheck={false} placeholder="24" onChange={(event) => updateSatelliteConfig(config.key, { refreshInterval: event.target.value })} />
+          </CwFormRow>
+          <CwFormRow label={isEnglish ? 'Source Users' : '源用户'}>
+            <CwTagInput value={config.sourceUsers.split(/[,\n]/).map((item) => item.trim()).filter(Boolean)} onChange={(sourceUsers) => updateSatelliteConfig(config.key, { sourceUsers: sourceUsers.join(', ') })} placeholder="any, user1, ..." isEnglish={isEnglish} inputId={`cw-gp-portal-satellite-config-source-${configIndex}`} />
+          </CwFormRow>
+          <CwFormRow label={isEnglish ? 'Device Serial Numbers' : '设备序列号'}>
+            <CwTagInput value={config.devices.split(/[,\n]/).map((item) => item.trim()).filter(Boolean)} onChange={(devices) => updateSatelliteConfig(config.key, { devices: devices.join(', ') })} placeholder={isEnglish ? 'Uppercase hex serial numbers' : '大写十六进制序列号'} isEnglish={isEnglish} inputId={`cw-gp-portal-satellite-config-devices-${configIndex}`} />
+          </CwFormRow>
+          <CwFormRow label={isEnglish ? 'Gateways' : '网关'}>
+            <div className="cwui-sat-config-gateways">
+              {config.gateways.length === 0 ? (
+                <div className="cwui-acl-help">{isEnglish ? 'No gateways for this satellite configuration.' : '此卫星配置尚未添加网关。'}</div>
+              ) : config.gateways.map((gateway, gatewayIndex) => (
+                <div className="cwui-check-row" key={gateway.key}>
+                  <input id={`cw-gp-portal-satellite-gw-name-${configIndex}-${gatewayIndex}`} className="cwui-input" placeholder={isEnglish ? 'Name' : '名称'} value={gateway.name} spellCheck={false} onChange={(event) => updateSatelliteGateway(config.key, gateway.key, { name: event.target.value })} />
+                  <select id={`cw-gp-portal-satellite-gw-type-${configIndex}-${gatewayIndex}`} className="cwui-select" value={gateway.type} onChange={(event) => updateSatelliteGateway(config.key, gateway.key, { type: event.target.value as SatelliteGatewayRow['type'] })}>
+                    <option value="fqdn">FQDN</option>
+                    <option value="ipv4">IPv4</option>
+                    <option value="ipv6">IPv6</option>
+                  </select>
+                  <input id={`cw-gp-portal-satellite-gw-address-${configIndex}-${gatewayIndex}`} className="cwui-input" placeholder={isEnglish ? 'Address' : '地址'} value={gateway.address} spellCheck={false} onChange={(event) => updateSatelliteGateway(config.key, gateway.key, { address: event.target.value })} />
+                  <input id={`cw-gp-portal-satellite-gw-priority-${configIndex}-${gatewayIndex}`} className="cwui-input" placeholder={isEnglish ? 'Priority' : '优先级'} value={gateway.priority} spellCheck={false} onChange={(event) => updateSatelliteGateway(config.key, gateway.key, { priority: event.target.value })} />
+                  <label className="cwui-check"><input id={`cw-gp-portal-satellite-gw-ipv6-${configIndex}-${gatewayIndex}`} type="checkbox" checked={gateway.ipv6Preferred} onChange={(event) => updateSatelliteGateway(config.key, gateway.key, { ipv6Preferred: event.target.checked })} /><span>{isEnglish ? 'IPv6 Preferred' : 'IPv6 优先'}</span></label>
+                  <button type="button" className="cwui-btn" onClick={() => removeSatelliteGateway(config.key, gateway.key)}>{isEnglish ? 'Remove' : '移除'}</button>
+                </div>
+              ))}
+              <div><button type="button" className="cwui-btn" onClick={() => addSatelliteGateway(config.key)}>{isEnglish ? 'Add Satellite Gateway' : '添加卫星网关'}</button></div>
+            </div>
+          </CwFormRow>
+        </div>
+      ))}
+    </>
+  ) : null
+
+  const addClientRootCa = (): void => {
+    if (!editor) return
+    updateEditor({ clientConfigRootCas: [...editor.clientConfigRootCas, { name: '', installInCertStore: false }] })
+  }
+
+  const updateClientRootCa = (index: number, patch: { name?: string; installInCertStore?: boolean }): void => {
+    if (!editor) return
+    updateEditor({ clientConfigRootCas: editor.clientConfigRootCas.map((row, rowIndex) => (rowIndex === index ? { ...row, ...patch } : row)) })
+  }
+
+  const removeClientRootCa = (index: number): void => {
+    if (!editor) return
+    updateEditor({ clientConfigRootCas: editor.clientConfigRootCas.filter((_, rowIndex) => rowIndex !== index) })
+  }
+
+  const addClientConfigRow = (): void => {
+    if (!editor) return
+    updateEditor({ clientConfigRows: [...editor.clientConfigRows, { key: `client-config-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`, name: '', saveUserCredentials: '1', portal2fa: false, internalGateway2fa: false, autoDiscoveryExternalGateway2fa: false, manualOnlyGateway2fa: false, sourceUser: '', certificateProfile: '' }] })
+  }
+
+  const updateClientConfigRow = (key: string, patch: Partial<PortalClientConfigRow>): void => {
+    if (!editor) return
+    updateEditor({ clientConfigRows: editor.clientConfigRows.map((row) => (row.key === key ? { ...row, ...patch } : row)) })
+  }
+
+  const removeClientConfigRow = (key: string): void => {
+    if (!editor) return
+    updateEditor({ clientConfigRows: editor.clientConfigRows.filter((row) => row.key !== key) })
+  }
+
+  const agentTab = editor ? (
+    <>
+      <fieldset className="cwui-fieldset">
+        <legend>{isEnglish ? 'Agent Configuration' : 'Agent 配置'}</legend>
+        <div className="cwui-acl-help">{isEnglish ? 'Optional. Select trusted root CAs and set an agent user override key. Client configuration entries are preserved.' : '可选。选择受信任根 CA 并设置 Agent 用户覆盖密钥；客户端配置条目会原样保留。'}</div>
+        <CwFormRow label={isEnglish ? 'Agent User Override Key' : 'Agent 用户覆盖密钥'}>
+          <input id="cw-gp-portal-agent-override-key" className="cwui-input" type="password" maxLength={4} value={editor.clientAgentOverrideKey} spellCheck={false} autoComplete="off" disabled={editor.clientAgentOverrideKeyClear} placeholder={editor.clientAgentOverrideKeySet ? (isEnglish ? 'Set (encrypted); leave blank to keep' : '已设置（加密）；留空保持不变') : (isEnglish ? 'Optional; 1–4 characters' : '可选；1–4 个字符')} onChange={(event) => updateEditor({ clientAgentOverrideKey: event.target.value })} />
+        </CwFormRow>
+        {editor.clientAgentOverrideKeySet ? (
+          <CwFormRow label="">
+            <label className="cwui-check"><input id="cw-gp-portal-agent-override-clear" type="checkbox" checked={editor.clientAgentOverrideKeyClear} onChange={(event) => updateEditor({ clientAgentOverrideKeyClear: event.target.checked })} /><span>{isEnglish ? 'Clear Existing Override Key' : '清除现有覆盖密钥'}</span></label>
+          </CwFormRow>
+        ) : null}
+        <CwFormRow label={isEnglish ? 'Trusted Root CAs' : '受信任根 CA'}>
+          <div className="cwui-check-column">
+            {editor.clientConfigRootCas.length === 0 ? (
+              <div className="cwui-acl-help">{isEnglish ? 'No trusted root CAs configured for agents.' : '尚未为 Agent 配置受信任根 CA。'}</div>
+            ) : editor.clientConfigRootCas.map((row, index) => (
+              <div key={`cw-client-root-ca-${index}`} className="cwui-check-row">
+                <select id={`cw-gp-portal-agent-rootca-name-${index}`} className="cwui-select" value={row.name} onChange={(event) => updateClientRootCa(index, { name: event.target.value })}>
+                  <option value="">{isEnglish ? 'Select a certificate...' : '请选择证书...'}</option>
+                  {certificates.map((name) => <option key={name} value={name}>{name}</option>)}
+                  {row.name && !certificates.includes(row.name) ? <option value={row.name}>{row.name}</option> : null}
+                </select>
+                <label className="cwui-check">
+                  <input id={`cw-gp-portal-agent-rootca-install-${index}`} type="checkbox" checked={row.installInCertStore} onChange={(event) => updateClientRootCa(index, { installInCertStore: event.target.checked })} />
+                  <span>{isEnglish ? 'Install in Local Root Certificate Store' : '安装到本地根证书存储'}</span>
+                </label>
+                <button type="button" className="cwui-btn" onClick={() => removeClientRootCa(index)}>{isEnglish ? 'Remove' : '移除'}</button>
+              </div>
+            ))}
+            <div>
+              <button type="button" className="cwui-btn" onClick={addClientRootCa}>{isEnglish ? 'Add Root CA' : '添加根 CA'}</button>
+            </div>
+          </div>
+        </CwFormRow>
+        <CwFormRow label={isEnglish ? 'Client Configurations' : '客户端配置'}>
+          <div className="cwui-check-column">
+            {editor.clientConfigRows.length === 0 ? (
+              <div className="cwui-acl-help">{isEnglish ? 'No client configurations configured.' : '尚未配置客户端配置。'}</div>
+            ) : (
+              <div className="cwui-auth-grid-wrap">
+                <table className="cwui-auth-grid cwui-vr-rip-grid">
+                  <thead><tr><th>{isEnglish ? 'Name' : '名称'}</th><th>{isEnglish ? 'Save Credentials' : '凭据保存'}</th><th>{isEnglish ? 'Portal 2FA' : '门户 2FA'}</th><th>{isEnglish ? 'Internal Gateway 2FA' : '内部网关 2FA'}</th><th>{isEnglish ? 'Auto Discovery 2FA' : '自动发现 2FA'}</th><th>{isEnglish ? 'Manual Only 2FA' : '仅手动 2FA'}</th><th>{isEnglish ? 'Source User' : '源用户'}</th><th>{isEnglish ? 'Certificate Profile' : '证书配置文件'}</th><th /></tr></thead>
+                  <tbody>
+                    {editor.clientConfigRows.map((row, index) => (
+                      <tr key={row.key}>
+                        <td><input id={`cw-gp-portal-clientcfg-name-${index}`} className="cwui-input" value={row.name} spellCheck={false} maxLength={31} onChange={(event) => updateClientConfigRow(row.key, { name: event.target.value })} /></td>
+                        <td><select id={`cw-gp-portal-clientcfg-save-${index}`} className="cwui-select" value={row.saveUserCredentials} onChange={(event) => updateClientConfigRow(row.key, { saveUserCredentials: event.target.value as PortalClientConfigRow['saveUserCredentials'] })}>
+                          <option value="0">{isEnglish ? 'No' : '否'}</option>
+                          <option value="1">{isEnglish ? 'Yes' : '是'}</option>
+                          <option value="2">{isEnglish ? 'Username Only' : '仅用户名'}</option>
+                          <option value="3">{isEnglish ? 'Only with Fingerprint' : '仅指纹'}</option>
+                        </select></td>
+                        <td><input id={`cw-gp-portal-clientcfg-portal2fa-${index}`} type="checkbox" checked={row.portal2fa} onChange={(event) => updateClientConfigRow(row.key, { portal2fa: event.target.checked })} /></td>
+                        <td><input id={`cw-gp-portal-clientcfg-internal2fa-${index}`} type="checkbox" checked={row.internalGateway2fa} onChange={(event) => updateClientConfigRow(row.key, { internalGateway2fa: event.target.checked })} /></td>
+                        <td><input id={`cw-gp-portal-clientcfg-auto2fa-${index}`} type="checkbox" checked={row.autoDiscoveryExternalGateway2fa} onChange={(event) => updateClientConfigRow(row.key, { autoDiscoveryExternalGateway2fa: event.target.checked })} /></td>
+                        <td><input id={`cw-gp-portal-clientcfg-manual2fa-${index}`} type="checkbox" checked={row.manualOnlyGateway2fa} onChange={(event) => updateClientConfigRow(row.key, { manualOnlyGateway2fa: event.target.checked })} /></td>
+                        <td><input id={`cw-gp-portal-clientcfg-source-${index}`} className="cwui-input" value={row.sourceUser} spellCheck={false} placeholder="any" onChange={(event) => updateClientConfigRow(row.key, { sourceUser: event.target.value })} /></td>
+                        <td><input id={`cw-gp-portal-clientcfg-certprofile-${index}`} className="cwui-input" value={row.certificateProfile} spellCheck={false} onChange={(event) => updateClientConfigRow(row.key, { certificateProfile: event.target.value })} /></td>
+                        <td><button type="button" className="cwui-btn" onClick={() => removeClientConfigRow(row.key)}>{isEnglish ? 'Remove' : '移除'}</button></td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+            <div><button type="button" className="cwui-btn" onClick={addClientConfigRow}>{isEnglish ? 'Add Client Configuration' : '添加客户端配置'}</button></div>
+          </div>
+        </CwFormRow>
+      </fieldset>
+    </>
+  ) : null
+
   const placeholderTab = (label: PortalTab): JSX.Element => {
     const tab = TABS.find((item) => item.key === label)
     return (
@@ -589,7 +931,10 @@ export function ClassicGlobalProtectPortalsPage(): JSX.Element {
               <div className="cwui-vtab-content">
                 {activeTab === 'general' ? <div className="cwui-form">{generalTab}</div> : null}
                 {activeTab === 'authentication' ? <div className="cwui-form">{authenticationTab}</div> : null}
-                {activeTab === 'data' || activeTab === 'agent' || activeTab === 'clientless' || activeTab === 'satellite' ? placeholderTab(activeTab) : null}
+                {activeTab === 'clientless' ? <div className="cwui-form">{clientlessTab}</div> : null}
+                {activeTab === 'agent' ? <div className="cwui-form">{agentTab}</div> : null}
+                {activeTab === 'satellite' ? <div className="cwui-form">{satelliteTab}</div> : null}
+                {activeTab === 'data' ? placeholderTab(activeTab) : null}
                 {formError ? <div className="cwui-form-error">{formError}</div> : null}
               </div>
             </div>

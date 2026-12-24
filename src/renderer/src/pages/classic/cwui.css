@@ -187,6 +187,9 @@
 .cwui-action-icon { display: inline-flex; align-items: center; color: #6e7a83; }
 .cwui-action:disabled .cwui-action-icon { color: #a8afb4; }
 
+.cwui-color-cell { display: inline-flex; align-items: center; gap: 6px; }
+.cwui-color-dot { width: 10px; height: 10px; border-radius: 50%; border: 1px solid rgba(0, 0, 0, 0.2); flex: none; }
+
 .cwui-modal-overlay {
   position: fixed;
   z-index: 200;
@@ -457,3 +460,41 @@
 .cwui-lf-match-table td { height: 25px; }
 
 .cwui-urlcat-textarea { min-height: 220px; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+
+.cwui-sat-config {
+  margin: 8px 0 12px;
+  padding: 8px 10px;
+  border: 1px solid #d5e2ea;
+  background: #fbfdff;
+}
+
+.cwui-sat-config-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 4px;
+  font-size: 11px;
+}
+
+.cwui-sat-config-gateways {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.cwui-vr-route-grid input, .cwui-vr-route-grid select {
+  min-width: 70px;
+}
+
+.cwui-vr-weights {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.cwui-cp-ca-grid input, .cwui-cp-ca-grid select {
+  min-width: 90px;
+}
+
+.cwui-vr-rip-grid input, .cwui-vr-rip-grid select { min-width: 70px; }

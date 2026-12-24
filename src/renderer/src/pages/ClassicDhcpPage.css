@@ -1,0 +1,167 @@
+.cwui-dhcp-page .cwui-dhcp-tabs {
+  display: flex;
+  align-items: flex-end;
+  gap: 2px;
+  height: 29px;
+  margin: 4px 0 6px;
+  padding: 0 6px;
+  border-bottom: 1px solid #d9dde0;
+  background: #f7f8f9;
+}
+
+.cwui-dhcp-page .cwui-dhcp-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 28px;
+  padding: 0 11px;
+  border: 1px solid transparent;
+  border-bottom: 0;
+  border-radius: 2px 2px 0 0;
+  background: transparent;
+  color: #4f5a62;
+  font: inherit;
+  font-size: 11px;
+  cursor: pointer;
+}
+
+.cwui-dhcp-page .cwui-dhcp-tab:hover {
+  color: #0d6efd;
+}
+
+.cwui-dhcp-page .cwui-dhcp-tab.is-active {
+  border-color: #d9dde0;
+  background: #fff;
+  color: #070808;
+  font-weight: 600;
+}
+
+.cwui-dhcp-page .cwui-dhcp-count {
+  min-width: 15px;
+  padding: 1px 4px;
+  border-radius: 8px;
+  background: #e7ecef;
+  color: #56626b;
+  font-size: 9.5px;
+  font-weight: 600;
+  line-height: 12px;
+  text-align: center;
+}
+
+.cwui-dhcp-page .cwui-dhcp-dialog {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.cwui-dhcp-page .cwui-dhcp-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 2px 18px;
+  align-items: start;
+}
+
+.cwui-dhcp-page .cwui-dhcp-grid .cwui-form-row {
+  min-width: 0;
+}
+
+.cwui-dhcp-page .cwui-dhcp-grid .cwui-form-label {
+  flex-basis: 104px;
+  padding-right: 6px;
+}
+
+.cwui-dhcp-page .cwui-dhcp-dialog .cwui-fieldset .cwui-form-label {
+  flex-basis: 104px;
+}
+
+.cwui-dhcp-page .cwui-dhcp-reserved-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin: 3px 0;
+  color: #6d757b;
+  font-size: 11px;
+}
+
+.cwui-dhcp-page .cwui-dhcp-reserved-table {
+  width: 100%;
+  margin: 3px 0 2px;
+  border-collapse: collapse;
+  table-layout: fixed;
+  font-size: 11px;
+}
+
+.cwui-dhcp-page .cwui-dhcp-reserved-table th {
+  padding: 4px 5px;
+  border: 1px solid #d5d9dd;
+  background: #ededee;
+  color: #32393f;
+  font-weight: 500;
+  text-align: left;
+}
+
+.cwui-dhcp-page .cwui-dhcp-reserved-table td {
+  padding: 3px 4px;
+  border: 1px solid #dfe3e6;
+  vertical-align: middle;
+}
+
+.cwui-dhcp-page .cwui-dhcp-reserved-table th:nth-child(1) { width: 27%; }
+.cwui-dhcp-page .cwui-dhcp-reserved-table th:nth-child(2) { width: 28%; }
+.cwui-dhcp-page .cwui-dhcp-reserved-table th:last-child { width: 28px; }
+
+.cwui-dhcp-page .cwui-dhcp-reserved-table .cwui-input,
+.cwui-dhcp-page .cwui-dhcp-reserved-table .cwui-select {
+  height: 21px;
+}
+
+.cwui-dhcp-page .cwui-dhcp-reserved-table .cwui-list-remove {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 19px;
+  height: 19px;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: 2px;
+  background: transparent;
+  color: #8e989f;
+  cursor: pointer;
+}
+
+.cwui-dhcp-page .cwui-dhcp-reserved-table .cwui-list-remove:hover {
+  border-color: #e4b8b8;
+  background: #fff2f2;
+  color: #b42318;
+}
+
+.cwui-dhcp-page .cwui-dhcp-dialog .cwui-form-error {
+  margin-top: 2px;
+}
+
+.cwui-dhcp-page .cwui-dhcp-custom-table {
+  min-width: 860px;
+  table-layout: fixed;
+}
+
+.cwui-dhcp-page .cwui-dhcp-custom-table th:nth-child(1) { width: 122px; }
+.cwui-dhcp-page .cwui-dhcp-custom-table th:nth-child(2) { width: 58px; }
+.cwui-dhcp-page .cwui-dhcp-custom-table th:nth-child(3) { width: 72px; }
+.cwui-dhcp-page .cwui-dhcp-custom-table th:nth-child(4) { width: 210px; }
+.cwui-dhcp-page .cwui-dhcp-custom-table th:nth-child(5) { width: 150px; }
+.cwui-dhcp-page .cwui-dhcp-custom-table th:nth-child(6) { width: 54px; }
+.cwui-dhcp-page .cwui-dhcp-custom-table th:nth-child(7) { width: 28px; }
+
+.cwui-dhcp-page .cwui-dhcp-custom-table td {
+  vertical-align: top;
+}
+
+.cwui-dhcp-page .cwui-dhcp-custom-table .cwui-taginput {
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.cwui-dhcp-page .cwui-dhcp-custom-table input[type="checkbox"] {
+  margin-top: 5px;
+}

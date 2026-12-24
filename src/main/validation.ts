@@ -201,31 +201,49 @@ export function validateServiceGroup(data: ServiceGroup): ServiceGroup {
   }
 }
 
-const RULE_ACTIONS = new Set(['allow', 'deny', 'drop', 'reset-client', 'reset-server'])
+const RULE_ACTIONS = new Set(['allow', 'deny', 'drop', 'reset-client', 'reset-server', 'reset-both'])
 
 export function validateRule(data: SecurityRule): SecurityRule {
   const name = validateName(data.name, '安全策略名称')
   if (!RULE_ACTIONS.has(data.action)) throw new PaError('VALIDATION', '不支持的策略动作')
   const description = (data.description ?? '').trim()
   if (description.length > 1024) throw new PaError('VALIDATION', '描述不能超过 1024 个字符')
+  const rawRuleType = data.ruleType ?? 'universal'
+  if (!['universal', 'intrazone', 'interzone'].includes(rawRuleType)) {
+    throw new PaError('VALIDATION', '不支持的规则类型')
+  }
+  const ruleType = rawRuleType as 'universal' | 'intrazone' | 'interzone'
+  const fromZones = validateReferenceList(data.fromZones ?? [], '源区域')
+  const toZones = ruleType === 'intrazone' ? fromZones : validateReferenceList(data.toZones ?? [], '目的区域')
+  const action = data.action
+  const logStart = Boolean(data.logStart)
+  const logEnd = data.logEnd === undefined ? true : Boolean(data.logEnd)
+  const groupTag = (data.groupTag ?? '').trim()
+  if (groupTag.length > 127) throw new PaError('VALIDATION', '分组标记不能超过 127 个字符')
   return {
     name,
     description,
     tags: validateTags(data.tags ?? []),
-    fromZones: validateReferenceList(data.fromZones ?? [], '源区域'),
-    toZones: validateReferenceList(data.toZones ?? [], '目的区域'),
+    fromZones,
+    toZones,
     sources: validateReferenceList(data.sources ?? [], '源地址'),
     destinations: validateReferenceList(data.destinations ?? [], '目的地址'),
     sourceUsers: validateReferenceList(data.sourceUsers ?? [], '源用户', true),
     categories: validateReferenceList(data.categories ?? [], 'URL 类别', true),
     applications: validateReferenceList(data.applications ?? [], '应用'),
     services: validateReferenceList(data.services ?? [], '服务'),
-    action: data.action,
+    action,
     logSetting: (data.logSetting ?? '').trim(),
     schedule: (data.schedule ?? '').trim(),
     disabled: Boolean(data.disabled),
     negateSource: Boolean(data.negateSource),
-    negateDestination: Boolean(data.negateDestination)
+    negateDestination: Boolean(data.negateDestination),
+    ruleType,
+    logStart,
+    logEnd,
+    icmpUnreachable: action === 'allow' || action === 'deny' ? false : Boolean(data.icmpUnreachable),
+    disableServerResponseInspection: Boolean(data.disableServerResponseInspection),
+    groupTag
   }
 }
 
@@ -233,6 +251,16 @@ export function validateNat(data: NatRule): NatRule {
   const name = validateName(data.name, 'NAT 策略名称')
   const description = (data.description ?? '').trim()
   if (description.length > 1024) throw new PaError('VALIDATION', '描述不能超过 1024 个字符')
+  const natType = data.natType ?? 'ipv4'
+  if (!['ipv4', 'nat64', 'nptv6'].includes(natType)) {
+    throw new PaError('VALIDATION', '不支持的 NAT 类型')
+  }
+  const haBinding = data.haBinding ?? 'primary'
+  if (!['primary', 'both', '0', '1'].includes(haBinding)) {
+    throw new PaError('VALIDATION', '不支持的 HA 绑定方式')
+  }
+  const groupTag = (data.groupTag ?? '').trim()
+  if (groupTag.length > 127) throw new PaError('VALIDATION', '分组标记不能超过 127 个字符')
   const fromZones = validateReferenceList(data.fromZones ?? [], '源区域', false)
   const toZones = validateReferenceList(data.toZones ?? [], '目的区域', false)
   if (toZones.length === 1 && toZones[0].toLowerCase() === 'any') {
@@ -243,6 +271,9 @@ export function validateNat(data: NatRule): NatRule {
   const service = (data.service ?? '').trim() || 'any'
   const st = data.sourceTranslation
   if (!st) throw new PaError('VALIDATION', '缺少源地址转换设置')
+  if (!['none', 'dynamic-ip-and-port', 'persistent-dynamic-ip-and-port', 'dynamic-ip', 'static-ip'].includes(st.type)) {
+    throw new PaError('VALIDATION', '不支持的源地址转换类型')
+  }
   const translated = validateReferenceList(st.translatedAddresses ?? [], '转换后地址', true)
   for (const addr of translated) {
     if (!isIp(addr) && !isIpRange(addr)) {
@@ -252,7 +283,7 @@ export function validateNat(data: NatRule): NatRule {
   if (st.type === 'dynamic-ip' && translated.length === 0) {
     throw new PaError('VALIDATION', '动态 IP 转换至少需要一个转换后地址')
   }
-  if (st.type === 'dynamic-ip-and-port' && !st.interfaceAddress && translated.length === 0) {
+  if ((st.type === 'dynamic-ip-and-port' || st.type === 'persistent-dynamic-ip-and-port') && !st.interfaceAddress && translated.length === 0) {
     throw new PaError('VALIDATION', '动态 IP 和端口转换需要指定出接口或至少一个转换后地址')
   }
   if (st.type === 'static-ip' && translated.length !== 1) {
@@ -261,7 +292,29 @@ export function validateNat(data: NatRule): NatRule {
   if (st.interfaceAddress && !/^[A-Za-z0-9._/-]+$/.test(st.interfaceAddress.trim())) {
     throw new PaError('VALIDATION', '转换接口名称格式不正确')
   }
+  const fallbackTranslated = validateReferenceList(st.fallbackTranslatedAddresses ?? [], '回退转换后地址', true)
+  for (const addr of fallbackTranslated) {
+    if (!isIp(addr) && !isIpRange(addr)) {
+      throw new PaError('VALIDATION', `回退转换后地址“${addr}”不是有效的 IP 地址或范围`)
+    }
+  }
+  const fallbackInterface = (st.fallbackInterfaceAddress ?? '').trim()
+  if (fallbackInterface && !/^[A-Za-z0-9._/-]+$/.test(fallbackInterface)) {
+    throw new PaError('VALIDATION', '回退转换接口名称格式不正确')
+  }
+  if (fallbackInterface && fallbackTranslated.length > 0) {
+    throw new PaError('VALIDATION', '回退转换接口与回退转换后地址只能配置一种')
+  }
+  if (natType === 'nptv6' && ['dynamic-ip-and-port', 'persistent-dynamic-ip-and-port', 'dynamic-ip'].includes(st.type)) {
+    throw new PaError('VALIDATION', 'NPTv6 不支持动态源地址转换')
+  }
   const dt = data.destinationTranslation ?? {}
+  const ddt = data.dynamicDestinationTranslation ?? {}
+  const staticDestination = Boolean(dt.translatedAddress || dt.translatedPort || dt.dnsRewrite)
+  const dynamicDestination = Boolean(ddt.translatedAddress || ddt.translatedPort || ddt.distribution)
+  if (staticDestination && dynamicDestination) {
+    throw new PaError('VALIDATION', '目的静态转换与动态目的转换不能同时配置')
+  }
   if (dt.translatedAddress) {
     if (!isIp(dt.translatedAddress.trim())) {
       throw new PaError('VALIDATION', '目的转换地址必须是 IP 地址')
@@ -273,7 +326,26 @@ export function validateNat(data: NatRule): NatRule {
   if (dt.translatedPort && (Number(dt.translatedPort) < 1 || Number(dt.translatedPort) > 65535)) {
     throw new PaError('VALIDATION', '目的转换端口必须是 1-65535 的数字')
   }
-  if (st.type === 'none' && !dt.translatedAddress) {
+  if (dt.dnsRewrite && natType !== 'ipv4') {
+    throw new PaError('VALIDATION', 'DNS Rewrite 仅支持 IPv4 NAT')
+  }
+  if (dynamicDestination) {
+    if (ddt.translatedAddress) {
+      if (!isIp(ddt.translatedAddress.trim())) {
+        throw new PaError('VALIDATION', '动态目的转换地址必须是 IP 地址')
+      }
+    }
+    if (ddt.translatedPort && (!/^\d+$/.test(ddt.translatedPort.trim()) || Number(ddt.translatedPort) < 1 || Number(ddt.translatedPort) > 65535)) {
+      throw new PaError('VALIDATION', '动态目的转换端口必须是 1-65535 的数字')
+    }
+    if (ddt.distribution && !['round-robin', 'source-ip-hash', 'ip-modulo', 'ip-hash', 'least-sessions'].includes(ddt.distribution)) {
+      throw new PaError('VALIDATION', '不支持的动态目的转换分发方式')
+    }
+    if (natType === 'nptv6') {
+      throw new PaError('VALIDATION', 'NPTv6 不支持动态目的地址转换')
+    }
+  }
+  if (st.type === 'none' && !dt.translatedAddress && !dynamicDestination) {
     throw new PaError('VALIDATION', '未配置源地址转换时，必须至少配置目的地址转换')
   }
   return {
@@ -290,12 +362,26 @@ export function validateNat(data: NatRule): NatRule {
       type: st.type,
       interfaceAddress: st.interfaceAddress?.trim() || undefined,
       translatedAddresses: translated,
+      fallbackTranslatedAddresses: fallbackTranslated.length > 0 ? fallbackTranslated : undefined,
+      fallbackInterfaceAddress: fallbackInterface || undefined,
       biDirectional: st.type === 'static-ip' ? Boolean(st.biDirectional) : undefined
     },
     destinationTranslation: {
       translatedAddress: dt.translatedAddress?.trim() || undefined,
-      translatedPort: dt.translatedPort?.trim() || undefined
+      translatedPort: dt.translatedPort?.trim() || undefined,
+      dnsRewrite: Boolean(dt.dnsRewrite),
+      dnsRewriteDirection: dt.dnsRewrite ? (dt.dnsRewriteDirection === 'forward' ? 'forward' : 'reverse') : undefined
     },
+    dynamicDestinationTranslation: dynamicDestination
+      ? {
+          translatedAddress: ddt.translatedAddress?.trim() || undefined,
+          translatedPort: ddt.translatedPort?.trim() || undefined,
+          distribution: ddt.distribution?.trim() || 'round-robin'
+        }
+      : undefined,
+    natType,
+    haBinding,
+    groupTag,
     disabled: Boolean(data.disabled)
   }
 }

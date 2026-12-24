@@ -198,3 +198,86 @@ test('normalizes user-entered firewall targets', () => {
   throwsCode(() => normalizeTarget('', 443), 'VALIDATION')
   throwsCode(() => normalizeTarget('host name', 443), 'VALIDATION')
 })
+
+test('validates extended NAT type, DNS rewrite and dynamic destination options', () => {
+  const base = {
+    name: 'nat-ext',
+    description: '',
+    tags: [],
+    fromZones: ['any'],
+    toZones: ['untrust'],
+    sources: ['any'],
+    destinations: ['any'],
+    service: 'any',
+    toInterface: '',
+    sourceTranslation: {
+      type: 'persistent-dynamic-ip-and-port' as const,
+      translatedAddresses: ['203.0.113.11']
+    },
+    destinationTranslation: {},
+    disabled: false
+  }
+  const accepted = validateNat({
+    ...base,
+    natType: 'ipv4',
+    destinationTranslation: { dnsRewrite: true, dnsRewriteDirection: 'forward' }
+  })
+  assert.equal(accepted.natType, 'ipv4')
+  assert.equal(accepted.destinationTranslation.dnsRewrite, true)
+  assert.equal(accepted.destinationTranslation.dnsRewriteDirection, 'forward')
+  throwsCode(
+    () =>
+      validateNat({
+        ...base,
+        natType: 'nat64',
+        destinationTranslation: { dnsRewrite: true }
+      }),
+    'VALIDATION'
+  )
+  throwsCode(
+    () =>
+      validateNat({
+        ...base,
+        natType: 'nptv6',
+        sourceTranslation: { type: 'dynamic-ip', translatedAddresses: ['203.0.113.11'] }
+      }),
+    'VALIDATION'
+  )
+  throwsCode(
+    () =>
+      validateNat({
+        ...base,
+        destinationTranslation: { translatedAddress: '10.0.0.1' },
+        dynamicDestinationTranslation: { translatedAddress: '10.0.0.2' }
+      }),
+    'VALIDATION'
+  )
+  throwsCode(
+    () =>
+      validateNat({
+        ...base,
+        sourceTranslation: {
+          type: 'dynamic-ip',
+          translatedAddresses: ['203.0.113.11'],
+          fallbackTranslatedAddresses: ['203.0.113.12'],
+          fallbackInterfaceAddress: 'ethernet1/1'
+        }
+      }),
+    'VALIDATION'
+  )
+  const dynamic = validateNat({
+    ...base,
+    sourceTranslation: {
+      type: 'dynamic-ip',
+      translatedAddresses: ['203.0.113.20'],
+      fallbackTranslatedAddresses: ['203.0.113.21']
+    },
+    dynamicDestinationTranslation: {
+      translatedAddress: '10.0.0.200',
+      translatedPort: '8443',
+      distribution: 'source-ip-hash'
+    }
+  })
+  assert.equal(dynamic.dynamicDestinationTranslation?.distribution, 'source-ip-hash')
+  assert.deepEqual(dynamic.sourceTranslation.fallbackTranslatedAddresses, ['203.0.113.21'])
+})

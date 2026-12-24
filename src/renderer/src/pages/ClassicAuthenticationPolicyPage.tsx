@@ -142,25 +142,26 @@ function setBool(entry: XmlElement, tag: string, value: boolean): void { setLeaf
 function applyAuthRule(editor: AuthRuleEditor): XmlElement {
   const entry = editor.isNew ? emptyElement('entry', { name: editor.name.trim() }) : cloneElement(editor.entry ?? emptyElement('entry', { name: editor.originalName }))
   entry.attributes.name = editor.name.trim()
-  setMembers(entry, 'from', editor.from.length > 0 ? editor.from : ['any'])
-  setMembers(entry, 'to', editor.to.length > 0 ? editor.to : ['any'])
-  setMembers(entry, 'source', editor.source.length > 0 ? editor.source : ['any'])
-  setMembers(entry, 'destination', editor.destination.length > 0 ? editor.destination : ['any'])
-  setMembers(entry, 'source-user', editor.sourceUser.length > 0 ? editor.sourceUser : ['any'])
-  setMembers(entry, 'source-hip', editor.sourceHip.length > 0 ? editor.sourceHip : ['any'])
-  setMembers(entry, 'destination-hip', editor.destinationHip.length > 0 ? editor.destinationHip : ['any'])
-  setMembers(entry, 'service', editor.service.length > 0 ? editor.service : ['service-http'])
-  setMembers(entry, 'category', editor.category.length > 0 ? editor.category : ['any'])
+  const bypass = editor.bypass
+  setMembers(entry, 'from', bypass ? ['any'] : editor.from.length > 0 ? editor.from : ['any'])
+  setMembers(entry, 'to', bypass ? ['any'] : editor.to.length > 0 ? editor.to : ['any'])
+  setMembers(entry, 'source', bypass ? ['any'] : editor.source.length > 0 ? editor.source : ['any'])
+  setMembers(entry, 'destination', bypass ? ['any'] : editor.destination.length > 0 ? editor.destination : ['any'])
+  setMembers(entry, 'source-user', bypass ? ['any'] : editor.sourceUser.length > 0 ? editor.sourceUser : ['any'])
+  setMembers(entry, 'source-hip', bypass ? ['any'] : editor.sourceHip.length > 0 ? editor.sourceHip : ['any'])
+  setMembers(entry, 'destination-hip', bypass ? ['any'] : editor.destinationHip.length > 0 ? editor.destinationHip : ['any'])
+  setMembers(entry, 'service', bypass ? ['any'] : editor.service.length > 0 ? editor.service : ['service-http'])
+  setMembers(entry, 'category', bypass ? editor.category : editor.category.length > 0 ? editor.category : ['any'])
   setMembers(entry, 'tag', editor.tags)
   setLeaf(entry, 'description', editor.description.trim())
-  setLeaf(entry, 'authentication-enforcement', editor.enforcement)
+  setLeaf(entry, 'authentication-enforcement', bypass ? '' : editor.enforcement)
   setLeaf(entry, 'timeout', editor.timeout.trim())
   setLeaf(entry, 'log-setting', editor.logSetting.trim())
-  setBool(entry, 'bypass-web-proxy-authentication', editor.bypass)
+  setBool(entry, 'bypass-web-proxy-authentication', bypass)
   setBool(entry, 'log-authentication-timeout', editor.logTimeout)
   setBool(entry, 'disabled', editor.disabled)
   setBool(entry, 'negate-source', editor.negateSource)
-  setBool(entry, 'negate-destination', editor.negateDestination)
+  setBool(entry, 'negate-destination', bypass ? false : editor.negateDestination)
   return entry
 }
 function validName(value: string): boolean { return /^[A-Za-z0-9._-]{1,63}$/.test(value) }
@@ -280,6 +281,7 @@ export function ClassicAuthenticationPolicyPage(): JSX.Element {
     if (editor.isNew && entries.some((row) => row.name.toLowerCase() === name.toLowerCase())) { setFormError(isEnglish ? 'An authentication policy with this name already exists.' : '已存在同名认证策略。'); return }
     if (editor.from.length === 0 || editor.to.length === 0 || editor.source.length === 0 || editor.destination.length === 0 || editor.service.length === 0) { setFormError(isEnglish ? 'Source/Destination Zone, Address and Service need at least one value.' : '源/目的区域、地址和服务至少需要一个值。'); return }
     if (!/^\d+$/.test(editor.timeout) || Number(editor.timeout) < 1 || Number(editor.timeout) > 1440) { setFormError(isEnglish ? 'Timeout must be between 1 and 1440 minutes.' : '超时时间必须在 1–1440 分钟之间。'); return }
+    if (!editor.bypass && !editor.enforcement.trim()) { setFormError(isEnglish ? 'Select an authentication enforcement object, or enable bypass.' : '请选择认证强制对象，或启用绕过 Web 代理认证。'); return }
     setSaving(true)
     setFormError('')
     try {
