@@ -6,6 +6,7 @@
 - Classic mode gains dedicated IKE Crypto and IPSec Crypto pages using the real WebUI list columns and dialog structure: ordered multi-value lists with Add/Delete/Move Up/Move Down, Timer fields, ESP/AH mode switching, and the real names/layout for the profile lists.
 
 ### Changed
+- Classic GlobalProtect Portal now implements Portal Data Collection's Certificate Profile selector and preserves existing custom checks, replacing the last placeholder tab.
 - Classic GlobalProtect Gateway Agent now exposes Network Services (inheritance source, DNS/WINS, DNS suffixes) and Video Traffic (exclude video traffic and applications), with matching network-binding read/save and validation.
 - Classic GlobalProtect Gateway Satellite now uses the real Tunnel Settings / Network Settings / Route Filter sub-tabs, and Satellite Tunnel moved out of Agent Tunnel Settings into Satellite.
 - Classic GlobalProtect Gateway Agent now mirrors the real seven sub-tabs (Tunnel Settings, Client Settings, Client IP Pool, Network Services, Connection Settings, Video Traffic, HIP Notification); Tunnel Settings keeps fields visible and disabled when tunnel mode is off.

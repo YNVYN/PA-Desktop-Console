@@ -112,6 +112,7 @@ export function ClassicGlobalProtectPortalsPage(): JSX.Element {
   const [zones, setZones] = useState<string[]>([])
   const [dnsProxies, setDnsProxies] = useState<string[]>([])
   const [certificates, setCertificates] = useState<string[]>([])
+  const [certificateProfiles, setCertificateProfiles] = useState<string[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
   const [reloadKey, setReloadKey] = useState(0)
@@ -139,7 +140,7 @@ export function ClassicGlobalProtectPortalsPage(): JSX.Element {
           if (isMissingNodeError(failure)) return { raw: '' } as { raw: string }
           throw failure
         }
-        const [result, ifaceResult, sslResult, authResult, zoneResult, sharedDnsResult, vsysDnsResult, certificateResult] = await Promise.all([
+        const [result, ifaceResult, sslResult, authResult, zoneResult, sharedDnsResult, vsysDnsResult, certificateResult, certificateProfileResult] = await Promise.all([
           unwrap(window.pa.executeRawApi({ action: 'get', xpath: baseXPath })),
           unwrap(window.pa.executeRawApi({ action: 'get', xpath: `${base}/network/interface` })).catch(emptyIfMissing),
           unwrap(window.pa.executeRawApi({ action: 'get', xpath: '/config/shared/ssl-tls-service-profile' })).catch(emptyIfMissing),
@@ -147,7 +148,8 @@ export function ClassicGlobalProtectPortalsPage(): JSX.Element {
           unwrap(window.pa.executeRawApi({ action: 'get', xpath: `${base}/vsys/entry[@name='${vsysName}']/zone` })).catch(emptyIfMissing),
           unwrap(window.pa.executeRawApi({ action: 'get', xpath: `${base}/network/dns-proxy` })).catch(emptyIfMissing),
           unwrap(window.pa.executeRawApi({ action: 'get', xpath: `${base}/vsys/entry[@name='${vsysName}']/dns-proxy` })).catch(emptyIfMissing),
-          unwrap(window.pa.executeRawApi({ action: 'get', xpath: '/config/shared/certificate' })).catch(emptyIfMissing)
+          unwrap(window.pa.executeRawApi({ action: 'get', xpath: '/config/shared/certificate' })).catch(emptyIfMissing),
+          unwrap(window.pa.executeRawApi({ action: 'get', xpath: '/config/shared/certificate-profile' })).catch(emptyIfMissing)
         ])
         if (cancelled) return
         const node = parseConfigResponse(result.raw, steps)
@@ -165,6 +167,7 @@ export function ClassicGlobalProtectPortalsPage(): JSX.Element {
           ...gpEntryNames(parseConfigResponse(vsysDnsResult.raw, vsysDnsSteps))
         ])].sort((left, right) => left.localeCompare(right, undefined, { numeric: true })))
         setCertificates(gpEntryNames(parseConfigResponse(certificateResult.raw, [{ key: 'shared' }, { key: 'certificate' }])))
+        setCertificateProfiles(gpEntryNames(parseConfigResponse(certificateProfileResult.raw, [{ key: 'shared' }, { key: 'certificate-profile' }])))
       } catch (loadError) {
         if (cancelled) return
         if (isMissingNodeError(loadError)) setEntries([])
@@ -367,6 +370,10 @@ export function ClassicGlobalProtectPortalsPage(): JSX.Element {
         setFormError(isEnglish ? 'Authentication Message can be up to 256 characters.' : '认证消息最多 256 个字符。')
         return
       }
+    }
+    if (editor.dataCollectionCertProfile.trim() && certificateProfiles.length > 0 && !certificateProfiles.includes(editor.dataCollectionCertProfile.trim())) {
+      setFormError(isEnglish ? 'Select an existing certificate profile for Portal Data Collection.' : '请选择设备上已存在的门户数据收集证书配置文件。')
+      return
     }
     const clientlessError = validatePortalClientless(editor, isEnglish, zones, dnsProxies)
     if (clientlessError) {
@@ -887,16 +894,21 @@ export function ClassicGlobalProtectPortalsPage(): JSX.Element {
     </>
   ) : null
 
-  const placeholderTab = (label: PortalTab): JSX.Element => {
-    const tab = TABS.find((item) => item.key === label)
-    return (
-      <div className="cwui-vtab-placeholder">
-        {isEnglish
-          ? `The ${tab?.en ?? ''} tab has not been migrated to the classic WebUI layout yet. Existing values are preserved when saving.`
-          : `“${tab?.zh ?? ''}”页签尚未迁移到经典 WebUI 布局；保存时会保留已有配置。`}
-      </div>
-    )
-  }
+  const dataTab = editor ? (
+    <fieldset className="cwui-fieldset">
+      <legend>{isEnglish ? 'Portal Data Collection' : '门户数据收集'}</legend>
+      <CwFormRow label={isEnglish ? 'Certificate Profile' : '证书配置文件'}>
+        <select id="cw-gp-portal-data-cert-profile" className="cwui-select" value={editor.dataCollectionCertProfile} onChange={(event) => updateEditor({ dataCollectionCertProfile: event.target.value })}>
+          <option value="">{isEnglish ? 'None' : '无'}</option>
+          {certificateProfiles.map((name) => <option key={name} value={name}>{name}</option>)}
+          {editor.dataCollectionCertProfile && !certificateProfiles.includes(editor.dataCollectionCertProfile) ? <option value={editor.dataCollectionCertProfile}>{editor.dataCollectionCertProfile}</option> : null}
+        </select>
+      </CwFormRow>
+      <CwFormRow label={isEnglish ? 'Custom Checks' : '自定义检查'}>
+        <div className="cwui-acl-help">{isEnglish ? 'Custom Checks (Mac plist and Windows registry) are not implemented in this classic page yet. Existing custom checks are preserved.' : '经典页暂未实现 Custom Checks（Mac plist 与 Windows 注册表）；已有的自定义检查会保留。'}</div>
+      </CwFormRow>
+    </fieldset>
+  ) : null
 
   return (
     <div className="cwui-page cwui-gpportal-page">
@@ -934,7 +946,7 @@ export function ClassicGlobalProtectPortalsPage(): JSX.Element {
                 {activeTab === 'clientless' ? <div className="cwui-form">{clientlessTab}</div> : null}
                 {activeTab === 'agent' ? <div className="cwui-form">{agentTab}</div> : null}
                 {activeTab === 'satellite' ? <div className="cwui-form">{satelliteTab}</div> : null}
-                {activeTab === 'data' ? placeholderTab(activeTab) : null}
+                {activeTab === 'data' ? <div className="cwui-form">{dataTab}</div> : null}
                 {formError ? <div className="cwui-form-error">{formError}</div> : null}
               </div>
             </div>

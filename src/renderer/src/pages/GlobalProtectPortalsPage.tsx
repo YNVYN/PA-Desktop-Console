@@ -114,6 +114,7 @@ export interface PortalEditor {
   customLoginPage: string
   customHomePage: string
   customHelpPage: string
+  dataCollectionCertProfile: string
   clientAuthRows: GpClientAuthRow[]
   clientlessHostname: string
   clientlessZone: string
@@ -600,6 +601,7 @@ export function validatePortalClientless(editor: PortalEditor, isEnglish: boolea
 export function readEditor(entry: XmlElement): Omit<PortalEditor, 'isNew' | 'originalName' | 'name' | 'entry'> {
   const portalConfig = gpChild(entry, 'portal-config')
   const local = readGpLocalAddress(portalConfig)
+  const configSelection = portalConfig ? gpChild(portalConfig, 'config-selection') : null
   return {
     localInterface: local.localInterface,
     ipFamily: local.ipFamily,
@@ -612,6 +614,7 @@ export function readEditor(entry: XmlElement): Omit<PortalEditor, 'isNew' | 'ori
     customLoginPage: gpReadText(portalConfig, 'custom-login-page') || 'factory-default',
     customHomePage: gpReadText(portalConfig, 'custom-home-page') || 'factory-default',
     customHelpPage: gpReadText(portalConfig, 'custom-help-page'),
+    dataCollectionCertProfile: gpReadText(configSelection, 'certificate-profile'),
     clientAuthRows: readGpClientAuthRows(portalConfig),
     ...readClientless(entry),
     ...readClientConfig(entry),
@@ -633,6 +636,7 @@ export function defaultEditor(): Omit<PortalEditor, 'isNew' | 'originalName' | '
     customLoginPage: 'factory-default',
     customHomePage: 'factory-default',
     customHelpPage: '',
+    dataCollectionCertProfile: '',
     clientAuthRows: [],
     clientlessHostname: '',
     clientlessZone: '',
@@ -680,6 +684,11 @@ export function applyEditor(editor: PortalEditor): XmlElement {
   gpSetText(portalConfig, 'custom-login-page', editor.customLoginPage.trim() || 'factory-default')
   gpSetText(portalConfig, 'custom-home-page', editor.customHomePage.trim() || 'factory-default')
   gpSetText(portalConfig, 'custom-help-page', editor.customHelpPage.trim())
+  const existingSelection = existingConfig ? gpChild(existingConfig, 'config-selection') : null
+  const selection = existingSelection ? cloneElement(existingSelection) : emptyElement('config-selection')
+  gpSetText(selection, 'certificate-profile', editor.dataCollectionCertProfile.trim())
+  gpRemoveChildren(portalConfig, 'config-selection')
+  if (selection.children.length > 0) portalConfig.children.push(selection)
   const existingAuth = existingConfig ? gpChild(existingConfig, 'client-auth') : null
   gpRemoveChildren(portalConfig, 'client-auth')
   if (editor.clientAuthRows.length > 0) {
