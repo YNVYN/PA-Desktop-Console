@@ -61,6 +61,7 @@ import './classic/cwui.css'
 const DEVICE_NAME = 'localhost.localdomain'
 type GatewayTab = 'general' | 'authentication' | 'agent' | 'satellite'
 type AgentSubTab = 'tunnel' | 'client' | 'ippool' | 'network' | 'connection' | 'video' | 'hip'
+type SatelliteSubTab = 'tunnel' | 'network' | 'route'
 const TABS: Array<{ key: GatewayTab; en: string; zh: string }> = [
   { key: 'general', en: 'General', zh: '常规' },
   { key: 'authentication', en: 'Authentication', zh: '认证' },
@@ -75,6 +76,12 @@ const AGENT_TABS: Array<{ key: AgentSubTab; en: string; zh: string }> = [
   { key: 'connection', en: 'Connection Settings', zh: '连接设置' },
   { key: 'video', en: 'Video Traffic', zh: '视频流量' },
   { key: 'hip', en: 'HIP Notification', zh: 'HIP 通知' }
+]
+
+const SATELLITE_TABS: Array<{ key: SatelliteSubTab; en: string; zh: string }> = [
+  { key: 'tunnel', en: 'Tunnel Settings', zh: '隧道设置' },
+  { key: 'network', en: 'Network Settings', zh: '网络设置' },
+  { key: 'route', en: 'Route Filter', zh: '路由过滤' }
 ]
 
 const IP_FAMILIES = [
@@ -132,6 +139,7 @@ export function ClassicGlobalProtectGatewaysPage(): JSX.Element {
   const [editor, setEditor] = useState<GatewayEditor | null>(null)
   const [activeTab, setActiveTab] = useState<GatewayTab>('general')
   const [agentSubTab, setAgentSubTab] = useState<AgentSubTab>('tunnel')
+  const [satelliteSubTab, setSatelliteSubTab] = useState<SatelliteSubTab>('tunnel')
   const [tunnelSelection, setTunnelSelection] = useState<number[]>([])
   const [dirty, setDirty] = useState(false)
   const [saving, setSaving] = useState(false)
@@ -603,12 +611,6 @@ export function ClassicGlobalProtectGatewaysPage(): JSX.Element {
             {tunnelOptions.map((name) => <option key={name} value={name}>{name}</option>)}
           </select>
         </CwFormRow>
-        <CwFormRow label={isEnglish ? 'Satellite Tunnel' : '卫星隧道'}>
-          <select id="cw-gpgw-satellite-tunnel" className="cwui-select" disabled={!editor.tunnelMode} value={editor.satelliteTunnel} onChange={(event) => updateEditor({ satelliteTunnel: event.target.value, ...siteClientForTunnel(event.target.value) })}>
-            <option value="">{isEnglish ? 'None' : '无'}</option>
-            {tunnelOptions.map((name) => <option key={name} value={name}>{name}</option>)}
-          </select>
-        </CwFormRow>
             <CwFormRow label={isEnglish ? 'Max User' : '最大用户数'}>
               <input id="cw-gpgw-net-maxuser" className="cwui-input" value={editor.networkMaxUser} disabled={!editor.tunnelMode || !editor.remoteUserTunnel} spellCheck={false} placeholder="1-500" onChange={(event) => updateEditor({ networkMaxUser: event.target.value })} />
             </CwFormRow>
@@ -806,12 +808,60 @@ export function ClassicGlobalProtectGatewaysPage(): JSX.Element {
     </>
   ) : null
 
-  const satelliteTab = editor ? (
-    editor.tunnelMode && editor.satelliteTunnel ? (
-      <>
+  const satellitePanel = editor ? (
+    <>
+      <div className="cwui-dialog-tabs" role="tablist">
+        {SATELLITE_TABS.map((tab) => (
+          <button key={tab.key} type="button" role="tab" aria-selected={satelliteSubTab === tab.key} className={`cwui-dialog-tab ${satelliteSubTab === tab.key ? 'is-active' : ''}`} onClick={() => setSatelliteSubTab(tab.key)}>{isEnglish ? tab.en : tab.zh}</button>
+        ))}
+      </div>
+      {satelliteSubTab === 'tunnel' ? (
+        <>
+        <CwFormRow label={isEnglish ? 'Tunnel Interface' : '隧道接口'}>
+          <select id="cw-gpgw-satellite-tunnel" className="cwui-select" disabled={!editor.tunnelMode} value={editor.satelliteTunnel} onChange={(event) => updateEditor({ satelliteTunnel: event.target.value, ...siteClientForTunnel(event.target.value) })}>
+            <option value="">{isEnglish ? 'None' : '无'}</option>
+            {tunnelOptions.map((name) => <option key={name} value={name}>{name}</option>)}
+          </select>
+        </CwFormRow>
+          <fieldset className="cwui-fieldset" disabled={!editor.tunnelMode || !editor.satelliteTunnel}>
+            <legend />
         <CwFormRow label={isEnglish ? 'Configuration Refresh Interval (hours)' : '配置刷新间隔（小时）'}>
           <input id="cw-gpgw-site-refresh" className="cwui-input" value={editor.siteConfigRefresh} spellCheck={false} onChange={(event) => updateEditor({ siteConfigRefresh: event.target.value })} />
         </CwFormRow>
+        <CwFormRow label="">
+          <div className="cwui-check-row">
+            <label className="cwui-check"><input id="cw-gpgw-site-antireplay" type="checkbox" checked={editor.siteAntiReplay} onChange={(event) => updateEditor({ siteAntiReplay: event.target.checked })} /><span>{isEnglish ? 'Replay attack detection' : '重放攻击检测'}</span></label>
+            <label className="cwui-check"><input id="cw-gpgw-site-copytos" type="checkbox" checked={editor.siteCopyTos} onChange={(event) => updateEditor({ siteCopyTos: event.target.checked })} /><span>{isEnglish ? 'Copy TOS' : '复制 TOS'}</span></label>
+            <label className="cwui-check"><input id="cw-gpgw-site-monitor-enabled" type="checkbox" checked={editor.siteTunnelMonitorEnabled} onChange={(event) => updateEditor({ siteTunnelMonitorEnabled: event.target.checked })} /><span>{isEnglish ? 'Enable Tunnel Monitoring' : '启用隧道监控'}</span></label>
+          </div>
+        </CwFormRow>
+        <CwFormRow label={isEnglish ? 'Tunnel Monitor IPv4 Destination' : '隧道监控 IPv4 目标'}>
+          <input id="cw-gpgw-site-monitor-v4" className="cwui-input" value={editor.siteTunnelMonitorDestination} disabled={!editor.siteTunnelMonitorEnabled} spellCheck={false} onChange={(event) => updateEditor({ siteTunnelMonitorDestination: event.target.value })} />
+        </CwFormRow>
+        <CwFormRow label={isEnglish ? 'Tunnel Monitor IPv6 Destination' : '隧道监控 IPv6 目标'}>
+          <input id="cw-gpgw-site-monitor-v6" className="cwui-input" value={editor.siteTunnelMonitorDestination6} disabled={!editor.siteTunnelMonitorEnabled} spellCheck={false} onChange={(event) => updateEditor({ siteTunnelMonitorDestination6: event.target.value })} />
+        </CwFormRow>
+        <CwFormRow label={isEnglish ? 'Tunnel Monitor Profile' : '隧道监控配置文件'}>
+          <select id="cw-gpgw-site-monitor-profile" className="cwui-select" disabled={!editor.siteTunnelMonitorEnabled} value={editor.siteTunnelMonitorProfile} onChange={(event) => updateEditor({ siteTunnelMonitorProfile: event.target.value })}>
+            <option value="">{isEnglish ? 'None' : '无'}</option>
+            {tunnelMonitorProfiles.map((name) => <option key={name} value={name}>{name}</option>)}
+            {editor.siteTunnelMonitorProfile && !tunnelMonitorProfiles.includes(editor.siteTunnelMonitorProfile) ? <option value={editor.siteTunnelMonitorProfile}>{editor.siteTunnelMonitorProfile}</option> : null}
+          </select>
+        </CwFormRow>
+        <fieldset className="cwui-fieldset">
+          <legend>{isEnglish ? 'Crypto Profiles' : '加密配置'}</legend>
+          <CwFormRow label={isEnglish ? 'IPSec Crypto Profile' : 'IPSec 加密配置文件'}>
+            <select id="cw-gpgw-site-crypto" className="cwui-select" value={editor.siteIpsecCryptoProfile} onChange={(event) => updateEditor({ siteIpsecCryptoProfile: event.target.value })}>
+              {[...new Set([editor.siteIpsecCryptoProfile, ...ipsecCryptoProfiles].filter(Boolean))].map((name) => <option key={name} value={name}>{name}</option>)}
+            </select>
+          </CwFormRow>
+        </fieldset>
+          </fieldset>
+        </>
+      ) : null}
+      {satelliteSubTab === 'network' ? (
+        <fieldset className="cwui-fieldset" disabled={!editor.tunnelMode || !editor.satelliteTunnel}>
+          <legend />
         <CwFormRow label={isEnglish ? 'IP Pools' : 'IP 地址池'}>
           <textarea id="cw-gpgw-site-ippools" className="cwui-textarea" value={editor.siteIpPools} spellCheck={false} placeholder="10.20.30.0/24" onChange={(event) => updateEditor({ siteIpPools: event.target.value })} />
         </CwFormRow>
@@ -834,48 +884,25 @@ export function ClassicGlobalProtectGatewaysPage(): JSX.Element {
         <CwFormRow label={isEnglish ? 'DNS Suffixes' : 'DNS 后缀'}>
           <textarea id="cw-gpgw-site-dns-suffixes" className="cwui-textarea" value={editor.siteDnsSuffixes} spellCheck={false} placeholder="example.com" onChange={(event) => updateEditor({ siteDnsSuffixes: event.target.value })} />
         </CwFormRow>
+        </fieldset>
+      ) : null}
+      {satelliteSubTab === 'route' ? (
+        <fieldset className="cwui-fieldset" disabled={!editor.tunnelMode || !editor.satelliteTunnel}>
+          <legend />
         <CwFormRow label={isEnglish ? 'Split Tunnel Access Routes' : '拆分隧道访问路由'}>
           <textarea id="cw-gpgw-site-split" className="cwui-textarea" value={editor.siteSplitRoutes} spellCheck={false} placeholder="172.16.1.0/24" onChange={(event) => updateEditor({ siteSplitRoutes: event.target.value })} />
         </CwFormRow>
-        <CwFormRow label={isEnglish ? 'IPSec Crypto Profile' : 'IPSec 加密配置文件'}>
-          <select id="cw-gpgw-site-crypto" className="cwui-select" value={editor.siteIpsecCryptoProfile} onChange={(event) => updateEditor({ siteIpsecCryptoProfile: event.target.value })}>
-            {[...new Set([editor.siteIpsecCryptoProfile, ...ipsecCryptoProfiles].filter(Boolean))].map((name) => <option key={name} value={name}>{name}</option>)}
-          </select>
-        </CwFormRow>
         <CwFormRow label="">
-          <div className="cwui-check-row">
-            <label className="cwui-check"><input id="cw-gpgw-site-monitor-enabled" type="checkbox" checked={editor.siteTunnelMonitorEnabled} onChange={(event) => updateEditor({ siteTunnelMonitorEnabled: event.target.checked })} /><span>{isEnglish ? 'Enable Tunnel Monitoring' : '启用隧道监控'}</span></label>
-            <label className="cwui-check"><input id="cw-gpgw-site-accept-routes" type="checkbox" checked={editor.siteAcceptPublishedRoutes} onChange={(event) => updateEditor({ siteAcceptPublishedRoutes: event.target.checked })} /><span>{isEnglish ? 'Accept Published Routes' : '接受发布的路由'}</span></label>
-            <label className="cwui-check"><input id="cw-gpgw-site-antireplay" type="checkbox" checked={editor.siteAntiReplay} onChange={(event) => updateEditor({ siteAntiReplay: event.target.checked })} /><span>{isEnglish ? 'Anti-Replay' : '反重放'}</span></label>
-            <label className="cwui-check"><input id="cw-gpgw-site-copytos" type="checkbox" checked={editor.siteCopyTos} onChange={(event) => updateEditor({ siteCopyTos: event.target.checked })} /><span>{isEnglish ? 'Copy TOS' : '复制 TOS'}</span></label>
-          </div>
+          <label className="cwui-check"><input id="cw-gpgw-site-accept-routes" type="checkbox" checked={editor.siteAcceptPublishedRoutes} onChange={(event) => updateEditor({ siteAcceptPublishedRoutes: event.target.checked })} /><span>{isEnglish ? 'Accept Published Routes' : '接受发布的路由'}</span></label>
         </CwFormRow>
-        {editor.siteTunnelMonitorEnabled ? (
-          <>
-            <CwFormRow label={isEnglish ? 'Tunnel Monitor IPv4 Destination' : '隧道监控 IPv4 目标'}>
-              <input id="cw-gpgw-site-monitor-v4" className="cwui-input" value={editor.siteTunnelMonitorDestination} spellCheck={false} onChange={(event) => updateEditor({ siteTunnelMonitorDestination: event.target.value })} />
-            </CwFormRow>
-            <CwFormRow label={isEnglish ? 'Tunnel Monitor IPv6 Destination' : '隧道监控 IPv6 目标'}>
-              <input id="cw-gpgw-site-monitor-v6" className="cwui-input" value={editor.siteTunnelMonitorDestination6} spellCheck={false} onChange={(event) => updateEditor({ siteTunnelMonitorDestination6: event.target.value })} />
-            </CwFormRow>
-            <CwFormRow label={isEnglish ? 'Tunnel Monitor Profile' : '隧道监控配置文件'}>
-              <select id="cw-gpgw-site-monitor-profile" className="cwui-select" value={editor.siteTunnelMonitorProfile} onChange={(event) => updateEditor({ siteTunnelMonitorProfile: event.target.value })}>
-                <option value="">{isEnglish ? 'None' : '无'}</option>
-                {tunnelMonitorProfiles.map((name) => <option key={name} value={name}>{name}</option>)}
-                {editor.siteTunnelMonitorProfile && !tunnelMonitorProfiles.includes(editor.siteTunnelMonitorProfile) ? <option value={editor.siteTunnelMonitorProfile}>{editor.siteTunnelMonitorProfile}</option> : null}
-              </select>
-            </CwFormRow>
-          </>
-        ) : null}
         {editor.siteAcceptPublishedRoutes ? (
           <CwFormRow label={isEnglish ? 'Permitted Subnets' : '允许的子网'}>
             <textarea id="cw-gpgw-site-valid-networks" className="cwui-textarea" value={editor.siteValidNetworks} spellCheck={false} placeholder="10.0.0.0/8" onChange={(event) => updateEditor({ siteValidNetworks: event.target.value })} />
           </CwFormRow>
         ) : null}
-      </>
-    ) : (
-      <div className="cwui-acl-help">{isEnglish ? 'Enable tunnel mode and select a satellite tunnel to configure site-to-site client settings.' : '请启用隧道模式并选择卫星隧道后再配置站点到站点客户端设置。'}</div>
-    )
+        </fieldset>
+      ) : null}
+    </>
   ) : null
 
   const placeholderTab = (tab: GatewayTab): JSX.Element => {
@@ -916,14 +943,14 @@ export function ClassicGlobalProtectGatewaysPage(): JSX.Element {
             <div className="cwui-vtabs">
               <div className="cwui-vtab-list" role="tablist">
                 {TABS.map((tab) => (
-                  <button key={tab.key} type="button" role="tab" aria-selected={activeTab === tab.key} className={`cwui-vtab ${activeTab === tab.key ? 'is-active' : ''}`} onClick={() => { setActiveTab(tab.key); setTunnelSelection([]); if (tab.key === 'agent') setAgentSubTab('tunnel') }}>{isEnglish ? tab.en : tab.zh}</button>
+                  <button key={tab.key} type="button" role="tab" aria-selected={activeTab === tab.key} className={`cwui-vtab ${activeTab === tab.key ? 'is-active' : ''}`} onClick={() => { setActiveTab(tab.key); setTunnelSelection([]); if (tab.key === 'agent') setAgentSubTab('tunnel'); if (tab.key === 'satellite') setSatelliteSubTab('tunnel') }}>{isEnglish ? tab.en : tab.zh}</button>
                 ))}
               </div>
               <div className="cwui-vtab-content">
                 {activeTab === 'general' ? <div className="cwui-form">{generalTab}</div> : null}
                 {activeTab === 'authentication' ? <div className="cwui-form">{authenticationTab}</div> : null}
                 {activeTab === 'agent' ? <div className="cwui-form">{agentPanel}</div> : null}
-                {activeTab === 'satellite' ? <div className="cwui-form">{satelliteTab}</div> : null}
+                {activeTab === 'satellite' ? <div className="cwui-form">{satellitePanel}</div> : null}
                 {formError ? <div className="cwui-form-error">{formError}</div> : null}
               </div>
             </div>

@@ -6,6 +6,7 @@
 - Classic mode gains dedicated IKE Crypto and IPSec Crypto pages using the real WebUI list columns and dialog structure: ordered multi-value lists with Add/Delete/Move Up/Move Down, Timer fields, ESP/AH mode switching, and the real names/layout for the profile lists.
 
 ### Changed
+- Classic GlobalProtect Gateway Satellite now uses the real Tunnel Settings / Network Settings / Route Filter sub-tabs, and Satellite Tunnel moved out of Agent Tunnel Settings into Satellite.
 - Classic GlobalProtect Gateway Agent now mirrors the real seven sub-tabs (Tunnel Settings, Client Settings, Client IP Pool, Network Services, Connection Settings, Video Traffic, HIP Notification); Tunnel Settings keeps fields visible and disabled when tunnel mode is off.
 - Classic DHCP now mirrors the real Server/Relay columns, 700px/400px dialogs and Server Lease/Options tabs, with a multiline Options cell and PDF/CSV export.
 - Classic DNS Proxy now matches the real 800×500 dialog with DNS Proxy Rules / Static DNS Entries / Advanced tabs, and its list uses the real Primary/Secondary DNS, DNS Server Profile, Cache Enabled and Static DNS Count columns.
