@@ -686,7 +686,33 @@ export function ClassicGlobalProtectGatewaysPage(): JSX.Element {
       </fieldset>
       </>) : null}
       {agentSubTab === 'network' ? (<>
-      <div className="cwui-acl-help">{isEnglish ? 'Client DNS/WINS and suffix inheritance settings are not implemented yet.' : '客户端 DNS/WINS 与后缀继承设置尚未实现。'}</div>
+      <fieldset className="cwui-fieldset" disabled={!editor.tunnelMode || !editor.remoteUserTunnel}>
+        <legend>{isEnglish ? 'Network Services' : '网络服务'}</legend>
+        <CwFormRow label={isEnglish ? 'Inheritance Source' : '继承来源'}>
+          <input id="cw-gpgw-net-client-inherit" className="cwui-input" value={editor.networkClientInheritanceSource} list="cw-gpgw-net-client-inherit-options" spellCheck={false} onChange={(event) => updateEditor({ networkClientInheritanceSource: event.target.value })} />
+          <datalist id="cw-gpgw-net-client-inherit-options">
+            {interfaces.map((name) => <option key={name} value={name} />)}
+          </datalist>
+        </CwFormRow>
+        <CwFormRow label={isEnglish ? 'Primary DNS' : '主 DNS'}>
+          <input id="cw-gpgw-net-client-dns-primary" className="cwui-input" value={editor.networkClientDnsPrimary} spellCheck={false} onChange={(event) => updateEditor({ networkClientDnsPrimary: event.target.value })} />
+        </CwFormRow>
+        <CwFormRow label={isEnglish ? 'Secondary DNS' : '备用 DNS'}>
+          <input id="cw-gpgw-net-client-dns-secondary" className="cwui-input" value={editor.networkClientDnsSecondary} spellCheck={false} onChange={(event) => updateEditor({ networkClientDnsSecondary: event.target.value })} />
+        </CwFormRow>
+        <CwFormRow label={isEnglish ? 'Primary WINS' : '主 WINS'}>
+          <input id="cw-gpgw-net-client-wins-primary" className="cwui-input" value={editor.networkClientWinsPrimary} spellCheck={false} onChange={(event) => updateEditor({ networkClientWinsPrimary: event.target.value })} />
+        </CwFormRow>
+        <CwFormRow label={isEnglish ? 'Secondary WINS' : '备用 WINS'}>
+          <input id="cw-gpgw-net-client-wins-secondary" className="cwui-input" value={editor.networkClientWinsSecondary} spellCheck={false} onChange={(event) => updateEditor({ networkClientWinsSecondary: event.target.value })} />
+        </CwFormRow>
+        <CwFormRow label="">
+          <label className="cwui-check"><input id="cw-gpgw-net-client-dns-suffix-inherited" type="checkbox" checked={editor.networkClientDnsSuffixInherited} onChange={(event) => updateEditor({ networkClientDnsSuffixInherited: event.target.checked })} /><span>{isEnglish ? 'Inherit DNS Suffixes' : '继承 DNS 后缀'}</span></label>
+        </CwFormRow>
+        <CwFormRow label={isEnglish ? 'DNS Suffix' : 'DNS 后缀'}>
+          <textarea id="cw-gpgw-net-client-dns-suffixes" className="cwui-textarea" value={editor.networkClientDnsSuffixes} spellCheck={false} placeholder={isEnglish ? 'hr.mycompany.com, mycompany.com' : 'hr.mycompany.com, mycompany.com'} onChange={(event) => updateEditor({ networkClientDnsSuffixes: event.target.value })} />
+        </CwFormRow>
+      </fieldset>
       <fieldset className="cwui-fieldset">
         <legend>{isEnglish ? 'GlobalProtect DHCP' : 'GlobalProtect DHCP'}</legend>
         <CwFormRow label="">
@@ -758,7 +784,16 @@ export function ClassicGlobalProtectGatewaysPage(): JSX.Element {
       </fieldset>
       </>) : null}
       {agentSubTab === 'video' ? (<>
-      <div className="cwui-acl-help">{isEnglish ? 'Video Traffic settings are not implemented in this classic page yet.' : '经典页暂未实现 Video Traffic 设置。'}</div>
+      <fieldset className="cwui-fieldset" disabled={!editor.tunnelMode || !editor.remoteUserTunnel}>
+        <legend>{isEnglish ? 'Video Traffic' : '视频流量'}</legend>
+        <CwFormRow label="">
+          <label className="cwui-check"><input id="cw-gpgw-net-exclude-video" type="checkbox" checked={editor.networkExcludeVideoTraffic} onChange={(event) => updateEditor({ networkExcludeVideoTraffic: event.target.checked })} /><span>{isEnglish ? 'Exclude video traffic from the tunnel (Windows and macOS only)' : '从隧道中排除视频流量（仅 Windows 和 macOS）'}</span></label>
+        </CwFormRow>
+        <CwFormRow label={isEnglish ? 'Applications' : '应用程序'}>
+          <textarea id="cw-gpgw-net-exclude-video-apps" className="cwui-textarea" value={editor.networkExcludeVideoApplications} disabled={!editor.networkExcludeVideoTraffic} spellCheck={false} placeholder={isEnglish ? 'youtube, netflix' : 'youtube, netflix'} onChange={(event) => updateEditor({ networkExcludeVideoApplications: event.target.value })} />
+        </CwFormRow>
+        <div className="cwui-acl-help">{isEnglish ? 'If you do not specify any applications, GlobalProtect excludes all video traffic from the tunnel.' : '如果未指定任何应用程序，GlobalProtect 将从隧道中排除所有视频流量。'}</div>
+      </fieldset>
       </>) : null}
       {agentSubTab === 'hip' ? (<>
       <div className="cwui-section-title">{isEnglish ? 'HIP Notifications' : 'HIP 通知'}</div>

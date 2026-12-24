@@ -120,6 +120,15 @@ export interface GatewayEditor {
   networkThirdPartyGroupPassword: string
   networkThirdPartyPasswordSet: boolean
   networkThirdPartyRekeyNoAuth: boolean
+  networkClientInheritanceSource: string
+  networkClientDnsPrimary: string
+  networkClientDnsSecondary: string
+  networkClientWinsPrimary: string
+  networkClientWinsSecondary: string
+  networkClientDnsSuffixInherited: boolean
+  networkClientDnsSuffixes: string
+  networkExcludeVideoTraffic: boolean
+  networkExcludeVideoApplications: string
   siteConfigRefresh: string
   siteIpPools: string
   siteInheritanceSource: string
@@ -492,13 +501,18 @@ export function validName(value: string): boolean {
   return /^[A-Za-z][A-Za-z0-9._-]*$/.test(value) && value.length <= 31
 }
 
-export function defaultNetworkBinding(): Pick<GatewayEditor, 'networkMaxUser' | 'networkIpsecEnabled' | 'networkGpIpsecCryptoProfile' | 'networkIpPools' | 'networkThirdPartyEnabled' | 'networkThirdPartyGroupName' | 'networkThirdPartyGroupPassword' | 'networkThirdPartyPasswordSet' | 'networkThirdPartyRekeyNoAuth'> {
-  return { networkMaxUser: '', networkIpsecEnabled: true, networkGpIpsecCryptoProfile: 'default', networkIpPools: '', networkThirdPartyEnabled: false, networkThirdPartyGroupName: '', networkThirdPartyGroupPassword: '', networkThirdPartyPasswordSet: false, networkThirdPartyRekeyNoAuth: true }
+export function defaultNetworkBinding(): Pick<GatewayEditor, 'networkMaxUser' | 'networkIpsecEnabled' | 'networkGpIpsecCryptoProfile' | 'networkIpPools' | 'networkThirdPartyEnabled' | 'networkThirdPartyGroupName' | 'networkThirdPartyGroupPassword' | 'networkThirdPartyPasswordSet' | 'networkThirdPartyRekeyNoAuth' | 'networkClientInheritanceSource' | 'networkClientDnsPrimary' | 'networkClientDnsSecondary' | 'networkClientWinsPrimary' | 'networkClientWinsSecondary' | 'networkClientDnsSuffixInherited' | 'networkClientDnsSuffixes' | 'networkExcludeVideoTraffic' | 'networkExcludeVideoApplications'> {
+  return { networkMaxUser: '', networkIpsecEnabled: true, networkGpIpsecCryptoProfile: 'default', networkIpPools: '', networkThirdPartyEnabled: false, networkThirdPartyGroupName: '', networkThirdPartyGroupPassword: '', networkThirdPartyPasswordSet: false, networkThirdPartyRekeyNoAuth: true, networkClientInheritanceSource: '', networkClientDnsPrimary: '', networkClientDnsSecondary: '', networkClientWinsPrimary: '', networkClientWinsSecondary: '', networkClientDnsSuffixInherited: false, networkClientDnsSuffixes: '', networkExcludeVideoTraffic: false, networkExcludeVideoApplications: '' }
 }
 
-export function readNetworkBinding(binding: XmlElement | null | undefined): Pick<GatewayEditor, 'networkMaxUser' | 'networkIpsecEnabled' | 'networkGpIpsecCryptoProfile' | 'networkIpPools' | 'networkThirdPartyEnabled' | 'networkThirdPartyGroupName' | 'networkThirdPartyGroupPassword' | 'networkThirdPartyPasswordSet' | 'networkThirdPartyRekeyNoAuth'> {
+export function readNetworkBinding(binding: XmlElement | null | undefined): Pick<GatewayEditor, 'networkMaxUser' | 'networkIpsecEnabled' | 'networkGpIpsecCryptoProfile' | 'networkIpPools' | 'networkThirdPartyEnabled' | 'networkThirdPartyGroupName' | 'networkThirdPartyGroupPassword' | 'networkThirdPartyPasswordSet' | 'networkThirdPartyRekeyNoAuth' | 'networkClientInheritanceSource' | 'networkClientDnsPrimary' | 'networkClientDnsSecondary' | 'networkClientWinsPrimary' | 'networkClientWinsSecondary' | 'networkClientDnsSuffixInherited' | 'networkClientDnsSuffixes' | 'networkExcludeVideoTraffic' | 'networkExcludeVideoApplications'> {
   const ipsec = gpChild(binding, 'ipsec')
   const thirdParty = gpChild(ipsec, 'third-party-client')
+  const client = gpChild(binding, 'client')
+  const clientDns = gpChild(client, 'dns-server')
+  const clientWins = gpChild(client, 'wins-server')
+  const clientInheritance = gpChild(client, 'inheritance')
+  const video = gpChild(client, 'exclude-video-traffic')
   return {
     networkMaxUser: gpReadText(binding, 'max-user'),
     networkIpsecEnabled: ipsec ? gpReadBool(ipsec, 'enable', true) : true,
@@ -508,7 +522,16 @@ export function readNetworkBinding(binding: XmlElement | null | undefined): Pick
     networkThirdPartyGroupName: gpReadText(thirdParty, 'group-name'),
     networkThirdPartyGroupPassword: '',
     networkThirdPartyPasswordSet: Boolean(gpReadText(thirdParty, 'group-password')),
-    networkThirdPartyRekeyNoAuth: gpReadBool(thirdParty, 'rekey-noauth', true)
+    networkThirdPartyRekeyNoAuth: gpReadBool(thirdParty, 'rekey-noauth', true),
+    networkClientInheritanceSource: gpReadText(clientInheritance, 'source'),
+    networkClientDnsPrimary: gpReadText(clientDns, 'primary'),
+    networkClientDnsSecondary: gpReadText(clientDns, 'secondary'),
+    networkClientWinsPrimary: gpReadText(clientWins, 'primary'),
+    networkClientWinsSecondary: gpReadText(clientWins, 'secondary'),
+    networkClientDnsSuffixInherited: gpReadBool(client, 'dns-suffix-inherited'),
+    networkClientDnsSuffixes: siteMembers(gpChild(client, 'dns-suffix'), 'member').join(', '),
+    networkExcludeVideoTraffic: gpReadBool(video, 'enabled'),
+    networkExcludeVideoApplications: siteMembers(gpChild(video, 'applications'), 'member').join(', ')
   }
 }
 
@@ -532,6 +555,56 @@ export function applyNetworkBinding(binding: XmlElement, editor: GatewayEditor):
   const pools = buildSiteMembers('ip-pool', siteList(editor.networkIpPools))
   gpRemoveChildren(binding, 'ip-pool')
   if (pools) binding.children.push(pools)
+  const existingClient = gpChild(binding, 'client')
+  const client = existingClient ? cloneElement(existingClient) : emptyElement('client')
+  const inheritanceSource = editor.networkClientInheritanceSource.trim()
+  if (inheritanceSource) {
+    const inheritance = gpChild(client, 'inheritance') ? cloneElement(gpChild(client, 'inheritance')!) : emptyElement('inheritance')
+    gpSetText(inheritance, 'source', inheritanceSource)
+    gpRemoveChildren(client, 'inheritance')
+    client.children.push(inheritance)
+  } else {
+    gpRemoveChildren(client, 'inheritance')
+  }
+  const dnsPrimary = editor.networkClientDnsPrimary.trim()
+  const dnsSecondary = editor.networkClientDnsSecondary.trim()
+  if (dnsPrimary || dnsSecondary) {
+    const dns = gpChild(client, 'dns-server') ? cloneElement(gpChild(client, 'dns-server')!) : emptyElement('dns-server')
+    gpSetText(dns, 'primary', dnsPrimary)
+    gpSetText(dns, 'secondary', dnsSecondary)
+    gpRemoveChildren(client, 'dns-server')
+    client.children.push(dns)
+  } else {
+    gpRemoveChildren(client, 'dns-server')
+  }
+  const winsPrimary = editor.networkClientWinsPrimary.trim()
+  const winsSecondary = editor.networkClientWinsSecondary.trim()
+  if (winsPrimary || winsSecondary) {
+    const wins = gpChild(client, 'wins-server') ? cloneElement(gpChild(client, 'wins-server')!) : emptyElement('wins-server')
+    gpSetText(wins, 'primary', winsPrimary)
+    gpSetText(wins, 'secondary', winsSecondary)
+    gpRemoveChildren(client, 'wins-server')
+    client.children.push(wins)
+  } else {
+    gpRemoveChildren(client, 'wins-server')
+  }
+  gpSetBool(client, 'dns-suffix-inherited', editor.networkClientDnsSuffixInherited)
+  const dnsSuffixes = buildSiteMembers('dns-suffix', siteList(editor.networkClientDnsSuffixes))
+  gpRemoveChildren(client, 'dns-suffix')
+  if (dnsSuffixes) client.children.push(dnsSuffixes)
+  if (editor.networkExcludeVideoTraffic || siteList(editor.networkExcludeVideoApplications).length > 0) {
+    const video = gpChild(client, 'exclude-video-traffic') ? cloneElement(gpChild(client, 'exclude-video-traffic')!) : emptyElement('exclude-video-traffic')
+    gpSetBool(video, 'enabled', editor.networkExcludeVideoTraffic)
+    const applications = buildSiteMembers('applications', siteList(editor.networkExcludeVideoApplications))
+    gpRemoveChildren(video, 'applications')
+    if (applications) video.children.push(applications)
+    gpRemoveChildren(client, 'exclude-video-traffic')
+    client.children.push(video)
+  } else {
+    gpRemoveChildren(client, 'exclude-video-traffic')
+  }
+  gpRemoveChildren(binding, 'client')
+  if (client.children.length > 0) binding.children.push(client)
 }
 
 export function validateNetworkBinding(
@@ -559,6 +632,14 @@ export function validateNetworkBinding(
   if (!editor.networkGpIpsecCryptoProfile.trim()) return isEnglish ? 'Select a GlobalProtect IPSec crypto profile.' : '请选择 GlobalProtect IPSec 加密配置文件。'
   if (gpIpsecProfiles.length > 0 && !gpIpsecProfiles.includes(editor.networkGpIpsecCryptoProfile.trim())) {
     return isEnglish ? 'Select an existing GlobalProtect IPSec crypto profile.' : '请选择设备上已存在的 GlobalProtect IPSec 加密配置文件。'
+  }
+  for (const [label, value] of [
+    ['Primary DNS', editor.networkClientDnsPrimary.trim()],
+    ['Secondary DNS', editor.networkClientDnsSecondary.trim()],
+    ['Primary WINS', editor.networkClientWinsPrimary.trim()],
+    ['Secondary WINS', editor.networkClientWinsSecondary.trim()]
+  ] as const) {
+    if (value && !validDnsValue(value)) return isEnglish ? `${label} must be a valid IP address.` : `${label} 必须是有效的 IP 地址。`
   }
   return null
 }

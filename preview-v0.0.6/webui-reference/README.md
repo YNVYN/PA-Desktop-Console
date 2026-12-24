@@ -59,7 +59,7 @@
 - Add 弹窗 870×362，**垂直页签**（General / Authentication / Agent / Satellite）。
 - General：Name、Network Settings（Interface、IP Address Type、IPv4 Address）、Log Settings（Log Successful/Unsuccessful SSL Handshake、Log Forwarding）。
 - Authentication：Server Authentication、Client Authentication 网格（不含 USE DEFAULT BROWSER 列）、`Block login for quarantined devices`。
-- Agent：真实页面包含 Tunnel Settings、Client Settings、Client IP Pool、Network Services、Connection Settings、Video Traffic、HIP Notification 七个横向子页签；Tunnel Settings 含 Tunnel Mode、Tunnel Interface、Max User、Enable IPSec、GlobalProtect IPSec Crypto、Enable X-Auth Support、Group Name、Group Password/Confirm、Skip Auth on IKE Rekey 等。当前经典 v2 已按这 7 个子页签分组，仍缺 Confirm Group Password、Network Services DNS/WINS、Video Traffic 字段；Satellite Tunnel 已移至 Satellite 页签。
+- Agent：真实页面包含 Tunnel Settings、Client Settings、Client IP Pool、Network Services、Connection Settings、Video Traffic、HIP Notification 七个横向子页签；Tunnel Settings 含 Tunnel Mode、Tunnel Interface、Max User、Enable IPSec、GlobalProtect IPSec Crypto、Enable X-Auth Support、Group Name、Group Password/Confirm、Skip Auth on IKE Rekey 等。当前经典 v2 已按这 7 个子页签分组，Network Services 与 Video Traffic 已接入字段；仍缺 Confirm Group Password，Satellite Tunnel 已移至 Satellite 页签。
 - Satellite：Network Settings/Route Filter/Tunnel Configuration/Tunnel Monitoring 等，当前为占位。
 
 ## Zones 真实基线
