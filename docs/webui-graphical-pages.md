@@ -348,6 +348,11 @@
   - 弹窗 550px：Name、Description、Type（URL List / Category Match）、站点多行文本（每行一个 URL/域/主机名，最多 255 字符/条）；
   - `.94` 验证 `urlcat-v2-v06`（URL List，`example.com/`、`*.example.org/`、`max.example.net/path`）创建、编辑回显、删除与清理；配置写入 `profiles/custom-url-category`；
   - 已知差异：站点使用多行文本而非真实 SITES 网格 + Add/Delete/Import/Export；未实现 Append trailing slash 提醒与 URL Category Exceptions；`Category Match` 类型可选但站点/类别语义未在真机验证（仅按同一 list 字段保存）；MATCH 列是本页预览，不是真实完整匹配表达式；未合成真实页面的预定义行。
+- 页面专属升级：`network/dns-proxy`（`ClassicDnsProxyPage.tsx`）：
+  - 列表：`NAME / LOCATION / ENABLED / INTERFACES / PRIMARY DNS / SECONDARY DNS / DNS SERVER PROFILE / CACHE ENABLED / STATIC DNS COUNT`；底部 `Add DNS Proxy / Delete / Refresh`；
+  - 弹窗 800×500：顶部 Name、Location、Enable、Listening Interfaces、Default DNS 或 DNS Server Profile；页签 `DNS Proxy Rules / Static DNS Entries / Advanced`；规则和静态条目使用行内表格，Advanced 为缓存/查询设置；
+  - `.94` 应用内验证：DNS Proxy 经典列表、800×500 弹窗、三个页签与 Advanced 内容；本次只打开并取消，未修改配置；
+  - 已知差异：顶部仍是 Name/Location/Enable 排布，不是真实 Enable/Interfaces 首行；Listening Interfaces 使用 CwTagInput 而非真实多选列表框；规则/静态条目为行内表格而非真实网格弹窗；部分继承/运行时字段未还原。
 - 页面专属升级：`device/setup`（`ClassicDeviceSetupPage.tsx`）：
   - 复用 `src/renderer/src/lib/deviceSetupGroups.ts` 的分组，按 `Management / Services / Telemetry / Content-ID / WildFire / Session / HSM / ACE` 8 个顶层页签组织；组内 scope 用第二行 `CwPageTabs` 切换，可横向滚动；
   - 内容复用 classic `WebUiScopeEditor`；与原生 `WebUiConfigPage` 共用同一套分组匹配，避免两套规则漂移；

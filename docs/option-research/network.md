@@ -660,7 +660,7 @@ Ethernet 页工具栏（`EthernetInterfaceViewer.js:70-100`）有：新增 Ether
   - 真实 `DnsProxyViewer` 用 `Pan.schemaMkLink` 把 network 与 vsys 字段拼在同一 injected schema；`server-profile` 字段有 `zconfig` 链接到 vsys DNS server profile；`default.inheritance.source`、`primary`、`server-profile` 等根据 location/shared 及继承是否显示；shared 模式下隐藏继承/本地 primary 等（见 viewer 的 `avail` 条件）。
   - `DNSProxy.php`：set 在 multi-vsys 时按 `xpathId`/`network` 切换保存到 vsys 或 device network；delete 分流 `vsysRecs`/`sharedRecs` 分别删除；支持 template override。当前两个 scope 无法自动完成这套组合/分流。
 - 当前实现（本轮更新）：
-  - 原生 `DnsProxyPage` 与经典 `ClassicDnsProxyPage` 均为专用组合页：同时读取 `network/dns-proxy` 与 `vsys/entry[@name='vsys1']/dns-proxy`，列表显示名称、位置、启用状态、接口、默认 DNS 或服务器配置文件、规则与静态条目数量。
+  - 原生 `DnsProxyPage` 与经典 `ClassicDnsProxyPage` 均为专用组合页：同时读取 `network/dns-proxy` 与 `vsys/entry[@name='vsys1']/dns-proxy`；经典列表已对齐真实列 `NAME / LOCATION / ENABLED / INTERFACES / PRIMARY DNS / SECONDARY DNS / DNS SERVER PROFILE / CACHE ENABLED / STATIC DNS COUNT`，弹窗 800×500，顶部 Name/Location/Enable/Interfaces/Default DNS 或 Server Profile，页签 `DNS Proxy Rules / Static DNS Entries / Advanced`。
   - **单虚拟系统**：设备信息 `multiVsys=false` 时隐藏位置选择，所有条目均保存到网络共享范围（实测设备为单虚拟系统；在单虚拟系统下直接写 vsys DNS Proxy 时，接口引用会被设备拒绝）。**多虚拟系统**：显示位置选择（当前支持共享与 `vsys1`），虚拟系统监听接口候选来自 `vsys/entry/vsys1/import/network/interface`，并在空列表时提示先分配接口。多虚拟系统路径尚未在真实多虚拟系统设备上验证。
   - 共享字段：enabled 默认 yes、interface 成员、default.inheritance.source（可选）、default.primary（必填 IP）、default.secondary；域名规则包含名称、cacheable 默认 yes、域名列表、primary（必填 IP）、secondary；静态条目名称、域名、地址列表。
   - 虚拟系统字段：主对象 server-profile（必填，候选来自 `vsys/entry/vsys1/server-profile/dns/entry`）、域名规则使用 server-profile 而非 primary/secondary、接口来自 virtual system import；不写入 default。

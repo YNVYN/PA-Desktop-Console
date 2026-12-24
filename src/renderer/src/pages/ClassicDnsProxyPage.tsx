@@ -107,6 +107,7 @@ export function ClassicDnsProxyPage(): JSX.Element {
   const [editor, setEditor] = useState<DnsProxyEditor | null>(null)
   const [saving, setSaving] = useState(false)
   const [formError, setFormError] = useState('')
+  const [dialogTab, setDialogTab] = useState<'rules' | 'static' | 'advanced'>('rules')
 
   const reload = useCallback((): void => setReloadKey((value) => value + 1), [])
 
@@ -193,6 +194,7 @@ export function ClassicDnsProxyPage(): JSX.Element {
 
   const openCreate = (): void => {
     setEditor({ isNew: true, originalName: '', name: '', ...defaultEditor('shared'), entry: null })
+    setDialogTab('rules')
     setFormError('')
   }
 
@@ -204,6 +206,7 @@ export function ClassicDnsProxyPage(): JSX.Element {
       location: row.location,
       entry: cloneElement(row.entry)
     })
+    setDialogTab('rules')
     setFormError('')
   }
 
@@ -311,27 +314,22 @@ export function ClassicDnsProxyPage(): JSX.Element {
       },
       { key: 'location', label: isEnglish ? 'LOCATION' : '位置', width: 100, render: (row: Row) => locationLabel(row.location) },
       {
-        key: 'status',
-        label: isEnglish ? 'STATUS' : '状态',
-        width: 85,
-        render: (row: Row) => row.data.enabled ? (isEnglish ? 'Enabled' : '启用') : (isEnglish ? 'Disabled' : '禁用')
+        key: 'enabled',
+        label: isEnglish ? 'ENABLED' : '启用',
+        width: 70,
+        render: (row: Row) => row.data.enabled ? 'yes' : 'no'
       },
       {
         key: 'interfaces',
         label: isEnglish ? 'INTERFACES' : '接口',
-        width: 180,
+        width: 160,
         render: (row: Row) => row.data.interfaces.length > 0 ? row.data.interfaces.join(', ') : '—'
       },
-      {
-        key: 'dns',
-        label: isEnglish ? 'DEFAULT DNS / PROFILE' : '默认 DNS / 配置文件',
-        width: 200,
-        render: (row: Row) => row.location === 'shared'
-          ? `${row.data.defaultPrimary || '—'}${row.data.defaultSecondary ? ` / ${row.data.defaultSecondary}` : ''}`
-          : row.data.serverProfile || '—'
-      },
-      { key: 'rules', label: isEnglish ? 'RULES' : '规则', width: 70, render: (row: Row) => row.data.domainServers.length },
-      { key: 'static', label: isEnglish ? 'STATIC ENTRIES' : '静态条目', width: 100, render: (row: Row) => row.data.staticEntries.length }
+      { key: 'primary', label: isEnglish ? 'PRIMARY DNS' : '主 DNS', width: 120, render: (row: Row) => row.data.defaultPrimary || '—' },
+      { key: 'secondary', label: isEnglish ? 'SECONDARY DNS' : '备用 DNS', width: 120, render: (row: Row) => row.data.defaultSecondary || '—' },
+      { key: 'profile', label: isEnglish ? 'DNS SERVER PROFILE' : 'DNS 服务器配置文件', width: 150, render: (row: Row) => row.data.serverProfile || '—' },
+      { key: 'cache', label: isEnglish ? 'CACHE ENABLED' : '缓存启用', width: 100, render: (row: Row) => row.data.cacheEnabled ? 'yes' : 'no' },
+      { key: 'static', label: isEnglish ? 'STATIC DNS COUNT' : '静态 DNS 数量', width: 110, render: (row: Row) => row.data.staticEntries.length }
     ],
     [isEnglish]
   )
@@ -387,16 +385,15 @@ export function ClassicDnsProxyPage(): JSX.Element {
 
   const dialog = editor ? (
     <CwDialog
-      title={editor.isNew
-        ? isEnglish ? 'Add DNS Proxy' : '新建 DNS 代理'
-        : isEnglish ? `Edit DNS Proxy — ${editor.name}` : `编辑 DNS 代理 — ${editor.name}`}
+      title={isEnglish ? 'DNS Proxy' : 'DNS 代理'}
       isEnglish={isEnglish}
       onCancel={closeEditor}
       onConfirm={() => void save()}
       confirmDisabled={saving}
       confirmLabel={isEnglish ? 'Save DNS Proxy' : '保存 DNS 代理'}
       cancelLabel={isEnglish ? 'Cancel' : '取消'}
-      width={1120}
+      width={800}
+      className="cwui-dnsproxy-dialog-shell"
     >
       <div className="cwui-dnsproxy-dialog">
         <div className="cwui-dnsproxy-grid">
@@ -476,6 +473,12 @@ export function ClassicDnsProxyPage(): JSX.Element {
           </fieldset>
         )}
 
+        <div className="cwui-dialog-tabs" role="tablist">
+          <button type="button" role="tab" aria-selected={dialogTab === 'rules'} className={`cwui-dialog-tab ${dialogTab === 'rules' ? 'is-active' : ''}`} onClick={() => setDialogTab('rules')}>{isEnglish ? 'DNS Proxy Rules' : 'DNS 代理规则'}</button>
+          <button type="button" role="tab" aria-selected={dialogTab === 'static'} className={`cwui-dialog-tab ${dialogTab === 'static' ? 'is-active' : ''}`} onClick={() => setDialogTab('static')}>{isEnglish ? 'Static DNS Entries' : '静态 DNS 条目'}</button>
+          <button type="button" role="tab" aria-selected={dialogTab === 'advanced'} className={`cwui-dialog-tab ${dialogTab === 'advanced' ? 'is-active' : ''}`} onClick={() => setDialogTab('advanced')}>{isEnglish ? 'Advanced' : '高级'}</button>
+        </div>
+        {dialogTab === 'rules' ? (
         <fieldset className="cwui-fieldset">
           <legend>{isEnglish ? 'DNS Proxy Rules' : 'DNS 代理规则'}</legend>
           {editor.domainServers.length === 0 ? (
@@ -531,6 +534,8 @@ export function ClassicDnsProxyPage(): JSX.Element {
           </div>
         </fieldset>
 
+        ) : null}
+        {dialogTab === 'static' ? (
         <fieldset className="cwui-fieldset">
           <legend>{isEnglish ? 'Static DNS Entries' : '静态 DNS 条目'}</legend>
           {editor.staticEntries.length === 0 ? (
@@ -566,6 +571,8 @@ export function ClassicDnsProxyPage(): JSX.Element {
           </div>
         </fieldset>
 
+        ) : null}
+        {dialogTab === 'advanced' ? (
         <fieldset className="cwui-fieldset">
           <legend>{isEnglish ? 'Cache and Query Settings' : '缓存与查询设置'}</legend>
           <div className="cwui-dnsproxy-checkrow">
@@ -594,6 +601,7 @@ export function ClassicDnsProxyPage(): JSX.Element {
           </div>
         </fieldset>
 
+        ) : null}
         {formError ? <div className="cwui-form-error">{formError}</div> : null}
       </div>
     </CwDialog>
