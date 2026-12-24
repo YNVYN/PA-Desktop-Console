@@ -592,3 +592,6 @@
 .cwui-iface-name { display: inline-flex; align-items: center; gap: 4px; min-width: 0; max-width: 100%; }
 .cwui-iface-name-icon { flex: 0 0 auto; display: inline-flex; color: #2b9bd6; }
 .cwui-iface-name .cwui-link { min-width: 0; }
+.cwui-grid tbody tr.is-default-rule { background: #fff7d6; }
+.cwui-grid tbody tr.is-default-rule:hover { background: #fff2c4; }
+.cwui-default-rule-cog { display: inline-flex; align-items: center; margin-left: 4px; color: #8a9299; vertical-align: -2px; }

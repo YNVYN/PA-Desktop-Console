@@ -8,7 +8,8 @@ import {
   CirclePlus,
   CircleSlash,
   Copy,
-  FileDown
+  FileDown,
+  Settings
 } from 'lucide-react'
 import type { PathStep, XmlElement } from '../lib/configSchema'
 import {
@@ -44,6 +45,7 @@ type RuleRow = {
   isDefault: boolean
   index: number
   tags: string[]
+  groupTag: string
   ruleType: RuleType
   from: string[]
   to: string[]
@@ -71,6 +73,7 @@ type RuleEditor = {
   name: string
   ruleType: RuleType
   tags: string[]
+  groupTag: string
   from: string[]
   to: string[]
   source: string[]
@@ -99,6 +102,7 @@ const EMPTY_EDITOR: RuleEditor = {
   name: '',
   ruleType: 'universal',
   tags: [],
+  groupTag: '',
   from: ['any'],
   to: ['any'],
   source: ['any'],
@@ -156,6 +160,7 @@ function readRule(entry: XmlElement, isDefault: boolean, index: number): RuleRow
     isDefault,
     index,
     tags: readMembers(entry, 'tag', []),
+    groupTag: readText(entry, 'group-tag'),
     ruleType: (readText(entry, 'rule-type', 'universal') as RuleType) ?? 'universal',
     from: readMembers(entry, 'from', ['any']),
     to: readMembers(entry, 'to', ['any']),
@@ -185,6 +190,7 @@ function toEditor(row: RuleRow): RuleEditor {
     name: row.name,
     ruleType: row.ruleType,
     tags: [...row.tags],
+    groupTag: row.groupTag,
     from: [...row.from],
     to: [...row.to],
     source: [...row.source],
@@ -240,6 +246,7 @@ function applyRule(editor: RuleEditor): XmlElement {
   setMembers(entry, 'service', editor.service.length > 0 ? editor.service : ['application-default'])
   setMembers(entry, 'category', editor.category.length > 0 ? editor.category : ['any'])
   setMembers(entry, 'tag', editor.tags)
+  setLeaf(entry, 'group-tag', editor.groupTag.trim())
   setLeaf(entry, 'action', editor.action)
   setLeaf(entry, 'rule-type', editor.ruleType)
   setLeaf(entry, 'description', editor.description.trim())
@@ -365,7 +372,7 @@ export function ClassicSecurityPolicyPage(): JSX.Element {
     const needle = query.trim().toLowerCase()
     if (!needle) return entries
     return entries.filter((row) => [
-      row.name, row.ruleType, row.description, row.action, row.tags.join(' '),
+      row.name, row.ruleType, row.description, row.action, row.tags.join(' '), row.groupTag,
       row.from.join(' '), row.to.join(' '), row.source.join(' '), row.destination.join(' '),
       row.sourceUser.join(' '), row.sourceHip.join(' '), row.destinationHip.join(' '),
       row.application.join(' '), row.service.join(' '), row.category.join(' '), row.logSetting, row.schedule
@@ -527,9 +534,9 @@ export function ClassicSecurityPolicyPage(): JSX.Element {
   }
 
   const columns = [
-    { key: 'index', label: isEnglish ? '#' : '#', width: 40, render: (row: RuleRow) => String(row.index) },
-    { key: 'name', label: isEnglish ? 'NAME' : '名称', width: 150, render: (row: RuleRow) => row.isDefault ? <span className="cwui-default-rule-name">{row.name}</span> : <button type="button" className="cwui-link" title={row.name} onClick={(event) => { event.stopPropagation(); openEdit(row) }}>{row.name}</button> },
-    { key: 'tags', label: isEnglish ? 'TAGS' : '标记', width: 100, render: (row: RuleRow) => row.tags.join(', ') || '—' },
+    { key: 'index', label: '', width: 40, render: (row: RuleRow) => String(row.index) },
+    { key: 'name', label: isEnglish ? 'NAME' : '名称', width: 150, render: (row: RuleRow) => row.isDefault ? <span className="cwui-default-rule-name">{row.name}<span className="cwui-default-rule-cog" title={isEnglish ? 'Default rule' : '默认规则'}><Settings size={12} aria-hidden="true" /></span></span> : <button type="button" className="cwui-link" title={row.name} onClick={(event) => { event.stopPropagation(); openEdit(row) }}>{row.name}</button> },
+    { key: 'tags', label: isEnglish ? 'TAGS' : '标记', width: 100, render: (row: RuleRow) => row.tags.join(', ') || 'none' },
     { key: 'type', label: isEnglish ? 'TYPE' : '类型', width: 90, render: (row: RuleRow) => row.ruleType },
     { key: 'sourceZone', label: isEnglish ? 'ZONE' : '区域', width: 100, render: (row: RuleRow) => displayList(row.from) },
     { key: 'sourceAddress', label: isEnglish ? 'ADDRESS' : '地址', width: 120, render: (row: RuleRow) => displayList(row.source) },
@@ -581,7 +588,7 @@ export function ClassicSecurityPolicyPage(): JSX.Element {
       <div className="cwui-topline">
         <CwSearchBar value={query} onChange={setQuery} count={rows.length} isEnglish={isEnglish} />
       </div>
-      <CwGrid groups={groups} rows={rows} rowKey={(row) => row.key} selectedKeys={selectedKeys} onSelectKeys={(keys) => setSelectedKeys(keys.filter((key) => !key.startsWith('default:')))} loading={loading} isEnglish={isEnglish} />
+      <CwGrid groups={groups} rows={rows} rowKey={(row) => row.key} selectedKeys={selectedKeys} onSelectKeys={setSelectedKeys} loading={loading} isEnglish={isEnglish} showCheckboxes={false} canSelect={(row) => !row.isDefault} rowClassName={(row) => row.isDefault ? 'is-default-rule' : ''} />
       <CwActionBar actions={actions} />
       {editor ? (
         <CwDialog
@@ -604,16 +611,21 @@ export function ClassicSecurityPolicyPage(): JSX.Element {
               </CwFormRow>
               <CwFormRow label={isEnglish ? 'Rule Type' : '规则类型'}>
                 <select id="cw-sp-type" className="cwui-select" value={editor.ruleType} onChange={(event) => updateEditor({ ruleType: event.target.value as RuleType })}>
-                  {RULE_TYPES.map((type) => <option key={type} value={type}>{type}</option>)}
+                  {RULE_TYPES.map((type) => <option key={type} value={type}>{isEnglish ? (type === 'universal' ? 'universal (default)' : type) : (type === 'universal' ? '通用（默认）' : type)}</option>)}
                 </select>
               </CwFormRow>
               <CwFormRow label={isEnglish ? 'Description' : '描述'}>
-                <input id="cw-sp-description" className="cwui-input" value={editor.description} maxLength={1024} spellCheck={false} onChange={(event) => updateEditor({ description: event.target.value })} />
+                <textarea id="cw-sp-description" className="cwui-input cwui-textarea" value={editor.description} maxLength={1024} spellCheck={false} onChange={(event) => updateEditor({ description: event.target.value })} />
               </CwFormRow>
               <CwFormRow label={isEnglish ? 'Tags' : '标记'}>
                 <CwTagInput value={editor.tags} onChange={(tags) => updateEditor({ tags })} suggestions={options.tag} isEnglish={isEnglish} inputId="cw-sp-tags-input" />
               </CwFormRow>
-              <div className="cwui-form-note">{editor.isNew ? (isEnglish ? 'Rule order: new rules are appended at the end of the rulebase.' : '规则顺序：新规则会追加到规则库末尾。') : (isEnglish ? 'Rule order is controlled by Move Up / Move Down.' : '规则顺序通过上移/下移调整。')}</div>
+              <CwFormRow label={isEnglish ? 'Group Rules By Tag' : '按标记分组规则'}>
+                <select id="cw-sp-group-tag" className="cwui-select" value={editor.groupTag} onChange={(event) => updateEditor({ groupTag: event.target.value })}>
+                  <option value="">{isEnglish ? 'None' : '无'}</option>
+                  {[...new Set([...(editor.groupTag ? [editor.groupTag] : []), ...options.tag])].map((tag) => <option key={tag} value={tag}>{tag}</option>)}
+                </select>
+              </CwFormRow>
             </div>
           ) : null}
           {dialogTab === 'source' ? (

@@ -610,6 +610,7 @@ function CryptoProfilesPage({ kind }: { kind: CryptoKind }): JSX.Element {
         onSelectKeys={setSelectedKeys}
         loading={loading}
         isEnglish={isEnglish}
+        showCheckboxes={false}
       />
       <CwActionBar actions={actions} />
       {editorData ? (

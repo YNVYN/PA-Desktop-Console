@@ -163,14 +163,14 @@
 ## Security Policy 真实基线
 
 - 路由：`#policies::vsys1::policies/security-rulebase`
-- 列表：`# / NAME / TAGS / TYPE / Source(Zone, Address, User, Device) / Destination(Zone, Address, Device) / APPLICATION / SERVICE / ACTION / PROFILE / OPTIONS / Rule Usage(...)`；底部 `Add / Delete / Clone / Override / Revert / Enable / Disable / Move / PDF/CSV / Default ...`。
+- 列表：`行号（表头空白） / NAME / TAGS / TYPE / Source(Zone, Address, User, Device) / Destination(Zone, Address, Device) / APPLICATION / SERVICE / ACTION / PROFILE / OPTIONS / Rule Usage(...)`；无选择框列，行点击选择；底部 `Add / Delete / Clone / Override / Revert / Enable / Disable / Move / PDF/CSV / Default ...`。
 - 在无自定义规则时，真实列表显示 `intrazone-default`（行 1）和 `interzone-default`（行 2）两条默认规则。
 - Add 弹窗 1080×384：`General / Source / Destination / Application / Service/URL Category / Actions` 六个页签；General 可见 Name、Rule Type、Description、Tags、Group Rules By Tag、Audit Comment。
 
 ## NAT Policy 真实基线
 
 - 路由：`#policies::vsys1::policies/nat-rulebase`
-- 列表：`# / NAME / TAGS / Original Packet(SOURCE ZONE, DESTINATION ZONE, DESTINATION INTERFACE, SOURCE ADDRESS, DESTINATION ADDRESS, SERVICE) / Translated Packet(SOURCE TRANSLATION, DESTINATION TRANSLATION) / Rule Usage(...)`；动作含 `Add / Delete / Clone / Enable / Disable / Move / PDF/CSV / Default View / Reset Rule Hit Counter / Group / Test Policy Match`。
+- 列表：`行号（表头空白） / NAME / TAGS / Original Packet(SOURCE ZONE, DESTINATION ZONE, DESTINATION INTERFACE, SOURCE ADDRESS, DESTINATION ADDRESS, SERVICE) / Translated Packet(SOURCE TRANSLATION, DESTINATION TRANSLATION) / Rule Usage(...)`；无选择框列，行点击选择；动作含 `Add / Delete / Clone / Enable / Disable / Move / PDF/CSV / Default View / Reset Rule Hit Counter / Group / Test Policy Match`。
 - Add 弹窗 800×384：`General / Original Packet / Translated Packet` 三个页签；General 可见 Name、Description、Tags、Group Rules By Tag、NAT Type、Audit Comment；Translated Packet 默认 Source/Destination Translation Type 均为 `None`。
 - Original Packet 页签字段：Source Zone、Destination Zone、Destination Interface、Source Address、Destination Address、Service。
 

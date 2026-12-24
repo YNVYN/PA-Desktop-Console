@@ -20,7 +20,7 @@
 ## 公共骨架
 
 - `src/renderer/src/pages/classic/CwKit.tsx` + `cwui.css`
-  - CwPageTabs、CwSearchBar、CwGrid（分组表头、选择框、行高 26px）、CwActionBar、CwDialog（居中、标题栏、OK/Cancel 或自定义底部）、CwFormRow，以及字段/字段集/子表/垂直页签等样式。
+  - CwPageTabs、CwSearchBar、CwGrid（分组表头、可选隐藏选择框、逐行可选、行样式、行高 26px）、CwActionBar、CwDialog（居中、标题栏、OK/Cancel 或自定义底部）、CwFormRow，以及字段/字段集/子表/垂直页签等样式。
 - 真实 WebUI 参考流程与截图：`preview-v0.0.6/webui-reference/` 与 `README.md`。
 - 逐页细节：`docs/webui-graphical-pages.md`。
 
@@ -126,7 +126,7 @@
 ## 验证记录
 
 - `.94`（192.168.13.94，PAN-OS 11.1.4）真机 E2E 已验证：IPSec、IKE、BFD、GRE、GP Portal、GP Gateway、Zones、Logical Router、Interfaces、OSPF Timer、Addresses、Address Groups、Service Groups、Services、Tags、Application Groups、Dynamic User Groups、Regions 的创建/编辑/删除和清理。
-- 2026-12-24 新增经典页验证：IKE Crypto / IPSec Crypto 列表、Add、编辑回显、取消与清理；Interfaces 合并 24 个 Ethernet 默认行、动态 IP（Dynamic-PPPoE）、硬件 Link State、Management Profile、Virtual Router、Tag、VLAN/Virtual-Wire（inside）、Security Zone、SD-WAN Profile、Upstream NAT，并验证未配置行 `ethernet1/4` 进入新建弹窗后取消。
+- 2026-12-24 新增经典页验证：IKE Crypto / IPSec Crypto 列表、Add、编辑回显、取消与清理；Interfaces 合并 24 个 Ethernet 默认行、动态 IP（Dynamic-PPPoE）、硬件 Link State、Management Profile、Virtual Router、Tag、VLAN/Virtual-Wire（inside）、Security Zone、SD-WAN Profile、Upstream NAT，并验证未配置行 `ethernet1/4` 进入新建弹窗后取消；Security 默认规则浅黄底、无复选框/不可选、TAGS=none、General 的 Description 文本域与 Group Rules By Tag；NAT 行号列表头空白（行号保留）、General 字段顺序与真实页面一致，临时 `sec-cwv06` 创建、回显和清理通过。
 - 检查命令（全部通过）：
   - `npm run typecheck`
   - `npm test`：74/74

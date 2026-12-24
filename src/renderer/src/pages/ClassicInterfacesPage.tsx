@@ -642,7 +642,7 @@ export function ClassicInterfacesPage(): JSX.Element {
       <div className="cwui-topline">
         <CwSearchBar value={query} onChange={setQuery} count={rows.length} isEnglish={isEnglish} />
       </div>
-      <CwGrid groups={[{ columns }]} rows={rows} rowKey={(row) => row.name} selectedKeys={selectedKeys} onSelectKeys={setSelectedKeys} loading={loading} isEnglish={isEnglish} wrapHeaders />
+      <CwGrid groups={[{ columns }]} rows={rows} rowKey={(row) => row.name} selectedKeys={selectedKeys} onSelectKeys={setSelectedKeys} loading={loading} isEnglish={isEnglish} wrapHeaders showCheckboxes={false} canSelect={(row) => !row.unused} />
       <CwActionBar actions={actions} />
       {creating && createDef ? (
         <CwDialog

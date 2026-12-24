@@ -111,7 +111,7 @@ export function CwTagInput({ value, onChange, suggestions = [], placeholder, isE
   )
 }
 
-export function CwGrid<T>({ groups, rows, rowKey, selectedKeys, onSelectKeys, loading, isEnglish, wrapHeaders = false }: {
+export function CwGrid<T>({ groups, rows, rowKey, selectedKeys, onSelectKeys, loading, isEnglish, wrapHeaders = false, canSelect, rowClassName, showCheckboxes = true }: {
   groups: Array<CwHeaderGroup<T>>
   rows: T[]
   rowKey: (row: T) => string
@@ -120,12 +120,16 @@ export function CwGrid<T>({ groups, rows, rowKey, selectedKeys, onSelectKeys, lo
   loading?: boolean
   isEnglish: boolean
   wrapHeaders?: boolean
+  canSelect?: (row: T) => boolean
+  rowClassName?: (row: T) => string
+  showCheckboxes?: boolean
 }): JSX.Element {
   const flat = groups.flatMap((group) => group.columns)
   const hasGroupedHeader = groups.some((group) => Boolean(group.label))
-  const keys = rows.map(rowKey)
-  const allSelected = keys.length > 0 && keys.every((key) => selectedKeys.includes(key))
-  const toggleAll = (): void => onSelectKeys(allSelected ? [] : keys)
+  const canSelectRow = canSelect ?? (() => true)
+  const selectableKeys = rows.filter(canSelectRow).map(rowKey)
+  const allSelected = selectableKeys.length > 0 && selectableKeys.every((key) => selectedKeys.includes(key))
+  const toggleAll = (): void => onSelectKeys(allSelected ? [] : selectableKeys)
   const toggleRow = (key: string, checked: boolean): void => {
     onSelectKeys(checked ? [...new Set([...selectedKeys, key])] : selectedKeys.filter((item) => item !== key))
   }
@@ -138,17 +142,23 @@ export function CwGrid<T>({ groups, rows, rowKey, selectedKeys, onSelectKeys, lo
   const renderRow = (row: T): JSX.Element => {
     const key = rowKey(row)
     const selected = selectedKeys.includes(key)
+    const selectable = canSelectRow(row)
+    const extraClass = rowClassName ? rowClassName(row) : ''
     return (
-      <tr key={key} className={`cwui-row ${selected ? 'is-selected' : ''}`} onClick={() => selectRow(key)}>
-        <td className="cwui-check-cell" onClick={(event) => event.stopPropagation()}>
-          <input
-            type="checkbox"
-            className="cwui-row-check"
-            checked={selected}
-            aria-label={key}
-            onChange={(event) => toggleRow(key, event.target.checked)}
-          />
-        </td>
+      <tr key={key} className={`cwui-row ${selected ? 'is-selected' : ''} ${extraClass}`.trim()} onClick={() => { if (selectable) selectRow(key) }}>
+        {showCheckboxes ? (
+          <td className="cwui-check-cell" onClick={(event) => event.stopPropagation()}>
+            {selectable ? (
+              <input
+                type="checkbox"
+                className="cwui-row-check"
+                checked={selected}
+                aria-label={key}
+                onChange={(event) => toggleRow(key, event.target.checked)}
+              />
+            ) : null}
+          </td>
+        ) : null}
         {flat.map((column) => (
           <td key={column.key} className={column.key === 'name' ? 'cwui-name-cell' : undefined} style={column.width ? { width: column.width } : undefined}>
             {column.render ? column.render(row) : String((row as Record<string, unknown>)[column.key] ?? '')}
@@ -162,16 +172,18 @@ export function CwGrid<T>({ groups, rows, rowKey, selectedKeys, onSelectKeys, lo
       <div className="cwui-grid-scroll">
         <table className={`cwui-grid ${wrapHeaders ? 'cwui-grid-wrapheaders' : ''}`}>
           <colgroup>
-            <col style={{ width: 30 }} />
+            {showCheckboxes ? <col style={{ width: 30 }} /> : null}
             {flat.map((column) => <col key={column.key} style={column.width ? { width: column.width } : undefined} />)}
           </colgroup>
           <thead>
             {hasGroupedHeader ? (
               <>
                 <tr className="cwui-header-group-row">
-                  <th rowSpan={2} className="cwui-check-head">
-                    <input type="checkbox" className="cwui-row-check" checked={allSelected} aria-label={isEnglish ? 'Select all' : '全选'} onChange={toggleAll} />
-                  </th>
+                  {showCheckboxes ? (
+                    <th rowSpan={2} className="cwui-check-head">
+                      {selectableKeys.length > 0 || rows.length === 0 ? <input type="checkbox" className="cwui-row-check" checked={allSelected} aria-label={isEnglish ? 'Select all' : '全选'} onChange={toggleAll} /> : null}
+                    </th>
+                  ) : null}
                   {groups.map((group, groupIndex) => group.label
                     ? <th key={`${group.label}-${groupIndex}`} colSpan={group.columns.length} className="cwui-group-head">{group.label}</th>
                     : group.columns.map((column) => headerCell(column, 2)))}
@@ -182,18 +194,20 @@ export function CwGrid<T>({ groups, rows, rowKey, selectedKeys, onSelectKeys, lo
               </>
             ) : (
               <tr className="cwui-header-single-row">
-                <th className="cwui-check-head">
-                  <input type="checkbox" className="cwui-row-check" checked={allSelected} aria-label={isEnglish ? 'Select all' : '全选'} onChange={toggleAll} />
-                </th>
+                {showCheckboxes ? (
+                  <th className="cwui-check-head">
+                    {selectableKeys.length > 0 || rows.length === 0 ? <input type="checkbox" className="cwui-row-check" checked={allSelected} aria-label={isEnglish ? 'Select all' : '全选'} onChange={toggleAll} /> : null}
+                  </th>
+                ) : null}
                 {flat.map((column) => headerCell(column))}
               </tr>
             )}
           </thead>
           <tbody>
             {loading ? (
-              <tr><td colSpan={flat.length + 1} className="cwui-grid-empty">{isEnglish ? 'Loading...' : '正在加载...'}</td></tr>
+              <tr><td colSpan={flat.length + (showCheckboxes ? 1 : 0)} className="cwui-grid-empty">{isEnglish ? 'Loading...' : '正在加载...'}</td></tr>
             ) : rows.length === 0 ? (
-              <tr><td colSpan={flat.length + 1} className="cwui-grid-empty" /></tr>
+              <tr><td colSpan={flat.length + (showCheckboxes ? 1 : 0)} className="cwui-grid-empty" /></tr>
             ) : rows.map(renderRow)}
           </tbody>
         </table>

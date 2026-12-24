@@ -633,9 +633,9 @@ export function ClassicNatPolicyPage(): JSX.Element {
   }
 
   const columns = [
-    { key: 'index', label: '#', width: 40, render: (row: NatRow) => String(row.index) },
+    { key: 'index', label: '', width: 40, render: (row: NatRow) => String(row.index) },
     { key: 'name', label: isEnglish ? 'NAME' : '名称', width: 130, render: (row: NatRow) => <button type="button" className="cwui-link" title={row.name} onClick={(event) => { event.stopPropagation(); openEdit(row) }}>{row.name}</button> },
-    { key: 'tags', label: isEnglish ? 'TAGS' : '标记', width: 100, render: (row: NatRow) => row.tags.join(', ') || '—' },
+    { key: 'tags', label: isEnglish ? 'TAGS' : '标记', width: 100, render: (row: NatRow) => row.tags.join(', ') || 'none' },
     { key: 'sourceZone', label: isEnglish ? 'SOURCE ZONE' : '源区域', width: 110, render: (row: NatRow) => row.from.join(', ') || 'any' },
     { key: 'destinationZone', label: isEnglish ? 'DESTINATION ZONE' : '目的区域', width: 110, render: (row: NatRow) => row.to || '—' },
     { key: 'destinationInterface', label: isEnglish ? 'DESTINATION INTERFACE' : '目的接口', width: 130, render: (row: NatRow) => row.toInterface || 'any' },
@@ -678,7 +678,7 @@ export function ClassicNatPolicyPage(): JSX.Element {
       <div className="cwui-topline">
         <CwSearchBar value={query} onChange={setQuery} count={rows.length} isEnglish={isEnglish} />
       </div>
-      <CwGrid groups={groups} rows={rows} rowKey={(row) => row.key} selectedKeys={selectedKeys} onSelectKeys={setSelectedKeys} loading={loading} isEnglish={isEnglish} />
+      <CwGrid groups={groups} rows={rows} rowKey={(row) => row.key} selectedKeys={selectedKeys} onSelectKeys={setSelectedKeys} loading={loading} isEnglish={isEnglish} showCheckboxes={false} />
       <CwActionBar actions={actions} />
       {editor ? (
         <CwDialog
@@ -695,28 +695,19 @@ export function ClassicNatPolicyPage(): JSX.Element {
           {dialogTab === 'general' ? (
             <div className="cwui-form">
               <CwFormRow label={isEnglish ? 'Name' : '名称'}><input id="cw-nat-name" className={`cwui-input ${!editor.name.trim() ? 'is-invalid' : ''}`} value={editor.name} disabled={!editor.isNew} maxLength={63} spellCheck={false} autoComplete="off" onChange={(event) => updateEditor({ name: event.target.value })} /></CwFormRow>
-              <CwFormRow label={isEnglish ? 'Description' : '描述'}><input id="cw-nat-description" className="cwui-input" value={editor.description} maxLength={1024} spellCheck={false} onChange={(event) => updateEditor({ description: event.target.value })} /></CwFormRow>
+              <CwFormRow label={isEnglish ? 'Description' : '描述'}><textarea id="cw-nat-description" className="cwui-input cwui-textarea" value={editor.description} maxLength={1024} spellCheck={false} onChange={(event) => updateEditor({ description: event.target.value })} /></CwFormRow>
               <CwFormRow label={isEnglish ? 'Tags' : '标记'}><CwTagInput value={editor.tags} onChange={(tags) => updateEditor({ tags })} suggestions={options.tag} isEnglish={isEnglish} inputId="cw-nat-tags-input" /></CwFormRow>
-              <CwFormRow label={isEnglish ? 'NAT Type' : 'NAT 类型'}>
-                <select id="cw-nat-type" className="cwui-select" value={editor.natType} onChange={(event) => chooseNatType(event.target.value as NatType)}>
-                  {NAT_TYPES.map((type) => <option key={type} value={type}>{type}</option>)}
-                </select>
-              </CwFormRow>
-              <CwFormRow label={isEnglish ? 'HA Active-Active Binding' : 'HA 活动-活动绑定'}>
-                <select id="cw-nat-ha-binding" className="cwui-select" value={editor.haBinding} onChange={(event) => updateEditor({ haBinding: event.target.value })}>
-                  <option value="primary">primary</option>
-                  <option value="both">both</option>
-                  <option value="0">0</option>
-                  <option value="1">1</option>
-                </select>
-              </CwFormRow>
               <CwFormRow label={isEnglish ? 'Group Rules By Tag' : '按标记分组规则'}>
                 <select id="cw-nat-group-tag" className="cwui-select" value={editor.groupTag} onChange={(event) => updateEditor({ groupTag: event.target.value })}>
                   <option value="">{isEnglish ? 'None' : '无'}</option>
                   {[...new Set([...(editor.groupTag ? [editor.groupTag] : []), ...options.tag])].map((tag) => <option key={tag} value={tag}>{tag}</option>)}
                 </select>
               </CwFormRow>
-              <CwFormRow label=""><label className="cwui-check"><input id="cw-nat-disabled" type="checkbox" checked={editor.disabled} onChange={(event) => updateEditor({ disabled: event.target.checked })} /><span>{isEnglish ? 'Disable this rule' : '停用此策略'}</span></label></CwFormRow>
+              <CwFormRow label={isEnglish ? 'NAT Type' : 'NAT 类型'}>
+                <select id="cw-nat-type" className="cwui-select" value={editor.natType} onChange={(event) => chooseNatType(event.target.value as NatType)}>
+                  {NAT_TYPES.map((type) => <option key={type} value={type}>{type}</option>)}
+                </select>
+              </CwFormRow>
             </div>
           ) : null}
           {dialogTab === 'original' ? (
