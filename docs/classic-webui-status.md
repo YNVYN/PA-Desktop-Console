@@ -126,7 +126,7 @@
 - `.94`（192.168.13.94，PAN-OS 11.1.4）真机 E2E 已验证：IPSec、IKE、BFD、GRE、GP Portal、GP Gateway、Zones、Logical Router、Interfaces、OSPF Timer、Addresses、Address Groups、Service Groups、Services、Tags、Application Groups、Dynamic User Groups、Regions 的创建/编辑/删除和清理。
 - 检查命令（全部通过）：
   - `npm run typecheck`
-  - `npm test`：72/72
+  - `npm test`：74/74
   - `npm run build`
   - i18n 提取：缺失 0/0
   - PAN-OS 版本门控：10.1（模拟）与 11.1.4（真机）E2E 通过
