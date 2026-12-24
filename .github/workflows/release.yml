@@ -69,7 +69,7 @@ jobs:
         run: |
           $ErrorActionPreference = 'Stop'
           $version = (Get-Content package.json -Raw | ConvertFrom-Json).version
-          $nsisName = "PA-Desktop-Console-$version-win-x64.exe"
+          $nsisName = "PA-Desktop-Console-${version}-win-x64.exe"
           $required = @(
             "release/$nsisName",
             "release/$nsisName.blockmap",
@@ -93,12 +93,12 @@ jobs:
         run: |
           $ErrorActionPreference = 'Stop'
           $version = (Get-Content package.json -Raw | ConvertFrom-Json).version
-          $nsisName = "PA-Desktop-Console-$version-win-x64.exe"
+          $nsisName = "PA-Desktop-Console-${version}-win-x64.exe"
           $blockmapName = "$nsisName.blockmap"
-          $msiName = "PA-Desktop-Console-$version-win-x64.msi"
-          $zipName = "PA-Desktop-Console-$version-win-x64-portable.zip"
+          $msiName = "PA-Desktop-Console-${version}-win-x64.msi"
+          $zipName = "PA-Desktop-Console-${version}-win-x64-portable.zip"
 
-          $stage = "release/portable/PA-Desktop-Console-$version-win-x64"
+          $stage = "release/portable/PA-Desktop-Console-${version}-win-x64"
           Remove-Item -Recurse -Force release/portable -ErrorAction SilentlyContinue
           New-Item -ItemType Directory -Force -Path $stage | Out-Null
           Copy-Item -Path 'release/win-unpacked/*' -Destination $stage -Recurse -Force
@@ -140,7 +140,7 @@ jobs:
         run: |
           $ErrorActionPreference = 'Stop'
           $version = (Get-Content package.json -Raw | ConvertFrom-Json).version
-          $manualTag = "v$version-msi"
+          $manualTag = "v${version}-msi"
 
           $mainNotes = @(
             "PA Desktop Console $version 由 GitHub Actions 在 windows-latest 上构建并自动发布。",
@@ -151,15 +151,15 @@ jobs:
             "- 安装 NSIS 版后，后续更新由 electron-updater 处理，并沿用当前安装目录。",
             "",
             "## Windows 下载",
-            "- **自动更新版（NSIS）**：`$env:NSIS_NAME`",
-            "- **手动安装版（MSI）**：[v$version-msi](https://github.com/YNVYN/PA-Desktop-Console/releases/tag/$manualTag)（单独的 pre-release；不在本 Release 资产中）",
-            "- **免安装版**：`$env:PORTABLE_ZIP`（手动更新）",
-            "- 每个产物提供同名 `.sha256`；NSIS 另含 `$env:BLOCKMAP_NAME` 与 `latest.yml`。",
+            "- **自动更新版（NSIS）**：$env:NSIS_NAME",
+            "- **手动安装版（MSI）**：[$manualTag](https://github.com/YNVYN/PA-Desktop-Console/releases/tag/$manualTag)（单独的 pre-release；不在本 Release 资产中）",
+            "- **免安装版**：$env:PORTABLE_ZIP（手动更新）",
+            "- 每个产物提供同名 .sha256；NSIS 另含 $env:BLOCKMAP_NAME 与 latest.yml。",
             "",
             "## SHA-256",
-            "- `$env:NSIS_NAME`：$env:NSIS_SHA",
-            "- `$env:MSI_NAME`：$env:MSI_SHA",
-            "- `$env:PORTABLE_ZIP`：$env:PORTABLE_ZIP_SHA",
+            "- $env:NSIS_NAME：$env:NSIS_SHA",
+            "- $env:MSI_NAME：$env:MSI_SHA",
+            "- $env:PORTABLE_ZIP：$env:PORTABLE_ZIP_SHA",
             "",
             "## 说明",
             "- 自动更新：NSIS 安装版使用 electron-updater，支持应用内检查、下载、校验、安装并重启。",
@@ -183,7 +183,7 @@ jobs:
             "PA Desktop Console $version MSI（手动安装包）",
             "",
             "## 下载",
-            "- `$env:MSI_NAME`",
+            "- $env:MSI_NAME",
             "- SHA-256：$env:MSI_SHA",
             "",
             "## 说明",
@@ -205,7 +205,7 @@ jobs:
           $ErrorActionPreference = 'Stop'
           $version = (Get-Content package.json -Raw | ConvertFrom-Json).version
           $tag = $env:GITHUB_REF_NAME
-          $msiTag = "$tag-msi"
+          $msiTag = "${tag}-msi"
           $title = "PA Desktop Console $version MSI (Manual)"
           $notes = 'release/MSI_RELEASE_NOTES.md'
           $assets = @(
