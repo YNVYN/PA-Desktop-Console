@@ -1,0 +1,72 @@
+export interface SetupTabGroup {
+  key: string
+  title: string
+  titleZh: string
+  match: (label: string) => boolean
+}
+
+/**
+ * PAN-OS Device > Setup groups its sub-pages under top-level tabs. Keep the
+ * same grouping for both native and classic setup pages.
+ */
+export const SETUP_TAB_GROUPS: SetupTabGroup[] = [
+  {
+    key: 'management',
+    title: 'Management',
+    titleZh: '管理',
+    match: (label) =>
+      /^(Management|General Settings|Authentication|Panorama|Service Route|SNMP Setup|SSH Profile|Secure Communication|Message and Banner|Password Complexity|AutoFocus|Logging Service|Edge Service Settings)/i.test(
+        label
+      )
+  },
+  {
+    key: 'services',
+    title: 'Services',
+    titleZh: '服务',
+    match: (label) => /^Services/i.test(label)
+  },
+  {
+    key: 'telemetry',
+    title: 'Telemetry',
+    titleZh: '遥测',
+    match: (label) => /^Telemetry/i.test(label)
+  },
+  {
+    key: 'content-id',
+    title: 'Content-ID',
+    titleZh: '内容识别',
+    match: (label) => /^Content-ID/i.test(label)
+  },
+  {
+    key: 'wildfire',
+    title: 'WildFire',
+    titleZh: 'WildFire',
+    match: (label) => /^WildFire/i.test(label)
+  },
+  {
+    key: 'session',
+    title: 'Session',
+    titleZh: '会话',
+    match: (label) =>
+      /^(Session|TCP Settings|VPN Session Settings|Jumbo Frame|NAT|NAT64|IPv6 Rate Limit|SSL Decryption)/i.test(
+        label
+      )
+  },
+  {
+    key: 'hsm',
+    title: 'HSM',
+    titleZh: 'HSM',
+    match: (label) => /^HSM/i.test(label)
+  },
+  {
+    key: 'ace',
+    title: 'ACE',
+    titleZh: 'ACE',
+    match: (label) => /^ACE/i.test(label)
+  }
+]
+
+export function setupGroupKey(label: string): string {
+  const matched = SETUP_TAB_GROUPS.find((group) => group.match(label))
+  return matched?.key ?? 'management'
+}

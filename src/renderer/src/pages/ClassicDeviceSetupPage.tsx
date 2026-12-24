@@ -1,0 +1,80 @@
+import type { JSX } from 'react'
+import { useEffect, useMemo, useState } from 'react'
+import { useApp } from '../lib/app-context'
+import { SETUP_TAB_GROUPS, setupGroupKey } from '../lib/deviceSetupGroups'
+import { findWebUiPage, schemaPathToSteps } from '../lib/webuiConfig'
+import { WebUiScopeEditor } from './WebUiScopeEditor'
+import { CwPageTabs } from './classic/CwKit'
+import './classic/cwui.css'
+
+export function ClassicDeviceSetupPage(): JSX.Element {
+  const { language, session } = useApp()
+  const isEnglish = language === 'en'
+  const vsys = (session.vsys ?? '').trim() || 'vsys1'
+  const page = useMemo(() => findWebUiPage('device/setup'), [])
+  const scopes = useMemo(() => {
+    if (!page) return []
+    return (page.scopes ?? []).flatMap((scope) => {
+      const steps = schemaPathToSteps(scope.schema, vsys)
+      if (!steps) return []
+      return [{
+        label: isEnglish ? scope.label : scope.labelZh || scope.label,
+        schema: scope.schema,
+        steps,
+        groupKey: setupGroupKey(scope.label)
+      }]
+    })
+  }, [isEnglish, page, vsys])
+  const groups = useMemo(
+    () => SETUP_TAB_GROUPS
+      .map((group) => ({ ...group, scopes: scopes.filter((scope) => scope.groupKey === group.key) }))
+      .filter((group) => group.scopes.length > 0),
+    [scopes]
+  )
+  const [selectedGroup, setSelectedGroup] = useState('management')
+  const [selected, setSelected] = useState(0)
+
+  useEffect(() => {
+    if (groups.length > 0 && !groups.some((group) => group.key === selectedGroup)) {
+      setSelectedGroup(groups[0].key)
+      setSelected(0)
+    }
+  }, [groups, selectedGroup])
+
+  const activeGroup = groups.find((group) => group.key === selectedGroup) ?? groups[0]
+  const visibleScopes = activeGroup?.scopes ?? []
+  const active = visibleScopes[Math.min(selected, Math.max(visibleScopes.length - 1, 0))]
+  if (!page || !active) {
+    return (
+      <div className="cwui-page cwui-device-setup-page">
+        <div className="cwui-banner cwui-banner-error">
+          {isEnglish ? 'Unable to map the Device Setup page to a configuration scope.' : '无法将 Device Setup 页面映射到配置作用域。'}
+        </div>
+      </div>
+    )
+  }
+
+  return (
+    <div className="cwui-page cwui-device-setup-page">
+      <CwPageTabs
+        items={groups.map((group) => ({ key: group.key, label: isEnglish ? group.title : group.titleZh }))}
+        active={activeGroup?.key ?? selectedGroup}
+        onChange={(key) => { setSelectedGroup(key); setSelected(0) }}
+      />
+      {visibleScopes.length > 1 ? (
+        <CwPageTabs
+          items={visibleScopes.map((scope, index) => ({ key: String(index), label: scope.label }))}
+          active={String(selected)}
+          onChange={(key) => setSelected(Number(key))}
+        />
+      ) : null}
+      <WebUiScopeEditor
+        key={`${page.id}:${active.schema}`}
+        pageId={`${page.id}:${active.schema}`}
+        scopeLabel={active.label}
+        steps={active.steps}
+        classic
+      />
+    </div>
+  )
+}

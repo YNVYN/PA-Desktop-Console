@@ -595,3 +595,5 @@
 .cwui-grid tbody tr.is-default-rule { background: #fff7d6; }
 .cwui-grid tbody tr.is-default-rule:hover { background: #fff2c4; }
 .cwui-default-rule-cog { display: inline-flex; align-items: center; margin-left: 4px; color: #8a9299; vertical-align: -2px; }
+.cwui-device-setup-page .cwui-page-tabs + .cwui-page-tabs { overflow-x: auto; overflow-y: hidden; scrollbar-width: thin; }
+.cwui-device-setup-page .cwui-page-tabs + .cwui-page-tabs .cwui-page-tab { flex: 0 0 auto; }

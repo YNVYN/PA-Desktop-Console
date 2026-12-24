@@ -6,6 +6,7 @@
 - Classic mode gains dedicated IKE Crypto and IPSec Crypto pages using the real WebUI list columns and dialog structure: ordered multi-value lists with Add/Delete/Move Up/Move Down, Timer fields, ESP/AH mode switching, and the real names/layout for the profile lists.
 
 ### Changed
+- Classic Device Setup now uses the real top-level groups (Management, Services, Telemetry, Content-ID, WildFire, Session, HSM, ACE) with a scrollable second-level scope tab bar, sharing the grouping rules with native mode.
 - Classic Security and NAT align closer to the real WebUI: Security default rules use the pale-yellow default styling, are non-selectable, show a default-rule gear and `none` tags; the Security General tab gains the Description textarea, Group Rules By Tag, and `universal (default)` labeling. NAT keeps the real row-number column with its blank header, removes the extra HA/Disabled form fields while preserving their data, and uses the real General field order. Security/NAT/Interfaces/crypto lists now hide the checkbox column where the real WebUI has none and select rows by click.
 - Classic Interfaces now merges PA-VM Ethernet default rows from the completion API (1/1–1/24), populates Management Profile, Link State, dynamic IP modes, Virtual Router, Tag, VLAN/Virtual-Wire, Security Zone, SD-WAN profile and Upstream NAT, and attaches interface-type icons. Empty rows can be opened to create the interface.
 

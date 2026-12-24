@@ -2,6 +2,7 @@ import type { JSX } from 'react'
 import { ClassicIpsecTunnelsPage } from './ClassicIpsecTunnelsPage'
 import { ClassicIkeGatewaysPage } from './ClassicIkeGatewaysPage'
 import { ClassicIkeCryptoProfilesPage, ClassicIpsecCryptoProfilesPage } from './ClassicCryptoProfilesPage'
+import { ClassicDeviceSetupPage } from './ClassicDeviceSetupPage'
 import { ClassicGlobalProtectPortalsPage } from './ClassicGlobalProtectPortalsPage'
 import { ClassicGlobalProtectGatewaysPage } from './ClassicGlobalProtectGatewaysPage'
 import { ClassicBfdProfilesPage } from './ClassicBfdProfilesPage'
@@ -76,6 +77,7 @@ const CLASSIC_WEBUI_PAGES = new Set<string>([
   'network/network-profiles/ike-gateways',
   'network/network-profiles/ike-crypto',
   'network/network-profiles/ipsec-crypto',
+  'device/setup',
   'network/global-protect/portals',
   'network/global-protect/gateways',
   'network/routing/routing-profiles/bfd',
@@ -152,6 +154,7 @@ export function ClassicWebUiConfigPage({ pageId }: { pageId: string }): JSX.Elem
   if (pageId === 'network/network-profiles/ike-gateways') return <ClassicIkeGatewaysPage />
   if (pageId === 'network/network-profiles/ike-crypto') return <ClassicIkeCryptoProfilesPage />
   if (pageId === 'network/network-profiles/ipsec-crypto') return <ClassicIpsecCryptoProfilesPage />
+  if (pageId === 'device/setup') return <ClassicDeviceSetupPage />
   if (pageId === 'network/global-protect/portals') return <ClassicGlobalProtectPortalsPage />
   if (pageId === 'network/global-protect/gateways') return <ClassicGlobalProtectGatewaysPage />
   if (pageId === 'network/routing/routing-profiles/bfd') return <ClassicBfdProfilesPage />

@@ -57,7 +57,7 @@
 
 - Policies：QoS、策略型转发（PBF）、解密、隧道检测、应用替代、身份验证、DoS、SD-WAN 规则页。
 - Objects：Applications、Application Filters、Dynamic User Groups、Devices、HIP Objects/Profiles、Custom Objects、Authentication、Decryption、SD-WAN Profiles。
-- Network / Device：Routing Profiles 剩余部分（BGP 认证/AFI/阻尼、Filters、认证/重分发）、DHCP、DNS Proxy、Proxy、GlobalProtect MDM/无客户端页面、QoS、LLDP、Network Profiles、Device Setup 各页、HA、Admin、Certificates、Log Settings、Server Profiles 等。
+- Network / Device：Routing Profiles 剩余部分（BGP 认证/AFI/阻尼、Filters、认证/重分发）、DHCP、DNS Proxy、Proxy、GlobalProtect MDM/无客户端页面、QoS、LLDP、Network Profiles、Device Setup 的字段级布局、HA、Admin、Certificates、Log Settings、Server Profiles 等。
 
 这些页面仍可通过通用列表/表单新增、编辑、复制与删除，并受益于名称校验与去技术化展示；其对象专属交互将在后续版本继续逐页补充。
 
@@ -348,6 +348,11 @@
   - 弹窗 550px：Name、Description、Type（URL List / Category Match）、站点多行文本（每行一个 URL/域/主机名，最多 255 字符/条）；
   - `.94` 验证 `urlcat-v2-v06`（URL List，`example.com/`、`*.example.org/`、`max.example.net/path`）创建、编辑回显、删除与清理；配置写入 `profiles/custom-url-category`；
   - 已知差异：站点使用多行文本而非真实 SITES 网格 + Add/Delete/Import/Export；未实现 Append trailing slash 提醒与 URL Category Exceptions；`Category Match` 类型可选但站点/类别语义未在真机验证（仅按同一 list 字段保存）；MATCH 列是本页预览，不是真实完整匹配表达式；未合成真实页面的预定义行。
+- 页面专属升级：`device/setup`（`ClassicDeviceSetupPage.tsx`）：
+  - 复用 `src/renderer/src/lib/deviceSetupGroups.ts` 的分组，按 `Management / Services / Telemetry / Content-ID / WildFire / Session / HSM / ACE` 8 个顶层页签组织；组内 scope 用第二行 `CwPageTabs` 切换，可横向滚动；
+  - 内容复用 classic `WebUiScopeEditor`；与原生 `WebUiConfigPage` 共用同一套分组匹配，避免两套规则漂移；
+  - `.94` E2E：Device > Setup 进入经典页，Management 组显示 15 个 scope 页签，服务、遥测、内容识别、WildFire、会话、HSM、ACE 组页签可见；
+  - 已知差异：仍是 scope/schema 表单，不是真实 Setup 的复合 Management 面板与字段级布局；真实页面的二级页签拆分、Test/导入导出与部分运行时条件尚未实现。
 - 页面专属升级：`device/server-profile/syslog`（`ClassicSyslogProfilePage.tsx`）：
   - 列表：`NAME / LOCATION / Servers(NAME, SYSLOG SERVER, TRANSPORT, PORT, FORMAT, FACILITY)`，按 server 展开；底部 `Add / Delete / Clone / PDF-CSV`；
   - 弹窗 800px（真实 650），2 个页签：服务器、自定义日志格式；服务器页 Name + 服务器表（inline 编辑：NAME、SYSLOG SERVER、TRANSPORT UDP/TCP/SSL、PORT、FORMAT BSD/IETF、FACILITY LOG_USER/LOG_LOCAL0-7）；自定义日志格式页含 14 个 LOG TYPE 输入（Config/System/Threat/Traffic/URL/Data/WildFire/Tunnel/Authentication/User-ID/HIP Match/GlobalProtect/Iptag/Decryption）及 Escaping（Escaped Characters、Escape Character）；
