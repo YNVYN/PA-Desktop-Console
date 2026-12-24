@@ -719,6 +719,8 @@ export interface UpdateState {
   status: UpdateStatus
   currentVersion: string
   autoCheck: boolean
+  /** MSI/portable/development installs can check for updates but must be installed manually. */
+  manualOnly: boolean
   latestVersion?: string
   releaseName?: string
   releaseUrl?: string

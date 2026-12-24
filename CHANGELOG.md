@@ -1,5 +1,16 @@
 # Changelog
 
+## [0.0.8] - 2026-12-24
+
+### Changed
+- Windows auto-update now uses the conventional `electron-builder` NSIS target plus `electron-updater`. The main release contains the NSIS installer, `latest.yml` and `.blockmap`; checking, downloading, verification and `quitAndInstall` run through electron-updater's tested NSIS flow.
+- MSI remains available as a manual-download installer, published separately as a pre-release (`v<version>-msi`) so the broken 0.0.6/0.0.7 update selector cannot pick it. MSI and portable builds can check for a newer version but do not perform in-app download/install.
+- The MSI directory browser now uses a native Windows `IFileOpenDialog` folder picker instead of WiX `BrowseDlg`, avoiding the long unresponsive delay while Windows enumerates volumes/network drives. All UI events keep explicit conditions to avoid 2819.
+
+### Upgrade notes
+- Users on 0.0.6 or 0.0.7 must install 0.0.8 manually once. The installed old updater cannot be fixed remotely.
+- NSIS installs auto-update from 0.0.8 onward and preserve the selected installation directory through the NSIS `InstallLocation` registry entry.
+
 ## [0.0.7] - 2026-12-24
 
 ### Added
@@ -10,7 +21,7 @@
 - Added per-page option research reports under `docs/option-research/` and the PAN-OS version compatibility matrix.
 
 ### Fixed
-- Windows in-app updates now keep the current installation directory after UAC elevation by marking the MSI `APPLICATIONFOLDER` directory property as secure (`SecureCustomProperties`). Without this, updates could fall back to the default `C:\Program Files` location.
+- MSI metadata for preserving the installation directory (`APPLICATIONFOLDER` in `SecureCustomProperties`) was added in 0.0.7. The MSI in-app launch path remained unreliable under UAC and is superseded by the NSIS + electron-updater flow in 0.0.8.
 - Fixed classic-mode modal stacking so security-policy confirmation dialogs are no longer hidden behind configuration dialogs.
 - Unified configuration write feedback (candidate change / local record / refresh), tag colors and editing, and multi-level navigation, icons, current-location breadcrumbs and return paths.
 

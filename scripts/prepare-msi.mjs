@@ -43,6 +43,7 @@ const fragmentUi = uiSource
   .trim()
   .replace('__INSTALL_BACKDROP__', wixPath('build/msi/install-backdrop.bmp'))
   .replace('__EXIT_BACKDROP__', wixPath('build/msi/exit-backdrop.bmp'))
+  .replace('__FOLDER_PICKER_DLL__', wixPath('build/msi/PdcFolderPicker.dll'))
   .replace(/__PRODUCT_NAME__/g, '${productName}')
 
 let template = fs.readFileSync(templatePath, 'utf8')

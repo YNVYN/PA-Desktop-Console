@@ -1,6 +1,6 @@
 import type { JSX } from 'react'
 import { useEffect, useState } from 'react'
-import { CloudDownload, Download, X } from 'lucide-react'
+import { CloudDownload, Download, ExternalLink, X } from 'lucide-react'
 import type { UpdateState } from '@shared/types'
 import { messageOf, unwrap } from '../lib/api'
 import { Button } from './ui'
@@ -11,6 +11,7 @@ export function UpdateCenter(): JSX.Element | null {
   const [dismissedVersion, setDismissedVersion] = useState('')
   const [installing, setInstalling] = useState(false)
   const [localError, setLocalError] = useState('')
+  const [startingDownload, setStartingDownload] = useState(false)
 
   useEffect(() => {
     let active = true
@@ -55,6 +56,19 @@ export function UpdateCenter(): JSX.Element | null {
     }
   }
 
+  const download = async (): Promise<void> => {
+    setStartingDownload(true)
+    setLocalError('')
+    try {
+      const next = await unwrap(window.pa.downloadUpdate())
+      setState(next)
+    } catch (error) {
+      setLocalError(messageOf(error))
+    } finally {
+      setStartingDownload(false)
+    }
+  }
+
   return (
     <aside className="update-center" aria-live="polite">
       <div className="update-center-head">
@@ -76,7 +90,16 @@ export function UpdateCenter(): JSX.Element | null {
         ) : null}
       </div>
 
-      {state.status === 'available' || state.status === 'downloading' ? (
+      {state.status === 'available' ? (
+        <div className="update-center-row">
+          <span>
+            {state.manualOnly
+              ? '当前为 MSI/便携手动安装版，请前往下载页面获取新版本。'
+              : '新版本已发布，可在设置中或此处下载更新。'}
+          </span>
+        </div>
+      ) : null}
+      {state.status === 'downloading' ? (
         <>
           <div className="update-center-row">
             <span>正在下载更新</span>
@@ -98,6 +121,40 @@ export function UpdateCenter(): JSX.Element | null {
         </div>
       ) : null}
       {error ? <div className="update-center-error">{error}</div> : null}
+      {state.status === 'available' ? (
+        <div className="update-center-actions">
+          <Button
+            size="sm"
+            variant="ghost"
+            onClick={() => setDismissedVersion(version)}
+            disabled={startingDownload}
+          >
+            稍后
+          </Button>
+          {state.manualOnly ? (
+            <Button
+              size="sm"
+              variant="primary"
+              icon={<ExternalLink size={14} />}
+              disabled={!state.releaseUrl}
+              onClick={() => void window.pa.openExternal(state.releaseUrl as string)}
+            >
+              下载页面
+            </Button>
+          ) : (
+            <Button
+              size="sm"
+              variant="primary"
+              icon={<Download size={14} />}
+              loading={startingDownload}
+              disabled={startingDownload}
+              onClick={() => void download()}
+            >
+              下载更新
+            </Button>
+          )}
+        </div>
+      ) : null}
       {state.status === 'ready' ? (
         <div className="update-center-actions">
           <Button

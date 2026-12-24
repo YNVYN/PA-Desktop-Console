@@ -134,13 +134,14 @@ export function UpdateSettingsCard(): JSX.Element {
   const downloadedBytes = state?.downloadedBytes ?? 0
   const totalBytes = state?.totalBytes
   const error = localError || state?.error || ''
+  const manualOnly = state?.manualOnly === true
 
   return (
     <section className="card settings-card update-settings-card">
       <div className="card-heading">
         <div>
           <h3>应用更新</h3>
-          <p>通过 GitHub Releases 检查并下载更新。</p>
+          <p>通过 GitHub Releases 检查更新。</p>
         </div>
         <CloudDownload size={20} />
       </div>
@@ -156,6 +157,12 @@ export function UpdateSettingsCard(): JSX.Element {
           <span>最新版本</span>
           <strong>v{state.latestVersion}</strong>
         </div>
+      ) : null}
+
+      {manualOnly ? (
+        <Notice tone="info">
+          当前为 MSI 或便携手动安装版，不支持应用内下载和安装。请使用“下载页面”手动获取新版本。
+        </Notice>
       ) : null}
 
       {status === 'downloading' ? (
@@ -179,8 +186,8 @@ export function UpdateSettingsCard(): JSX.Element {
           </div>
         </div>
       ) : null}
-      {status === 'ready' ? (
-        <div className="settings-hint">更新已下载并通过 SHA-256 校验，可安装并重启。</div>
+      {status === 'ready' && !manualOnly ? (
+        <div className="settings-hint">更新已下载并通过完整性校验，可安装并重启。</div>
       ) : null}
       {status === 'installing' ? <div className="settings-hint">正在启动安装程序…</div> : null}
       {error ? <Notice tone="danger">{error}</Notice> : null}
@@ -193,7 +200,11 @@ export function UpdateSettingsCard(): JSX.Element {
           label="自动检查更新"
         />
       </div>
-      <div className="settings-hint">启动时及每 6 小时检查；发现新版本后可手动下载，下载完成并校验后确认安装。</div>
+      <div className="settings-hint">
+        {manualOnly
+          ? '当前版本不参与应用内安装；仍可检查新版本，并通过下载页面手动获取。'
+          : '启动时及每 6 小时检查；发现新版本后可手动下载，下载完成并校验后确认安装。'}
+      </div>
 
       <div className="settings-actions">
         <Button
@@ -205,7 +216,7 @@ export function UpdateSettingsCard(): JSX.Element {
         >
           检查更新
         </Button>
-        {status === 'available' ? (
+        {status === 'available' && !manualOnly ? (
           <Button
             variant="primary"
             icon={<Download size={16} />}
@@ -227,7 +238,7 @@ export function UpdateSettingsCard(): JSX.Element {
             取消下载
           </Button>
         ) : null}
-        {status === 'ready' ? (
+        {status === 'ready' && !manualOnly ? (
           <Button
             variant="primary"
             icon={<Download size={16} />}
@@ -244,7 +255,7 @@ export function UpdateSettingsCard(): JSX.Element {
             icon={<ExternalLink size={16} />}
             onClick={() => void window.pa.openExternal(state.releaseUrl as string)}
           >
-            Release 页面
+            {manualOnly ? '下载页面' : 'Release 页面'}
           </Button>
         ) : null}
       </div>

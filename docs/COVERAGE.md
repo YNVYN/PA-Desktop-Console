@@ -77,6 +77,6 @@ WebUI 菜单共 132 个叶页面：120 个配置页中，117 个由 schema 生�
 | 能力 | 说明 |
 | --- | --- |
 | 网络代理 | HTTP、HTTPS、SOCKS5；按 API、SSH、Web UI、应用更新分别启用 |
-| 应用更新 | GitHub Releases 检查、自动检查开关、并发分段下载、SHA-256 校验、安装并重启 |
+| 应用更新 | GitHub Releases 检查、自动检查开关、electron-updater 下载与 SHA-512 校验、NSIS 安装并重启；MSI/便携版手动下载 |
 | 原生侧栏 | 按 Web UI 分类组织，大类与子类可折叠 |
 - 动态消息和活动记录中的标题值会一并本地化。

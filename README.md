@@ -87,8 +87,10 @@ PA Desktop Console（PDC）是面向 Windows 的 Palo Alto Networks PAN-OS 防�
 
 - 通过 **GitHub Releases** 检查最新稳定版（[PA-Desktop-Console](https://github.com/YNVYN/PA-Desktop-Console)）。
 - 默认开启自动检查更新：启动后检查，并每 6 小时检查一次；可在设置中关闭自动检查，仍可手动检查。
-- 检查更新后由用户手动点击“下载更新”，下载显示进度并支持取消；完成后校验 **SHA-256**，再确认“安装并重启”。
-- 更新安装保留当前应用所在目录；MSI 将 `APPLICATIONFOLDER` 标记为安全属性，UAC 提权后仍沿用当前安装路径；检查和下载可单独选择是否走代理。
+- **自动更新版（NSIS 安装包）** 使用 `electron-updater`：发现新版本后由用户点击“下载更新”，显示进度并支持取消；下载完成后按 `latest.yml` 的 SHA-512 校验，再确认“安装并重启”。安装流程沿用 NSIS 安装器及当前安装目录，按所有用户安装。
+- **MSI 与便携版是手动安装版**：可以检查新版本，但不提供应用内下载和安装；界面会引导到对应下载页面。MSI 安装器使用 Windows 原生文件夹选择器，按所有用户安装。
+- **0.0.6 / 0.0.7 的旧更新器无法远程修复**：必须手动安装一次 0.0.8；从 0.0.8 起，自动更新只对 NSIS 安装版生效。
+- 更新检查与下载会使用“代理 → 应用更新”的代理设置。
 
 ### API 工作台与 API 工具
 
@@ -117,22 +119,27 @@ PA Desktop Console（PDC）是面向 Windows 的 Palo Alto Networks PAN-OS 防�
 
 从 [GitHub Releases](https://github.com/YNVYN/PA-Desktop-Console/releases/latest) 下载：
 
-- **MSI 安装包**：`PA-Desktop-Console-<version>-win-x64.msi`
-  - 简体中文现代化单页安装流程：选择安装目录后直接安装，完成页可立即运行。
-  - 目录浏览使用 WiX 标准 `BrowseDlg` 目录选择对话框（通过 `_BrowseProperty` 绑定当前安装目录）；按所有用户安装，创建桌面与开始菜单快捷方式。
-- **免安装版**：`PA-Desktop-Console-<version>-win-x64-portable.zip`，解压后运行 `PA Desktop Console.exe`。
+- **NSIS 自动更新安装包（推荐）**：`PA-Desktop-Console-<version>-win-x64.exe`
+  - 简体中文 assisted 安装流程；可选择安装目录，按所有用户安装，创建桌面与开始菜单快捷方式。
+  - 支持应用内检查、下载、校验、安装并重启；后续更新沿用当前安装目录。
+  - 同时提供 `latest.yml` 与 `.blockmap`，由 `electron-updater` 使用。
+- **MSI 手动安装包**：`PA-Desktop-Console-<version>-win-x64.msi`
+  - 单独发布在 `v<version>-msi` pre-release 中，避免 0.0.6/0.0.7 的旧更新器误选 MSI。
+  - 简体中文单页安装流程；按所有用户安装；目录选择使用 Windows 原生 `IFileOpenDialog` 文件夹选择器，不再使用会长时间枚举磁盘的 WiX `BrowseDlg`。
+  - 手动安装版，不参与应用内自动更新。
+- **免安装版**：`PA-Desktop-Console-<version>-win-x64-portable.zip`，解压后运行 `PA Desktop Console.exe`；手动更新。
 - 每个产物均提供同名 `.sha256` 文件。
 
-> **0.0.7 发布说明**：原生与经典模式新增/完善多类配置页面，加入 PAN-OS 10.1/11.1/12.1/12.2 版本门控，并修复自动更新安装时 UAC 提权导致安装目录回退到默认盘的问题。详细变更见 [CHANGELOG.md](CHANGELOG.md)。
+> **0.0.8 更新方案变更**：0.0.6 / 0.0.7 的 MSI 自动更新器在 Windows 等待 UAC 时会提前退出，导致安装程序没有出现。0.0.8 起自动更新改用 **NSIS + electron-updater**，MSI 保留为手动安装包。**0.0.6 / 0.0.7 用户需要手动安装一次 0.0.8**；安装 NSIS 版后，后续更新会自动沿用当前目录和安装版流程。
 >
-> **0.0.6 重发说明**：修复 MSI 安装页“浏览...”按钮问题。最终版本改用 WiX 标准 `BrowseDlg`，并为自定义 UI 事件补上显式触发条件，修复点击浏览时的 **2819** 错误；旧的自定义文件夹选择 DLL 已移除。已下载旧 0.0.6 安装包的用户请重新下载。
+> **0.0.6 重发说明（历史）**：修复 MSI 安装页“浏览...”按钮问题。0.0.8 已改用原生文件夹选择器，替代 WiX `BrowseDlg`。
 
 体积优化：发布包仅保留 Electron 的 `zh-CN` 与 `en-US` 语言资源，Windows 便携包使用最高压缩级别重新打包；相较早期版本可减少语言资源占用（完整安装仍需 Electron 运行时）。
 
 说明：
 
 - 发布包未做代码签名，Windows SmartScreen 可能提示“未知发布者”。
-- 支持应用内检查更新、手动下载与保留原目录安装（见“应用更新”）。
+- NSIS 自动更新版支持应用内检查、下载、安装并重启；MSI 与便携版为手动安装包（见“应用更新”）。
 - 设置页提供“默认启动风格”（原生 / 经典，下次启动生效）与“首页展示”自定义；快捷入口可从全部 120 个配置页面中搜索选择，数据概览卡片可单独开关；卡片布局使用双列瀑布流，避免不同高度卡片留出空白。
 - 首次连接默认不校验自签名证书；生产环境应为设备安装受信任证书后开启证书校验。
 - 详情与校验值见对应 Release Notes。
@@ -144,7 +151,7 @@ PA Desktop Console（PDC）是面向 Windows 的 Palo Alto Networks PAN-OS 防�
 - 管理员登录密码不写入磁盘；API Key、可选 SSH 凭据与可选代理密码使用 Electron `safeStorage` 加密后保存在当前用户目录。
 - 常用命令以明文保存，界面中提示不要写入敏感信息。
 - 原版 Web UI 使用独立内存会话，仅允许导航到当前设备地址，并按配置进入代理。
-- 更新仅从 GitHub Releases 获取，下载后校验发布附带的 SHA-256；CI 与发布工作流在打包前运行敏感信息扫描。
+- 更新仅从 GitHub Releases 获取，由 `electron-updater` 按 `latest.yml` 中的 SHA-512 校验；CI 与发布工作流在打包前运行敏感信息扫描。
 - API 工作台会原样发送 XML，可能绕过原生表单校验；写入后需单独 Commit。
 - 不包含遥测、广告或第三方统计。
 
@@ -159,13 +166,13 @@ npm test
 npm run dev          # 开发模式
 npm run build        # 构建 main / preload / renderer 到 out/
 npm run pack:win     # 生成 release/win-unpacked
-npm run build:win    # 生成 Windows MSI 安装包（自动应用中文模板）
+npm run build:win    # 生成 Windows NSIS 与 MSI 安装包（MSI 自动应用中文模板）
 npm run prepare:msi  # 仅准备简体中文 MSI 模板
 npm run check:secrets # 上传前敏感信息扫描
 ```
 
-- 持续集成：`.github/workflows/ci.yml`，执行敏感信息扫描、类型检查、单元测试与构建，并在 Windows 上验证简体中文 MSI 可成功生成。
-- 发布：推送 `v*` 标签会触发 `.github/workflows/release.yml`，在该工作流中审计敏感信息、测试、构建中文 MSI 与免安装 zip，并用 Actions 自带的 `GITHUB_TOKEN` 创建/更新 GitHub Release。
+- 持续集成：`.github/workflows/ci.yml`，执行敏感信息扫描、类型检查、单元测试与构建，并在 Windows 上验证 NSIS 与简体中文 MSI 可成功生成。
+- 发布：推送 `v*` 标签会触发 `.github/workflows/release.yml`，在该工作流中审计敏感信息、测试、构建 NSIS / MSI 与免安装 zip，并发布主 NSIS Release 与单独的手动 MSI pre-release。
 - 本地构建 Windows 安装包建议在 Windows 上进行；Linux 可完成类型检查、测试和 Web 资源构建。
 
 ### 目录结构
@@ -179,8 +186,7 @@ npm run check:secrets # 上传前敏感信息扫描
 │  │  ├─ service.ts          会话、缓存、CRUD、提交、API 工具
 │  │  ├─ panosClient.ts      XML API 客户端、文件传输与重试
 │  │  ├─ proxy.ts            HTTP/HTTPS/SOCKS5 代理隧道与 Agent
-│  │  ├─ updater.ts          GitHub Releases 更新、校验与并发分段下载
-│  │  ├─ updateUtils.ts      版本比较与更新资产选择
+│  │  ├─ updater.ts          electron-updater / NSIS 自动更新与手动版检测
 │  │  ├─ panosMappers.ts     XML ↔ 数据模型、未知字段保留
 │  │  ├─ extraConfig.ts      扩展配置区块、设备设置与日志
 │  │  ├─ webUi.ts            内嵌原版 Web UI（含会话代理）
@@ -204,6 +210,6 @@ npm run check:secrets # 上传前敏感信息扫描
 
 ## 版本与许可
 
-- 当前版本：`0.0.7`。
+- 当前版本：`0.0.8`。
 - 采用 [GPL-3.0-only](LICENSE) 许可。
 - 变更记录见 [CHANGELOG.md](CHANGELOG.md)，安全问题报告方式见 [SECURITY.md](SECURITY.md)。

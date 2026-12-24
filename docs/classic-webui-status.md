@@ -1,7 +1,7 @@
 # 经典模式（真实 PAN-OS WebUI 风格）迁移状态
 
 - 状态：已完成 67 个专属 v2 页面（64 个 config 页 + 3 个 existing 原生路由拦截），其中 14 个优先页、10 个策略页、19 个对象/既有路由页、17 个设备页、7 个网络页；仍有 53 个 config 页在经典通用页内使用 schema 通用表单。
-- 发布版本：0.0.7（2026-12-24）；0.0.6 曾修复 MSI“浏览...”按钮问题（2819）。
+- 发布版本：0.0.8（2026-12-24）；0.0.8 将自动更新改为 NSIS + electron-updater、MSI 改原生文件夹选择器；0.0.7 为页面与版本兼容版本；0.0.6 曾修复 MSI“浏览...”按钮问题（2819）。
 
 ## 覆盖范围
 
@@ -126,7 +126,7 @@
 - `.94`（192.168.13.94，PAN-OS 11.1.4）真机 E2E 已验证：IPSec、IKE、BFD、GRE、GP Portal、GP Gateway、Zones、Logical Router、Interfaces、OSPF Timer、Addresses、Address Groups、Service Groups、Services、Tags、Application Groups、Dynamic User Groups、Regions 的创建/编辑/删除和清理。
 - 检查命令（全部通过）：
   - `npm run typecheck`
-  - `npm test`：79/79
+  - `npm test`：72/72
   - `npm run build`
   - i18n 提取：缺失 0/0
   - PAN-OS 版本门控：10.1（模拟）与 11.1.4（真机）E2E 通过

@@ -5784,7 +5784,16 @@
     "该规则使用持久动态 IP 和端口，需要 PAN-OS 11.1.1 或更高版本；当前版本会保留已有值但不可修改。": "This rule uses Persistent Dynamic IP and Port, which requires PAN-OS 11.1.1 or later. The existing value is preserved and is not editable on this release.",
     "IPSec 传输模式": "IPSec transport mode",
     "IPSec 传输模式需要 PAN-OS 11.0 或更高版本；当前版本会保留已有传输模式配置但不可修改。": "IPSec transport mode requires PAN-OS 11.0 or later. Existing transport-mode configuration is preserved and is not editable on this release.",
-    "当前 PAN-OS 版本不在 10.1 / 11.1 / 12.1 / 12.2 支持范围内": "Current PAN-OS release is outside the supported 10.1 / 11.1 / 12.1 / 12.2 range"
+    "当前 PAN-OS 版本不在 10.1 / 11.1 / 12.1 / 12.2 支持范围内": "Current PAN-OS release is outside the supported 10.1 / 11.1 / 12.1 / 12.2 range",
+    "下载页面": "Download page",
+    "开发模式不支持检查更新": "Update checks are not available in development mode",
+    "当前为 MSI 或便携手动安装版，不支持应用内下载和安装。请使用“下载页面”手动获取新版本。": "This MSI or portable manual installation does not support in-app download or installation. Use the Download page to get the new version manually.",
+    "当前为 MSI/便携手动安装版，请从 Release 页面手动下载新版本": "This is a manual MSI/portable installation; download the new version from the Release page.",
+    "当前为 MSI/便携手动安装版，请前往下载页面获取新版本。": "This is a manual MSI/portable installation; get the new version from the Download page.",
+    "当前版本不参与应用内安装；仍可检查新版本，并通过下载页面手动获取。": "This version does not use in-app installation; you can still check for new versions and download manually from the Download page.",
+    "新版本已发布，可在设置中或此处下载更新。": "A new version is available. Download the update from Settings or here.",
+    "更新已下载并通过完整性校验，可安装并重启。": "The update has been downloaded and verified; you can install and restart.",
+    "通过 GitHub Releases 检查更新。": "Check for updates through GitHub Releases."
   },
   "patterns": [
     {

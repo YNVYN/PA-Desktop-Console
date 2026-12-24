@@ -17,7 +17,7 @@ jobs:
   check:
     name: ${{ matrix.os }} / Node 22
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 20
+    timeout-minutes: 30
     strategy:
       fail-fast: false
       matrix:
@@ -46,16 +46,32 @@ jobs:
         run: npm test
       - name: Build
         run: npm run build
-      - name: Validate Simplified Chinese MSI build
+      - name: Prepare Simplified Chinese MSI template
         if: runner.os == 'Windows'
-        run: |
-          node scripts/prepare-msi.mjs
-          npx electron-builder --win msi --x64
+        run: node scripts/prepare-msi.mjs
+      - name: Validate NSIS auto-update build
+        if: runner.os == 'Windows'
+        run: npx electron-builder --win nsis --x64 --publish never
         env:
           CSC_IDENTITY_AUTO_DISCOVERY: 'false'
-      - name: Verify MSI folder browse events
+      - name: Validate Simplified Chinese MSI build
+        if: runner.os == 'Windows'
+        run: npx electron-builder --win msi --x64 --publish never --config.directories.output=release-msi
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+      - name: Verify NSIS auto-update artifacts
         if: runner.os == 'Windows'
         shell: pwsh
         run: |
-          $msi = Get-ChildItem release/*.msi | Select-Object -First 1
+          $ErrorActionPreference = 'Stop'
+          $version = (Get-Content package.json -Raw | ConvertFrom-Json).version
+          $nsisName = "PA-Desktop-Console-$version-win-x64.exe"
+          foreach ($item in @("release/$nsisName", "release/$nsisName.blockmap", "release/latest.yml", "release/win-unpacked/resources/app-update.yml", "release/win-unpacked/resources/elevate.exe")) {
+            if (-not (Test-Path -LiteralPath $item)) { throw "Missing NSIS artifact: $item" }
+          }
+      - name: Verify MSI native folder picker
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $msi = Get-ChildItem release-msi/*.msi | Select-Object -First 1
           ./scripts/verify-msi-ui.ps1 -MsiPath $msi.FullName

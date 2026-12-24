@@ -48,22 +48,55 @@ jobs:
       - name: Prepare Simplified Chinese MSI template
         run: node scripts/prepare-msi.mjs
 
-      - name: Build MSI installer
-        run: npx electron-builder --win msi --x64
+      - name: Build MSI installer (manual edition)
+        run: npx electron-builder --win msi --x64 --publish never --config.directories.output=release-msi
         env:
           CSC_IDENTITY_AUTO_DISCOVERY: 'false'
 
-      - name: Verify MSI folder browse events
+      - name: Verify MSI native folder picker
         shell: pwsh
         run: |
-          $msi = Get-ChildItem release/*.msi | Select-Object -First 1
+          $msi = Get-ChildItem release-msi/*.msi | Select-Object -First 1
           ./scripts/verify-msi-ui.ps1 -MsiPath $msi.FullName
+
+      - name: Build NSIS installer (auto-update edition)
+        run: npx electron-builder --win nsis --x64 --publish never
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+
+      - name: Verify NSIS auto-update artifacts
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $version = (Get-Content package.json -Raw | ConvertFrom-Json).version
+          $nsisName = "PA-Desktop-Console-$version-win-x64.exe"
+          $required = @(
+            "release/$nsisName",
+            "release/$nsisName.blockmap",
+            "release/latest.yml",
+            "release/win-unpacked/PA Desktop Console.exe",
+            "release/win-unpacked/resources/app-update.yml",
+            "release/win-unpacked/resources/elevate.exe"
+          )
+          foreach ($item in $required) {
+            if (-not (Test-Path -LiteralPath $item)) {
+              throw "Missing NSIS artifact: $item"
+            }
+          }
+          $latest = Get-Content -LiteralPath 'release/latest.yml' -Raw
+          if ($latest -notmatch [regex]::Escape($nsisName)) {
+            throw "latest.yml does not reference $nsisName"
+          }
 
       - name: Package portable zip and checksums
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
           $version = (Get-Content package.json -Raw | ConvertFrom-Json).version
+          $nsisName = "PA-Desktop-Console-$version-win-x64.exe"
+          $blockmapName = "$nsisName.blockmap"
+          $msiName = "PA-Desktop-Console-$version-win-x64.msi"
+          $zipName = "PA-Desktop-Console-$version-win-x64-portable.zip"
 
           $stage = "release/portable/PA-Desktop-Console-$version-win-x64"
           Remove-Item -Recurse -Force release/portable -ErrorAction SilentlyContinue
@@ -71,7 +104,6 @@ jobs:
           Copy-Item -Path 'release/win-unpacked/*' -Destination $stage -Recurse -Force
           Copy-Item -Path 'LICENSE' -Destination "$stage/LICENSE" -Force
 
-          $zipName = "PA-Desktop-Console-$version-win-x64-portable.zip"
           $zipPath = "release/$zipName"
           Remove-Item -Force $zipPath -ErrorAction SilentlyContinue
           $sevenZip = Join-Path ${env:ProgramFiles} '7-Zip\7z.exe'
@@ -82,52 +114,60 @@ jobs:
             Compress-Archive -Path "$stage/*" -DestinationPath $zipPath -CompressionLevel Optimal
           }
 
-          $msiName = "PA-Desktop-Console-$version-win-x64.msi"
-          $msiPath = "release/$msiName"
-          if (!(Test-Path $msiPath)) { throw "Missing MSI installer: $msiPath" }
+          $nsisPath = "release/$nsisName"
+          $msiPath = "release-msi/$msiName"
+          if (!(Test-Path -LiteralPath $nsisPath)) { throw "Missing NSIS installer: $nsisPath" }
+          if (!(Test-Path -LiteralPath "release/$blockmapName")) { throw "Missing NSIS blockmap: release/$blockmapName" }
+          if (!(Test-Path -LiteralPath $msiPath)) { throw "Missing MSI installer: $msiPath" }
 
-          $zipHash = (Get-FileHash -Algorithm SHA256 $zipPath).Hash.ToLower()
+          $nsisHash = (Get-FileHash -Algorithm SHA256 $nsisPath).Hash.ToLower()
           $msiHash = (Get-FileHash -Algorithm SHA256 $msiPath).Hash.ToLower()
-          "$zipHash  $zipName" | Set-Content -Encoding ascii "$zipPath.sha256"
-          "$msiHash  $msiName" | Set-Content -Encoding ascii "$msiPath.sha256"
+          $zipHash = (Get-FileHash -Algorithm SHA256 $zipPath).Hash.ToLower()
+          "$nsisHash  $nsisName" | Set-Content -Encoding ascii "release/$nsisName.sha256"
+          "$msiHash  $msiName" | Set-Content -Encoding ascii "release-msi/$msiName.sha256"
+          "$zipHash  $zipName" | Set-Content -Encoding ascii "release/$zipName.sha256"
 
+          "NSIS_NAME=$nsisName" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+          "NSIS_SHA=$nsisHash" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+          "BLOCKMAP_NAME=$blockmapName" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
           "PORTABLE_ZIP=$zipName" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
           "PORTABLE_ZIP_SHA=$zipHash" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
           "MSI_NAME=$msiName" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
           "MSI_SHA=$msiHash" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
 
-      - name: Publish GitHub Release
+      - name: Build release notes
         shell: pwsh
-        env:
-          GH_TOKEN: ${{ github.token }}
         run: |
-          $PSNativeCommandUseErrorActionPreference = $false
           $ErrorActionPreference = 'Stop'
-          $tag = $env:GITHUB_REF_NAME
           $version = (Get-Content package.json -Raw | ConvertFrom-Json).version
-          $title = "PA Desktop Console $version"
+          $manualTag = "v$version-msi"
 
-          $lines = @(
+          $mainNotes = @(
             "PA Desktop Console $version 由 GitHub Actions 在 windows-latest 上构建并自动发布。",
             "",
+            "## 升级提示",
+            "- 0.0.6 / 0.0.7 的内置更新器无法可靠启动 MSI 安装程序；请手动安装本版本一次。",
+            "- 从 0.0.8 起，自动更新版使用 NSIS + electron-updater；MSI 作为手动安装包单独发布。",
+            "- 安装 NSIS 版后，后续更新由 electron-updater 处理，并沿用当前安装目录。",
+            "",
             "## Windows 下载",
-            "- MSI 安装包：$env:MSI_NAME",
-            "- 免安装 zip：$env:PORTABLE_ZIP",
-            "- 每个产物都提供同名 .sha256 校验文件",
+            "- **自动更新版（NSIS）**：`$env:NSIS_NAME`",
+            "- **手动安装版（MSI）**：[v$version-msi](https://github.com/YNVYN/PA-Desktop-Console/releases/tag/$manualTag)（单独的 pre-release；不在本 Release 资产中）",
+            "- **免安装版**：`$env:PORTABLE_ZIP`（手动更新）",
+            "- 每个产物提供同名 `.sha256`；NSIS 另含 `$env:BLOCKMAP_NAME` 与 `latest.yml`。",
             "",
             "## SHA-256",
-            "- $env:MSI_NAME ：$env:MSI_SHA",
-            "- $env:PORTABLE_ZIP ：$env:PORTABLE_ZIP_SHA",
+            "- `$env:NSIS_NAME`：$env:NSIS_SHA",
+            "- `$env:MSI_NAME`：$env:MSI_SHA",
+            "- `$env:PORTABLE_ZIP`：$env:PORTABLE_ZIP_SHA",
             "",
             "## 说明",
-            "- 本发布产物由 GitHub Actions 自动构建；不依赖本地上传。",
+            "- 自动更新：NSIS 安装版使用 electron-updater，支持应用内检查、下载、校验、安装并重启。",
+            "- MSI 手动版：使用 Windows 原生文件夹选择器；不参与应用内自动更新。",
+            "- 免安装版：解压后运行 PA Desktop Console.exe；不参与应用内自动更新。",
             "- 发布包未做代码签名，Windows SmartScreen 可能提示未知发布者。",
-            "- MSI 使用现代化单页简体中文安装流程：选择安装目录后直接安装，完成页可立即运行；安装页的浏览按钮使用 WiX 标准 BrowseDlg，并为 UI 事件设置显式触发条件（修复 2819）。",
-            "- 免安装 zip 解压后运行 PA Desktop Console.exe。",
-            "- 经典模式当前提供 67 个专属页面（含 3 个既有路由拦截页面）；其余 53 个 config 页面使用 schema 通用表单。",
-            "- 原生与经典模式新增/完善接口、Zone、虚拟路由器、DHCP、DNS Proxy、IPSec/IKE、GlobalProtect、证书/证书配置/OCSP/SSL/TLS、安全策略、NAT、PBF、SD-WAN、认证、DoS 与 Tunnel Inspection 等专用页面。",
+            "- 经典模式当前提供 67 个专属页面；其余 53 个 config 页面使用 schema 通用表单。",
             "- PAN-OS 版本兼容：登录后按设备系统版本隐藏已完成配置项中不支持的选项，当前支持 10.1、11.1、12.1、12.2；已接入 IPSec 传输模式、按规则持久 DIPP 与传输模式 Proxy ID 门控。",
-            "- 自动更新：MSI 将当前安装目录作为安全属性传入，UAC 提权后仍保留原安装目录，不再回退到默认的 C 盘目录。",
             "- 原生界面与经典风格界面都通过 PAN-OS XML API 管理设备；原版 Web UI 入口位于「工具 → 终端」下方，仍可在应用内打开并单独登录。",
             "- 支持简体中文与 English；字段术语对齐 PAN-OS Web UI 官方语言包。",
             "- 原生界面按 Web UI 菜单逐页提供独立配置页：Policies 10、Objects 37、Network 36、Device 37 个配置页；共 117 个 Schema 生成页与 3 个专用对象页；数组配置页提供列表、多选批量删除与抽屉编辑。",
@@ -137,23 +177,80 @@ jobs:
             "",
             "完整说明与源码：https://github.com/YNVYN/PA-Desktop-Console"
           )
-          $notesPath = 'release/RELEASE_NOTES.md'
-          ($lines -join [Environment]::NewLine) | Set-Content -Path $notesPath -Encoding utf8
+          ($mainNotes -join [Environment]::NewLine) | Set-Content -Path 'release/RELEASE_NOTES.md' -Encoding utf8
 
+          $msiNotes = @(
+            "PA Desktop Console $version MSI（手动安装包）",
+            "",
+            "## 下载",
+            "- `$env:MSI_NAME`",
+            "- SHA-256：$env:MSI_SHA",
+            "",
+            "## 说明",
+            "- 这是手动安装版，不参与应用内自动更新；自动更新请使用主 Release 的 NSIS 安装包。",
+            "- MSI 使用 Windows 原生文件夹选择器；按所有用户安装。",
+            "- 0.0.6 / 0.0.7 用户可手动安装本 MSI，或安装主 Release 的 NSIS 安装包。",
+            "- 发布包未做代码签名，Windows SmartScreen 可能提示未知发布者。",
+            "",
+            "完整说明与源码：https://github.com/YNVYN/PA-Desktop-Console"
+          )
+          ($msiNotes -join [Environment]::NewLine) | Set-Content -Path 'release/MSI_RELEASE_NOTES.md' -Encoding utf8
+
+      - name: Publish manual MSI pre-release
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $PSNativeCommandUseErrorActionPreference = $false
+          $ErrorActionPreference = 'Stop'
+          $version = (Get-Content package.json -Raw | ConvertFrom-Json).version
+          $tag = $env:GITHUB_REF_NAME
+          $msiTag = "$tag-msi"
+          $title = "PA Desktop Console $version MSI (Manual)"
+          $notes = 'release/MSI_RELEASE_NOTES.md'
           $assets = @(
-            "release/$env:MSI_NAME",
-            "release/$env:MSI_NAME.sha256",
+            "release-msi/$env:MSI_NAME",
+            "release-msi/$env:MSI_NAME.sha256"
+          )
+
+          gh release view $msiTag *> $null
+          if ($LASTEXITCODE -eq 0) {
+            gh release edit $msiTag --title $title --notes-file $notes
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+            gh release upload $msiTag $assets --clobber
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          } else {
+            gh release create $msiTag $assets --target $env:GITHUB_SHA --title $title --notes-file $notes --prerelease
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          }
+
+      - name: Publish NSIS auto-update release
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $PSNativeCommandUseErrorActionPreference = $false
+          $ErrorActionPreference = 'Stop'
+          $version = (Get-Content package.json -Raw | ConvertFrom-Json).version
+          $tag = $env:GITHUB_REF_NAME
+          $title = "PA Desktop Console $version"
+          $notes = 'release/RELEASE_NOTES.md'
+          $assets = @(
+            "release/$env:NSIS_NAME",
+            "release/$env:NSIS_NAME.sha256",
+            "release/$env:BLOCKMAP_NAME",
+            "release/latest.yml",
             "release/$env:PORTABLE_ZIP",
             "release/$env:PORTABLE_ZIP.sha256"
           )
 
           gh release view $tag *> $null
           if ($LASTEXITCODE -eq 0) {
-            gh release edit $tag --title $title --notes-file $notesPath --latest
+            gh release edit $tag --title $title --notes-file $notes --latest
             if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
             gh release upload $tag $assets --clobber
             if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           } else {
-            gh release create $tag $assets --verify-tag --title $title --notes-file $notesPath --latest
+            gh release create $tag $assets --verify-tag --title $title --notes-file $notes --latest
             if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           }
