@@ -895,19 +895,22 @@ export function ClassicGlobalProtectPortalsPage(): JSX.Element {
   ) : null
 
   const dataTab = editor ? (
-    <fieldset className="cwui-fieldset">
-      <legend>{isEnglish ? 'Portal Data Collection' : '门户数据收集'}</legend>
-      <CwFormRow label={isEnglish ? 'Certificate Profile' : '证书配置文件'}>
-        <select id="cw-gp-portal-data-cert-profile" className="cwui-select" value={editor.dataCollectionCertProfile} onChange={(event) => updateEditor({ dataCollectionCertProfile: event.target.value })}>
-          <option value="">{isEnglish ? 'None' : '无'}</option>
-          {certificateProfiles.map((name) => <option key={name} value={name}>{name}</option>)}
-          {editor.dataCollectionCertProfile && !certificateProfiles.includes(editor.dataCollectionCertProfile) ? <option value={editor.dataCollectionCertProfile}>{editor.dataCollectionCertProfile}</option> : null}
-        </select>
-      </CwFormRow>
-      <CwFormRow label={isEnglish ? 'Custom Checks' : '自定义检查'}>
+    <>
+      <fieldset className="cwui-fieldset">
+        <legend>{isEnglish ? 'Certificate Profile for Configuration Selection' : '用于配置选择的证书配置文件'}</legend>
+        <CwFormRow label={isEnglish ? 'Certificate Profile' : '证书配置文件'}>
+          <select id="cw-gp-portal-data-cert-profile" className="cwui-select" value={editor.dataCollectionCertProfile} onChange={(event) => updateEditor({ dataCollectionCertProfile: event.target.value })}>
+            <option value="">{isEnglish ? 'None' : '无'}</option>
+            {certificateProfiles.map((name) => <option key={name} value={name}>{name}</option>)}
+            {editor.dataCollectionCertProfile && !certificateProfiles.includes(editor.dataCollectionCertProfile) ? <option value={editor.dataCollectionCertProfile}>{editor.dataCollectionCertProfile}</option> : null}
+          </select>
+        </CwFormRow>
+      </fieldset>
+      <fieldset className="cwui-fieldset">
+        <legend>{isEnglish ? 'Custom Checks' : '自定义检查'}</legend>
         <div className="cwui-acl-help">{isEnglish ? 'Custom Checks (Mac plist and Windows registry) are not implemented in this classic page yet. Existing custom checks are preserved.' : '经典页暂未实现 Custom Checks（Mac plist 与 Windows 注册表）；已有的自定义检查会保留。'}</div>
-      </CwFormRow>
-    </fieldset>
+      </fieldset>
+    </>
   ) : null
 
   return (
