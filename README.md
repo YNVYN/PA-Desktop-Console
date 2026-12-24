@@ -124,7 +124,7 @@ PA Desktop Console（PDC）是面向 Windows 的 Palo Alto Networks PAN-OS 防�
   - 支持应用内检查、下载、校验、安装并重启；后续更新沿用当前安装目录。
   - 同时提供 `latest.yml` 与 `.blockmap`，由 `electron-updater` 使用。
 - **MSI 手动安装包**：`PA-Desktop-Console-<version>-win-x64.msi`
-  - 单独发布在 `v<version>-msi` pre-release 中，避免 0.0.6/0.0.7 的旧更新器误选 MSI。
+  - 单独发布在 `manual-v<version>` pre-release 中，避免 0.0.6/0.0.7 的旧更新器误选 MSI。
   - 简体中文单页安装流程；按所有用户安装；目录选择使用 Windows 原生 `IFileOpenDialog` 文件夹选择器，不再使用会长时间枚举磁盘的 WiX `BrowseDlg`。
   - 手动安装版，不参与应用内自动更新。
 - **免安装版**：`PA-Desktop-Console-<version>-win-x64-portable.zip`，解压后运行 `PA Desktop Console.exe`；手动更新。
@@ -172,7 +172,7 @@ npm run check:secrets # 上传前敏感信息扫描
 ```
 
 - 持续集成：`.github/workflows/ci.yml`，执行敏感信息扫描、类型检查、单元测试与构建，并在 Windows 上验证 NSIS 与简体中文 MSI 可成功生成。
-- 发布：推送 `v*` 标签会触发 `.github/workflows/release.yml`，在该工作流中审计敏感信息、测试、构建 NSIS / MSI 与免安装 zip，并发布主 NSIS Release 与单独的手动 MSI pre-release。
+- 发布：同时推送 `v<version>` 与 `manual-v<version>` 标签；前者触发 `.github/workflows/release.yml`，在该工作流中审计敏感信息、测试、构建 NSIS / MSI 与免安装 zip，并发布主 NSIS Release 与预先打好标签的手动 MSI pre-release。
 - 本地构建 Windows 安装包建议在 Windows 上进行；Linux 可完成类型检查、测试和 Web 资源构建。
 
 ### 目录结构

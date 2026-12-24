@@ -184,7 +184,7 @@ export class UpdateManager extends EventEmitter {
   }
 
   private releaseUrl(version: string): string {
-    return `${RELEASES_URL}/v${version}${this.manualOnly ? '-msi' : ''}`
+    return this.manualOnly ? `${RELEASES_URL}/manual-v${version}` : `${RELEASES_URL}/v${version}`
   }
 
   private availableState(info: UpdateInfo): Partial<UpdateState> {

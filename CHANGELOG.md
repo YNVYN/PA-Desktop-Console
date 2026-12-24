@@ -4,7 +4,7 @@
 
 ### Changed
 - Windows auto-update now uses the conventional `electron-builder` NSIS target plus `electron-updater`. The main release contains the NSIS installer, `latest.yml` and `.blockmap`; checking, downloading, verification and `quitAndInstall` run through electron-updater's tested NSIS flow.
-- MSI remains available as a manual-download installer, published separately as a pre-release (`v<version>-msi`) so the broken 0.0.6/0.0.7 update selector cannot pick it. MSI and portable builds can check for a newer version but do not perform in-app download/install.
+- MSI remains available as a manual-download installer, published separately as a pre-release (`manual-v<version>`) so the broken 0.0.6/0.0.7 update selector cannot pick it. MSI and portable builds can check for a newer version but do not perform in-app download/install.
 - The MSI directory browser now uses a native Windows `IFileOpenDialog` folder picker instead of WiX `BrowseDlg`, avoiding the long unresponsive delay while Windows enumerates volumes/network drives. All UI events keep explicit conditions to avoid 2819.
 
 ### Upgrade notes

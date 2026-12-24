@@ -12,7 +12,7 @@ export interface ReleaseNotesInput {
 const REPO_URL = 'https://github.com/YNVYN/PA-Desktop-Console'
 
 export function buildMainReleaseNotes(input: ReleaseNotesInput): string {
-  const manualTag = `v${input.version}-msi`
+  const manualTag = `manual-v${input.version}`
   return [
     `PA Desktop Console ${input.version} 由 GitHub Actions 在 windows-latest 上构建并自动发布。`,
     '',
