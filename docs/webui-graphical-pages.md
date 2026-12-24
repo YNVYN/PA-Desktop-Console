@@ -186,7 +186,13 @@
   - 列表：真实 13 列（INTERFACE / INTERFACE TYPE / MANAGEMENT PROFILE / LINK STATE / IP ADDRESS / VIRTUAL ROUTER / TAG / VLAN-VIRTUAL-WIRE / SECURITY ZONE / SD-WAN INTERFACE PROFILE / UPSTREAM NAT / FEATURES / COMMENT）、搜索、选择框、底部 `Add Interface / Add Aggregate Group / Clone / Delete / PDF-CSV`；
   - 弹窗：740px、`Config / Advanced` 两个页签；Config 为 Interface Name、Comment、Interface Type；Advanced 为 IPv4 地址子表和 MTU；创建时通过编号/类型生成接口名；
   - `.94` 验证 `ethernet1/8`（Layer3、192.168.240.1/24、MTU 1500、comment）创建、编辑回显、删除与清理；
-  - 已知差异：只显示配置树中已有的接口，不能显示 PA-VM 的 24 个内置物理接口；MANAGEMENT PROFILE / LINK STATE / VIRTUAL ROUTER / TAG / VLAN-VIRTUAL-WIRE / SECURITY ZONE / SD-WAN INTERFACE PROFILE / UPSTREAM NAT / FEATURES 当前为占位；真实弹窗的 Netflow Profile 与 Security Zone 未实现；应用不支持子接口，因此底部是 `Add Interface` 而不是真实的 `Add Subinterface`；新增了 `Clone` 以保留既有复制要求。
+  - 2026-12-24 补齐：通过 `complete` API 合并 Ethernet 1/1–1/24 的未配置行；列表读取并显示 Management Profile、Link State（硬件 op）、IP（含 `Dynamic-PPPoE`/`Dynamic-DHCP Client` 等动态地址）、Virtual Router、Tag、VLAN / Virtual-Wire（`/network/vlan` 与 `/network/virtual-wire` 绑定）、Security Zone、SD-WAN Interface Profile、Upstream NAT；名称前补接口类型图标；13 列改为换行表头并调整列宽；未配置行可点击进入新建弹窗。
+  - 仍存差异：`FEATURES` 列（DHCP/LLDP/LACP/Netflow/IPSec/IKE/GP/QoS 等功能汇总）仍未实现；Netflow Profile 未实现；无 `Add Subinterface`/子接口；未配置端口的 Link State 使用 unknown 图标；未改写接口列表全选逻辑以完全排除默认行删除；真实页面 24 个默认行具有更精确的运行时 link state。
+- 经典 IKE Crypto / IPSec Crypto 专用页（`ClassicCryptoProfilesPage.tsx` + `cwui` 有序列表）：
+  - IKE 列表 5 列（NAME / ENCRYPTION / AUTHENTICATION / DH GROUP / KEY LIFETIME），IPSec 列表 7 列（NAME / ESP/AH / ENCRYPTION / AUTHENTICATION / DH GROUP / LIFETIME / LIFESIZE）；搜索、选择、底部 Add/Delete/Clone/PDF-CSV。
+  - IKE 弹窗 800px：Name；左列 DH GROUP、AUTHENTICATION，右列 ENCRYPTION、Timers（Key Lifetime 单位/数值、最小生命周期提示、IKEv2 Authentication Multiple）；三组有序列表支持 Add/Delete/Move Up/Move Down，行内下拉；IPSec 弹窗含 IPSec Protocol、DH Group、加密/认证有序列表、Lifetime、Enable Lifesize；AH 模式隐藏加密列表并排除 `none`。
+  - `.94` 验证 `ikecrypto-cwv06` 与 `ipseccrypto-cwv06`：创建、列表回显、编辑回显、取消，临时项通过 API 清理；表单字段覆盖真实列表/弹窗结构。
+  - 仍存差异：真实 WebUI 首次 Add 自动聚焦并展开下拉的细节未完全复刻；未实现列排序/列选择器；help 图标为静态提示；真实弹窗内部分边框/间距仍与 ExtJS 有像素级差异。
 - 第十个 v2 页面组：`network/routing/routing-profiles/{ospf,ospfv3,ripv2,multicast,bgp}`（`ClassicRoutingTimerProfilesPage.tsx`）：
   - 作用域页签改为 `CwPageTabs`；定时器作用域使用 `CwKit` 列表（Name + 各定时器字段）、搜索、选择框、底部 `Add / Delete / Clone / PDF-CSV`，弹窗为 600px `CwDialog`（名称 + 数值/布尔定时器字段）；
   - `.94` 验证 OSPF Global Profile：创建 `ospf-v2-v06`（`spf-calculation-delay` 6）→ 列表显示 → 编辑回显 → 删除与清理；

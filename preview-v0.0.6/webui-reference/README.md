@@ -74,6 +74,21 @@
 - 顶部页签：`Ethernet / VLAN / Loopback / Tunnel / SD-WAN`；列表列 `INTERFACE / INTERFACE TYPE / MANAGEMENT PROFILE / LINK STATE / IP ADDRESS / VIRTUAL ROUTER / TAG / VLAN / VIRTUAL-WIRE / SECURITY ZONE / SD-WAN INTERFACE PROFILE / UPSTREAM NAT / FEATURES / COMMENT`；底部 `Add Subinterface / Add Aggregate Group / Delete / PDF/CSV`。
 - PA-VM 上 Ethernet 页签显示 24 个内置物理接口（未配置的也显示 `none` / `Disabled`）。
 - 点击 `ethernet1/1` 打开 740×311 `Ethernet Interface` 弹窗；当前抓到的 Interface Type 为 `Tap` 时，只有 `Config / Advanced` 两个页签、字段为 Interface Name、Comment、Interface Type、Netflow Profile、Security Zone。
+- 2026-12-24 复测：当前设备 Ethernet 页签显示 24 个 `ethernet1/1..1/24`；未配置行显示 `IP none / virtual-router none / Untagged / VLAN none / zone none / Upstream NAT Disabled`。`ethernet1/2` 的 `VLAN / VIRTUAL-WIRE` 为 `inside`，来自 `/network/vlan/entry[name=inside]` 的 interface member，且该行 Security Zone 仍为 `none`；`ethernet1/1` 和 `1/3` 的 IP Address 显示 `Dynamic-PPPoE`。
+
+## IKE Crypto 真实基线
+
+- 路由：`#network::vsys1::network/network-profiles/ike-crypto`
+- 列表列：`NAME / ENCRYPTION / AUTHENTICATION / DH GROUP / KEY LIFETIME`；底部 `Add / Delete / Clone / PDF/CSV`；当前内置 `default / Suite-B-GCM-128 / Suite-B-GCM-256 / ike` 四行。
+- Add 弹窗标题 `IKE Crypto Profile`（约 800×433），无页签：Name；左列 `DH GROUP`、`AUTHENTICATION`，右列 `ENCRYPTION`、`Timers`；每个列表都是空的黄色列表 + 底部 `Add / Delete / Move Up / Move Down`，Add 后行内出现下拉框；Timers 含 `Key Lifetime`（单位下拉 + 数值，提示 `Minimum lifetime = 3 mins`）和 `IKEv2 Authentication Multiple`；底部 OK/Cancel。
+- 截图：`real-ike-crypto-list.png`、`real-ike-crypto-add.png`。
+
+## IPSec Crypto 真实基线
+
+- 路由：`#network::vsys1::network/network-profiles/ipsec-crypto`
+- 列表列：`NAME / ESP/AH / ENCRYPTION / AUTHENTICATION / DH GROUP / LIFETIME / LIFESIZE`；底部 `Add / Delete / Clone / PDF/CSV`；当前内置四行。
+- Add 弹窗标题 `IPSec Crypto Profile`（约 800×454），无页签：Name；`IPSec Protocol`（ESP/AH）与 `DH Group` 并排；左列 `ENCRYPTION`、`AUTHENTICATION` 两组有序列表，右列 `Lifetime` 与带 Enable 复选框的 `Lifesize`（单位下拉 + 数值，提示 `Recommended lifesize is 100MB or greater`）；AH 模式隐藏 ENCRYPTION；底部 OK/Cancel。
+- 截图：`real-ipsec-crypto-list.png`、`real-ipsec-crypto-add.png`。
 
 ## Addresses 真实基线
 

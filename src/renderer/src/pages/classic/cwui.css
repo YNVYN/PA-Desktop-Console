@@ -498,3 +498,97 @@
 }
 
 .cwui-vr-rip-grid input, .cwui-vr-rip-grid select { min-width: 70px; }
+
+/* Ordered multi-value lists used by the WebUI-style crypto profile editor. */
+.cwui-orderedlist {
+  min-width: 0;
+  border: 1px solid #d5d9dd;
+  background: #fff;
+}
+.cwui-orderedlist-head {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  height: 24px;
+  padding: 0 5px;
+  border-bottom: 1px solid #c8cdd2;
+  background: #ededee;
+  color: #32393f;
+  font-size: 9.5px;
+  font-weight: 600;
+  line-height: 13px;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+.cwui-orderedlist-head input {
+  flex: 0 0 auto;
+  width: 13px;
+  height: 13px;
+  margin: 0;
+  accent-color: #0f7fb5;
+  cursor: pointer;
+}
+.cwui-orderedlist-body {
+  overflow: auto;
+  background: #fffbe6;
+}
+.cwui-orderedlist-row {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  height: 24px;
+  padding: 0 4px;
+  border-bottom: 1px solid #eef1f3;
+  background: #fff;
+}
+.cwui-orderedlist-row > input[type="checkbox"] {
+  flex: 0 0 auto;
+  width: 13px;
+  height: 13px;
+  margin: 0;
+  accent-color: #0f7fb5;
+  cursor: pointer;
+}
+.cwui-orderedlist-row .cwui-select {
+  flex: 1;
+  min-width: 0;
+  width: auto;
+  height: 20px;
+  padding: 0 18px 0 3px;
+  font-size: 10.5px;
+}
+.cwui-orderedlist-actions {
+  display: flex;
+  align-items: center;
+  gap: 1px;
+  min-height: 27px;
+  padding: 2px 3px;
+  border-top: 1px solid #e1e4e7;
+  background: #f2f3f4;
+}
+.cwui-orderedlist-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  height: 23px;
+  padding: 0 5px;
+  border: 1px solid transparent;
+  border-radius: 2px;
+  background: transparent;
+  color: #32393f;
+  font: 400 11px Lato, "Segoe UI", "Microsoft YaHei", Arial, sans-serif;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.cwui-orderedlist-btn:hover:not(:disabled) { background: #e8ebee; }
+.cwui-orderedlist-btn:disabled { color: #9aa2a9; cursor: default; }
+.cwui-orderedlist-btn svg { flex: 0 0 auto; color: #7c858c; }
+.cwui-orderedlist-btn .cwui-olist-icon-add { color: #1b7fb3; }
+.cwui-orderedlist-btn .cwui-olist-icon-remove { color: #c05a52; }
+.cwui-orderedlist-btn:disabled svg { color: #b6bdc2; }
+.cwui-linkstate { display: inline-flex; align-items: center; justify-content: center; width: 18px; height: 18px; color: #2b9bd6; vertical-align: middle; }
+.cwui-linkstate.is-down { color: #9aa2a9; }
+.cwui-linkstate.is-unknown { color: #c3c9ce; }
+.cwui-iface-name { display: inline-flex; align-items: center; gap: 4px; min-width: 0; max-width: 100%; }
+.cwui-iface-name-icon { flex: 0 0 auto; display: inline-flex; color: #2b9bd6; }
+.cwui-iface-name .cwui-link { min-width: 0; }

@@ -1,6 +1,6 @@
 # 经典模式（真实 PAN-OS WebUI 风格）迁移状态
 
-- 状态：已完成 67 个专属 v2 页面（64 个 config 页 + 3 个 existing 原生路由拦截），其中 14 个优先页、10 个策略页、19 个对象/既有路由页、17 个设备页、7 个网络页；仍有 53 个 config 页在经典通用页内使用 schema 通用表单。
+- 状态：已完成 69 个专属 v2 页面（66 个 config 页 + 3 个 existing 原生路由拦截），其中 14 个优先页、10 个策略页、19 个对象/既有路由页、17 个设备页、9 个网络页；仍有 51 个 config 页在经典通用页内使用 schema 通用表单。
 - 发布版本：0.0.8（2026-12-24）；0.0.8 将自动更新改为 NSIS + electron-updater、MSI 改原生文件夹选择器；0.0.7 为页面与版本兼容版本；0.0.6 曾修复 MSI“浏览...”按钮问题（2819）。
 
 ## 覆盖范围
@@ -9,10 +9,10 @@
 
 | 类型 | 数量 | 经典模式处理 |
 | --- | ---: | --- |
-| `handling=config` | 117 | 全部进入经典模式；其中 64 页为专属 v2，其余 53 页走经典通用页 |
+| `handling=config` | 117 | 全部进入经典模式；其中 66 页为专属 v2，其余 51 页走经典通用页 |
 | `handling=existing` | 3 | 全部拦截原生路由，使用专属 v2（addresses / addressGroups / serviceGroups） |
 | `handling=exclude` | 12 | 不参与映射 |
-| 合计映射页 | 120 | 67 页专属 v2 + 53 页经典通用页 |
+| 合计映射页 | 120 | 69 页专属 v2 + 51 页经典通用页 |
 
 - `App.tsx` 的 `renderClassicRoute` 会把所有 `webui:*` config 页交给 `ClassicWebUiConfigPage` 或 `ClassicGenericWebUiPage`；`addresses`、`addressGroups`、`serviceGroups` 三个原生路由也被拦截。经典模式下不再回退到原生 WebUI 配置页。
 - 非 `webui:*` 路由（Dashboard/ACC/Monitor/控制台工具等）不在本次范围内。
@@ -24,7 +24,7 @@
 - 真实 WebUI 参考流程与截图：`preview-v0.0.6/webui-reference/` 与 `README.md`。
 - 逐页细节：`docs/webui-graphical-pages.md`。
 
-## 专属 v2 页面（67）
+## 专属 v2 页面（69）
 
 ### 14 个优先页
 
@@ -98,17 +98,19 @@
 - `device/certificate-management/ocsp-responder`（OCSP Responder；名称/主机名校验与列表）
 - `device/certificate-management/ssl-tls-service-profile`（SSL/TLS Service Profile；证书、TLS 版本与算法）
 
-### 网络页（7）
+### 网络页（9）
 
 - `network/network-profiles/interface-mgmt`（Interface Management Profile；管理/网络服务复选框、permitted IP 表）
 - `network/network-profiles/tunnel-monitor`（Monitor Profile；Action/Interval/Threshold，内置 default 行）
 - `network/network-profiles/bfd-profile`（BFD Profile；Active/Passive、计时器、multihop/TTL，内置 default 行）
 - `network/network-profiles/lldp-profile`（LLDP Profile；模式、Syslog 通知、Optional TLVs、Management Address）
+- `network/network-profiles/ike-crypto`（IKE Crypto；真实 5 列列表 + 双栏 Add 弹窗，DH/加密/认证有序列表、生命周期、IKEv2 认证倍数）
+- `network/network-profiles/ipsec-crypto`（IPSec Crypto；ESP/AH、加密/认证有序列表、DH、Lifetime、可选 Lifesize）
 - `network/dhcp`（DHCP Server/Relay；IP 池、保留地址、DNS/WINS/NTP、自定义选项与 IPv6）
 - `network/virtual-routers`（Virtual Router；ECMP/管理距离、静态路由、RIP、OSPF/OSPFv3、Multicast、BGP 与策略）
 - `network/dns-proxy`（DNS Proxy；缓存/查询、默认 DNS、域名规则、静态条目）
 
-## 经典通用页（53 个 config 页）
+## 经典通用页（51 个 config 页）
 
 - `ClassicGenericWebUiPage.tsx` 列出页面作用域。
 - `WebUiScopeEditor.tsx` 的 `classic` 分支：
@@ -119,11 +121,12 @@
 
 ## 仍未补齐的页面专属功能
 
-当前逐页差异、剩余缺口与优先级以 `docs/option-research/` 各分域报告为准（`policies.md`、`objects.md`、`network.md`、`device.md` 与总览 `README.md`）。本文件保留经典模式的迁移范围、页面计数与验证记录；未列入专属 v2 的 53 个 config 页面仍通过经典通用页编辑。
+当前逐页差异、剩余缺口与优先级以 `docs/option-research/` 各分域报告为准（`policies.md`、`objects.md`、`network.md`、`device.md` 与总览 `README.md`）。本文件保留经典模式的迁移范围、页面计数与验证记录；未列入专属 v2 的 51 个 config 页面仍通过经典通用页编辑。
 
 ## 验证记录
 
 - `.94`（192.168.13.94，PAN-OS 11.1.4）真机 E2E 已验证：IPSec、IKE、BFD、GRE、GP Portal、GP Gateway、Zones、Logical Router、Interfaces、OSPF Timer、Addresses、Address Groups、Service Groups、Services、Tags、Application Groups、Dynamic User Groups、Regions 的创建/编辑/删除和清理。
+- 2026-12-24 新增经典页验证：IKE Crypto / IPSec Crypto 列表、Add、编辑回显、取消与清理；Interfaces 合并 24 个 Ethernet 默认行、动态 IP（Dynamic-PPPoE）、硬件 Link State、Management Profile、Virtual Router、Tag、VLAN/Virtual-Wire（inside）、Security Zone、SD-WAN Profile、Upstream NAT，并验证未配置行 `ethernet1/4` 进入新建弹窗后取消。
 - 检查命令（全部通过）：
   - `npm run typecheck`
   - `npm test`：74/74
@@ -137,5 +140,5 @@
 ## 解除剩余阻塞
 
 1. 开启设备 Advanced Routing（或提供 OSPF/OSPFv3/RIPv2/multicast/BGP/Logical Router 的真实 WebUI 访问），以补齐路由页基线。
-2. 确认是否接受 98 个非优先页继续使用经典壳 + schema 表单；若不接受，需按真实 WebUI 逐页实现专属列表/弹窗。
-3. 用户验收后再进行 commit / push / MSI 重打包。
+2. 确认是否接受 51 个非优先 config 页继续使用经典壳 + schema 表单；若不接受，需按真实 WebUI 逐页实现专属列表/弹窗。
+3. 本轮仅保留本地 commit；用户验收后再 push / 打标签 / 打包发布。

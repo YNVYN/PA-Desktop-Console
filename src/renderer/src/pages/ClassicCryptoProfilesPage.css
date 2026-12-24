@@ -1,0 +1,123 @@
+.cwui-crypto-dialog .cwui-dialog-body {
+  padding: 8px 10px 2px;
+}
+
+.cwui-crypto-form {
+  gap: 4px;
+  padding: 0 0 4px;
+}
+
+.cwui-crypto-form .cwui-form-label {
+  flex-basis: 112px;
+  width: 112px;
+}
+
+.cwui-crypto-ike-layout,
+.cwui-crypto-ipsec-layout {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  align-items: start;
+  margin-top: 3px;
+}
+
+.cwui-crypto-col {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+
+.cwui-crypto-col > .cwui-form-row {
+  min-height: 24px;
+}
+
+.cwui-crypto-col > .cwui-form-row .cwui-form-control {
+  padding-top: 2px;
+}
+
+.cwui-crypto-col > .cwui-form-row .cwui-input,
+.cwui-crypto-col > .cwui-form-row .cwui-select {
+  height: 21px;
+}
+
+.cwui-crypto-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+
+.cwui-crypto-stack .cwui-select,
+.cwui-crypto-stack .cwui-input {
+  width: 100%;
+  flex: none;
+  height: 21px;
+}
+
+.cwui-crypto-timers,
+.cwui-crypto-lifesize {
+  margin: 0;
+  padding: 1px 8px 4px;
+  border: 1px solid #d5d9dd;
+  border-radius: 0;
+}
+
+.cwui-crypto-timers legend,
+.cwui-crypto-lifesize legend {
+  padding: 0 4px;
+  color: #32393f;
+  font-size: 11px;
+  line-height: 14px;
+}
+
+.cwui-crypto-timers .cwui-form-row,
+.cwui-crypto-lifesize .cwui-form-row {
+  min-height: 23px;
+}
+
+.cwui-crypto-timers .cwui-form-label,
+.cwui-crypto-lifesize .cwui-form-label {
+  flex: 0 0 104px;
+  width: 104px;
+  padding-right: 7px;
+  padding-top: 4px;
+  white-space: normal;
+  line-height: 14px;
+}
+
+.cwui-crypto-timers .cwui-form-control,
+.cwui-crypto-lifesize .cwui-form-control {
+  padding-top: 2px;
+  gap: 3px;
+}
+
+.cwui-crypto-timers .cwui-help,
+.cwui-crypto-lifesize .cwui-help {
+  display: block;
+  color: #7a858e;
+  font-size: 10px;
+  line-height: 13px;
+}
+
+.cwui-crypto-lifesize {
+  padding-bottom: 6px;
+}
+
+.cwui-crypto-enable {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: #32393f;
+  font-size: 11px;
+  line-height: 14px;
+  cursor: pointer;
+}
+
+.cwui-crypto-enable input {
+  width: 13px;
+  height: 13px;
+  margin: 0;
+  accent-color: #0f7fb5;
+  cursor: pointer;
+}

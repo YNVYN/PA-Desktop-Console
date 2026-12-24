@@ -1,5 +1,13 @@
 # Changelog
 
+## [Unreleased]
+
+### Added
+- Classic mode gains dedicated IKE Crypto and IPSec Crypto pages using the real WebUI list columns and dialog structure: ordered multi-value lists with Add/Delete/Move Up/Move Down, Timer fields, ESP/AH mode switching, and the real names/layout for the profile lists.
+
+### Changed
+- Classic Interfaces now merges PA-VM Ethernet default rows from the completion API (1/1–1/24), populates Management Profile, Link State, dynamic IP modes, Virtual Router, Tag, VLAN/Virtual-Wire, Security Zone, SD-WAN profile and Upstream NAT, and attaches interface-type icons. Empty rows can be opened to create the interface.
+
 ## [0.0.8] - 2026-12-24
 
 ### Changed

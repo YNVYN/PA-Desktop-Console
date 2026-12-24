@@ -3,9 +3,15 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import {
   CircleMinus,
   CirclePlus,
+  Cable,
+  CircleDot,
   Copy,
+  EthernetPort,
   FileDown,
-  Trash2
+  Layers,
+  Network,
+  Trash2,
+  Waypoints
 } from 'lucide-react'
 import type { PathStep, XmlElement } from '../lib/configSchema'
 import {
@@ -24,12 +30,14 @@ import {
   MODE_LABELS_EN,
   MODE_OPTIONS,
   applyEditor,
+  childOf,
   clearInterfaceReferences,
   defaultAdvancedEditor,
   entriesForKind,
   entryXPath,
   ipv4ModesFor,
   isLayer3Like,
+  layer3Parent,
   nextAvailableNumber,
   readAdvancedEditor,
   readElementText,
@@ -84,9 +92,62 @@ type InterfaceRow = {
   ips: string[]
   mtu: string
   comment: string
+  managementProfile: string
+  linkState: string
+  virtualRouter: string
+  zone: string
+  tag: string
+  vlan: string
+  sdwanProfile: string
+  upstreamNat: string
+  features: string
+  unused: boolean
 }
 type CreateState = { kind: KindId; number: string; mode: string }
 type IfaceTab = 'config' | 'advanced'
+
+function interfaceBranch(entry: XmlElement, def: KindDef, mode: string): XmlElement | null {
+  if (!def.supportsMode) return entry
+  return childOf(entry, mode)
+}
+
+function interfaceListSettings(entry: XmlElement, def: KindDef, mode: string): {
+  managementProfile: string
+  tag: string
+  sdwanProfile: string
+  upstreamNat: string
+} {
+  const branch = interfaceBranch(entry, def, mode)
+  const managementProfile = readElementText(branch, 'interface-management-profile') || readElementText(entry, 'interface-management-profile')
+  const tag = readElementText(entry, 'tag') || readElementText(branch, 'tag') || 'Untagged'
+  const sdwan = (branch ? childOf(branch, 'sdwan-link-settings') : null) ?? childOf(entry, 'sdwan-link-settings')
+  const sdwanProfile = sdwan ? readElementText(sdwan, 'sdwan-interface-profile') : ''
+  const upstream = sdwan ? childOf(sdwan, 'upstream-nat') : null
+  let upstreamNat = 'Disabled'
+  if (upstream && readElementText(upstream, 'enable') === 'yes') {
+    const staticIp = childOf(upstream, 'static-ip')
+    const address = staticIp ? (readElementText(staticIp, 'ip-address') || readElementText(staticIp, 'fqdn')) : ''
+    if (address) upstreamNat = `Static IP: ${address}`
+    else if (upstream && childOf(upstream, 'ddns')) upstreamNat = 'DDNS'
+    else upstreamNat = ''
+  }
+  return { managementProfile, tag, sdwanProfile, upstreamNat }
+}
+
+function interfaceIpDisplay(entry: XmlElement, def: KindDef, mode: string): string[] {
+  const ips = readIpEntries(entry, def, mode).map((item) => item.attributes.name ?? '').filter(Boolean)
+  const parent = layer3Parent(entry, def, mode) ?? (def.supportsMode ? childOf(entry, mode) : entry)
+  if (!parent) return ips
+  if (childOf(parent, 'dhcp-client')) ips.push('Dynamic-DHCP Client')
+  if (childOf(parent, 'pppoe')) ips.push('Dynamic-PPPoE')
+  const ipv6 = childOf(parent, 'ipv6')
+  if (ipv6) {
+    if (childOf(ipv6, 'dhcp-client')) ips.push('Dynamic-DHCPv6 Client')
+    if (childOf(ipv6, 'pppoe')) ips.push('Dynamic-PPPoEv6')
+    if (childOf(ipv6, 'inherited')) ips.push('IPv6-Inherited')
+  }
+  return [...new Set(ips)]
+}
 
 export function ClassicInterfacesPage(): JSX.Element {
   const { offline, language, notify, confirm, session } = useApp()
@@ -100,6 +161,9 @@ export function ClassicInterfacesPage(): JSX.Element {
   const [activeTab, setActiveTab] = useState<InterfaceTab>('ethernet')
   const [query, setQuery] = useState('')
   const [selectedKeys, setSelectedKeys] = useState<string[]>([])
+  const [linkStates, setLinkStates] = useState<Record<string, string>>({})
+  const [ethernetCompletions, setEthernetCompletions] = useState<string[]>([])
+  const [vlanVwireByInterface, setVlanVwireByInterface] = useState<Record<string, string>>({})
   const [creating, setCreating] = useState<CreateState | null>(null)
   const [createError, setCreateError] = useState('')
   const [editor, setEditor] = useState<EditorState | null>(null)
@@ -150,7 +214,7 @@ export function ClassicInterfacesPage(): JSX.Element {
           { key: 'network' },
           { key: 'virtual-router' }
         ]
-        const [result, zoneResult, vrResult] = await Promise.all([
+        const [result, zoneResult, vrResult, hwResult, completionResult, vlanResult, vwireResult] = await Promise.all([
           unwrap(window.pa.executeRawApi({ action: 'get', xpath: `/config/devices/entry[@name='${DEVICE_NAME}']/network/interface` })),
           window.pa
             .executeRawApi({ action: 'get', xpath: zoneBaseXPath })
@@ -158,6 +222,22 @@ export function ClassicInterfacesPage(): JSX.Element {
             .catch(() => null),
           window.pa
             .executeRawApi({ action: 'get', xpath: vrBaseXPath })
+            .then((response) => (response.ok ? response.data : null))
+            .catch(() => null),
+          window.pa
+            .executeRawApi({ action: 'op', command: '<show><interface>hardware</interface></show>' })
+            .then((response) => (response.ok ? response.data : null))
+            .catch(() => null),
+          window.pa
+            .executeRawApi({ action: 'complete', xpath: `/config/devices/entry[@name='${DEVICE_NAME}']/network/interface/ethernet` })
+            .then((response) => (response.ok ? response.data : null))
+            .catch(() => null),
+          window.pa
+            .executeRawApi({ action: 'get', xpath: `/config/devices/entry[@name='${DEVICE_NAME}']/network/vlan` })
+            .then((response) => (response.ok ? response.data : null))
+            .catch(() => null),
+          window.pa
+            .executeRawApi({ action: 'get', xpath: `/config/devices/entry[@name='${DEVICE_NAME}']/network/virtual-wire` })
             .then((response) => (response.ok ? response.data : null))
             .catch(() => null)
         ])
@@ -184,6 +264,63 @@ export function ClassicInterfacesPage(): JSX.Element {
         } else {
           setVirtualRouters([])
         }
+        if (hwResult?.raw) {
+          const hwTree = parseConfigResponse(hwResult.raw, [{ key: 'hw' }])
+          const states: Record<string, string> = {}
+          for (const entry of hwTree?.children ?? []) {
+            if (entry.tag !== 'entry') continue
+            const name = readElementText(entry, 'name')
+            const state = readElementText(entry, 'state')
+            if (name && state) states[name] = state
+          }
+          setLinkStates(states)
+        } else {
+          setLinkStates({})
+        }
+        if (completionResult?.raw) {
+          const completionTree = parseConfigResponse(completionResult.raw, [{ key: 'completions' }])
+          const values = (completionTree?.children ?? [])
+            .filter((child) => child.tag === 'completion')
+            .map((child) => child.attributes.value ?? '')
+            .filter(Boolean)
+          setEthernetCompletions([...new Set(values)])
+        } else {
+          setEthernetCompletions([])
+        }
+        const bindings: Record<string, string> = {}
+        if (vlanResult?.raw) {
+          const vlanTree = parseConfigResponse(vlanResult.raw, [{ key: 'vlan' }])
+          for (const entry of vlanTree?.children ?? []) {
+            if (entry.tag !== 'entry') continue
+            const vlanName = entry.attributes.name ?? ''
+            if (!vlanName) continue
+            const members = childOf(entry, 'interface')
+            for (const member of members?.children ?? []) {
+              if (member.tag === 'member') {
+                const name = member.text?.trim()
+                if (name) bindings[name] = vlanName
+              }
+            }
+            const virtualInterface = childOf(entry, 'virtual-interface')
+            for (const iface of virtualInterface?.children ?? []) {
+              const name = iface.text?.trim()
+              if (name) bindings[name] = vlanName
+            }
+          }
+        }
+        if (vwireResult?.raw) {
+          const vwireTree = parseConfigResponse(vwireResult.raw, [{ key: 'virtual-wire' }])
+          for (const entry of vwireTree?.children ?? []) {
+            if (entry.tag !== 'entry') continue
+            const name = entry.attributes.name ?? ''
+            if (!name) continue
+            for (const field of ['interface1', 'interface2']) {
+              const iface = readElementText(entry, field)
+              if (iface) bindings[iface] = name
+            }
+          }
+        }
+        setVlanVwireByInterface(bindings)
       } catch (loadError) {
         if (cancelled) return
         if (isMissingNodeError(loadError)) setTree(null)
@@ -214,19 +351,73 @@ export function ClassicInterfacesPage(): JSX.Element {
       for (const entry of itemsByKind[kind]) {
         const name = entry.attributes.name ?? ''
         const mode = def.supportsMode ? readMode(entry) : 'units'
-        all.push({ entry, name, kind, mode, ips: readIpEntries(entry, def, mode).map((item) => item.attributes.name ?? '').filter(Boolean), mtu: readMtu(entry, def, mode), comment: readElementText(entry, 'comment') })
+        const settings = interfaceListSettings(entry, def, mode)
+        all.push({
+          entry,
+          name,
+          kind,
+          mode,
+          ips: interfaceIpDisplay(entry, def, mode),
+          mtu: readMtu(entry, def, mode),
+          comment: readElementText(entry, 'comment'),
+          managementProfile: settings.managementProfile,
+          linkState: linkStates[name] ?? '',
+          virtualRouter: vrByInterface[name] ?? 'none',
+          zone: zoneByInterface[name] ?? 'none',
+          tag: settings.tag,
+          vlan: vlanVwireByInterface[name] ?? 'none',
+          sdwanProfile: settings.sdwanProfile,
+          upstreamNat: settings.upstreamNat,
+          features: '',
+          unused: false
+        })
+      }
+    }
+    if (activeTab === 'ethernet' && ethernetCompletions.length > 0) {
+      const configuredNames = new Set(all.filter((row) => row.kind === 'ethernet').map((row) => row.name))
+      for (const name of ethernetCompletions) {
+        if (configuredNames.has(name)) continue
+        const entry = emptyElement('entry', { name })
+        entry.children.push(emptyElement('layer3'))
+        all.push({
+          entry,
+          name,
+          kind: 'ethernet',
+          mode: 'layer3',
+          ips: [],
+          mtu: '',
+          comment: '',
+          managementProfile: '',
+          linkState: linkStates[name] ?? 'unknown',
+          virtualRouter: 'none',
+          zone: 'none',
+          tag: 'Untagged',
+          vlan: 'none',
+          sdwanProfile: '',
+          upstreamNat: 'Disabled',
+          features: '',
+          unused: true
+        })
       }
     }
     const needle = query.trim().toLowerCase()
     const sorted = all.sort((left, right) => left.name.localeCompare(right.name, undefined, { numeric: true }))
     if (!needle) return sorted
-    return sorted.filter((row) => [row.name, kindLabel(row.kind), MODE_LABELS[row.mode] ?? row.mode, MODE_LABELS_EN[row.mode] ?? row.mode, row.ips.join(' '), row.mtu, row.comment].join(' ').toLowerCase().includes(needle))
-  }, [activeTab, itemsByKind, query])
-  const selectedRows = useMemo(() => rows.filter((row) => selectedKeys.includes(row.name)), [rows, selectedKeys])
+    return sorted.filter((row) => [row.name, kindLabel(row.kind), MODE_LABELS[row.mode] ?? row.mode, MODE_LABELS_EN[row.mode] ?? row.mode, row.ips.join(' '), row.mtu, row.comment, row.managementProfile, row.virtualRouter, row.zone, row.tag, row.vlan, row.sdwanProfile, row.upstreamNat, row.features].join(' ').toLowerCase().includes(needle))
+  }, [activeTab, ethernetCompletions, itemsByKind, linkStates, query, vlanVwireByInterface, vrByInterface, zoneByInterface])
+  const selectedRows = useMemo(() => rows.filter((row) => !row.unused && selectedKeys.includes(row.name)), [rows, selectedKeys])
   const hasSelection = selectedRows.length > 0
 
   const kindLabel = (kind: KindId): string => (isEnglish ? KIND_BY_ID[kind].titleEn : KIND_BY_ID[kind].title)
   const modeLabel = (mode: string): string => (isEnglish ? MODE_LABELS_EN[mode] ?? mode : MODE_LABELS[mode] ?? mode)
+  const kindIcon = (kind: KindId): JSX.Element => {
+    if (kind === 'ethernet' || kind === 'aggregate-ethernet') return <EthernetPort size={14} aria-hidden="true" />
+    if (kind === 'vlan') return <Network size={14} aria-hidden="true" />
+    if (kind === 'loopback') return <CircleDot size={14} aria-hidden="true" />
+    if (kind === 'tunnel') return <Cable size={14} aria-hidden="true" />
+    if (kind === 'sdwan') return <Waypoints size={14} aria-hidden="true" />
+    return <Layers size={14} aria-hidden="true" />
+  }
 
   const openCreate = (kind: KindId): void => {
     const def = KIND_BY_ID[kind]
@@ -263,10 +454,10 @@ export function ClassicInterfacesPage(): JSX.Element {
   }
   const openEdit = (row: InterfaceRow): void => {
     const def = KIND_BY_ID[row.kind]
-    const mode = def.supportsMode ? readMode(row.entry) : 'units'
+    const mode = row.unused ? 'layer3' : def.supportsMode ? readMode(row.entry) : 'units'
     setEditor({
       ...readAdvancedEditor(row.entry, def, mode),
-      kind: row.kind, isNew: false, name: row.name, mode,
+      kind: row.kind, isNew: row.unused, name: row.name, mode,
       entry: cloneElement(row.entry), ipEntries: readIpEntries(row.entry, def, mode), mtu: row.mtu, comment: row.comment,
       zone: zoneByInterface[row.name] ?? '', virtualRouter: vrByInterface[row.name] ?? ''
     })
@@ -386,7 +577,7 @@ export function ClassicInterfacesPage(): JSX.Element {
   }
   const exportCsv = (): void => {
     const header = ['Interface', 'Interface Type', 'Management Profile', 'Link State', 'IP Address', 'Virtual Router', 'Tag', 'VLAN / Virtual Wire', 'Security Zone', 'SD-WAN Interface Profile', 'Upstream NAT', 'Features', 'Comment']
-    const lines = rows.map((row) => [row.name, kindLabel(row.kind), '', '', row.ips.join('; '), '', '', '', '', '', '', '', row.comment].map((value) => `"${String(value).replace(/"/g, '""')}"`).join(','))
+    const lines = rows.map((row) => [row.name, kindLabel(row.kind), row.managementProfile || '—', row.linkState, row.ips.join('; '), row.virtualRouter, row.tag, row.vlan, row.zone, row.sdwanProfile, row.upstreamNat, row.features, row.comment].map((value) => `"${String(value).replace(/"/g, '""')}"`).join(','))
     const blob = new Blob([[header.join(','), ...lines].join('\r\n')], { type: 'text/csv;charset=utf-8' })
     const url = URL.createObjectURL(blob)
     const anchor = document.createElement('a')
@@ -397,19 +588,26 @@ export function ClassicInterfacesPage(): JSX.Element {
   }
 
   const columns = [
-    { key: 'name', label: isEnglish ? 'INTERFACE' : '接口', width: 140, render: (row: InterfaceRow) => <button type="button" className="cwui-link" title={row.name} onClick={(event) => { event.stopPropagation(); openEdit(row) }}>{row.name}</button> },
-    { key: 'type', label: isEnglish ? 'INTERFACE TYPE' : '接口类型', width: 120, render: (row: InterfaceRow) => KIND_BY_ID[row.kind].supportsMode ? modeLabel(row.mode) : 'Layer3' },
-    { key: 'mgmt', label: isEnglish ? 'MANAGEMENT PROFILE' : '管理配置', width: 130, render: () => '—' },
-    { key: 'link', label: isEnglish ? 'LINK STATE' : '链路状态', width: 90, render: () => '—' },
-    { key: 'ip', label: isEnglish ? 'IP ADDRESS' : 'IP 地址', width: 160, render: (row: InterfaceRow) => row.ips.join(', ') || 'none' },
-    { key: 'vr', label: isEnglish ? 'VIRTUAL ROUTER' : '虚拟路由器', width: 115, render: () => '—' },
-    { key: 'tag', label: 'TAG', width: 70, render: () => '—' },
-    { key: 'vlan', label: isEnglish ? 'VLAN / VIRTUAL-WIRE' : 'VLAN / 虚拟线', width: 135, render: () => '—' },
-    { key: 'zone', label: isEnglish ? 'SECURITY ZONE' : '安全域', width: 115, render: () => '—' },
-    { key: 'sdwan', label: isEnglish ? 'SD-WAN INTERFACE PROFILE' : 'SD-WAN 接口配置', width: 145, render: () => '—' },
-    { key: 'upnat', label: isEnglish ? 'UPSTREAM NAT' : '上游 NAT', width: 105, render: () => '—' },
-    { key: 'features', label: isEnglish ? 'FEATURES' : '功能', width: 110, render: () => '—' },
-    { key: 'comment', label: isEnglish ? 'COMMENT' : '备注', width: 220, render: (row: InterfaceRow) => row.comment || '—' }
+    { key: 'name', label: isEnglish ? 'INTERFACE' : '接口', width: 120, render: (row: InterfaceRow) => <span className="cwui-iface-name"><span className="cwui-iface-name-icon">{kindIcon(row.kind)}</span><button type="button" className="cwui-link" title={row.name} onClick={(event) => { event.stopPropagation(); openEdit(row) }}>{row.name}</button></span> },
+    { key: 'type', label: isEnglish ? 'INTERFACE TYPE' : '接口类型', width: 80, render: (row: InterfaceRow) => row.unused ? '' : (KIND_BY_ID[row.kind].supportsMode ? modeLabel(row.mode) : 'Layer3') },
+    { key: 'mgmt', label: isEnglish ? 'MANAGEMENT PROFILE' : '管理配置', width: 105, render: (row: InterfaceRow) => row.managementProfile },
+    {
+      key: 'link',
+      label: isEnglish ? 'LINK STATE' : '链路状态',
+      width: 55,
+      render: (row: InterfaceRow) => row.linkState
+        ? <span className={`cwui-linkstate ${row.linkState === 'up' ? 'is-up' : row.linkState === 'down' ? 'is-down' : 'is-unknown'}`} title={row.linkState}><EthernetPort size={15} aria-hidden="true" /></span>
+        : ''
+    },
+    { key: 'ip', label: isEnglish ? 'IP ADDRESS' : 'IP 地址', width: 150, render: (row: InterfaceRow) => row.ips.join(', ') || 'none' },
+    { key: 'vr', label: isEnglish ? 'VIRTUAL ROUTER' : '虚拟路由器', width: 85, render: (row: InterfaceRow) => row.virtualRouter },
+    { key: 'tag', label: 'TAG', width: 55, render: (row: InterfaceRow) => row.tag },
+    { key: 'vlan', label: isEnglish ? 'VLAN / VIRTUAL-WIRE' : 'VLAN / 虚拟线', width: 80, render: (row: InterfaceRow) => row.vlan },
+    { key: 'zone', label: isEnglish ? 'SECURITY ZONE' : '安全域', width: 85, render: (row: InterfaceRow) => row.zone },
+    { key: 'sdwan', label: isEnglish ? 'SD-WAN INTERFACE PROFILE' : 'SD-WAN 接口配置', width: 100, render: (row: InterfaceRow) => row.sdwanProfile },
+    { key: 'upnat', label: isEnglish ? 'UPSTREAM NAT' : '上游 NAT', width: 70, render: (row: InterfaceRow) => row.upstreamNat },
+    { key: 'features', label: isEnglish ? 'FEATURES' : '功能', width: 70, render: (row: InterfaceRow) => row.features },
+    { key: 'comment', label: isEnglish ? 'COMMENT' : '备注', width: 140, render: (row: InterfaceRow) => row.comment }
   ]
   const actions = [
     { key: 'add', label: isEnglish ? 'Add Interface' : '添加接口', icon: <CirclePlus size={14} />, onClick: () => openCreate(activeTab === 'ethernet' ? 'ethernet' : activeTab), disabled: offline },
@@ -444,7 +642,7 @@ export function ClassicInterfacesPage(): JSX.Element {
       <div className="cwui-topline">
         <CwSearchBar value={query} onChange={setQuery} count={rows.length} isEnglish={isEnglish} />
       </div>
-      <CwGrid groups={[{ columns }]} rows={rows} rowKey={(row) => row.name} selectedKeys={selectedKeys} onSelectKeys={setSelectedKeys} loading={loading} isEnglish={isEnglish} />
+      <CwGrid groups={[{ columns }]} rows={rows} rowKey={(row) => row.name} selectedKeys={selectedKeys} onSelectKeys={setSelectedKeys} loading={loading} isEnglish={isEnglish} wrapHeaders />
       <CwActionBar actions={actions} />
       {creating && createDef ? (
         <CwDialog

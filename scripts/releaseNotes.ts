@@ -37,7 +37,7 @@ export function buildMainReleaseNotes(input: ReleaseNotesInput): string {
     '- MSI 手动版：使用 Windows 原生文件夹选择器；不参与应用内自动更新。',
     '- 免安装版：解压后运行 PA Desktop Console.exe；不参与应用内自动更新。',
     '- 发布包未做代码签名，Windows SmartScreen 可能提示未知发布者。',
-    '- 经典模式当前提供 67 个专属页面；其余 53 个 config 页面使用 schema 通用表单。',
+    '- 经典模式当前提供 69 个专属页面；其余 51 个 config 页面使用 schema 通用表单。',
     '- PAN-OS 版本兼容：登录后按设备系统版本隐藏已完成配置项中不支持的选项，当前支持 10.1、11.1、12.1、12.2；已接入 IPSec 传输模式、按规则持久 DIPP 与传输模式 Proxy ID 门控。',
     '- 原生界面与经典风格界面都通过 PAN-OS XML API 管理设备；原版 Web UI 入口位于「工具 → 终端」下方，仍可在应用内打开并单独登录。',
     '- 支持简体中文与 English；字段术语对齐 PAN-OS Web UI 官方语言包。',

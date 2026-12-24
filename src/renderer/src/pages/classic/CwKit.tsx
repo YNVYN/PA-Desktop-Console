@@ -1,6 +1,6 @@
 import { useId, useState } from 'react'
 import type { JSX, ReactNode } from 'react'
-import { ChevronRight, HelpCircle, Search, X } from 'lucide-react'
+import { ArrowDown, ArrowUp, ChevronRight, CircleMinus, CirclePlus, HelpCircle, Search, X } from 'lucide-react'
 import './cwui.css'
 
 export interface CwColumn<T> {
@@ -202,6 +202,104 @@ export function CwGrid<T>({ groups, rows, rowKey, selectedKeys, onSelectKeys, lo
   )
 }
 
+export interface CwOrderedListOption {
+  value: string
+  label?: string
+}
+
+export function CwOrderedSelectList({ title, values, options, onChange, isEnglish, height = 140, defaultValue, disabled = false, inputName }: {
+  title: string
+  values: string[]
+  options: CwOrderedListOption[]
+  onChange: (values: string[]) => void
+  isEnglish: boolean
+  height?: number
+  defaultValue?: string
+  disabled?: boolean
+  inputName?: string
+}): JSX.Element {
+  const [selected, setSelected] = useState<number[]>([])
+  const uniqueOptions = options.filter((option, index) => options.findIndex((candidate) => candidate.value === option.value) === index)
+  const available = uniqueOptions.filter((option) => !values.includes(option.value))
+  const allSelected = values.length > 0 && selected.length === values.length
+  const singleSelected = selected.length === 1 ? selected[0] : -1
+  const addValue = (): void => {
+    const preferred = defaultValue ? available.find((option) => option.value === defaultValue) : undefined
+    const option = preferred ?? available[0]
+    if (!option || disabled) return
+    onChange([...values, option.value])
+    setSelected([values.length])
+  }
+  const removeSelected = (): void => {
+    if (disabled || selected.length === 0) return
+    onChange(values.filter((_, index) => !selected.includes(index)))
+    setSelected([])
+  }
+  const move = (delta: -1 | 1): void => {
+    if (disabled || singleSelected < 0) return
+    const target = singleSelected + delta
+    if (target < 0 || target >= values.length) return
+    const next = [...values]
+    const current = next[singleSelected]
+    next[singleSelected] = next[target]
+    next[target] = current
+    onChange(next)
+    setSelected([target])
+  }
+  const toggleAll = (): void => setSelected(allSelected ? [] : values.map((_, index) => index))
+  return (
+    <div className="cwui-orderedlist">
+      <div className="cwui-orderedlist-head">
+        <input type="checkbox" checked={allSelected} disabled={disabled || values.length === 0} aria-label={isEnglish ? `Select all ${title}` : `全选${title}`} onChange={toggleAll} />
+        <span>{title}</span>
+      </div>
+      <div className="cwui-orderedlist-body" style={{ height }}>
+        {values.map((value, index) => (
+          <div className="cwui-orderedlist-row" key={`${index}-${value}`}>
+            <input
+              type="checkbox"
+              checked={selected.includes(index)}
+              disabled={disabled}
+              aria-label={isEnglish ? `Select ${title} ${value}` : `选择${title} ${value}`}
+              onChange={(event) => setSelected(event.target.checked ? [...new Set([...selected, index])].sort((left, right) => left - right) : selected.filter((item) => item !== index))}
+            />
+            <select
+              className="cwui-select"
+              aria-label={isEnglish ? `${title} ${index + 1}` : `${title} ${index + 1}`}
+              value={value}
+              disabled={disabled}
+              data-field={inputName}
+              data-index={index}
+              onChange={(event) => {
+                const next = values.map((item, itemIndex) => itemIndex === index ? event.target.value : item)
+                onChange(next)
+              }}
+            >
+              {uniqueOptions.map((option) => (
+                <option key={option.value} value={option.value} disabled={option.value !== value && values.includes(option.value)}>{option.label ?? option.value}</option>
+              ))}
+            </select>
+          </div>
+        ))}
+      </div>
+      <div className="cwui-orderedlist-actions">
+        <button type="button" className="cwui-orderedlist-btn" disabled={disabled || available.length === 0} onClick={addValue}>
+          <CirclePlus size={14} className="cwui-olist-icon-add" aria-hidden="true" /><span>{isEnglish ? 'Add' : '添加'}</span>
+        </button>
+        <button type="button" className="cwui-orderedlist-btn" disabled={disabled || selected.length === 0} onClick={removeSelected}>
+          <CircleMinus size={14} className="cwui-olist-icon-remove" aria-hidden="true" /><span>{isEnglish ? 'Delete' : '删除'}</span>
+        </button>
+        <button type="button" className="cwui-orderedlist-btn" disabled={disabled || singleSelected <= 0} onClick={() => move(-1)}>
+          <ArrowUp size={13} aria-hidden="true" /><span>{isEnglish ? 'Move Up' : '上移'}</span>
+        </button>
+        <button type="button" className="cwui-orderedlist-btn" disabled={disabled || singleSelected < 0 || singleSelected >= values.length - 1} onClick={() => move(1)}>
+          <ArrowDown size={13} aria-hidden="true" /><span>{isEnglish ? 'Move Down' : '下移'}</span>
+        </button>
+      </div>
+    </div>
+  )
+}
+
 export function CwActionBar({ actions }: { actions: CwAction[] }): JSX.Element {
   return (
     <div className="cwui-actionbar">
@@ -230,7 +328,7 @@ export function CwFormRow({ label, children, className }: { label?: ReactNode; c
   )
 }
 
-export function CwDialog({ title, children, onCancel, onConfirm, confirmDisabled, confirmLabel, cancelLabel, width = 800, isEnglish, help = true, footer }: {
+export function CwDialog({ title, children, onCancel, onConfirm, confirmDisabled, confirmLabel, cancelLabel, width = 800, isEnglish, help = true, footer, className }: {
   title: string
   children: ReactNode
   onCancel: () => void
@@ -242,10 +340,11 @@ export function CwDialog({ title, children, onCancel, onConfirm, confirmDisabled
   isEnglish: boolean
   help?: boolean
   footer?: ReactNode
+  className?: string
 }): JSX.Element {
   return (
     <div className="cwui-modal-overlay" role="presentation">
-      <div className="cwui-dialog" role="dialog" aria-modal="true" aria-label={title} style={{ width }}>
+      <div className={`cwui-dialog ${className ?? ''}`} role="dialog" aria-modal="true" aria-label={title} style={{ width }}>
         <div className="cwui-dialog-title">
           <span className="cwui-dialog-title-text">{title}</span>
           {help ? <HelpCircle size={16} className="cwui-dialog-help" aria-hidden="true" /> : null}
