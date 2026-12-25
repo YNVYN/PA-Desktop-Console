@@ -865,7 +865,7 @@ export function ClassicGlobalProtectPortalsPage(): JSX.Element {
 
   const addClientConfigRow = (): void => {
     if (!editor) return
-    updateEditor({ clientConfigRows: [...editor.clientConfigRows, { key: `client-config-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`, name: '', os: 'Any', refreshConfig: true, internalHostIp: '', internalHostHostname: '', clientCertificateMode: '', clientCertificate: '', saveUserCredentials: '1', portal2fa: false, internalGateway2fa: false, autoDiscoveryExternalGateway2fa: false, manualOnlyGateway2fa: false, sourceUser: '', certificateProfile: '' }] })
+    updateEditor({ clientConfigRows: [...editor.clientConfigRows, { key: `client-config-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`, name: '', os: 'Any', refreshConfig: true, internalHostIp: '', internalHostHostname: '', internalHostV6Ip: '', internalHostV6Hostname: '', mdmAddress: '', mdmPort: '443', thirdPartyVpnClients: '', clientCertificateMode: '', clientCertificate: '', saveUserCredentials: '1', portal2fa: false, internalGateway2fa: false, autoDiscoveryExternalGateway2fa: false, manualOnlyGateway2fa: false, sourceUser: '', certificateProfile: '' }] })
   }
 
   const updateClientConfigRow = (key: string, patch: Partial<PortalClientConfigRow>): void => {
@@ -921,7 +921,7 @@ export function ClassicGlobalProtectPortalsPage(): JSX.Element {
             ) : (
               <div className="cwui-auth-grid-wrap">
                 <table className="cwui-auth-grid cwui-vr-rip-grid">
-                  <thead><tr><th>{isEnglish ? 'Name' : '名称'}</th><th>OS</th><th>{isEnglish ? 'Refresh Config' : '刷新配置'}</th><th>{isEnglish ? 'Internal Host IP' : '内部主机 IP'}</th><th>{isEnglish ? 'Internal Host Hostname' : '内部主机 Hostname'}</th><th>{isEnglish ? 'Client Certificate Type' : '客户端证书类型'}</th><th>{isEnglish ? 'Client Certificate' : '客户端证书'}</th><th>{isEnglish ? 'Save Credentials' : '凭据保存'}</th><th>{isEnglish ? 'Portal 2FA' : '门户 2FA'}</th><th>{isEnglish ? 'Internal Gateway 2FA' : '内部网关 2FA'}</th><th>{isEnglish ? 'Auto Discovery 2FA' : '自动发现 2FA'}</th><th>{isEnglish ? 'Manual Only 2FA' : '仅手动 2FA'}</th><th>{isEnglish ? 'Source User' : '源用户'}</th><th>{isEnglish ? 'Certificate Profile' : '证书配置文件'}</th><th /></tr></thead>
+                  <thead><tr><th>{isEnglish ? 'Name' : '名称'}</th><th>OS</th><th>{isEnglish ? 'Refresh Config' : '刷新配置'}</th><th>{isEnglish ? 'Internal Host IP' : '内部主机 IP'}</th><th>{isEnglish ? 'Internal Host Hostname' : '内部主机 Hostname'}</th><th>{isEnglish ? 'Internal Host IPv6' : '内部主机 IPv6'}</th><th>{isEnglish ? 'Internal Host Hostname IPv6' : '内部主机 Hostname IPv6'}</th><th>{isEnglish ? 'MDM Address' : 'MDM 地址'}</th><th>{isEnglish ? 'MDM Port' : 'MDM 端口'}</th><th>{isEnglish ? 'Third-Party VPN Clients' : '第三方 VPN 客户端'}</th><th>{isEnglish ? 'Client Certificate Type' : '客户端证书类型'}</th><th>{isEnglish ? 'Client Certificate' : '客户端证书'}</th><th>{isEnglish ? 'Save Credentials' : '凭据保存'}</th><th>{isEnglish ? 'Portal 2FA' : '门户 2FA'}</th><th>{isEnglish ? 'Internal Gateway 2FA' : '内部网关 2FA'}</th><th>{isEnglish ? 'Auto Discovery 2FA' : '自动发现 2FA'}</th><th>{isEnglish ? 'Manual Only 2FA' : '仅手动 2FA'}</th><th>{isEnglish ? 'Source User' : '源用户'}</th><th>{isEnglish ? 'Certificate Profile' : '证书配置文件'}</th><th /></tr></thead>
                   <tbody>
                     {editor.clientConfigRows.map((row, index) => (
                       <tr key={row.key}>
@@ -930,6 +930,15 @@ export function ClassicGlobalProtectPortalsPage(): JSX.Element {
                         <td><input id={`cw-gp-portal-clientcfg-refresh-${index}`} type="checkbox" checked={row.refreshConfig} onChange={(event) => updateClientConfigRow(row.key, { refreshConfig: event.target.checked })} /></td>
                         <td><input id={`cw-gp-portal-clientcfg-ihd-ip-${index}`} className="cwui-input" value={row.internalHostIp} spellCheck={false} onChange={(event) => updateClientConfigRow(row.key, { internalHostIp: event.target.value })} /></td>
                         <td><input id={`cw-gp-portal-clientcfg-ihd-host-${index}`} className="cwui-input" value={row.internalHostHostname} spellCheck={false} onChange={(event) => updateClientConfigRow(row.key, { internalHostHostname: event.target.value })} /></td>
+                        <td><input id={`cw-gp-portal-clientcfg-ihd6-ip-${index}`} className="cwui-input" value={row.internalHostV6Ip} spellCheck={false} onChange={(event) => updateClientConfigRow(row.key, { internalHostV6Ip: event.target.value })} /></td>
+                        <td><input id={`cw-gp-portal-clientcfg-ihd6-host-${index}`} className="cwui-input" value={row.internalHostV6Hostname} spellCheck={false} onChange={(event) => updateClientConfigRow(row.key, { internalHostV6Hostname: event.target.value })} /></td>
+                        <td><input id={`cw-gp-portal-clientcfg-mdm-address-${index}`} className="cwui-input" value={row.mdmAddress} spellCheck={false} onChange={(event) => updateClientConfigRow(row.key, { mdmAddress: event.target.value })} /></td>
+                        <td><select id={`cw-gp-portal-clientcfg-mdm-port-${index}`} className="cwui-select" value={row.mdmPort} onChange={(event) => updateClientConfigRow(row.key, { mdmPort: event.target.value as PortalClientConfigRow['mdmPort'] })}>
+                          <option value="443">443</option>
+                          <option value="7443">7443</option>
+                          <option value="8443">8443</option>
+                        </select></td>
+                        <td><input id={`cw-gp-portal-clientcfg-vpnclients-${index}`} className="cwui-input" value={row.thirdPartyVpnClients} spellCheck={false} onChange={(event) => updateClientConfigRow(row.key, { thirdPartyVpnClients: event.target.value })} /></td>
                         <td><select id={`cw-gp-portal-clientcfg-certmode-${index}`} className="cwui-select" value={row.clientCertificateMode} onChange={(event) => updateClientConfigRow(row.key, { clientCertificateMode: event.target.value as PortalClientConfigRow['clientCertificateMode'] })}>
                           <option value="">{isEnglish ? 'None' : '无'}</option>
                           <option value="local">{isEnglish ? 'Local' : '本地'}</option>
