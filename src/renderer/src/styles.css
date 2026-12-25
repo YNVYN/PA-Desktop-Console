@@ -8186,3 +8186,23 @@ body[data-ui-style='panos'] .modal-footer {
   color: #1d272f;
   font-weight: 700;
 }
+
+/* Classic sidebar policy optimizer, matching the real Policies WestPanel layout. */
+.panos-sidebar { padding: 0; overflow: hidden; }
+.panos-sidebar-nav { flex: 1 1 auto; min-height: 0; overflow-x: hidden; overflow-y: auto; padding: 7px 0; }
+.panos-optimizer { flex: 0 0 auto; max-height: 58%; overflow-y: auto; border-top: 1px solid #cfcfcf; background: #fff; font-size: 11px; }
+.panos-optimizer-header { display: flex; align-items: center; gap: 2px; padding: 3px 5px; border-bottom: 1px solid #e2e2e2; background: #f4f4f4; }
+.panos-optimizer-title { display: flex; flex: 1; align-items: center; gap: 4px; min-width: 0; padding: 1px 2px; border: 0; background: transparent; color: #333; font-family: inherit; font-size: 12px; text-align: left; cursor: pointer; }
+.panos-optimizer-refresh { display: inline-flex; align-items: center; justify-content: center; width: 20px; height: 20px; padding: 0; border: 0; background: transparent; color: #6d757b; cursor: pointer; }
+.panos-optimizer-refresh:hover { color: #111; }
+.panos-optimizer-body { padding: 2px 0; }
+.panos-optimizer-item, .panos-optimizer-subitem { display: flex; align-items: center; gap: 4px; min-height: 21px; padding: 1px 6px; color: #333; }
+.panos-optimizer-subitem { padding-left: 24px; }
+.panos-optimizer-icon { display: inline-flex; flex: 0 0 14px; align-items: center; justify-content: center; color: #3d6f8e; }
+.panos-optimizer-label { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.panos-optimizer-count { flex: 0 0 auto; min-width: 18px; color: #444; text-align: right; }
+.panos-optimizer-item:hover, .panos-optimizer-subitem:hover { background: #f1f5f8; }
+.panos-optimizer-group { margin-top: 2px; }
+.panos-optimizer-group-title { display: flex; align-items: center; gap: 4px; padding: 2px 6px; color: #222; font-weight: 600; }
+.panos-optimizer-group-title .lucide-chevron-down { color: #557; }
+.panos-optimizer-empty { padding: 5px 7px; color: #7a8289; font-size: 10px; }

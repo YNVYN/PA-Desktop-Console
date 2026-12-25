@@ -31,6 +31,7 @@ import {
 } from 'lucide-react'
 import type { Route } from '../lib/app-context'
 import { useApp } from '../lib/app-context'
+import { PolicyOptimizerPanel } from './PolicyOptimizerPanel'
 import { isSupportedPanosVersion } from '../lib/panosVersion'
 import { timeAgo } from '../lib/format'
 import { translateText } from '../lib/i18n'
@@ -355,18 +356,21 @@ export function PanosShell({ children }: { children: ReactNode }): JSX.Element {
             className="panos-sidebar"
             aria-label={pick('经典风格分区导航', 'Classic style section navigation')}
           >
-            {activeItems.map((item) => (
-              <button
-                key={item.route}
-                type="button"
-                className={`panos-sidebar-item ${route === item.route ? 'is-active' : ''}`}
-                onClick={() => navigate(item.route)}
-                aria-current={route === item.route ? 'page' : undefined}
-              >
-                <span className="panos-sidebar-icon">{item.icon}</span>
-                <span>{pick(item.zh, item.en)}</span>
-              </button>
-            ))}
+            <div className="panos-sidebar-nav">
+              {activeItems.map((item) => (
+                <button
+                  key={item.route}
+                  type="button"
+                  className={`panos-sidebar-item ${route === item.route ? 'is-active' : ''}`}
+                  onClick={() => navigate(item.route)}
+                  aria-current={route === item.route ? 'page' : undefined}
+                >
+                  <span className="panos-sidebar-icon">{item.icon}</span>
+                  <span>{pick(item.zh, item.en)}</span>
+                </button>
+              ))}
+            </div>
+            <PolicyOptimizerPanel route={route} />
           </aside>
         ) : null}
         <main className="panos-content">{children}</main>
