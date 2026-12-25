@@ -6,6 +6,7 @@
 - Classic mode gains dedicated IKE Crypto and IPSec Crypto pages using the real WebUI list columns and dialog structure: ordered multi-value lists with Add/Delete/Move Up/Move Down, Timer fields, ESP/AH mode switching, and the real names/layout for the profile lists.
 
 ### Changed
+- Security/NAT now include a Default View menu with Default View, Rulebase by Tags, and Rulebase by Groups; CwGrid can render group header rows.
 - GlobalProtect Portal now lists interface IP addresses in the Local IP selector and adds a Generate Ticket dialog; the ticket op requires a committed portal and vsys context.
 - Classic GlobalProtect Portal Data Collection now supports Mac plist and Windows registry custom checks with add/remove rows, XML save and read-back.
 - Security/NAT Tag Browser now lists rule tags with counts (including none), and clicking a tag filters the rule list.

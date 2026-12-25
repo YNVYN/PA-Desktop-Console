@@ -7,6 +7,7 @@ import {
   CirclePlus,
   CircleSlash,
   Copy,
+  Eye,
   FileDown,
   Settings
 } from 'lucide-react'
@@ -279,6 +280,7 @@ export function ClassicSecurityPolicyPage(): JSX.Element {
   const [highlightUnused, setHighlightUnused] = useState(false)
   const [unusedRuleNames, setUnusedRuleNames] = useState<Set<string>>(new Set())
   const [unusedLoading, setUnusedLoading] = useState(false)
+  const [viewMode, setViewMode] = useState<'default' | 'tags' | 'groups'>('default')
   const [options, setOptions] = useState<Options>(EMPTY_OPTIONS)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
@@ -644,7 +646,12 @@ export function ClassicSecurityPolicyPage(): JSX.Element {
       { key: 'bottom', label: isEnglish ? 'Bottom' : '底部', onClick: () => void moveSelected('bottom'), disabled: moveIndex < 0 || moveIndex >= customCount - 1 }
     ] },
     { key: 'export', label: 'PDF/CSV', icon: <FileDown size={14} />, onClick: exportCsv },
-    { key: 'highlight-unused', label: isEnglish ? 'Highlight Unused Rules' : '高亮未使用规则', icon: <CircleSlash size={14} />, onClick: () => void toggleHighlightUnused(), disabled: offline || unusedLoading, active: highlightUnused }
+    { key: 'highlight-unused', label: isEnglish ? 'Highlight Unused Rules' : '高亮未使用规则', icon: <CircleSlash size={14} />, onClick: () => void toggleHighlightUnused(), disabled: offline || unusedLoading, active: highlightUnused },
+    { key: 'view', label: viewMode === 'tags' ? (isEnglish ? 'Rulebase by Tags' : '按标记分组规则库') : viewMode === 'groups' ? (isEnglish ? 'Rulebase by Groups' : '按组分组规则库') : (isEnglish ? 'Default View' : '默认视图'), icon: <Eye size={14} />, menu: [
+      { key: 'default', label: isEnglish ? 'Default View' : '默认视图', onClick: () => setViewMode('default') },
+      { key: 'tags', label: isEnglish ? 'Rulebase by Tags' : '按标记分组规则库', onClick: () => setViewMode('tags') },
+      { key: 'groups', label: isEnglish ? 'Rulebase by Groups' : '按组分组规则库', onClick: () => setViewMode('groups') }
+    ] }
   ]
   const tabItems: Array<{ key: TabKey; label: string }> = [
     { key: 'general', label: isEnglish ? 'General' : '常规' },
@@ -680,7 +687,7 @@ export function ClassicSecurityPolicyPage(): JSX.Element {
           <button type="button" className="cwui-btn" onClick={() => clearPolicyUsageFilter()}>{isEnglish ? 'Clear' : '清除'}</button>
         </div>
       ) : null}
-      <CwGrid groups={groups} rows={rows} rowKey={(row) => row.key} selectedKeys={selectedKeys} onSelectKeys={setSelectedKeys} loading={loading} isEnglish={isEnglish} showCheckboxes={false} canSelect={(row) => !row.isDefault} rowClassName={(row) => [row.isDefault ? 'is-default-rule' : '', highlightUnused && unusedRuleNames.has(row.name) ? 'is-unused-rule' : ''].filter(Boolean).join(' ')} />
+      <CwGrid groups={groups} rows={rows} rowKey={(row) => row.key} selectedKeys={selectedKeys} onSelectKeys={setSelectedKeys} loading={loading} isEnglish={isEnglish} showCheckboxes={false} canSelect={(row) => !row.isDefault} rowClassName={(row) => [row.isDefault ? 'is-default-rule' : '', highlightUnused && unusedRuleNames.has(row.name) ? 'is-unused-rule' : ''].filter(Boolean).join(' ')} groupBy={viewMode === 'default' ? undefined : (row) => viewMode === 'tags' ? (row.tags[0] ?? 'none') : (row.groupTag || 'none')} />
       <CwActionBar actions={actions} />
       {editor ? (
         <CwDialog

@@ -205,7 +205,7 @@ export function CwTagSelect({ value, onChange, options, isEnglish, inputId }: {
   )
 }
 
-export function CwGrid<T>({ groups, rows, rowKey, selectedKeys, onSelectKeys, loading, isEnglish, wrapHeaders = false, canSelect, rowClassName, showCheckboxes = true }: {
+export function CwGrid<T>({ groups, rows, rowKey, selectedKeys, onSelectKeys, loading, isEnglish, wrapHeaders = false, canSelect, rowClassName, showCheckboxes = true, groupBy }: {
   groups: Array<CwHeaderGroup<T>>
   rows: T[]
   rowKey: (row: T) => string
@@ -217,6 +217,7 @@ export function CwGrid<T>({ groups, rows, rowKey, selectedKeys, onSelectKeys, lo
   canSelect?: (row: T) => boolean
   rowClassName?: (row: T) => string
   showCheckboxes?: boolean
+  groupBy?: (row: T) => string | null
 }): JSX.Element {
   const flat = groups.flatMap((group) => group.columns)
   const hasGroupedHeader = groups.some((group) => Boolean(group.label))
@@ -230,6 +231,17 @@ export function CwGrid<T>({ groups, rows, rowKey, selectedKeys, onSelectKeys, lo
   const selectRow = (key: string): void => {
     onSelectKeys(selectedKeys.length === 1 && selectedKeys[0] === key ? [] : [key])
   }
+  const groupedRows = (() => {
+    if (!groupBy) return null
+    const map = new Map<string, T[]>()
+    for (const row of rows) {
+      const label = groupBy(row) || 'none'
+      const bucket = map.get(label) ?? []
+      bucket.push(row)
+      map.set(label, bucket)
+    }
+    return [...map.entries()]
+  })()
   const headerCell = (column: CwColumn<T>, rowSpan?: number): JSX.Element => (
     <th key={column.key} style={column.width ? { width: column.width } : undefined} rowSpan={rowSpan}>{column.label}</th>
   )
@@ -302,7 +314,10 @@ export function CwGrid<T>({ groups, rows, rowKey, selectedKeys, onSelectKeys, lo
               <tr><td colSpan={flat.length + (showCheckboxes ? 1 : 0)} className="cwui-grid-empty">{isEnglish ? 'Loading...' : '正在加载...'}</td></tr>
             ) : rows.length === 0 ? (
               <tr><td colSpan={flat.length + (showCheckboxes ? 1 : 0)} className="cwui-grid-empty" /></tr>
-            ) : rows.map(renderRow)}
+            ) : groupedRows ? groupedRows.flatMap(([label, groupRows]) => [
+              <tr key={`group-${label}`} className="cwui-group-row"><td colSpan={flat.length + (showCheckboxes ? 1 : 0)}>{label}</td></tr>,
+              ...groupRows.map(renderRow)
+            ]) : rows.map(renderRow)}
           </tbody>
         </table>
       </div>

@@ -626,3 +626,4 @@
 .cwui-custom-check-grid td { white-space: nowrap; }
 .cwui-ticket-request { display: flex; align-items: center; gap: 6px; }
 .cwui-ticket-request .cwui-input { width: 72px; flex: 0 0 72px; text-transform: uppercase; }
+.cwui-grid tr.cwui-group-row td { height: 22px; padding: 3px 8px; border-bottom: 1px solid #cfd6db; background: #e9eef2; color: #2f3b45; font-weight: 600; }
