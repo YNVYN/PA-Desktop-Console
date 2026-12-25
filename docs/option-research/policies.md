@@ -71,7 +71,7 @@
 
 真实 Viewers 的通用部分（`RulebaseViewer.js`）提供以下行为，这些行为是各页共有的：
 
-- **Policy Optimizer 侧栏**：Rule Usage 的 Unused/30 天/90 天计数与点击筛选已在经典页实现；顶部新建应用/无应用控制/未使用应用/日志转发项仍为统计展示；Tag Browser 未实现。
+- **Policy Optimizer 侧栏**：Rule Usage 的 Unused/30 天/90 天计数与点击筛选已在经典页实现；顶部新建应用/无应用控制/未使用应用/日志转发项仍为统计展示；Tag Browser 已实现规则标签计数（含 none）与点击筛选，对象标签浏览仍为子集。
 - **列表工具栏**：Add、Delete、Clone、Enable/Disable、Move（Top/Up/Down/Bottom、Move To Position）、Combined Rules、Export、Default View、Rulebase by Tags、Rulebase by Groups、Highlight Unused Rules、Reset Rule Hit Counter（权限允许时）等。列表支持按选择行添加，新增时插入到所选规则之后（`addRecord` 传 `afterRule`，`PoliciesDirect::addPolicies` 再用 `afterRule` 执行 Move）。
 - **General 字段**：Name、Description、Tags、Group Rules By Tag (`group-tag`)、Audit Comment（属性 `audit-comment`）、Audit Comment Archive、Target（Panorama，`$.target`）。`disabled` 的实际表单项未出现在各 Viewer 的 `fields` 中，真实 WebUI 主要通过列表工具栏 Enable/Disable 切换；当前原生/经典把 `disabled` 放进编辑弹窗，是行为差异但不是功能冲突。
 - **通用编辑页签**：各页 Field 定义用 `TabBuilder` 生成；字段可见性/可用性由 Viewer 的 association/saveMap 决定（见各页）。

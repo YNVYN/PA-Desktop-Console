@@ -1,14 +1,21 @@
 import type { JSX } from 'react'
 import { useEffect, useState } from 'react'
-import { AppWindow, ChevronDown, ChevronRight, CircleMinus, FileText, RefreshCw, ShieldCheck } from 'lucide-react'
+import { AppWindow, ChevronDown, ChevronRight, CircleMinus, FileText, RefreshCw, ShieldCheck, Tags } from 'lucide-react'
 import type { Route } from '../lib/app-context'
 import { useApp } from '../lib/app-context'
 import { unwrap } from '../lib/api'
 import { parseConfigResponse } from '../lib/configSchema'
+import type { PathStep } from '../lib/configSchema'
 import { clearPolicyUsageFilter, setPolicyUsageFilter, usePolicyUsageFilter } from '../lib/policyUsageFilter'
 import type { PolicyUsageFilter } from '../lib/policyUsageFilter'
+import { clearPolicyTagFilter, setPolicyTagFilter, usePolicyTagFilter } from '../lib/policyTagFilter'
 
 type PolicyCounts = Record<string, string>
+
+interface TagCount {
+  name: string
+  count: number
+}
 
 const SECURITY_ITEMS: Array<{ key: string; label: string; icon: JSX.Element }> = [
   { key: 'new_apps_detected', label: 'New App Viewer', icon: <AppWindow size={12} /> },
@@ -40,8 +47,11 @@ export function PolicyOptimizerPanel({ route }: { route: Route }): JSX.Element |
   const [counts, setCounts] = useState<PolicyCounts | null>(null)
   const [failed, setFailed] = useState(false)
   const [reloadKey, setReloadKey] = useState(0)
+  const [tagOpen, setTagOpen] = useState(true)
+  const [tags, setTags] = useState<TagCount[]>([])
   const usageType = isSecurity ? 'security' : isNat ? 'nat' : null
   const activeFilter = usePolicyUsageFilter(usageType)
+  const activeTag = usePolicyTagFilter(usageType)
 
   useEffect(() => {
     if (!policyPage) {
@@ -66,6 +76,50 @@ export function PolicyOptimizerPanel({ route }: { route: Route }): JSX.Element |
         if (!cancelled) setCounts(next)
       } catch {
         if (!cancelled) setFailed(true)
+      }
+    })()
+    return () => {
+      cancelled = true
+    }
+  }, [isSecurity, policyPage, reloadKey, vsys])
+
+  useEffect(() => {
+    if (!policyPage) {
+      setTags([])
+      return
+    }
+    let cancelled = false
+    void (async () => {
+      try {
+        const rulebases = isSecurity ? ['security', 'default-security-rules'] : ['nat']
+        const counts = new Map<string, number>()
+        let untagged = 0
+        let defaultRules = 0
+        for (const rulebase of rulebases) {
+          const base = `/config/devices/entry[@name='localhost.localdomain']/vsys/entry[@name='${vsys}']/rulebase/${rulebase}/rules`
+          const result = await unwrap(window.pa.executeRawApi({ action: 'get', xpath: base }))
+          const steps: PathStep[] = [
+            { key: 'devices' }, { key: 'entry', name: 'localhost.localdomain' },
+            { key: 'vsys' }, { key: 'entry', name: vsys },
+            { key: 'rulebase' }, { key: rulebase }, { key: 'rules' }
+          ]
+          const node = parseConfigResponse(result.raw, steps)
+          for (const rule of node?.children ?? []) {
+            if (rule.tag !== 'entry') continue
+            const names = rule.children.filter((child) => child.tag === 'tag').flatMap((tagNode) => tagNode.children.filter((member) => member.tag === 'member').map((member) => member.text.trim()).filter(Boolean))
+            if (rulebase === 'default-security-rules') defaultRules += 1
+            if (names.length === 0) untagged += 1
+            for (const name of names) counts.set(name, (counts.get(name) ?? 0) + 1)
+          }
+        }
+        if (isSecurity) untagged += Math.max(0, 2 - defaultRules)
+        if (!cancelled) {
+          const next = [...counts.entries()].map(([name, count]) => ({ name, count })).sort((left, right) => right.count - left.count || left.name.localeCompare(right.name, undefined, { numeric: true }))
+          if (untagged > 0) next.push({ name: 'none', count: untagged })
+          setTags(next)
+        }
+      } catch {
+        if (!cancelled) setTags([])
       }
     })()
     return () => {
@@ -124,6 +178,37 @@ export function PolicyOptimizerPanel({ route }: { route: Route }): JSX.Element |
           )}
         </div>
       ) : null}
+      <div className="panos-tagbrowser">
+        <div className="panos-tagbrowser-header">
+          <button type="button" className="panos-optimizer-title" onClick={() => setTagOpen((value) => !value)} aria-expanded={tagOpen}>
+            {tagOpen ? <ChevronDown size={12} /> : <ChevronRight size={12} />}
+            <Tags size={12} />
+            <span>Tag Browser</span>
+          </button>
+        </div>
+        {tagOpen ? (
+          <div className="panos-tagbrowser-body">
+            {tags.length === 0 ? (
+              <div className="panos-optimizer-empty">{isEnglish ? 'No rule tags.' : '没有规则标签。'}</div>
+            ) : tags.map((tag) => (
+              <button
+                key={tag.name}
+                type="button"
+                className={`panos-tagbrowser-item ${activeTag === tag.name ? 'is-active' : ''}`}
+                aria-pressed={activeTag === tag.name}
+                onClick={() => {
+                  if (!usageType) return
+                  if (activeTag === tag.name) clearPolicyTagFilter()
+                  else setPolicyTagFilter(usageType, tag.name)
+                }}
+              >
+                <span className="panos-tagbrowser-name">{tag.name}</span>
+                <span className="panos-tagbrowser-count">{tag.count}</span>
+              </button>
+            ))}
+          </div>
+        ) : null}
+      </div>
     </section>
   )
 }

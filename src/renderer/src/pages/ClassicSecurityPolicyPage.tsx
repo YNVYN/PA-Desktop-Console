@@ -13,6 +13,7 @@ import {
 import type { PathStep, XmlElement } from '../lib/configSchema'
 import { buildRuleHitCountCommand, parseRuleHitUsage, parseUnusedRuleNames } from '../lib/ruleUsage'
 import { clearPolicyUsageFilter, ruleNamesForUsageFilter, usePolicyUsageFilter } from '../lib/policyUsageFilter'
+import { clearPolicyTagFilter, usePolicyTagFilter } from '../lib/policyTagFilter'
 import {
   cloneElement,
   emptyElement,
@@ -272,6 +273,7 @@ export function ClassicSecurityPolicyPage(): JSX.Element {
   const vsysName = (session.vsys ?? '').trim() || 'vsys1'
   const [entries, setEntries] = useState<RuleRow[]>([])
   const usageFilter = usePolicyUsageFilter('security')
+  const tagFilter = usePolicyTagFilter('security')
   const [filteredRuleNames, setFilteredRuleNames] = useState<Set<string> | null>(null)
   const [filterLoading, setFilterLoading] = useState(false)
   const [highlightUnused, setHighlightUnused] = useState(false)
@@ -422,8 +424,9 @@ export function ClassicSecurityPolicyPage(): JSX.Element {
       row.sourceUser.join(' '), row.sourceHip.join(' '), row.destinationHip.join(' '),
       row.application.join(' '), row.service.join(' '), row.category.join(' '), row.logSetting, row.schedule
     ].join(' ').toLowerCase().includes(needle))
-    return usageFilter && filteredRuleNames ? matched.filter((row) => filteredRuleNames.has(row.name)) : matched
-  }, [entries, filteredRuleNames, query, usageFilter])
+    const withTag = tagFilter ? matched.filter((row) => tagFilter === 'none' ? row.tags.length === 0 : row.tags.includes(tagFilter)) : matched
+    return usageFilter && filteredRuleNames ? withTag.filter((row) => filteredRuleNames.has(row.name)) : withTag
+  }, [entries, filteredRuleNames, query, tagFilter, usageFilter])
   const selectedRows = useMemo(() => rows.filter((row) => selectedKeys.includes(row.key)), [rows, selectedKeys])
   const selectedCustom = useMemo(() => selectedRows.filter((row) => !row.isDefault), [selectedRows])
   const hasSelection = selectedRows.length > 0
@@ -664,6 +667,12 @@ export function ClassicSecurityPolicyPage(): JSX.Element {
       <div className="cwui-topline">
         <CwSearchBar value={query} onChange={setQuery} count={rows.length} isEnglish={isEnglish} />
       </div>
+      {tagFilter ? (
+        <div className="cwui-policy-filter-banner">
+          <span>{isEnglish ? `Tag filter: ${tagFilter}` : `标签筛选：${tagFilter}`}</span>
+          <button type="button" className="cwui-btn" onClick={() => clearPolicyTagFilter()}>{isEnglish ? 'Clear' : '清除'}</button>
+        </div>
+      ) : null}
       {usageFilter ? (
         <div className="cwui-policy-filter-banner">
           <span>{isEnglish ? `Rule Usage filter: ${usageFilterLabel}` : `规则使用筛选：${usageFilterLabel}`}</span>

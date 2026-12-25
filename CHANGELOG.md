@@ -6,6 +6,7 @@
 - Classic mode gains dedicated IKE Crypto and IPSec Crypto pages using the real WebUI list columns and dialog structure: ordered multi-value lists with Add/Delete/Move Up/Move Down, Timer fields, ESP/AH mode switching, and the real names/layout for the profile lists.
 
 ### Changed
+- Security/NAT Tag Browser now lists rule tags with counts (including none), and clicking a tag filters the rule list.
 - Policy Optimizer Rule Usage entries can now filter the current security/NAT list by unused, unused in 30 days, or unused in 90 days, with a clearable filter banner.
 - Security and NAT now support Highlight Unused Rules, loading live rule hit counts and greying out rules with no hits.
 - Security and NAT bottom action bars now use a real Move menu with Top/Up/Down/Bottom, replacing separate Move Up and Move Down buttons.
