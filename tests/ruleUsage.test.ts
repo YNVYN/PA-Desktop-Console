@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { buildRuleHitCountClearCommand, buildRuleHitCountCommand, type RuleHitUsage } from '../src/renderer/src/lib/ruleUsage'
+import { buildPolicyAppDetailsCommand, buildRuleHitCountClearCommand, buildRuleHitCountCommand, type RuleHitUsage } from '../src/renderer/src/lib/ruleUsage'
 import { ruleNamesForUsageFilter } from '../src/renderer/src/lib/policyUsageFilter'
 
 test('buildRuleHitCountCommand includes rulebase, vsys and escaped rule names', () => {
@@ -30,4 +30,12 @@ test('buildRuleHitCountClearCommand supports all rules and a selected list', () 
   assert.match(all, /<entry name="security"><rules><all\/><\/rules>/)
   const selected = buildRuleHitCountClearCommand('nat', 'vsys1', ['rule one'])
   assert.match(selected, /<entry name="nat"><rules><list><member>rule one<\/member><\/list><\/rules>/)
+})
+
+test('buildPolicyAppDetailsCommand includes rule UUIDs and app fields', () => {
+  const command = buildPolicyAppDetailsCommand('security', 'vsys1', ['uuid-one', 'uuid-two'])
+  assert.match(command, /<policy-app-details>/)
+  assert.match(command, /<rules><member>uuid-one<\/member><member>uuid-two<\/member><\/rules>/)
+  assert.match(command, /<member>apps-seen-count<\/member>/)
+  assert.match(command, /<vsysName>vsys1<\/vsysName>/)
 })

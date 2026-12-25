@@ -27,6 +27,33 @@ export function buildRuleHitCountClearCommand(type: RuleUsageType, vsys: string,
   return `<clear><rule-hit-count><vsys><vsys-name><entry name="${escapeXml(vsys)}"><rule-base><entry name="${type}"><rules>${selection}</rules></entry></rule-base></entry></vsys-name></vsys></rule-hit-count></clear>`
 }
 
+/** Build the op that retrieves per-rule app usage details by rule UUID. */
+export function buildPolicyAppDetailsCommand(type: RuleUsageType, vsys: string, uuids: string[], position = 'main'): string {
+  const members = uuids.map((uuid) => `<member>${escapeXml(uuid)}</member>`).join('')
+  const resultFields = ['apps-seen-count', 'apps-seen', 'apps-allowed-count', 'bytes'].map((field) => `<member>${field}</member>`).join('')
+  return `<show><policy-app-details><rules>${members}</rules><resultfields>${resultFields}</resultfields><trafficTimeframe>10</trafficTimeframe><appsSeenTimeframe>30</appsSeenTimeframe><vsysName>${escapeXml(vsys)}</vsysName><type>${type}</type><position>${escapeXml(position)}</position><summary>true</summary></policy-app-details></show>`
+}
+
+/** Parse per-rule apps-seen counts keyed by rule UUID. */
+export function parsePolicyAppDetails(raw: string): Map<string, number> {
+  const root = parseConfigResponse(raw, [])
+  const rules = child(root, 'rules')
+  const counts = new Map<string, number>()
+  for (const entry of rules?.children ?? []) {
+    if (entry.tag !== 'entry') continue
+    const uuid = entry.attributes.uuid ?? ''
+    if (!uuid) continue
+    const rawCount = child(entry, 'apps-seen-count')?.text.trim() ?? ''
+    let count = Number(rawCount)
+    if (!Number.isFinite(count) || rawCount === '') {
+      const appsSeen = child(entry, 'apps-seen')
+      count = appsSeen ? appsSeen.children.filter((item) => item.tag === 'entry' || item.tag === 'member').length : 0
+    }
+    counts.set(uuid, Number.isFinite(count) ? count : 0)
+  }
+  return counts
+}
+
 export interface RuleHitUsage {
   name: string
   hitCount: number

@@ -6,6 +6,7 @@
 - Classic mode gains dedicated IKE Crypto and IPSec Crypto pages using the real WebUI list columns and dialog structure: ordered multi-value lists with Add/Delete/Move Up/Move Down, Timer fields, ESP/AH mode switching, and the real names/layout for the profile lists.
 
 ### Changed
+- Security rule list now includes an APPS SEEN column using policy-app-details by rule UUID; rules with no app traffic show —.
 - Device Setup Operations now exports candidate and running configuration XML to local files; Electron handles anchor downloads by saving to Downloads with unique names.
 - Security and NAT rule lists now show HIT COUNT, LAST HIT, and FIRST HIT columns from rule-hit-count; documentation records that PAN-OS XML API rejects audit-comment.
 - DHCP Server list OPTIONS cells now open the server Options tab; DNS Proxy dialog now starts with Enable / Listening Interfaces.

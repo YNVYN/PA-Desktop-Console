@@ -13,7 +13,7 @@ import {
   Settings
 } from 'lucide-react'
 import type { PathStep, XmlElement } from '../lib/configSchema'
-import { buildRuleHitCountClearCommand, buildRuleHitCountCommand, parseRuleHitUsage, parseUnusedRuleNames, type RuleHitUsage } from '../lib/ruleUsage'
+import { buildPolicyAppDetailsCommand, buildRuleHitCountClearCommand, buildRuleHitCountCommand, parsePolicyAppDetails, parseRuleHitUsage, parseUnusedRuleNames, type RuleHitUsage } from '../lib/ruleUsage'
 import { clearPolicyUsageFilter, ruleNamesForUsageFilter, usePolicyUsageFilter } from '../lib/policyUsageFilter'
 import { clearPolicyTagFilter, usePolicyTagFilter } from '../lib/policyTagFilter'
 import {
@@ -46,6 +46,7 @@ type TabKey = 'general' | 'source' | 'destination' | 'application' | 'service' |
 type RuleRow = {
   entry: XmlElement
   key: string
+  uuid: string
   name: string
   isDefault: boolean
   index: number
@@ -161,6 +162,7 @@ function readRule(entry: XmlElement, isDefault: boolean, index: number): RuleRow
   return {
     entry,
     key: `${isDefault ? 'default' : 'rule'}:${name}`,
+    uuid: entry.attributes.uuid ?? '',
     name,
     isDefault,
     index,
@@ -281,6 +283,7 @@ export function ClassicSecurityPolicyPage(): JSX.Element {
   const [highlightUnused, setHighlightUnused] = useState(false)
   const [unusedRuleNames, setUnusedRuleNames] = useState<Set<string>>(new Set())
   const [usageMap, setUsageMap] = useState<Map<string, RuleHitUsage>>(new Map())
+  const [appSeenMap, setAppSeenMap] = useState<Map<string, number>>(new Map())
   const [unusedLoading, setUnusedLoading] = useState(false)
   const [viewMode, setViewMode] = useState<'default' | 'tags' | 'groups'>('default')
   const [options, setOptions] = useState<Options>(EMPTY_OPTIONS)
@@ -426,6 +429,25 @@ export function ClassicSecurityPolicyPage(): JSX.Element {
         if (!cancelled) setUsageMap(parseRuleHitUsage(result.raw, 'security', vsysName))
       } catch {
         if (!cancelled) setUsageMap(new Map())
+      }
+    })()
+    return () => { cancelled = true }
+  }, [entries, vsysName])
+
+  useEffect(() => {
+    const uuids = entries.map((entry) => entry.uuid).filter(Boolean)
+    if (uuids.length === 0) {
+      setAppSeenMap(new Map())
+      return
+    }
+    let cancelled = false
+    void (async () => {
+      try {
+        const command = buildPolicyAppDetailsCommand('security', vsysName, uuids)
+        const result = await unwrap(window.pa.executeRawApi({ action: 'op', command }))
+        if (!cancelled) setAppSeenMap(parsePolicyAppDetails(result.raw))
+      } catch {
+        if (!cancelled) setAppSeenMap(new Map())
       }
     })()
     return () => { cancelled = true }
@@ -646,7 +668,8 @@ export function ClassicSecurityPolicyPage(): JSX.Element {
     { key: 'options', label: isEnglish ? 'OPTIONS' : '选项', width: 130, render: (row: RuleRow) => row.options || '—' },
     { key: 'hit-count', label: isEnglish ? 'HIT COUNT' : '命中次数', width: 90, render: (row: RuleRow) => usageMap.get(row.name)?.hitCount ?? '—' },
     { key: 'last-hit', label: isEnglish ? 'LAST HIT' : '最后命中', width: 155, render: (row: RuleRow) => { const lastHit = usageMap.get(row.name)?.lastHit ?? 0; return lastHit > 0 ? new Date(lastHit * 1000).toLocaleString() : '—' } },
-    { key: 'first-hit', label: isEnglish ? 'FIRST HIT' : '首次命中', width: 155, render: (row: RuleRow) => { const firstHit = usageMap.get(row.name)?.firstHit ?? 0; return firstHit > 0 ? new Date(firstHit * 1000).toLocaleString() : '—' } }
+    { key: 'first-hit', label: isEnglish ? 'FIRST HIT' : '首次命中', width: 155, render: (row: RuleRow) => { const firstHit = usageMap.get(row.name)?.firstHit ?? 0; return firstHit > 0 ? new Date(firstHit * 1000).toLocaleString() : '—' } },
+    { key: 'apps-seen', label: isEnglish ? 'APPS SEEN' : '已见应用', width: 95, render: (row: RuleRow) => appSeenMap.get(row.uuid) ?? '—' }
   ]
   const groups = [
     { columns: columns.slice(0, 4) },
