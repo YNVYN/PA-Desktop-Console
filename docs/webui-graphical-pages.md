@@ -361,10 +361,10 @@
   - `.94` 应用内验证：DNS Proxy 经典列表、800×500 弹窗、三个页签与 Advanced 内容；本次只打开并取消，未修改配置；
   - 已知差异：顶部仍是 Name/Location/Enable 排布，不是真实 Enable/Interfaces 首行；Listening Interfaces 使用 CwTagInput 而非真实多选列表框；规则/静态条目为行内表格而非真实网格弹窗；部分继承/运行时字段未还原。
 - 页面专属升级：`device/setup`（`ClassicDeviceSetupPage.tsx`）：
-  - 复用 `src/renderer/src/lib/deviceSetupGroups.ts` 的分组，按 `Management / Services / Telemetry / Content-ID / WildFire / Session / HSM / ACE` 8 个顶层页签组织；Management 组的 scope 用双列分区卡片选择，其余组仍用第二行 `CwPageTabs` 切换；
+  - 复用 `src/renderer/src/lib/deviceSetupGroups.ts` 的分组，按 `Management / Services / Telemetry / Content-ID / WildFire / Session / HSM / ACE` 8 个顶层页签组织；Management 组的 scope 用双列分区卡片选择，其余组仍用第二行 `CwPageTabs` 切换；顶层新增 Interfaces 页签并复用 `ClassicInterfacesPage`；
   - 内容复用 classic `WebUiScopeEditor`；与原生 `WebUiConfigPage` 共用同一套分组匹配，避免两套规则漂移；
-  - `.94` E2E：Device > Setup 进入经典页，Management 组显示 15 个双列分区卡片，服务、遥测、内容识别、WildFire、会话、HSM、ACE 组页签可见；
-  - 已知差异：Management 已改为双列分区卡片选择，但下方仍是 scope/schema 表单，不是真实 Setup 的双列字段级门户；顶层仍缺 Operations / Interfaces / IPSec 页签；Test/导入导出与部分运行时条件尚未实现。
+  - `.94` E2E：Device > Setup 进入经典页，Management 组显示 15 个双列分区卡片，服务、接口、遥测、内容识别、WildFire、会话、HSM、ACE 组页签可见；Interfaces 页签可进入接口列表；
+  - 已知差异：Management 已改为双列分区卡片选择，但下方仍是 scope/schema 表单，不是真实 Setup 的双列字段级门户；顶层仍缺 Operations / IPSec 页签（Interfaces 已通过复用 ClassicInterfacesPage 接入）；Test/导入导出与部分运行时条件尚未实现。
 - 页面专属升级：`device/server-profile/syslog`（`ClassicSyslogProfilePage.tsx`）：
   - 列表：`NAME / LOCATION / Servers(NAME, SYSLOG SERVER, TRANSPORT, PORT, FORMAT, FACILITY)`，按 server 展开；底部 `Add / Delete / Clone / PDF-CSV`；
   - 弹窗 800px（真实 650），2 个页签：服务器、自定义日志格式；服务器页 Name + 服务器表（inline 编辑：NAME、SYSLOG SERVER、TRANSPORT UDP/TCP/SSL、PORT、FORMAT BSD/IETF、FACILITY LOG_USER/LOG_LOCAL0-7）；自定义日志格式页含 14 个 LOG TYPE 输入（Config/System/Threat/Traffic/URL/Data/WildFire/Tunnel/Authentication/User-ID/HIP Match/GlobalProtect/Iptag/Decryption）及 Escaping（Escaped Characters、Escape Character）；

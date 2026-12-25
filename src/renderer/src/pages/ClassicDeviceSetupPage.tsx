@@ -5,6 +5,7 @@ import { useApp } from '../lib/app-context'
 import { SETUP_TAB_GROUPS, setupGroupKey } from '../lib/deviceSetupGroups'
 import { findWebUiPage, schemaPathToSteps } from '../lib/webuiConfig'
 import { WebUiScopeEditor } from './WebUiScopeEditor'
+import { ClassicInterfacesPage } from './ClassicInterfacesPage'
 import { CwPageTabs } from './classic/CwKit'
 import './classic/cwui.css'
 
@@ -26,12 +27,15 @@ export function ClassicDeviceSetupPage(): JSX.Element {
       }]
     })
   }, [isEnglish, page, vsys])
-  const groups = useMemo(
-    () => SETUP_TAB_GROUPS
+  const groups = useMemo(() => {
+    const base = SETUP_TAB_GROUPS
       .map((group) => ({ ...group, scopes: scopes.filter((scope) => scope.groupKey === group.key) }))
-      .filter((group) => group.scopes.length > 0),
-    [scopes]
-  )
+      .filter((group) => group.scopes.length > 0)
+    const interfaces = { key: 'interfaces', title: 'Interfaces', titleZh: '接口', match: () => false, scopes: [] as typeof base[number]['scopes'] }
+    const servicesIndex = base.findIndex((group) => group.key === 'services')
+    base.splice(servicesIndex >= 0 ? servicesIndex + 1 : base.length, 0, interfaces)
+    return base
+  }, [scopes])
   const [selectedGroup, setSelectedGroup] = useState('management')
   const [selected, setSelected] = useState(0)
 
@@ -45,7 +49,8 @@ export function ClassicDeviceSetupPage(): JSX.Element {
   const activeGroup = groups.find((group) => group.key === selectedGroup) ?? groups[0]
   const visibleScopes = activeGroup?.scopes ?? []
   const active = visibleScopes[Math.min(selected, Math.max(visibleScopes.length - 1, 0))]
-  if (!page || !active) {
+  const isInterfaces = activeGroup?.key === 'interfaces'
+  if (!page || (!active && !isInterfaces)) {
     return (
       <div className="cwui-page cwui-device-setup-page">
         <div className="cwui-banner cwui-banner-error">
@@ -85,13 +90,17 @@ export function ClassicDeviceSetupPage(): JSX.Element {
           onChange={(key) => setSelected(Number(key))}
         />
       ) : null}
-      <WebUiScopeEditor
-        key={`${page.id}:${active.schema}`}
-        pageId={`${page.id}:${active.schema}`}
-        scopeLabel={active.label}
-        steps={active.steps}
-        classic
-      />
+      {isInterfaces ? (
+        <ClassicInterfacesPage />
+      ) : active ? (
+        <WebUiScopeEditor
+          key={`${page.id}:${active.schema}`}
+          pageId={`${page.id}:${active.schema}`}
+          scopeLabel={active.label}
+          steps={active.steps}
+          classic
+        />
+      ) : null}
     </div>
   )
 }

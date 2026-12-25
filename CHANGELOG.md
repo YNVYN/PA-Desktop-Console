@@ -6,6 +6,7 @@
 - Classic mode gains dedicated IKE Crypto and IPSec Crypto pages using the real WebUI list columns and dialog structure: ordered multi-value lists with Add/Delete/Move Up/Move Down, Timer fields, ESP/AH mode switching, and the real names/layout for the profile lists.
 
 ### Changed
+- Device Setup now includes an Interfaces top-level tab reusing the classic interface page, matching the real Setup tab ordering between Services and Telemetry.
 - Device Setup Management now presents its 15 scopes as a two-column section-card portal instead of a single horizontal tab strip; the selected section still opens the shared scope editor.
 - Security/NAT now include a Default View menu with Default View, Rulebase by Tags, and Rulebase by Groups; CwGrid can render group header rows.
 - GlobalProtect Portal now lists interface IP addresses in the Local IP selector and adds a Generate Ticket dialog; the ticket op requires a committed portal and vsys context.
