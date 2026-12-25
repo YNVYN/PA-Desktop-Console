@@ -4,7 +4,8 @@ import { ArrowRight, Download, RotateCcw, Save } from 'lucide-react'
 import { useApp } from '../lib/app-context'
 import { messageOf, unwrap } from '../lib/api'
 import { downloadTextFile } from '../lib/format'
-import { CwFormRow } from './classic/CwKit'
+import { escapeXmlText } from '../lib/configSchema'
+import { CwDialog, CwFormRow } from './classic/CwKit'
 import './classic/cwui.css'
 
 export function ClassicDeviceOperationsPage(): JSX.Element {
@@ -13,6 +14,10 @@ export function ClassicDeviceOperationsPage(): JSX.Element {
   const [reverting, setReverting] = useState(false)
   const [saving, setSaving] = useState(false)
   const [exporting, setExporting] = useState<'candidate' | 'running' | null>(null)
+  const [namedDialogOpen, setNamedDialogOpen] = useState(false)
+  const [namedConfigName, setNamedConfigName] = useState('')
+  const [namedError, setNamedError] = useState('')
+  const [savingNamed, setSavingNamed] = useState(false)
   const info = snapshot.info
 
   const saveCandidate = async (): Promise<void> => {
@@ -34,6 +39,27 @@ export function ClassicDeviceOperationsPage(): JSX.Element {
       notify(`${isEnglish ? 'Save failed: ' : '保存失败：'}${messageOf(saveError)}`, 'error')
     } finally {
       setSaving(false)
+    }
+  }
+
+  const saveNamedConfiguration = async (): Promise<void> => {
+    if (offline || savingNamed) return
+    const name = namedConfigName.trim()
+    if (!/^[A-Za-z0-9._-]{1,63}$/.test(name)) {
+      setNamedError(isEnglish ? 'Use 1-63 letters, digits, dots, underscores, or hyphens.' : '请输入 1-63 位字母、数字、点、下划线或连字符。')
+      return
+    }
+    setSavingNamed(true)
+    setNamedError('')
+    try {
+      await unwrap(window.pa.executeRawApi({ action: 'op', command: `<save><config><to>${escapeXmlText(name)}</to></config></save>` }))
+      notify(isEnglish ? `Named configuration “${name}” saved.` : `已保存命名配置“${name}”。`, 'success')
+      setNamedDialogOpen(false)
+      setNamedConfigName('')
+    } catch (saveError) {
+      setNamedError(`${isEnglish ? 'Save failed: ' : '保存失败：'}${messageOf(saveError)}`)
+    } finally {
+      setSavingNamed(false)
     }
   }
 
@@ -88,6 +114,10 @@ export function ClassicDeviceOperationsPage(): JSX.Element {
             <Save size={14} />
             {isEnglish ? 'Save Candidate Configuration' : '保存候选配置'}
           </button>
+          <button type="button" className="cwui-btn" onClick={() => { setNamedDialogOpen(true); setNamedError('') }} disabled={offline}>
+            <Save size={14} />
+            {isEnglish ? 'Save Named Configuration' : '保存命名配置'}
+          </button>
           <button type="button" className="cwui-btn" onClick={() => void revertToRunning()} disabled={offline || reverting}>
             <RotateCcw size={14} />
             {isEnglish ? 'Revert to Running Configuration' : '回退到运行配置'}
@@ -141,6 +171,26 @@ export function ClassicDeviceOperationsPage(): JSX.Element {
           <CwFormRow label={isEnglish ? 'Operational Mode' : '运行模式'}><span>{info?.operationalMode || '—'}</span></CwFormRow>
         </div>
       </fieldset>
+      {namedDialogOpen ? (
+        <CwDialog
+          title={isEnglish ? 'Save Named Configuration' : '保存命名配置'}
+          isEnglish={isEnglish}
+          width={480}
+          onCancel={() => { setNamedDialogOpen(false); setNamedError('') }}
+          onConfirm={() => void saveNamedConfiguration()}
+          confirmDisabled={savingNamed}
+          confirmLabel={isEnglish ? 'Save' : '保存'}
+          cancelLabel={isEnglish ? 'Cancel' : '取消'}
+        >
+          <div className="cwui-form">
+            <CwFormRow label={isEnglish ? 'Configuration Name' : '配置名称'}>
+              <input id="cw-named-config-name" className="cwui-input" value={namedConfigName} maxLength={63} spellCheck={false} autoComplete="off" placeholder={isEnglish ? 'for example before-upgrade' : '例如 before-upgrade'} onChange={(event) => setNamedConfigName(event.target.value)} />
+            </CwFormRow>
+            <div className="cwui-acl-help">{isEnglish ? 'Saves a named configuration snapshot. This does not change the candidate or running configuration.' : '保存命名配置快照，不修改候选配置或运行配置。'}</div>
+            {namedError ? <div className="cwui-form-error">{namedError}</div> : null}
+          </div>
+        </CwDialog>
+      ) : null}
     </div>
   )
 }
