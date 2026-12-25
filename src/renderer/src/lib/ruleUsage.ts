@@ -54,6 +54,61 @@ export function parsePolicyAppDetails(raw: string): Map<string, number> {
   return counts
 }
 
+export interface PolicyMatchTestInput {
+  from: string
+  to: string
+  source: string
+  destination: string
+  protocol: string
+  destinationPort?: string
+  application?: string
+}
+
+export interface PolicyMatchRule {
+  name: string
+  from: string
+  to: string
+  source: string
+  destination: string
+  user: string
+  applicationService: string
+  action: string
+}
+
+/** Build a security-policy-match test request. Protocol and source/destination are required by PAN-OS. */
+export function buildPolicyMatchTestCommand(input: PolicyMatchTestInput): string {
+  const from = input.from.trim() || 'any'
+  const to = input.to.trim() || 'any'
+  const destinationPort = (input.destinationPort ?? '').trim()
+  const application = (input.application ?? '').trim()
+  return `<test><security-policy-match><from>${escapeXml(from)}</from><to>${escapeXml(to)}</to><source>${escapeXml(input.source.trim())}</source><destination>${escapeXml(input.destination.trim())}</destination><protocol>${escapeXml(input.protocol.trim())}</protocol>${destinationPort ? `<destination-port>${escapeXml(destinationPort)}</destination-port>` : ''}${application ? `<application>${escapeXml(application)}</application>` : ''}</security-policy-match></test>`
+}
+
+/** Parse the rule(s) returned by a security-policy-match test. */
+export function parsePolicyMatchRules(raw: string): PolicyMatchRule[] {
+  const root = parseConfigResponse(raw, [])
+  const rules = child(root, 'rules')
+  const out: PolicyMatchRule[] = []
+  for (const entry of rules?.children ?? []) {
+    if (entry.tag !== 'entry') continue
+    out.push({
+      name: entry.attributes.name ?? '',
+      from: readChildText(entry, 'from'),
+      to: readChildText(entry, 'to'),
+      source: readChildText(entry, 'source'),
+      destination: readChildText(entry, 'destination'),
+      user: readChildText(entry, 'user'),
+      applicationService: readChildText(entry, 'application_service'),
+      action: readChildText(entry, 'action')
+    })
+  }
+  return out
+}
+
+function readChildText(entry: XmlElement, tag: string): string {
+  return entry.children.find((item) => item.tag === tag)?.text.trim() ?? ''
+}
+
 export interface RuleHitUsage {
   name: string
   hitCount: number
