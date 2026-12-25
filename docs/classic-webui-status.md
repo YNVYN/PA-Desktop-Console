@@ -80,7 +80,7 @@
 
 ### 设备页（18）
 
-- `device/setup`（Device Setup；按 Management / Operations / Services / Interfaces / Telemetry / Content-ID / WildFire / Session / HSM / ACE 组织；Management 使用双列分区卡片，其余组使用组内页签；Operations 使用配置管理与软件/设备信息摘要，Interfaces 复用 `ClassicInterfacesPage`，其余复用 classic `WebUiScopeEditor`）
+- `device/setup`（Device Setup；按 Management / Operations / Services / Interfaces / Telemetry / Content-ID / WildFire / Session / HSM / ACE 组织；Management 使用双列分区卡片，其余组使用组内页签；Operations 支持保存候选配置、回退到运行配置、打开提交页并显示软件/设备信息摘要，Interfaces 复用 `ClassicInterfacesPage`，其余复用 classic `WebUiScopeEditor`）
 - `device/server-profile/syslog`（Syslog Server Profile；Servers + Custom Log Format，14 种日志格式与 Escaping）
 - `device/authentication-sequence`（Authentication Sequence；profile 列表与三个序列选项）
 - `device/password-profiles`（Password Profile；4 个密码策略数值）
@@ -127,7 +127,7 @@
 ## 验证记录
 
 - `.94`（192.168.13.94，PAN-OS 11.1.4）真机 E2E 已验证：IPSec、IKE、BFD、GRE、GP Portal、GP Gateway、Zones、Logical Router、Interfaces、OSPF Timer、Addresses、Address Groups、Service Groups、Services、Tags、Application Groups、Dynamic User Groups、Regions 的创建/编辑/删除和清理。
-- 2026-12-24 新增经典页验证：Device Setup 10 个分组页签、Management 组 15 个双列分区卡片与选中后表单、Operations 配置管理/软件摘要、Interfaces 复用接口列表；DNS Proxy 经典列表 9 列、800×500 弹窗及 `DNS Proxy Rules / Static DNS Entries / Advanced` 页签；DHCP 真实 Server/Relay 列表列、700/400 弹窗、Server `Lease / Options` 页签与 PDF/CSV；GP 门户 Portal Data Collection 证书配置文件与 Custom Checks（Mac/Windows，保存/回读通过）、Local IP 接口地址候选与 Generate Ticket 弹窗；安全策略/NAT Tags 下拉多选、Policy Optimizer 侧栏真实统计、Rule Usage 点击筛选、Tag Browser 规则标签筛选、Default View 分组菜单、Reset Rule Hit Counter（Selected）、Move 菜单（Top/Up/Down/Bottom）与 Highlight Unused Rules；GP 网关 Agent 7 个横向子页签、Tunnel Settings 禁用字段、Network Services DNS/WINS 与 Video Traffic 字段；GP 网关 Satellite 3 个横向子页签、Tunnel Interface 选择器与 Tunnel Configuration 复选框；GP 网关 Confirm Group Password 与组密码一致性校验；IKE Crypto / IPSec Crypto 列表、Add、编辑回显、取消与清理；Interfaces 合并 24 个 Ethernet 默认行、动态 IP（Dynamic-PPPoE）、硬件 Link State、Management Profile、Virtual Router、Tag、VLAN/Virtual-Wire（inside）、Security Zone、SD-WAN Profile、Upstream NAT，并验证未配置行 `ethernet1/4` 进入新建弹窗后取消；Security 默认规则浅黄底、无复选框/不可选、TAGS=none、General 的 Description 文本域与 Group Rules By Tag；NAT 行号列表头空白（行号保留）、General 字段顺序与真实页面一致，临时 `sec-cwv06` 创建、回显和清理通过。
+- 2026-12-24 新增经典页验证：Device Setup 10 个分组页签、Management 组 15 个双列分区卡片与选中后表单、Operations 保存候选配置/回退/软件摘要、Interfaces 复用接口列表；DNS Proxy 经典列表 9 列、800×500 弹窗及 `DNS Proxy Rules / Static DNS Entries / Advanced` 页签；DHCP 真实 Server/Relay 列表列、700/400 弹窗、Server `Lease / Options` 页签与 PDF/CSV；GP 门户 Portal Data Collection 证书配置文件与 Custom Checks（Mac/Windows，保存/回读通过）、Local IP 接口地址候选与 Generate Ticket 弹窗；安全策略/NAT Tags 下拉多选、Policy Optimizer 侧栏真实统计、Rule Usage 点击筛选、Tag Browser 规则标签筛选、Default View 分组菜单、Reset Rule Hit Counter（Selected）、Move 菜单（Top/Up/Down/Bottom）与 Highlight Unused Rules；GP 网关 Agent 7 个横向子页签、Tunnel Settings 禁用字段、Network Services DNS/WINS 与 Video Traffic 字段；GP 网关 Satellite 3 个横向子页签、Tunnel Interface 选择器与 Tunnel Configuration 复选框；GP 网关 Confirm Group Password 与组密码一致性校验；IKE Crypto / IPSec Crypto 列表、Add、编辑回显、取消与清理；Interfaces 合并 24 个 Ethernet 默认行、动态 IP（Dynamic-PPPoE）、硬件 Link State、Management Profile、Virtual Router、Tag、VLAN/Virtual-Wire（inside）、Security Zone、SD-WAN Profile、Upstream NAT，并验证未配置行 `ethernet1/4` 进入新建弹窗后取消；Security 默认规则浅黄底、无复选框/不可选、TAGS=none、General 的 Description 文本域与 Group Rules By Tag；NAT 行号列表头空白（行号保留）、General 字段顺序与真实页面一致，临时 `sec-cwv06` 创建、回显和清理通过。
 - 检查命令（全部通过）：
   - `npm run typecheck`
   - `npm test`：74/74

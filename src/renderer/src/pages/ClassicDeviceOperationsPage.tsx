@@ -1,15 +1,39 @@
 import type { JSX } from 'react'
 import { useState } from 'react'
-import { ArrowRight, RotateCcw } from 'lucide-react'
+import { ArrowRight, RotateCcw, Save } from 'lucide-react'
 import { useApp } from '../lib/app-context'
+import { messageOf, unwrap } from '../lib/api'
 import { CwFormRow } from './classic/CwKit'
 import './classic/cwui.css'
 
 export function ClassicDeviceOperationsPage(): JSX.Element {
-  const { offline, language, snapshot, pendingEdits, navigate, confirm, revertCandidateConfig } = useApp()
+  const { offline, language, snapshot, pendingEdits, navigate, confirm, notify, revertCandidateConfig } = useApp()
   const isEnglish = language === 'en'
   const [reverting, setReverting] = useState(false)
+  const [saving, setSaving] = useState(false)
   const info = snapshot.info
+
+  const saveCandidate = async (): Promise<void> => {
+    if (offline || saving) return
+    const ok = await confirm({
+      title: isEnglish ? 'Save Candidate Configuration' : '保存候选配置',
+      message: isEnglish ? 'Save the candidate configuration to the device?' : '确定将候选配置保存到设备吗？',
+      details: isEnglish
+        ? ['This saves the candidate configuration; it does not commit or change the running configuration.']
+        : ['此操作保存候选配置，不会提交或修改运行配置。'],
+      confirmLabel: isEnglish ? 'Save' : '保存'
+    })
+    if (!ok) return
+    setSaving(true)
+    try {
+      await unwrap(window.pa.executeRawApi({ action: 'op', command: '<save><config></config></save>' }))
+      notify(isEnglish ? 'Candidate configuration saved.' : '候选配置已保存。', 'success')
+    } catch (saveError) {
+      notify(`${isEnglish ? 'Save failed: ' : '保存失败：'}${messageOf(saveError)}`, 'error')
+    } finally {
+      setSaving(false)
+    }
+  }
 
   const revertToRunning = async (): Promise<void> => {
     if (offline || reverting) return
@@ -41,6 +65,10 @@ export function ClassicDeviceOperationsPage(): JSX.Element {
           <button type="button" className="cwui-btn cwui-btn-primary" onClick={() => navigate('commit')}>
             <ArrowRight size={14} />
             {isEnglish ? 'Open Commit Page' : '打开提交页面'}
+          </button>
+          <button type="button" className="cwui-btn" onClick={() => void saveCandidate()} disabled={offline || saving}>
+            <Save size={14} />
+            {isEnglish ? 'Save Candidate Configuration' : '保存候选配置'}
           </button>
           <button type="button" className="cwui-btn" onClick={() => void revertToRunning()} disabled={offline || reverting}>
             <RotateCcw size={14} />
