@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { buildRuleHitCountCommand, type RuleHitUsage } from '../src/renderer/src/lib/ruleUsage'
+import { buildRuleHitCountClearCommand, buildRuleHitCountCommand, type RuleHitUsage } from '../src/renderer/src/lib/ruleUsage'
 import { ruleNamesForUsageFilter } from '../src/renderer/src/lib/policyUsageFilter'
 
 test('buildRuleHitCountCommand includes rulebase, vsys and escaped rule names', () => {
@@ -22,4 +22,12 @@ test('ruleNamesForUsageFilter applies unused and 30/90-day windows', () => {
   assert.deepEqual([...ruleNamesForUsageFilter(usage, 'unused', now)].sort(), ['never'])
   assert.deepEqual([...ruleNamesForUsageFilter(usage, 'unused30', now)].sort(), ['never', 'old30', 'old90'])
   assert.deepEqual([...ruleNamesForUsageFilter(usage, 'unused90', now)].sort(), ['never', 'old90'])
+})
+
+test('buildRuleHitCountClearCommand supports all rules and a selected list', () => {
+  const all = buildRuleHitCountClearCommand('security', 'vsys1')
+  assert.match(all, /^<clear><rule-hit-count>/)
+  assert.match(all, /<entry name="security"><rules><all\/><\/rules>/)
+  const selected = buildRuleHitCountClearCommand('nat', 'vsys1', ['rule one'])
+  assert.match(selected, /<entry name="nat"><rules><list><member>rule one<\/member><\/list><\/rules>/)
 })

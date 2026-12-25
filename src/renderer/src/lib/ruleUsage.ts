@@ -20,6 +20,13 @@ export function buildRuleHitCountCommand(type: RuleUsageType, vsys: string, name
   return `<show><rule-hit-count><vsys><vsys-name><entry name="${escapeXml(vsys)}"><rule-base><entry name="${type}"><rules><list>${members}</list></rules></entry></rule-base></entry></vsys-name></vsys></rule-hit-count></show>`
 }
 
+export function buildRuleHitCountClearCommand(type: RuleUsageType, vsys: string, names?: string[]): string {
+  const selection = names && names.length > 0
+    ? `<list>${names.map((name) => `<member>${escapeXml(name)}</member>`).join('')}</list>`
+    : '<all/>'
+  return `<clear><rule-hit-count><vsys><vsys-name><entry name="${escapeXml(vsys)}"><rule-base><entry name="${type}"><rules>${selection}</rules></entry></rule-base></entry></vsys-name></vsys></rule-hit-count></clear>`
+}
+
 export interface RuleHitUsage {
   name: string
   hitCount: number

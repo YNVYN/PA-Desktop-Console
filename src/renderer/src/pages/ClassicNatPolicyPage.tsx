@@ -8,10 +8,11 @@ import {
   CircleSlash,
   Copy,
   Eye,
-  FileDown
+  FileDown,
+  RotateCcw
 } from 'lucide-react'
 import type { PathStep, XmlElement } from '../lib/configSchema'
-import { buildRuleHitCountCommand, parseRuleHitUsage, parseUnusedRuleNames } from '../lib/ruleUsage'
+import { buildRuleHitCountClearCommand, buildRuleHitCountCommand, parseRuleHitUsage, parseUnusedRuleNames } from '../lib/ruleUsage'
 import { clearPolicyUsageFilter, ruleNamesForUsageFilter, usePolicyUsageFilter } from '../lib/policyUsageFilter'
 import { clearPolicyTagFilter, usePolicyTagFilter } from '../lib/policyTagFilter'
 import {
@@ -726,6 +727,34 @@ export function ClassicNatPolicyPage(): JSX.Element {
     { label: isEnglish ? 'Translated Packet' : '转换后数据包', columns: columns.slice(9) }
   ]
   const moveIndex = selectedRows.length === 1 ? entries.findIndex((item) => item.key === selectedRows[0].key) : -1
+  const resetHitCounters = async (all: boolean): Promise<void> => {
+    if (offline) return
+    const selectedRowsForReset = selectedRows
+    if (!all && selectedRowsForReset.length !== 1) return
+    const targets = all ? (isEnglish ? 'all rules' : '全部规则') : `“${selectedRowsForReset[0].name}”`
+    const ok = await confirm({
+      title: isEnglish ? 'Reset Rule Hit Counter' : '重置规则命中计数',
+      message: isEnglish ? `Reset rule hit counters for ${targets}?` : `确定重置${targets}的规则命中计数吗？`,
+      details: isEnglish
+        ? ['This clears runtime hit statistics; it does not change the configuration.', 'Policy Optimizer and Highlight Unused Rules will reflect the reset counters.']
+        : ['此操作只清除运行时命中统计，不会修改配置。', 'Policy Optimizer 与高亮未使用规则会反映重置后的计数。'],
+      confirmLabel: isEnglish ? 'Reset' : '重置',
+      danger: true
+    })
+    if (!ok) return
+    try {
+      const command = buildRuleHitCountClearCommand('nat', vsysName, all ? undefined : selectedRowsForReset.map((row) => row.name))
+      await unwrap(window.pa.executeRawApi({ action: 'op', command }))
+      notify(isEnglish ? `Rule hit counters reset for ${targets}.` : `已重置${targets}的规则命中计数。`, 'success')
+      setSelectedKeys([])
+      setHighlightUnused(false)
+      setUnusedRuleNames(new Set())
+      reload()
+    } catch (resetError) {
+      notify(`${isEnglish ? 'Reset failed: ' : '重置失败：'}${messageOf(resetError)}`, 'error')
+    }
+  }
+
   const actions = [
     { key: 'add', label: isEnglish ? 'Add' : '添加', icon: <CirclePlus size={14} />, onClick: openCreate, disabled: offline },
     { key: 'delete', label: isEnglish ? 'Delete' : '删除', icon: <CircleMinus size={14} />, onClick: () => void deleteSelected(), disabled: offline || !hasSelection },
@@ -744,6 +773,10 @@ export function ClassicNatPolicyPage(): JSX.Element {
       { key: 'default', label: isEnglish ? 'Default View' : '默认视图', onClick: () => setViewMode('default') },
       { key: 'tags', label: isEnglish ? 'Rulebase by Tags' : '按标记分组规则库', onClick: () => setViewMode('tags') },
       { key: 'groups', label: isEnglish ? 'Rulebase by Groups' : '按组分组规则库', onClick: () => setViewMode('groups') }
+    ] },
+    { key: 'reset-hits', label: isEnglish ? 'Reset Rule Hit Counter' : '重置规则命中计数', icon: <RotateCcw size={14} />, menu: [
+      { key: 'all', label: isEnglish ? 'Reset All' : '重置全部', onClick: () => void resetHitCounters(true), disabled: offline },
+      { key: 'selected', label: isEnglish ? 'Reset Selected' : '重置所选', onClick: () => void resetHitCounters(false), disabled: offline || selectedRows.length !== 1 }
     ] }
   ]
   const tabs: Array<{ key: TabKey; label: string }> = [
