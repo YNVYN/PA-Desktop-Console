@@ -1,5 +1,6 @@
 import type { JSX } from 'react'
 import { useEffect, useMemo, useState } from 'react'
+import { Pencil } from 'lucide-react'
 import { useApp } from '../lib/app-context'
 import { SETUP_TAB_GROUPS, setupGroupKey } from '../lib/deviceSetupGroups'
 import { findWebUiPage, schemaPathToSteps } from '../lib/webuiConfig'
@@ -61,7 +62,23 @@ export function ClassicDeviceSetupPage(): JSX.Element {
         active={activeGroup?.key ?? selectedGroup}
         onChange={(key) => { setSelectedGroup(key); setSelected(0) }}
       />
-      {visibleScopes.length > 1 ? (
+      {visibleScopes.length > 1 && activeGroup?.key === 'management' ? (
+        <div className="cwui-setup-portal" role="tablist" aria-label={isEnglish ? 'Management sections' : '管理分区'}>
+          {visibleScopes.map((scope, index) => (
+            <button
+              key={scope.schema}
+              type="button"
+              role="tab"
+              aria-selected={selected === index}
+              className={`cwui-setup-card ${selected === index ? 'is-active' : ''}`}
+              onClick={() => setSelected(index)}
+            >
+              <span className="cwui-setup-card-title">{scope.label}</span>
+              <span className="cwui-setup-card-action"><Pencil size={11} aria-hidden="true" />{isEnglish ? 'Edit' : '编辑'}</span>
+            </button>
+          ))}
+        </div>
+      ) : visibleScopes.length > 1 ? (
         <CwPageTabs
           items={visibleScopes.map((scope, index) => ({ key: String(index), label: scope.label }))}
           active={String(selected)}

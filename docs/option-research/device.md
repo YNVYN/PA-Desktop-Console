@@ -18,7 +18,7 @@
 7. **Log Settings 与 Response Pages 严重缺 scope**：Log Settings 当前只有 6 个 match-list，WebUI 至少还有 traffic/threat/url/data/wildfire/gtp/tunnel/sctp/authentication 等类型；系统日志动作字段（tagging）和 forward-to 未完整进入 schema。Response Pages 的真实保存还会写 `setting.application.notify-user`、`setting.ssl-decrypt.notify-user`、`vsys.url-admin-override.password` 等节点。
 8. **Dynamic Updates 缺 `iot`、`url-database` 子键，Master Key 只映射了自检计划**：master-key 部署/轮换和 `auto-renew-mkey-lifetime` 未纳入当前 scope；Dynamic Updates 的更新计划与“立即检查/下载/安装”运营动作分离。
 9. **Schema 缺失量可量化**：仅统计 Setup 相关 JS 里的 `Pan.schemaMkLink(... '$.config....')` 引用，就有数十个目标路径在 `panos-schema.json` 中不存在（完整清单见 §3.4 与 §24）。
-10. **经典模式覆盖 18 个 Device 专属页**：10 个 `device/server-profile/*`（syslog/email/http/snmp-trap/netflow/scp/tacplus/radius/kerberos/ldap；SAML IdP 与 MFA 仍是通用页）、4 个 `device/certificate-management/*`、password-profiles、authentication-sequence、local-user-database/user-groups 与 `device/setup`（8 组 + 组内 scope 二级页签）为专用 v2；`administrators`、`admin-roles`、`authentication-profile`、`user-identification`、`log-settings`、`response-pages`、`scheduled-log-export`、`dynamic-updates`、`master-key` 等仍是通用页。即使是专用页，也普遍缺 WebUI 的 Test/Import/Export/条件联动。
+10. **经典模式覆盖 18 个 Device 专属页**：10 个 `device/server-profile/*`（syslog/email/http/snmp-trap/netflow/scp/tacplus/radius/kerberos/ldap；SAML IdP 与 MFA 仍是通用页）、4 个 `device/certificate-management/*`、password-profiles、authentication-sequence、local-user-database/user-groups 与 `device/setup`（8 组，Management 双列分区卡片，其余组内页签）为专用 v2；`administrators`、`admin-roles`、`authentication-profile`、`user-identification`、`log-settings`、`response-pages`、`scheduled-log-export`、`dynamic-updates`、`master-key` 等仍是通用页。即使是专用页，也普遍缺 WebUI 的 Test/Import/Export/条件联动。
 
 ---
 
@@ -29,7 +29,7 @@
 - `WebUiConfigPage.tsx`：先按 pageId 分派对象/策略/网络专用页；Device 没有分派项，全部落到 `GenericWebUiConfigPage`。
 - `GenericWebUiConfigPage`：把 `page.scopes` 逐个 `schemaPathToSteps`。能解析的 scope 进入 `WebUiScopeEditor`；scope 多于 1 时用页签展示。
 - `WebUiScopeEditor`：仅当 scope 根节点是 `array` 且 entry 有 `@name` 时渲染“名称/摘要/操作”列表，条目编辑用 `ConfigSchemaPage`；否则 fallback 到 `ConfigSchemaPage` 的对象表单。列表的 Add/Clone/Delete/Enable-Disable 只对数组条目有效。
-- classic 侧：`ClassicWebUiConfigPage` 的 `CLASSIC_WEBUI_PAGES` 中 Device 项有 18 个；其中 `classic` 分支用 CwGrid 列表 + CwDialog 包 `ConfigSchemaPage`，非数组 scope 同样退化成 schema 表单。`ClassicGenericWebUiPage` 只是把全部 scope 平铺为 CwPageTabs，再调用 classic `WebUiScopeEditor`；`device/setup` 则由 `ClassicDeviceSetupPage` 按 8 组与组内 scope 二级页签组织。
+- classic 侧：`ClassicWebUiConfigPage` 的 `CLASSIC_WEBUI_PAGES` 中 Device 项有 18 个；其中 `classic` 分支用 CwGrid 列表 + CwDialog 包 `ConfigSchemaPage`，非数组 scope 同样退化成 schema 表单。`ClassicGenericWebUiPage` 只是把全部 scope 平铺为 CwPageTabs，再调用 classic `WebUiScopeEditor`；`device/setup` 则由 `ClassicDeviceSetupPage` 按 8 组组织，Management 使用双列分区卡片，其余组使用组内页签。
 - 通用表单的固有限制（与具体页面无关）：
   - 不支持 WebUI 注入 schema（`Pan.schemaMkNode/schemaMkLink`）及跨 XPath 的注入记录。
   - `union` 不是 `choice`，不提供互斥分支；所有分支都会显示，保存是合并式编辑，不会删除未选分支。
@@ -633,7 +633,7 @@ WebUI 字段包括：Use CRL、Use OCSP、CRL/OCSP Receive Timeout、Certificate
 
 | 页面 id | native 形态 | classic 形态 | scope 数 | 关键缺口（P0/P1/P2） |
 |---|---|---|---:|---|
-| device/setup | 8 组 34 scope，范围大但分组错位 | 8 组 + 组内 scope 二级页签 | 34 | P0 字段级布局、缺失字段、跨 XPath |
+| device/setup | 8 组 34 scope，范围大但分组错位 | 8 组；Management 双列分区卡片，其余组内页签 | 34 | P0 字段级布局、缺失字段、跨 XPath |
 | device/high-availability | 2 scope，cluster 重复 | generic 2 scope | 2 | P1 去重/页签/模式 |
 | device/password-profiles | array list + form | 专用 | 1 | P2 |
 | device/administrators | array list + form | generic | 1 | P0 角色/密码/多 vsys |

@@ -627,3 +627,9 @@
 .cwui-ticket-request { display: flex; align-items: center; gap: 6px; }
 .cwui-ticket-request .cwui-input { width: 72px; flex: 0 0 72px; text-transform: uppercase; }
 .cwui-grid tr.cwui-group-row td { height: 22px; padding: 3px 8px; border-bottom: 1px solid #cfd6db; background: #e9eef2; color: #2f3b45; font-weight: 600; }
+.cwui-setup-portal { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px 10px; margin: 6px 0 8px; padding: 7px 9px; border: 1px solid #d5d9dd; background: #f7f8f9; }
+.cwui-setup-card { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 28px; padding: 3px 8px; border: 1px solid #d0d7dd; background: #fff; color: #2f3b45; font: inherit; text-align: left; cursor: pointer; }
+.cwui-setup-card:hover { background: #f3f7fa; }
+.cwui-setup-card.is-active { border-color: #e0b000; background: #fff8e1; }
+.cwui-setup-card-title { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 11px; }
+.cwui-setup-card-action { display: inline-flex; flex: 0 0 auto; align-items: center; gap: 3px; color: #6d7f8c; font-size: 10px; }
