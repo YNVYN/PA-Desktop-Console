@@ -201,3 +201,4 @@
 .cwui-dialog.cwui-dnsproxy-dialog-shell { height: 500px; }
 .cwui-dnsproxy-dialog .dnsproxy-edit-table { min-width: 0; }
 .cwui-dnsproxy-dialog .dnsproxy-rule-table { min-width: 720px; }
+.cwui-dnsproxy-topgrid { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; }

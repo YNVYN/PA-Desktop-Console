@@ -223,10 +223,10 @@ export function ClassicDhcpPage(): JSX.Element {
     setFormError('')
   }
 
-  const openEditServer = (entry: XmlElement): void => {
+  const openEditServer = (entry: XmlElement, tab: 'lease' | 'options' = 'lease'): void => {
     setServerEditor(readServer(entry))
     setRelayEditor(null)
-    setServerTab('lease')
+    setServerTab(tab)
     setFormError('')
   }
 
@@ -553,7 +553,14 @@ export function ClassicDhcpPage(): JSX.Element {
         width: 290,
         multiline: true,
         render: (row: ServerRow) => (
-          <div className="cwui-dhcp-options-cell">
+          <div
+            className="cwui-dhcp-options-cell is-clickable"
+            role="button"
+            tabIndex={0}
+            title={isEnglish ? 'Open DHCP Options' : '打开 DHCP 选项'}
+            onClick={() => openEditServer(row.entry, 'options')}
+            onKeyDown={(event) => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); openEditServer(row.entry, 'options') } }}
+          >
             {optionLines(row.data).map((line, index) => <div key={`${line}-${index}`}>{line}</div>)}
           </div>
         )

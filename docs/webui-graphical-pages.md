@@ -354,12 +354,12 @@
   - 列表：Server `INTERFACE / MODE / PROBE IP / OPTIONS / IP POOLS / RESERVED`，Relay `INTERFACE / IPv4 ENABLED / IPv4 SERVERS / IPv6 ENABLED / IPv6 SERVERS`；顶部页签 `DHCP Server / DHCP Relay` 不再显示计数；底部 `Add / Delete / PDF-CSV`；
   - 弹窗：Server 700px，`Lease / Options` 两个页签；Lease 含 Ping IP、Lease、地址池与保留地址；Options 含继承来源、网关/子网掩码/DNS/DNS 后缀、WINS/NIS/NTP/POP3/SMTP 与自定义 DHCP 选项；Relay 400px，DHCPv4/DHCPv6 两段；
   - `.94` 应用内验证：DHCP Server/Relay 真实列表表头、Server 700px 与 Relay 400px 弹窗、Lease/Options 页签、底部 PDF/CSV；本次只打开并取消，未修改配置；
-  - 已知差异：OPTIONS 列为多行摘要而非真实可点击选项渲染；IP Pools/Reserved 仍为行内文本/输入表格；Server Options 页签分组较真实左侧标准选项/右侧自定义选项布局简化；自定义选项表格在 700px 弹窗内会横向滚动；运行态 IP Pools/Allocation 查看器未实现。
+  - 已知差异：OPTIONS 列为多行摘要，点击可打开 Server 的 Options 页签；IP Pools/Reserved 仍为行内文本/输入表格；Server Options 页签分组较真实左侧标准选项/右侧自定义选项布局简化；自定义选项表格在 700px 弹窗内会横向滚动；运行态 IP Pools/Allocation 查看器未实现。
 - 页面专属升级：`network/dns-proxy`（`ClassicDnsProxyPage.tsx`）：
   - 列表：`NAME / LOCATION / ENABLED / INTERFACES / PRIMARY DNS / SECONDARY DNS / DNS SERVER PROFILE / CACHE ENABLED / STATIC DNS COUNT`；底部 `Add DNS Proxy / Delete / Refresh`；
   - 弹窗 800×500：顶部 Name、Location、Enable、Listening Interfaces、Default DNS 或 DNS Server Profile；页签 `DNS Proxy Rules / Static DNS Entries / Advanced`；规则和静态条目使用行内表格，Advanced 为缓存/查询设置；
   - `.94` 应用内验证：DNS Proxy 经典列表、800×500 弹窗、三个页签与 Advanced 内容；本次只打开并取消，未修改配置；
-  - 已知差异：顶部仍是 Name/Location/Enable 排布，不是真实 Enable/Interfaces 首行；Listening Interfaces 使用 CwTagInput 而非真实多选列表框；规则/静态条目为行内表格而非真实网格弹窗；部分继承/运行时字段未还原。
+  - 已知差异：顶部已改为 Enable/Listening Interfaces 首行、Name/Location 次行；Listening Interfaces 使用 CwTagInput 而非真实多选列表框；规则/静态条目为行内表格而非真实网格弹窗；部分继承/运行时字段未还原。
 - 页面专属升级：`device/setup`（`ClassicDeviceSetupPage.tsx`）：
   - 复用 `src/renderer/src/lib/deviceSetupGroups.ts` 的分组，按 `Management / Services / Telemetry / Content-ID / WildFire / Session / HSM / ACE` 8 个顶层页签组织；Management 组的 scope 用双列分区卡片选择，其余组仍用第二行 `CwPageTabs` 切换；顶层新增 Operations 页签（保存候选配置/回退到运行配置/软件版本摘要/设备信息）与 Interfaces 页签（复用 `ClassicInterfacesPage`）；
   - 内容复用 classic `WebUiScopeEditor`；与原生 `WebUiConfigPage` 共用同一套分组匹配，避免两套规则漂移；

@@ -396,7 +396,23 @@ export function ClassicDnsProxyPage(): JSX.Element {
       className="cwui-dnsproxy-dialog-shell"
     >
       <div className="cwui-dnsproxy-dialog">
-        <div className="cwui-dnsproxy-grid">
+        <div className="cwui-dnsproxy-grid cwui-dnsproxy-topgrid">
+          <CwFormRow label="">
+            <label className="cwui-check">
+              <input type="checkbox" checked={editor.enabled} onChange={(event) => updateEditor({ enabled: event.target.checked })} />
+              <span>{isEnglish ? 'Enable DNS Proxy' : '启用 DNS 代理'}</span>
+            </label>
+          </CwFormRow>
+          <CwFormRow label={isEnglish ? 'Listening Interfaces' : '监听接口'}>
+            <CwTagInput
+              value={editor.interfaces}
+              onChange={(interfaces) => updateEditor({ interfaces })}
+              suggestions={availableInterfaces.list}
+              isEnglish={isEnglish}
+              placeholder={isEnglish ? 'Select interfaces...' : '选择接口...'}
+              inputId="cw-dnsproxy-interfaces"
+            />
+          </CwFormRow>
           <CwFormRow label={isEnglish ? 'Name' : '名称'}>
             <input
               id="cw-dnsproxy-name"
@@ -423,30 +439,13 @@ export function ClassicDnsProxyPage(): JSX.Element {
               </select>
             </CwFormRow>
           ) : null}
-          <CwFormRow label="">
-            <label className="cwui-check">
-              <input type="checkbox" checked={editor.enabled} onChange={(event) => updateEditor({ enabled: event.target.checked })} />
-              <span>{isEnglish ? 'Enable DNS Proxy' : '启用 DNS 代理'}</span>
-            </label>
-          </CwFormRow>
         </div>
 
-        <fieldset className="cwui-fieldset">
-          <legend>{isEnglish ? 'Listening Interfaces' : '监听接口'}</legend>
-          <CwTagInput
-            value={editor.interfaces}
-            onChange={(interfaces) => updateEditor({ interfaces })}
-            suggestions={availableInterfaces.list}
-            isEnglish={isEnglish}
-            placeholder={isEnglish ? 'Select interfaces...' : '选择接口...'}
-            inputId="cw-dnsproxy-interfaces"
-          />
-          {availableInterfaces.empty ? (
-            <div className="cwui-acl-help">
-              {isEnglish ? 'No interface is assigned to this virtual system. Assign interfaces to the virtual system before saving a virtual-system DNS Proxy entry.' : '当前虚拟系统尚未分配接口。保存虚拟系统 DNS 代理前，请先将接口分配到该虚拟系统。'}
-            </div>
-          ) : null}
-        </fieldset>
+        {availableInterfaces.empty ? (
+          <div className="cwui-acl-help">
+            {isEnglish ? 'No interface is assigned to this virtual system. Assign interfaces to the virtual system before saving a virtual-system DNS Proxy entry.' : '当前虚拟系统尚未分配接口。保存虚拟系统 DNS 代理前，请先将接口分配到该虚拟系统。'}
+          </div>
+        ) : null}
 
         {editor.location === 'shared' ? (
           <fieldset className="cwui-fieldset">

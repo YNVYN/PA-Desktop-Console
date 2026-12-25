@@ -165,3 +165,5 @@
 .cwui-dhcp-page .cwui-dhcp-custom-table input[type="checkbox"] {
   margin-top: 5px;
 }
+.cwui-dhcp-options-cell.is-clickable { cursor: pointer; }
+.cwui-dhcp-options-cell.is-clickable:hover { text-decoration: underline; }
