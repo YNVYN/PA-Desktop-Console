@@ -42,6 +42,12 @@ export interface GpTunnelConfigRow {
   dnsSuffix: string
   ipPool: string
   noDirectAccess: boolean
+  sourceRegion: string
+  sourceIpAddress: string
+  retrieveFramedIpAddress: boolean
+  authenticationServerIpPool: string
+  splitAccessRoute: string
+  splitExcludeAccessRoute: string
   authOverride: GpAuthOverrideValues
   entry: XmlElement | null
 }
@@ -195,7 +201,10 @@ export function readGpTunnelConfigRows(gateway: XmlElement | null): GpTunnelConf
   const listNode = gateway ? gpChild(gateway, 'remote-user-tunnel-configs') : null
   return (listNode?.children ?? [])
     .filter((child): child is XmlElement => child.tag === 'entry' && Boolean(child.attributes.name))
-    .map((entry) => ({
+    .map((entry) => {
+      const sourceAddress = gpChild(entry, 'source-address')
+      const split = gpChild(entry, 'split-tunneling')
+      return {
       originalName: entry.attributes.name ?? '',
       name: entry.attributes.name ?? '',
       sourceUser: gpJoinMembers(entry, 'source-user'),
@@ -204,9 +213,16 @@ export function readGpTunnelConfigRows(gateway: XmlElement | null): GpTunnelConf
       dnsSuffix: gpJoinMembers(entry, 'dns-suffix'),
       ipPool: gpJoinMembers(entry, 'ip-pool'),
       noDirectAccess: gpReadBool(entry, 'no-direct-access-to-local-network'),
+      sourceRegion: gpJoinMembers(sourceAddress, 'region'),
+      sourceIpAddress: gpJoinMembers(sourceAddress, 'ip-address'),
+      retrieveFramedIpAddress: gpReadBool(entry, 'retrieve-framed-ip-address'),
+      authenticationServerIpPool: gpJoinMembers(entry, 'authentication-server-ip-pool'),
+      splitAccessRoute: gpJoinMembers(split, 'access-route'),
+      splitExcludeAccessRoute: gpJoinMembers(split, 'exclude-access-route'),
       authOverride: readGpAuthOverride(entry),
       entry: cloneElement(entry)
-    }))
+      }
+    })
 }
 
 export function buildGpTunnelConfigsNode(rows: GpTunnelConfigRow[], existingNode: XmlElement | null): XmlElement {
@@ -221,6 +237,20 @@ export function buildGpTunnelConfigsNode(rows: GpTunnelConfigRow[], existingNode
     gpSetMemberArray(entry, 'dns-suffix', gpSplitList(row.dnsSuffix))
     gpSetMemberArray(entry, 'ip-pool', gpSplitList(row.ipPool))
     gpSetBool(entry, 'no-direct-access-to-local-network', row.noDirectAccess)
+    const existingSource = gpChild(entry, 'source-address')
+    const source = existingSource ? cloneElement(existingSource) : emptyElement('source-address')
+    gpSetMemberArray(source, 'region', gpSplitList(row.sourceRegion))
+    gpSetMemberArray(source, 'ip-address', gpSplitList(row.sourceIpAddress))
+    gpRemoveChildren(entry, 'source-address')
+    if (source.children.length > 0) entry.children.push(source)
+    gpSetBool(entry, 'retrieve-framed-ip-address', row.retrieveFramedIpAddress)
+    gpSetMemberArray(entry, 'authentication-server-ip-pool', gpSplitList(row.authenticationServerIpPool))
+    const existingSplit = gpChild(entry, 'split-tunneling')
+    const split = existingSplit ? cloneElement(existingSplit) : emptyElement('split-tunneling')
+    gpSetMemberArray(split, 'access-route', gpSplitList(row.splitAccessRoute))
+    gpSetMemberArray(split, 'exclude-access-route', gpSplitList(row.splitExcludeAccessRoute))
+    gpRemoveChildren(entry, 'split-tunneling')
+    if (split.children.length > 0) entry.children.push(split)
     applyGpAuthOverride(entry, row.authOverride)
     node.children.push(entry)
   }
@@ -379,6 +409,12 @@ export function GpTunnelConfigEditor({ rows, onChange, isEnglish }: GpTunnelConf
         dnsSuffix: '',
         ipPool: '',
         noDirectAccess: false,
+        sourceRegion: '',
+        sourceIpAddress: '',
+        retrieveFramedIpAddress: false,
+        authenticationServerIpPool: '',
+        splitAccessRoute: '',
+        splitExcludeAccessRoute: '',
         authOverride: { ...DEFAULT_GP_AUTH_OVERRIDE },
         entry: null
       }
@@ -446,6 +482,33 @@ export function GpTunnelConfigEditor({ rows, onChange, isEnglish }: GpTunnelConf
               </Field>
               <Field label={isEnglish ? 'Certificate to Encrypt/Decrypt Cookie' : 'Cookie 加解密证书'} hint={isEnglish ? 'Certificate name used for cookie encryption/decryption.' : '用于 Cookie 加解密的证书名称。'}>
                 <TextInput value={row.authOverride.certificate} spellCheck={false} aria-label={isEnglish ? `Cookie certificate ${index + 1}` : `Cookie 证书 ${index + 1}`} onChange={(event) => updateRow(index, { authOverride: { ...row.authOverride, certificate: event.target.value } })} />
+              </Field>
+            </div>
+            <div className="gp-sub-section-title">{isEnglish ? 'Source Address' : '源地址'}</div>
+            <div className="gp-tunnel-grid">
+              <Field label={isEnglish ? 'Regions' : '区域'} hint={isEnglish ? 'Comma-separated regions.' : '多个区域用逗号分隔。'}>
+                <TextInput value={row.sourceRegion} spellCheck={false} aria-label={isEnglish ? `Source regions ${index + 1}` : `源区域 ${index + 1}`} onChange={(event) => updateRow(index, { sourceRegion: event.target.value })} />
+              </Field>
+              <Field label={isEnglish ? 'IP Addresses' : 'IP 地址'} hint={isEnglish ? 'Comma-separated IP addresses, CIDRs, or ranges.' : '多个 IP 地址、CIDR 或范围用逗号分隔。'}>
+                <TextInput value={row.sourceIpAddress} spellCheck={false} placeholder="10.20.0.0/24" aria-label={isEnglish ? `Source IP addresses ${index + 1}` : `源 IP 地址 ${index + 1}`} onChange={(event) => updateRow(index, { sourceIpAddress: event.target.value })} />
+              </Field>
+            </div>
+            <div className="gp-sub-checks">
+              <Checkbox checked={row.retrieveFramedIpAddress} label={isEnglish ? 'Retrieve Framed IP Address' : '获取 Framed IP 地址'} onChange={(event) => updateRow(index, { retrieveFramedIpAddress: event.target.checked })} />
+            </div>
+            <div className="gp-sub-section-title">{isEnglish ? 'Authentication Server IP Pool' : '认证服务器 IP 地址池'}</div>
+            <div className="gp-tunnel-grid">
+              <Field label={isEnglish ? 'IP Pools' : 'IP 地址池'} hint={isEnglish ? 'Comma-separated CIDRs or ranges.' : '多个 CIDR 或范围用逗号分隔。'}>
+                <TextInput value={row.authenticationServerIpPool} spellCheck={false} placeholder="10.30.0.0/24" aria-label={isEnglish ? `Authentication server IP pool ${index + 1}` : `认证服务器 IP 地址池 ${index + 1}`} onChange={(event) => updateRow(index, { authenticationServerIpPool: event.target.value })} />
+              </Field>
+            </div>
+            <div className="gp-sub-section-title">{isEnglish ? 'Split Tunneling' : '拆分隧道'}</div>
+            <div className="gp-tunnel-grid">
+              <Field label={isEnglish ? 'Access Route' : '访问路由'} hint={isEnglish ? 'Subnets that GlobalProtect clients access through the tunnel.' : 'GlobalProtect 客户端通过隧道访问的子网。'}>
+                <TextInput value={row.splitAccessRoute} spellCheck={false} placeholder="10.20.0.0/24" aria-label={isEnglish ? `Split tunneling access route ${index + 1}` : `拆分隧道访问路由 ${index + 1}`} onChange={(event) => updateRow(index, { splitAccessRoute: event.target.value })} />
+              </Field>
+              <Field label={isEnglish ? 'Exclude Access Route' : '排除访问路由'} hint={isEnglish ? 'Subnets that GlobalProtect clients do not send through the tunnel.' : 'GlobalProtect 客户端不通过隧道发送的子网。'}>
+                <TextInput value={row.splitExcludeAccessRoute} spellCheck={false} placeholder="10.21.0.0/24" aria-label={isEnglish ? `Split tunneling exclude route ${index + 1}` : `拆分隧道排除路由 ${index + 1}`} onChange={(event) => updateRow(index, { splitExcludeAccessRoute: event.target.value })} />
               </Field>
             </div>
           </div>

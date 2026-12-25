@@ -1366,6 +1366,20 @@ export function GlobalProtectGatewaysPage(): JSX.Element {
         setFormError(`${rowName}: ${authError}`)
         return
       }
+      const clientLists: Array<{ labelEn: string; labelZh: string; value: string }> = [
+        { labelEn: 'source IP address', labelZh: '源 IP 地址', value: row.sourceIpAddress },
+        { labelEn: 'authentication server IP pool', labelZh: '认证服务器 IP 地址池', value: row.authenticationServerIpPool },
+        { labelEn: 'split tunneling access route', labelZh: '拆分隧道访问路由', value: row.splitAccessRoute },
+        { labelEn: 'split tunneling exclude access route', labelZh: '拆分隧道排除访问路由', value: row.splitExcludeAccessRoute }
+      ]
+      for (const list of clientLists) {
+        for (const token of list.value.split(/[,\n]/).map((item) => item.trim()).filter(Boolean)) {
+          if (!validPoolValue(token)) {
+            setFormError(`${rowName}: ${isEnglish ? `invalid ${list.labelEn} “${token}”; use an IP address, CIDR, or range.` : `${list.labelZh}“${token}”格式无效，请使用 IP 地址、CIDR 或地址范围。`}`)
+            return
+          }
+        }
+      }
       if (!row.ipPool.trim()) {
         setFormError(isEnglish ? `Enter at least one IP pool for remote user tunnel “${rowName}”.` : `请为远程用户隧道“${rowName}”至少填写一个 IP 地址池。`)
         return

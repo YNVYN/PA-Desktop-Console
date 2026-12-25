@@ -91,6 +91,35 @@ const IP_FAMILIES = [
   { value: 'ipv4_ipv6', en: 'IPv4 and IPv6', zh: 'IPv4 与 IPv6' }
 ]
 
+interface ClientSettingsDialogValue {
+  authOverride: GpAuthOverrideValues
+  sourceRegion: string
+  sourceIpAddress: string
+  retrieveFramedIpAddress: boolean
+  authenticationServerIpPool: string
+  splitAccessRoute: string
+  splitExcludeAccessRoute: string
+}
+
+function validateClientSettingsDialog(value: ClientSettingsDialogValue, isEnglish: boolean): string | null {
+  const authError = validateGpAuthOverride(value.authOverride, isEnglish)
+  if (authError) return authError
+  const lists: Array<{ labelEn: string; labelZh: string; value: string }> = [
+    { labelEn: 'Source IP address', labelZh: '源 IP 地址', value: value.sourceIpAddress },
+    { labelEn: 'Authentication server IP pool', labelZh: '认证服务器 IP 地址池', value: value.authenticationServerIpPool },
+    { labelEn: 'Split tunneling access route', labelZh: '拆分隧道访问路由', value: value.splitAccessRoute },
+    { labelEn: 'Split tunneling exclude access route', labelZh: '拆分隧道排除访问路由', value: value.splitExcludeAccessRoute }
+  ]
+  for (const list of lists) {
+    for (const token of list.value.split(/[,\n]/).map((item) => item.trim()).filter(Boolean)) {
+      if (!validPoolValue(token)) {
+        return isEnglish ? `Invalid ${list.labelEn} “${token}”; use an IP address, CIDR, or range.` : `${list.labelZh}“${token}”格式无效，请使用 IP 地址、CIDR 或地址范围。`
+      }
+    }
+  }
+  return null
+}
+
 function emptyTunnelRow(): GpTunnelConfigRow {
   return {
     originalName: '',
@@ -101,6 +130,12 @@ function emptyTunnelRow(): GpTunnelConfigRow {
     dnsSuffix: '',
     ipPool: '',
     noDirectAccess: false,
+    sourceRegion: '',
+    sourceIpAddress: '',
+    retrieveFramedIpAddress: false,
+    authenticationServerIpPool: '',
+    splitAccessRoute: '',
+    splitExcludeAccessRoute: '',
     authOverride: { ...DEFAULT_GP_AUTH_OVERRIDE },
     entry: null
   }
@@ -147,8 +182,8 @@ export function ClassicGlobalProtectGatewaysPage(): JSX.Element {
   const [dirty, setDirty] = useState(false)
   const [saving, setSaving] = useState(false)
   const [formError, setFormError] = useState('')
-  const [authEditor, setAuthEditor] = useState<{ index: number; value: GpAuthOverrideValues } | null>(null)
-  const [authError, setAuthError] = useState('')
+  const [clientEditor, setClientEditor] = useState<{ index: number; value: ClientSettingsDialogValue } | null>(null)
+  const [clientError, setClientError] = useState('')
 
   const reload = useCallback((): void => setReloadKey((value) => value + 1), [])
 
@@ -350,9 +385,17 @@ export function ClassicGlobalProtectGatewaysPage(): JSX.Element {
           return
         }
       }
-      const authError = validateGpAuthOverride(row.authOverride, isEnglish)
-      if (authError) {
-        setFormError(`${row.name.trim()}: ${authError}`)
+      const clientSettingsError = validateClientSettingsDialog({
+        authOverride: row.authOverride,
+        sourceRegion: row.sourceRegion,
+        sourceIpAddress: row.sourceIpAddress,
+        retrieveFramedIpAddress: row.retrieveFramedIpAddress,
+        authenticationServerIpPool: row.authenticationServerIpPool,
+        splitAccessRoute: row.splitAccessRoute,
+        splitExcludeAccessRoute: row.splitExcludeAccessRoute
+      }, isEnglish)
+      if (clientSettingsError) {
+        setFormError(`${row.name.trim()}: ${clientSettingsError}`)
         return
       }
     }
@@ -677,7 +720,7 @@ export function ClassicGlobalProtectGatewaysPage(): JSX.Element {
               <th>{isEnglish ? 'DNS SUFFIXES' : 'DNS 后缀'}</th>
               <th>{isEnglish ? 'IP POOLS' : 'IP 地址池'}</th>
               <th>{isEnglish ? 'NO DIRECT ACCESS' : '禁止直连本地网络'}</th>
-              <th>{isEnglish ? 'AUTH OVERRIDE' : '认证覆盖'}</th>
+              <th>{isEnglish ? 'CLIENT SETTINGS' : '客户端设置'}</th>
               <th />
             </tr>
           </thead>
@@ -694,7 +737,7 @@ export function ClassicGlobalProtectGatewaysPage(): JSX.Element {
                 <td><input className="cwui-input" value={row.dnsSuffix} spellCheck={false} aria-label={isEnglish ? 'Tunnel config DNS suffix' : '隧道配置 DNS 后缀'} onChange={(event) => updateTunnelRow(index, { dnsSuffix: event.target.value })} /></td>
                 <td><input className="cwui-input" value={row.ipPool} spellCheck={false} aria-label={isEnglish ? 'Tunnel config IP pool' : '隧道配置 IP 地址池'} onChange={(event) => updateTunnelRow(index, { ipPool: event.target.value })} /></td>
                 <td><input type="checkbox" checked={row.noDirectAccess} aria-label={isEnglish ? 'No direct access' : '禁止直连本地网络'} onChange={(event) => updateTunnelRow(index, { noDirectAccess: event.target.checked })} /></td>
-                <td><button type="button" className="cwui-link" onClick={() => { setAuthEditor({ index, value: { ...row.authOverride } }); setAuthError('') }}>{isEnglish ? 'Edit' : '编辑'}</button></td>
+                <td><button type="button" className="cwui-link" onClick={() => { setClientEditor({ index, value: { authOverride: { ...row.authOverride }, sourceRegion: row.sourceRegion, sourceIpAddress: row.sourceIpAddress, retrieveFramedIpAddress: row.retrieveFramedIpAddress, authenticationServerIpPool: row.authenticationServerIpPool, splitAccessRoute: row.splitAccessRoute, splitExcludeAccessRoute: row.splitExcludeAccessRoute } }); setClientError('') }}>{isEnglish ? 'Edit' : '编辑'}</button></td>
                 <td><button type="button" className="cwui-icon-btn" title={isEnglish ? 'Remove' : '移除'} onClick={() => { updateEditor({ tunnelConfigRows: editor.tunnelConfigRows.filter((_, rowIndex) => rowIndex !== index) }); setTunnelSelection([]) }}><Trash2 size={14} /></button></td>
               </tr>
             ))}
@@ -1024,41 +1067,70 @@ export function ClassicGlobalProtectGatewaysPage(): JSX.Element {
           </div>
         </CwDialog>
       ) : null}
-      {authEditor ? (
+      {clientEditor ? (
         <CwDialog
-          title={isEnglish ? 'Authentication Override' : '认证覆盖'}
+          title={isEnglish ? 'Client Settings' : '客户端设置'}
           isEnglish={isEnglish}
-          width={520}
-          onCancel={() => { setAuthEditor(null); setAuthError('') }}
+          width={560}
+          onCancel={() => { setClientEditor(null); setClientError('') }}
           onConfirm={() => {
-            const error = validateGpAuthOverride(authEditor.value, isEnglish)
-            if (error) { setAuthError(error); return }
-            updateTunnelRow(authEditor.index, { authOverride: authEditor.value })
-            setAuthEditor(null)
-            setAuthError('')
+            const error = validateClientSettingsDialog(clientEditor.value, isEnglish)
+            if (error) { setClientError(error); return }
+            updateTunnelRow(clientEditor.index, {
+              authOverride: clientEditor.value.authOverride,
+              sourceRegion: clientEditor.value.sourceRegion,
+              sourceIpAddress: clientEditor.value.sourceIpAddress,
+              retrieveFramedIpAddress: clientEditor.value.retrieveFramedIpAddress,
+              authenticationServerIpPool: clientEditor.value.authenticationServerIpPool,
+              splitAccessRoute: clientEditor.value.splitAccessRoute,
+              splitExcludeAccessRoute: clientEditor.value.splitExcludeAccessRoute
+            })
+            setClientEditor(null)
+            setClientError('')
           }}
         >
           <div className="cwui-form">
+            <div className="cwui-section-title">{isEnglish ? 'Authentication Override' : '认证覆盖'}</div>
             <CwFormRow label={isEnglish ? 'Generate Cookie' : '生成 Cookie'}>
-              <label className="cwui-check"><input id="cw-gpgw-auth-generate" type="checkbox" checked={authEditor.value.generateCookie} onChange={(event) => setAuthEditor({ ...authEditor, value: { ...authEditor.value, generateCookie: event.target.checked } })} /><span>{isEnglish ? 'Generate cookie for authentication override' : '生成认证覆盖 Cookie'}</span></label>
+              <label className="cwui-check"><input id="cw-gpgw-auth-generate" type="checkbox" checked={clientEditor.value.authOverride.generateCookie} onChange={(event) => setClientEditor({ ...clientEditor, value: { ...clientEditor.value, authOverride: { ...clientEditor.value.authOverride, generateCookie: event.target.checked } } })} /><span>{isEnglish ? 'Generate cookie for authentication override' : '生成认证覆盖 Cookie'}</span></label>
             </CwFormRow>
             <CwFormRow label={isEnglish ? 'Accept Cookie' : '接受 Cookie'}>
-              <label className="cwui-check"><input id="cw-gpgw-auth-accept" type="checkbox" checked={authEditor.value.acceptCookie} onChange={(event) => setAuthEditor({ ...authEditor, value: { ...authEditor.value, acceptCookie: event.target.checked } })} /><span>{isEnglish ? 'Accept cookie for authentication override' : '接受认证覆盖 Cookie'}</span></label>
+              <label className="cwui-check"><input id="cw-gpgw-auth-accept" type="checkbox" checked={clientEditor.value.authOverride.acceptCookie} onChange={(event) => setClientEditor({ ...clientEditor, value: { ...clientEditor.value, authOverride: { ...clientEditor.value.authOverride, acceptCookie: event.target.checked } } })} /><span>{isEnglish ? 'Accept cookie for authentication override' : '接受认证覆盖 Cookie'}</span></label>
             </CwFormRow>
             <CwFormRow label={isEnglish ? 'Cookie Lifetime' : 'Cookie 生命周期'}>
-              <input id="cw-gpgw-auth-lifetime" className="cwui-input" value={authEditor.value.cookieLifetime} disabled={!authEditor.value.acceptCookie} inputMode="numeric" spellCheck={false} placeholder="24" onChange={(event) => setAuthEditor({ ...authEditor, value: { ...authEditor.value, cookieLifetime: event.target.value.replace(/[^\d]/g, '') } })} />
+              <input id="cw-gpgw-auth-lifetime" className="cwui-input" value={clientEditor.value.authOverride.cookieLifetime} disabled={!clientEditor.value.authOverride.acceptCookie} inputMode="numeric" spellCheck={false} placeholder="24" onChange={(event) => setClientEditor({ ...clientEditor, value: { ...clientEditor.value, authOverride: { ...clientEditor.value.authOverride, cookieLifetime: event.target.value.replace(/[^\d]/g, '') } } })} />
             </CwFormRow>
             <CwFormRow label={isEnglish ? 'Cookie Lifetime Unit' : 'Cookie 生命周期单位'}>
-              <select id="cw-gpgw-auth-unit" className="cwui-select" value={authEditor.value.cookieLifetimeUnit} disabled={!authEditor.value.acceptCookie} onChange={(event) => setAuthEditor({ ...authEditor, value: { ...authEditor.value, cookieLifetimeUnit: event.target.value as GpAuthOverrideValues['cookieLifetimeUnit'] } })}>
+              <select id="cw-gpgw-auth-unit" className="cwui-select" value={clientEditor.value.authOverride.cookieLifetimeUnit} disabled={!clientEditor.value.authOverride.acceptCookie} onChange={(event) => setClientEditor({ ...clientEditor, value: { ...clientEditor.value, authOverride: { ...clientEditor.value.authOverride, cookieLifetimeUnit: event.target.value as GpAuthOverrideValues['cookieLifetimeUnit'] } } })}>
                 <option value="hours">{isEnglish ? 'Hours' : '小时'}</option>
                 <option value="days">{isEnglish ? 'Days' : '天'}</option>
                 <option value="minutes">{isEnglish ? 'Minutes' : '分钟'}</option>
               </select>
             </CwFormRow>
             <CwFormRow label={isEnglish ? 'Certificate to Encrypt/Decrypt Cookie' : 'Cookie 加解密证书'}>
-              <input id="cw-gpgw-auth-cert" className="cwui-input" value={authEditor.value.certificate} spellCheck={false} onChange={(event) => setAuthEditor({ ...authEditor, value: { ...authEditor.value, certificate: event.target.value } })} />
+              <input id="cw-gpgw-auth-cert" className="cwui-input" value={clientEditor.value.authOverride.certificate} spellCheck={false} onChange={(event) => setClientEditor({ ...clientEditor, value: { ...clientEditor.value, authOverride: { ...clientEditor.value.authOverride, certificate: event.target.value } } })} />
             </CwFormRow>
-            {authError ? <div className="cwui-form-error">{authError}</div> : null}
+            <div className="cwui-section-title">{isEnglish ? 'Source Address' : '源地址'}</div>
+            <CwFormRow label={isEnglish ? 'Regions' : '区域'}>
+              <input id="cw-gpgw-client-source-region" className="cwui-input" value={clientEditor.value.sourceRegion} spellCheck={false} onChange={(event) => setClientEditor({ ...clientEditor, value: { ...clientEditor.value, sourceRegion: event.target.value } })} />
+            </CwFormRow>
+            <CwFormRow label={isEnglish ? 'IP Addresses' : 'IP 地址'}>
+              <input id="cw-gpgw-client-source-ip" className="cwui-input" value={clientEditor.value.sourceIpAddress} spellCheck={false} onChange={(event) => setClientEditor({ ...clientEditor, value: { ...clientEditor.value, sourceIpAddress: event.target.value } })} />
+            </CwFormRow>
+            <CwFormRow label="" >
+              <label className="cwui-check"><input id="cw-gpgw-client-retrieve-framed" type="checkbox" checked={clientEditor.value.retrieveFramedIpAddress} onChange={(event) => setClientEditor({ ...clientEditor, value: { ...clientEditor.value, retrieveFramedIpAddress: event.target.checked } })} /><span>{isEnglish ? 'Retrieve Framed IP Address' : '获取 Framed IP 地址'}</span></label>
+            </CwFormRow>
+            <CwFormRow label={isEnglish ? 'Authentication Server IP Pool' : '认证服务器 IP 地址池'}>
+              <input id="cw-gpgw-client-auth-pool" className="cwui-input" value={clientEditor.value.authenticationServerIpPool} spellCheck={false} onChange={(event) => setClientEditor({ ...clientEditor, value: { ...clientEditor.value, authenticationServerIpPool: event.target.value } })} />
+            </CwFormRow>
+            <div className="cwui-section-title">{isEnglish ? 'Split Tunneling' : '拆分隧道'}</div>
+            <CwFormRow label={isEnglish ? 'Access Route' : '访问路由'}>
+              <input id="cw-gpgw-client-split-access" className="cwui-input" value={clientEditor.value.splitAccessRoute} spellCheck={false} onChange={(event) => setClientEditor({ ...clientEditor, value: { ...clientEditor.value, splitAccessRoute: event.target.value } })} />
+            </CwFormRow>
+            <CwFormRow label={isEnglish ? 'Exclude Access Route' : '排除访问路由'}>
+              <input id="cw-gpgw-client-split-exclude" className="cwui-input" value={clientEditor.value.splitExcludeAccessRoute} spellCheck={false} onChange={(event) => setClientEditor({ ...clientEditor, value: { ...clientEditor.value, splitExcludeAccessRoute: event.target.value } })} />
+            </CwFormRow>
+            {clientError ? <div className="cwui-form-error">{clientError}</div> : null}
           </div>
         </CwDialog>
       ) : null}
