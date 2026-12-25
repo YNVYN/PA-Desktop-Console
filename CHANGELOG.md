@@ -6,6 +6,7 @@
 - Classic mode gains dedicated IKE Crypto and IPSec Crypto pages using the real WebUI list columns and dialog structure: ordered multi-value lists with Add/Delete/Move Up/Move Down, Timer fields, ESP/AH mode switching, and the real names/layout for the profile lists.
 
 ### Changed
+- GlobalProtect Gateway Client Settings now supports Split Tunneling Include/Exclude Applications and Include/Exclude Domains; existing domain ports are preserved on readback.
 - GlobalProtect Portal Generate Ticket was verified end-to-end on a committed portal with SSL/TLS and client authentication; the dialog now states those prerequisites.
 - GlobalProtect Gateway Client Settings now also supports Source Address (region/IP), Retrieve Framed IP Address, Authentication Server IP Pool, and Split Tunneling access/exclude routes.
 - GlobalProtect Gateway Client Settings now supports Authentication Override: Generate Cookie, Accept Cookie, Cookie Lifetime, and cookie encryption/decryption certificate, in both native and classic editors.

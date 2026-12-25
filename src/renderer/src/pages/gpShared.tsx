@@ -48,6 +48,10 @@ export interface GpTunnelConfigRow {
   authenticationServerIpPool: string
   splitAccessRoute: string
   splitExcludeAccessRoute: string
+  splitIncludeApplications: string
+  splitExcludeApplications: string
+  splitIncludeDomains: string
+  splitExcludeDomains: string
   authOverride: GpAuthOverrideValues
   entry: XmlElement | null
 }
@@ -197,6 +201,32 @@ export function buildGpClientAuthNode(rows: GpClientAuthRow[], existingNode: Xml
   return node
 }
 
+function readGpSplitDomains(split: XmlElement | null, containerTag: string): string {
+  const container = gpChild(split, containerTag)
+  const list = gpChild(container, 'list')
+  return (list?.children ?? [])
+    .filter((child): child is XmlElement => child.tag === 'entry' && Boolean(child.attributes.name))
+    .map((child) => child.attributes.name ?? '')
+    .filter(Boolean)
+    .join(', ')
+}
+
+function setGpSplitDomains(split: XmlElement, containerTag: string, value: string): void {
+  const existingContainer = gpChild(split, containerTag)
+  const container = existingContainer ? cloneElement(existingContainer) : emptyElement(containerTag)
+  const existingList = gpChild(container, 'list')
+  const existingEntries = (existingList?.children ?? []).filter((child): child is XmlElement => child.tag === 'entry' && Boolean(child.attributes.name))
+  const list = emptyElement('list')
+  for (const name of gpSplitList(value)) {
+    const existingEntry = existingEntries.find((entry) => entry.attributes.name === name)
+    list.children.push(existingEntry ? cloneElement(existingEntry) : emptyElement('entry', { name }))
+  }
+  gpRemoveChildren(container, 'list')
+  if (list.children.length > 0) container.children.push(list)
+  gpRemoveChildren(split, containerTag)
+  if (container.children.length > 0) split.children.push(container)
+}
+
 export function readGpTunnelConfigRows(gateway: XmlElement | null): GpTunnelConfigRow[] {
   const listNode = gateway ? gpChild(gateway, 'remote-user-tunnel-configs') : null
   return (listNode?.children ?? [])
@@ -219,6 +249,10 @@ export function readGpTunnelConfigRows(gateway: XmlElement | null): GpTunnelConf
       authenticationServerIpPool: gpJoinMembers(entry, 'authentication-server-ip-pool'),
       splitAccessRoute: gpJoinMembers(split, 'access-route'),
       splitExcludeAccessRoute: gpJoinMembers(split, 'exclude-access-route'),
+      splitIncludeApplications: gpJoinMembers(split, 'include-applications'),
+      splitExcludeApplications: gpJoinMembers(split, 'exclude-applications'),
+      splitIncludeDomains: readGpSplitDomains(split, 'include-domains'),
+      splitExcludeDomains: readGpSplitDomains(split, 'exclude-domains'),
       authOverride: readGpAuthOverride(entry),
       entry: cloneElement(entry)
       }
@@ -249,6 +283,10 @@ export function buildGpTunnelConfigsNode(rows: GpTunnelConfigRow[], existingNode
     const split = existingSplit ? cloneElement(existingSplit) : emptyElement('split-tunneling')
     gpSetMemberArray(split, 'access-route', gpSplitList(row.splitAccessRoute))
     gpSetMemberArray(split, 'exclude-access-route', gpSplitList(row.splitExcludeAccessRoute))
+    gpSetMemberArray(split, 'include-applications', gpSplitList(row.splitIncludeApplications))
+    gpSetMemberArray(split, 'exclude-applications', gpSplitList(row.splitExcludeApplications))
+    setGpSplitDomains(split, 'include-domains', row.splitIncludeDomains)
+    setGpSplitDomains(split, 'exclude-domains', row.splitExcludeDomains)
     gpRemoveChildren(entry, 'split-tunneling')
     if (split.children.length > 0) entry.children.push(split)
     applyGpAuthOverride(entry, row.authOverride)
@@ -415,6 +453,10 @@ export function GpTunnelConfigEditor({ rows, onChange, isEnglish }: GpTunnelConf
         authenticationServerIpPool: '',
         splitAccessRoute: '',
         splitExcludeAccessRoute: '',
+        splitIncludeApplications: '',
+        splitExcludeApplications: '',
+        splitIncludeDomains: '',
+        splitExcludeDomains: '',
         authOverride: { ...DEFAULT_GP_AUTH_OVERRIDE },
         entry: null
       }
@@ -509,6 +551,21 @@ export function GpTunnelConfigEditor({ rows, onChange, isEnglish }: GpTunnelConf
               </Field>
               <Field label={isEnglish ? 'Exclude Access Route' : '排除访问路由'} hint={isEnglish ? 'Subnets that GlobalProtect clients do not send through the tunnel.' : 'GlobalProtect 客户端不通过隧道发送的子网。'}>
                 <TextInput value={row.splitExcludeAccessRoute} spellCheck={false} placeholder="10.21.0.0/24" aria-label={isEnglish ? `Split tunneling exclude route ${index + 1}` : `拆分隧道排除路由 ${index + 1}`} onChange={(event) => updateRow(index, { splitExcludeAccessRoute: event.target.value })} />
+              </Field>
+            </div>
+            <div className="gp-sub-section-title">{isEnglish ? 'Split Tunneling Applications and Domains' : '拆分隧道应用与域名'}</div>
+            <div className="gp-tunnel-grid">
+              <Field label={isEnglish ? 'Include Applications' : '包含应用'} hint={isEnglish ? 'Comma-separated applications sent through the tunnel.' : '通过隧道发送的应用，用逗号分隔。'}>
+                <TextInput value={row.splitIncludeApplications} spellCheck={false} aria-label={isEnglish ? `Split tunneling include applications ${index + 1}` : `拆分隧道包含应用 ${index + 1}`} onChange={(event) => updateRow(index, { splitIncludeApplications: event.target.value })} />
+              </Field>
+              <Field label={isEnglish ? 'Exclude Applications' : '排除应用'} hint={isEnglish ? 'Comma-separated applications sent outside the tunnel.' : '不通过隧道发送的应用，用逗号分隔。'}>
+                <TextInput value={row.splitExcludeApplications} spellCheck={false} aria-label={isEnglish ? `Split tunneling exclude applications ${index + 1}` : `拆分隧道排除应用 ${index + 1}`} onChange={(event) => updateRow(index, { splitExcludeApplications: event.target.value })} />
+              </Field>
+              <Field label={isEnglish ? 'Include Domains' : '包含域名'} hint={isEnglish ? 'Comma-separated domains sent through the tunnel.' : '通过隧道发送的域名，用逗号分隔。'}>
+                <TextInput value={row.splitIncludeDomains} spellCheck={false} placeholder="*.example.com" aria-label={isEnglish ? `Split tunneling include domains ${index + 1}` : `拆分隧道包含域名 ${index + 1}`} onChange={(event) => updateRow(index, { splitIncludeDomains: event.target.value })} />
+              </Field>
+              <Field label={isEnglish ? 'Exclude Domains' : '排除域名'} hint={isEnglish ? 'Comma-separated domains sent outside the tunnel.' : '不通过隧道发送的域名，用逗号分隔。'}>
+                <TextInput value={row.splitExcludeDomains} spellCheck={false} placeholder="*.local, intranet.example.com" aria-label={isEnglish ? `Split tunneling exclude domains ${index + 1}` : `拆分隧道排除域名 ${index + 1}`} onChange={(event) => updateRow(index, { splitExcludeDomains: event.target.value })} />
               </Field>
             </div>
           </div>

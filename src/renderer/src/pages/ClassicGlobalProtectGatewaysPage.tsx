@@ -99,6 +99,10 @@ interface ClientSettingsDialogValue {
   authenticationServerIpPool: string
   splitAccessRoute: string
   splitExcludeAccessRoute: string
+  splitIncludeApplications: string
+  splitExcludeApplications: string
+  splitIncludeDomains: string
+  splitExcludeDomains: string
 }
 
 function validateClientSettingsDialog(value: ClientSettingsDialogValue, isEnglish: boolean): string | null {
@@ -136,6 +140,10 @@ function emptyTunnelRow(): GpTunnelConfigRow {
     authenticationServerIpPool: '',
     splitAccessRoute: '',
     splitExcludeAccessRoute: '',
+    splitIncludeApplications: '',
+    splitExcludeApplications: '',
+    splitIncludeDomains: '',
+    splitExcludeDomains: '',
     authOverride: { ...DEFAULT_GP_AUTH_OVERRIDE },
     entry: null
   }
@@ -392,7 +400,11 @@ export function ClassicGlobalProtectGatewaysPage(): JSX.Element {
         retrieveFramedIpAddress: row.retrieveFramedIpAddress,
         authenticationServerIpPool: row.authenticationServerIpPool,
         splitAccessRoute: row.splitAccessRoute,
-        splitExcludeAccessRoute: row.splitExcludeAccessRoute
+        splitExcludeAccessRoute: row.splitExcludeAccessRoute,
+        splitIncludeApplications: row.splitIncludeApplications,
+        splitExcludeApplications: row.splitExcludeApplications,
+        splitIncludeDomains: row.splitIncludeDomains,
+        splitExcludeDomains: row.splitExcludeDomains
       }, isEnglish)
       if (clientSettingsError) {
         setFormError(`${row.name.trim()}: ${clientSettingsError}`)
@@ -737,7 +749,7 @@ export function ClassicGlobalProtectGatewaysPage(): JSX.Element {
                 <td><input className="cwui-input" value={row.dnsSuffix} spellCheck={false} aria-label={isEnglish ? 'Tunnel config DNS suffix' : '隧道配置 DNS 后缀'} onChange={(event) => updateTunnelRow(index, { dnsSuffix: event.target.value })} /></td>
                 <td><input className="cwui-input" value={row.ipPool} spellCheck={false} aria-label={isEnglish ? 'Tunnel config IP pool' : '隧道配置 IP 地址池'} onChange={(event) => updateTunnelRow(index, { ipPool: event.target.value })} /></td>
                 <td><input type="checkbox" checked={row.noDirectAccess} aria-label={isEnglish ? 'No direct access' : '禁止直连本地网络'} onChange={(event) => updateTunnelRow(index, { noDirectAccess: event.target.checked })} /></td>
-                <td><button type="button" className="cwui-link" onClick={() => { setClientEditor({ index, value: { authOverride: { ...row.authOverride }, sourceRegion: row.sourceRegion, sourceIpAddress: row.sourceIpAddress, retrieveFramedIpAddress: row.retrieveFramedIpAddress, authenticationServerIpPool: row.authenticationServerIpPool, splitAccessRoute: row.splitAccessRoute, splitExcludeAccessRoute: row.splitExcludeAccessRoute } }); setClientError('') }}>{isEnglish ? 'Edit' : '编辑'}</button></td>
+                <td><button type="button" className="cwui-link" onClick={() => { setClientEditor({ index, value: { authOverride: { ...row.authOverride }, sourceRegion: row.sourceRegion, sourceIpAddress: row.sourceIpAddress, retrieveFramedIpAddress: row.retrieveFramedIpAddress, authenticationServerIpPool: row.authenticationServerIpPool, splitAccessRoute: row.splitAccessRoute, splitExcludeAccessRoute: row.splitExcludeAccessRoute, splitIncludeApplications: row.splitIncludeApplications, splitExcludeApplications: row.splitExcludeApplications, splitIncludeDomains: row.splitIncludeDomains, splitExcludeDomains: row.splitExcludeDomains } }); setClientError('') }}>{isEnglish ? 'Edit' : '编辑'}</button></td>
                 <td><button type="button" className="cwui-icon-btn" title={isEnglish ? 'Remove' : '移除'} onClick={() => { updateEditor({ tunnelConfigRows: editor.tunnelConfigRows.filter((_, rowIndex) => rowIndex !== index) }); setTunnelSelection([]) }}><Trash2 size={14} /></button></td>
               </tr>
             ))}
@@ -1083,7 +1095,11 @@ export function ClassicGlobalProtectGatewaysPage(): JSX.Element {
               retrieveFramedIpAddress: clientEditor.value.retrieveFramedIpAddress,
               authenticationServerIpPool: clientEditor.value.authenticationServerIpPool,
               splitAccessRoute: clientEditor.value.splitAccessRoute,
-              splitExcludeAccessRoute: clientEditor.value.splitExcludeAccessRoute
+              splitExcludeAccessRoute: clientEditor.value.splitExcludeAccessRoute,
+              splitIncludeApplications: clientEditor.value.splitIncludeApplications,
+              splitExcludeApplications: clientEditor.value.splitExcludeApplications,
+              splitIncludeDomains: clientEditor.value.splitIncludeDomains,
+              splitExcludeDomains: clientEditor.value.splitExcludeDomains
             })
             setClientEditor(null)
             setClientError('')
@@ -1129,6 +1145,19 @@ export function ClassicGlobalProtectGatewaysPage(): JSX.Element {
             </CwFormRow>
             <CwFormRow label={isEnglish ? 'Exclude Access Route' : '排除访问路由'}>
               <input id="cw-gpgw-client-split-exclude" className="cwui-input" value={clientEditor.value.splitExcludeAccessRoute} spellCheck={false} onChange={(event) => setClientEditor({ ...clientEditor, value: { ...clientEditor.value, splitExcludeAccessRoute: event.target.value } })} />
+            </CwFormRow>
+            <div className="cwui-section-title">{isEnglish ? 'Split Tunneling Applications and Domains' : '拆分隧道应用与域名'}</div>
+            <CwFormRow label={isEnglish ? 'Include Applications' : '包含应用'}>
+              <input id="cw-gpgw-client-split-include-apps" className="cwui-input" value={clientEditor.value.splitIncludeApplications} spellCheck={false} onChange={(event) => setClientEditor({ ...clientEditor, value: { ...clientEditor.value, splitIncludeApplications: event.target.value } })} />
+            </CwFormRow>
+            <CwFormRow label={isEnglish ? 'Exclude Applications' : '排除应用'}>
+              <input id="cw-gpgw-client-split-exclude-apps" className="cwui-input" value={clientEditor.value.splitExcludeApplications} spellCheck={false} onChange={(event) => setClientEditor({ ...clientEditor, value: { ...clientEditor.value, splitExcludeApplications: event.target.value } })} />
+            </CwFormRow>
+            <CwFormRow label={isEnglish ? 'Include Domains' : '包含域名'}>
+              <input id="cw-gpgw-client-split-include-domains" className="cwui-input" value={clientEditor.value.splitIncludeDomains} spellCheck={false} onChange={(event) => setClientEditor({ ...clientEditor, value: { ...clientEditor.value, splitIncludeDomains: event.target.value } })} />
+            </CwFormRow>
+            <CwFormRow label={isEnglish ? 'Exclude Domains' : '排除域名'}>
+              <input id="cw-gpgw-client-split-exclude-domains" className="cwui-input" value={clientEditor.value.splitExcludeDomains} spellCheck={false} onChange={(event) => setClientEditor({ ...clientEditor, value: { ...clientEditor.value, splitExcludeDomains: event.target.value } })} />
             </CwFormRow>
             {clientError ? <div className="cwui-form-error">{clientError}</div> : null}
           </div>
