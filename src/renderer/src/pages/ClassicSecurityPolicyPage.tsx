@@ -13,7 +13,7 @@ import {
   Settings
 } from 'lucide-react'
 import type { PathStep, XmlElement } from '../lib/configSchema'
-import { buildRuleHitCountClearCommand, buildRuleHitCountCommand, parseRuleHitUsage, parseUnusedRuleNames } from '../lib/ruleUsage'
+import { buildRuleHitCountClearCommand, buildRuleHitCountCommand, parseRuleHitUsage, parseUnusedRuleNames, type RuleHitUsage } from '../lib/ruleUsage'
 import { clearPolicyUsageFilter, ruleNamesForUsageFilter, usePolicyUsageFilter } from '../lib/policyUsageFilter'
 import { clearPolicyTagFilter, usePolicyTagFilter } from '../lib/policyTagFilter'
 import {
@@ -280,6 +280,7 @@ export function ClassicSecurityPolicyPage(): JSX.Element {
   const [filterLoading, setFilterLoading] = useState(false)
   const [highlightUnused, setHighlightUnused] = useState(false)
   const [unusedRuleNames, setUnusedRuleNames] = useState<Set<string>>(new Set())
+  const [usageMap, setUsageMap] = useState<Map<string, RuleHitUsage>>(new Map())
   const [unusedLoading, setUnusedLoading] = useState(false)
   const [viewMode, setViewMode] = useState<'default' | 'tags' | 'groups'>('default')
   const [options, setOptions] = useState<Options>(EMPTY_OPTIONS)
@@ -411,6 +412,24 @@ export function ClassicSecurityPolicyPage(): JSX.Element {
       cancelled = true
     }
   }, [entries, isEnglish, notify, usageFilter, vsysName])
+
+  useEffect(() => {
+    if (entries.length === 0) {
+      setUsageMap(new Map())
+      return
+    }
+    let cancelled = false
+    void (async () => {
+      try {
+        const command = buildRuleHitCountCommand('security', vsysName, entries.map((entry) => entry.name))
+        const result = await unwrap(window.pa.executeRawApi({ action: 'op', command }))
+        if (!cancelled) setUsageMap(parseRuleHitUsage(result.raw, 'security', vsysName))
+      } catch {
+        if (!cancelled) setUsageMap(new Map())
+      }
+    })()
+    return () => { cancelled = true }
+  }, [entries, vsysName])
 
   const usageFilterLabel = usageFilter === 'unused30'
     ? isEnglish ? 'Unused in 30 days' : '30 天内未使用'
@@ -624,7 +643,9 @@ export function ClassicSecurityPolicyPage(): JSX.Element {
     { key: 'service', label: isEnglish ? 'SERVICE' : '服务', width: 120, render: (row: RuleRow) => displayList(row.service) },
     { key: 'action', label: isEnglish ? 'ACTION' : '操作', width: 90, render: (row: RuleRow) => row.action },
     { key: 'profile', label: isEnglish ? 'PROFILE' : '配置文件', width: 140, render: (row: RuleRow) => row.profile || '—' },
-    { key: 'options', label: isEnglish ? 'OPTIONS' : '选项', width: 130, render: (row: RuleRow) => row.options || '—' }
+    { key: 'options', label: isEnglish ? 'OPTIONS' : '选项', width: 130, render: (row: RuleRow) => row.options || '—' },
+    { key: 'hit-count', label: isEnglish ? 'HIT COUNT' : '命中次数', width: 90, render: (row: RuleRow) => usageMap.get(row.name)?.hitCount ?? '—' },
+    { key: 'last-hit', label: isEnglish ? 'LAST HIT' : '最后命中', width: 155, render: (row: RuleRow) => { const lastHit = usageMap.get(row.name)?.lastHit ?? 0; return lastHit > 0 ? new Date(lastHit * 1000).toLocaleString() : '—' } }
   ]
   const groups = [
     { columns: columns.slice(0, 4) },

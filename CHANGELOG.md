@@ -6,6 +6,7 @@
 - Classic mode gains dedicated IKE Crypto and IPSec Crypto pages using the real WebUI list columns and dialog structure: ordered multi-value lists with Add/Delete/Move Up/Move Down, Timer fields, ESP/AH mode switching, and the real names/layout for the profile lists.
 
 ### Changed
+- Security and NAT rule lists now show HIT COUNT and LAST HIT columns from rule-hit-count; documentation records that PAN-OS XML API rejects audit-comment.
 - DHCP Server list OPTIONS cells now open the server Options tab; DNS Proxy dialog now starts with Enable / Listening Interfaces.
 - GlobalProtect Gateway Client Settings now supports Split Tunneling Include/Exclude Applications and Include/Exclude Domains; existing domain ports are preserved on readback.
 - GlobalProtect Portal Generate Ticket was verified end-to-end on a committed portal with SSL/TLS and client authentication; the dialog now states those prerequisites.
