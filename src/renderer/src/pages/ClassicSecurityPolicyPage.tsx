@@ -645,7 +645,8 @@ export function ClassicSecurityPolicyPage(): JSX.Element {
     { key: 'profile', label: isEnglish ? 'PROFILE' : '配置文件', width: 140, render: (row: RuleRow) => row.profile || '—' },
     { key: 'options', label: isEnglish ? 'OPTIONS' : '选项', width: 130, render: (row: RuleRow) => row.options || '—' },
     { key: 'hit-count', label: isEnglish ? 'HIT COUNT' : '命中次数', width: 90, render: (row: RuleRow) => usageMap.get(row.name)?.hitCount ?? '—' },
-    { key: 'last-hit', label: isEnglish ? 'LAST HIT' : '最后命中', width: 155, render: (row: RuleRow) => { const lastHit = usageMap.get(row.name)?.lastHit ?? 0; return lastHit > 0 ? new Date(lastHit * 1000).toLocaleString() : '—' } }
+    { key: 'last-hit', label: isEnglish ? 'LAST HIT' : '最后命中', width: 155, render: (row: RuleRow) => { const lastHit = usageMap.get(row.name)?.lastHit ?? 0; return lastHit > 0 ? new Date(lastHit * 1000).toLocaleString() : '—' } },
+    { key: 'first-hit', label: isEnglish ? 'FIRST HIT' : '首次命中', width: 155, render: (row: RuleRow) => { const firstHit = usageMap.get(row.name)?.firstHit ?? 0; return firstHit > 0 ? new Date(firstHit * 1000).toLocaleString() : '—' } }
   ]
   const groups = [
     { columns: columns.slice(0, 4) },

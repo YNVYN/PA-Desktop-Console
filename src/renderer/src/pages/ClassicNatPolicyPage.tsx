@@ -740,7 +740,8 @@ export function ClassicNatPolicyPage(): JSX.Element {
     { key: 'sourceTranslation', label: isEnglish ? 'SOURCE TRANSLATION' : '源转换', width: 200, render: (row: NatRow) => sourceTranslationSummary(row) },
     { key: 'destinationTranslation', label: isEnglish ? 'DESTINATION TRANSLATION' : '目的转换', width: 200, render: (row: NatRow) => destinationTranslationSummary(row) },
     { key: 'hit-count', label: isEnglish ? 'HIT COUNT' : '命中次数', width: 90, render: (row: NatRow) => usageMap.get(row.name)?.hitCount ?? '—' },
-    { key: 'last-hit', label: isEnglish ? 'LAST HIT' : '最后命中', width: 155, render: (row: NatRow) => { const lastHit = usageMap.get(row.name)?.lastHit ?? 0; return lastHit > 0 ? new Date(lastHit * 1000).toLocaleString() : '—' } }
+    { key: 'last-hit', label: isEnglish ? 'LAST HIT' : '最后命中', width: 155, render: (row: NatRow) => { const lastHit = usageMap.get(row.name)?.lastHit ?? 0; return lastHit > 0 ? new Date(lastHit * 1000).toLocaleString() : '—' } },
+    { key: 'first-hit', label: isEnglish ? 'FIRST HIT' : '首次命中', width: 155, render: (row: NatRow) => { const firstHit = usageMap.get(row.name)?.firstHit ?? 0; return firstHit > 0 ? new Date(firstHit * 1000).toLocaleString() : '—' } }
   ]
   const groups = [
     { columns: columns.slice(0, 3) },

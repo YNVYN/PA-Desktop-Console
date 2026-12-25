@@ -32,6 +32,8 @@ export interface RuleHitUsage {
   hitCount: number
   /** Unix seconds, or 0 when the rule has never been hit. */
   lastHit: number
+  /** Unix seconds of the first hit, or 0 when the rule has never been hit. */
+  firstHit: number
 }
 
 /** Extract per-rule hit counts and last-hit timestamps from a rule-hit-count op response. */
@@ -46,10 +48,12 @@ export function parseRuleHitUsage(raw: string, type: RuleUsageType, vsys: string
     if (entry.tag !== 'entry' || !entry.attributes.name) continue
     const hitCount = Number(child(entry, 'hit-count')?.text.trim() ?? '0')
     const lastHit = Number(child(entry, 'last-hit-timestamp')?.text.trim() ?? '0')
+    const firstHit = Number(child(entry, 'first-hit-timestamp')?.text.trim() ?? '0')
     usage.set(entry.attributes.name, {
       name: entry.attributes.name,
       hitCount: Number.isFinite(hitCount) ? hitCount : 0,
-      lastHit: Number.isFinite(lastHit) ? lastHit : 0
+      lastHit: Number.isFinite(lastHit) ? lastHit : 0,
+      firstHit: Number.isFinite(firstHit) ? firstHit : 0
     })
   }
   return usage
