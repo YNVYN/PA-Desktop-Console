@@ -6,6 +6,7 @@ import { SETUP_TAB_GROUPS, setupGroupKey } from '../lib/deviceSetupGroups'
 import { findWebUiPage, schemaPathToSteps } from '../lib/webuiConfig'
 import { WebUiScopeEditor } from './WebUiScopeEditor'
 import { ClassicInterfacesPage } from './ClassicInterfacesPage'
+import { ClassicDeviceOperationsPage } from './ClassicDeviceOperationsPage'
 import { CwPageTabs } from './classic/CwKit'
 import './classic/cwui.css'
 
@@ -31,7 +32,10 @@ export function ClassicDeviceSetupPage(): JSX.Element {
     const base = SETUP_TAB_GROUPS
       .map((group) => ({ ...group, scopes: scopes.filter((scope) => scope.groupKey === group.key) }))
       .filter((group) => group.scopes.length > 0)
+    const operations = { key: 'operations', title: 'Operations', titleZh: '操作', match: () => false, scopes: [] as typeof base[number]['scopes'] }
     const interfaces = { key: 'interfaces', title: 'Interfaces', titleZh: '接口', match: () => false, scopes: [] as typeof base[number]['scopes'] }
+    const managementIndex = base.findIndex((group) => group.key === 'management')
+    base.splice(managementIndex >= 0 ? managementIndex + 1 : 0, 0, operations)
     const servicesIndex = base.findIndex((group) => group.key === 'services')
     base.splice(servicesIndex >= 0 ? servicesIndex + 1 : base.length, 0, interfaces)
     return base
@@ -50,7 +54,8 @@ export function ClassicDeviceSetupPage(): JSX.Element {
   const visibleScopes = activeGroup?.scopes ?? []
   const active = visibleScopes[Math.min(selected, Math.max(visibleScopes.length - 1, 0))]
   const isInterfaces = activeGroup?.key === 'interfaces'
-  if (!page || (!active && !isInterfaces)) {
+  const isOperations = activeGroup?.key === 'operations'
+  if (!page || (!active && !isInterfaces && !isOperations)) {
     return (
       <div className="cwui-page cwui-device-setup-page">
         <div className="cwui-banner cwui-banner-error">
@@ -92,6 +97,8 @@ export function ClassicDeviceSetupPage(): JSX.Element {
       ) : null}
       {isInterfaces ? (
         <ClassicInterfacesPage />
+      ) : isOperations ? (
+        <ClassicDeviceOperationsPage />
       ) : active ? (
         <WebUiScopeEditor
           key={`${page.id}:${active.schema}`}

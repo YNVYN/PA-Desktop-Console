@@ -1,0 +1,84 @@
+import type { JSX } from 'react'
+import { useState } from 'react'
+import { ArrowRight, RotateCcw } from 'lucide-react'
+import { useApp } from '../lib/app-context'
+import { CwFormRow } from './classic/CwKit'
+import './classic/cwui.css'
+
+export function ClassicDeviceOperationsPage(): JSX.Element {
+  const { offline, language, snapshot, pendingEdits, navigate, confirm, revertCandidateConfig } = useApp()
+  const isEnglish = language === 'en'
+  const [reverting, setReverting] = useState(false)
+  const info = snapshot.info
+
+  const revertToRunning = async (): Promise<void> => {
+    if (offline || reverting) return
+    const ok = await confirm({
+      title: isEnglish ? 'Revert to Running Configuration' : '回退到运行配置',
+      message: isEnglish ? 'Discard candidate configuration changes and revert to the running configuration?' : '确定放弃候选配置更改并回退到运行配置吗？',
+      details: isEnglish
+        ? ['This operation cannot be undone from this page.', 'Only the candidate configuration is discarded; the running configuration is not changed.']
+        : ['此操作无法在本页面撤销。', '只丢弃候选配置，不会修改运行配置。'],
+      confirmLabel: isEnglish ? 'Revert' : '回退',
+      danger: true
+    })
+    if (!ok) return
+    setReverting(true)
+    try {
+      await revertCandidateConfig()
+    } catch {
+      // The app context reports the failure to the user.
+    } finally {
+      setReverting(false)
+    }
+  }
+
+  return (
+    <div className="cwui-device-operations">
+      <fieldset className="cwui-fieldset">
+        <legend>{isEnglish ? 'Configuration Management' : '配置管理'}</legend>
+        <div className="cwui-operations-actions">
+          <button type="button" className="cwui-btn cwui-btn-primary" onClick={() => navigate('commit')}>
+            <ArrowRight size={14} />
+            {isEnglish ? 'Open Commit Page' : '打开提交页面'}
+          </button>
+          <button type="button" className="cwui-btn" onClick={() => void revertToRunning()} disabled={offline || reverting}>
+            <RotateCcw size={14} />
+            {isEnglish ? 'Revert to Running Configuration' : '回退到运行配置'}
+          </button>
+        </div>
+        <div className="cwui-acl-help">
+          {isEnglish
+            ? `${pendingEdits.length} local pending edit(s). Revert discards candidate configuration changes; it does not change the running configuration.`
+            : `本地待处理编辑 ${pendingEdits.length} 条。回退会丢弃候选配置更改，不会修改运行配置。`}
+        </div>
+      </fieldset>
+
+      <fieldset className="cwui-fieldset">
+        <legend>{isEnglish ? 'Software and Content' : '软件与内容'}</legend>
+        <div className="cwui-operations-grid">
+          <CwFormRow label={isEnglish ? 'Software Version' : '软件版本'}><span>{info?.swVersion || '—'}</span></CwFormRow>
+          <CwFormRow label={isEnglish ? 'Application Version' : '应用版本'}><span>{info?.appVersion || '—'}</span></CwFormRow>
+          <CwFormRow label={isEnglish ? 'Threat Version' : '威胁版本'}><span>{info?.threatVersion || '—'}</span></CwFormRow>
+          <CwFormRow label={isEnglish ? 'Log DB Version' : '日志数据库版本'}><span>{info?.logdbVersion || '—'}</span></CwFormRow>
+          <CwFormRow label={isEnglish ? 'Uptime' : '运行时间'}><span>{info?.uptime || '—'}</span></CwFormRow>
+          <CwFormRow label={isEnglish ? 'Device Time' : '设备时间'}><span>{info?.time || '—'}</span></CwFormRow>
+        </div>
+      </fieldset>
+
+      <fieldset className="cwui-fieldset">
+        <legend>{isEnglish ? 'Device Information' : '设备信息'}</legend>
+        <div className="cwui-operations-grid">
+          <CwFormRow label="Hostname"><span>{info?.hostname || '—'}</span></CwFormRow>
+          <CwFormRow label="Model"><span>{info?.model || '—'}</span></CwFormRow>
+          <CwFormRow label="Serial"><span>{info?.serial || '—'}</span></CwFormRow>
+          <CwFormRow label={isEnglish ? 'Management IP' : '管理 IP'}><span>{info?.ipAddress || '—'}</span></CwFormRow>
+          <CwFormRow label={isEnglish ? 'Netmask' : '子网掩码'}><span>{info?.netmask || '—'}</span></CwFormRow>
+          <CwFormRow label={isEnglish ? 'Default Gateway' : '默认网关'}><span>{info?.defaultGateway || '—'}</span></CwFormRow>
+          <CwFormRow label="MAC"><span>{info?.macAddress || '—'}</span></CwFormRow>
+          <CwFormRow label={isEnglish ? 'Operational Mode' : '运行模式'}><span>{info?.operationalMode || '—'}</span></CwFormRow>
+        </div>
+      </fieldset>
+    </div>
+  )
+}

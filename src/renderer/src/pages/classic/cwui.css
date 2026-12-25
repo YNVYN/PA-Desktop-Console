@@ -633,3 +633,8 @@
 .cwui-setup-card.is-active { border-color: #e0b000; background: #fff8e1; }
 .cwui-setup-card-title { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 11px; }
 .cwui-setup-card-action { display: inline-flex; flex: 0 0 auto; align-items: center; gap: 3px; color: #6d7f8c; font-size: 10px; }
+.cwui-device-operations { display: flex; flex-direction: column; gap: 8px; }
+.cwui-operations-actions { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 6px; }
+.cwui-operations-actions .cwui-btn { display: inline-flex; align-items: center; gap: 4px; }
+.cwui-operations-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 2px 18px; }
+.cwui-operations-grid .cwui-form-row { margin: 0; }
