@@ -429,6 +429,7 @@ export interface RawApiRequest {
   newname?: string
   from?: string
   command?: string
+  vsys?: string
 }
 
 export interface RawApiResult {

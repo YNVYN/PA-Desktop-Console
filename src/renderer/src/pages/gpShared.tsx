@@ -122,6 +122,20 @@ export function collectGpInterfaceNames(node: XmlElement | null): string[] {
   return [...names].sort((left, right) => left.localeCompare(right, undefined, { numeric: true }))
 }
 
+export function collectGpInterfaceAddresses(node: XmlElement | null): string[] {
+  const addresses = new Set<string>()
+  const walk = (current: XmlElement): void => {
+    if (current.tag === 'ip') {
+      for (const entry of current.children) {
+        if (entry.tag === 'entry' && entry.attributes.name) addresses.add(entry.attributes.name)
+      }
+    }
+    for (const child of current.children) walk(child)
+  }
+  if (node) walk(node)
+  return [...addresses].filter((address) => address.includes('/')).sort((left, right) => left.localeCompare(right, undefined, { numeric: true }))
+}
+
 export function collectTunnelNames(node: XmlElement | null): string[] {
   return (node?.children ?? [])
     .filter((child) => child.tag === 'entry' && child.attributes.name)

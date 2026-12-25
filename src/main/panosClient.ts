@@ -352,8 +352,13 @@ export class PanosClient {
     return key
   }
 
-  async op(command: string, options: { retryable?: boolean } = {}): Promise<PanosApiResponse> {
-    return this.post(this.withKey({ type: 'op', cmd: command }), this.timeoutMs, options.retryable === true)
+  async op(command: string, options: { retryable?: boolean; vsys?: string } = {}): Promise<PanosApiResponse> {
+    const params: Record<string, string> = { type: 'op', cmd: command }
+    if (options.vsys?.trim()) {
+      params.vsys = options.vsys.trim()
+      params['target-vsys'] = options.vsys.trim()
+    }
+    return this.post(this.withKey(params), this.timeoutMs, options.retryable === true)
   }
 
   async configGet(xpath: string, running = false): Promise<PanosApiResponse> {

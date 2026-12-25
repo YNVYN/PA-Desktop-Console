@@ -13,6 +13,7 @@ import {
 import type { PathStep, XmlElement } from '../lib/configSchema'
 import {
   cloneElement,
+  escapeXmlText,
   isMissingNodeError,
   parseConfigResponse,
   serializeElement
@@ -40,6 +41,7 @@ import {
 } from './GlobalProtectPortalsPage'
 import {
   GP_OS_OPTIONS,
+  collectGpInterfaceAddresses,
   collectGpInterfaceNames,
   gpEntryNames,
   type GpClientAuthRow
@@ -92,6 +94,12 @@ function pageOptions(current: string): Array<{ value: string; label: string }> {
   return [...values].map((value) => ({ value, label: value || 'factory-default' }))
 }
 
+function extractTicket(raw: string): string {
+  const result = parseConfigResponse(raw, [])
+  const text = result?.text.trim() || raw
+  return text.match(/[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}/)?.[0] ?? ''
+}
+
 export function ClassicGlobalProtectPortalsPage(): JSX.Element {
   const { offline, language, notify, confirm, session } = useApp()
   const isEnglish = language === 'en'
@@ -110,6 +118,7 @@ export function ClassicGlobalProtectPortalsPage(): JSX.Element {
   const baseXPath = `/config/devices/entry[@name='${DEVICE_NAME}']/vsys/entry[@name='${vsysName}']/global-protect/global-protect-portal`
   const [entries, setEntries] = useState<XmlElement[]>([])
   const [interfaces, setInterfaces] = useState<string[]>([])
+  const [interfaceAddresses, setInterfaceAddresses] = useState<string[]>([])
   const [sslProfiles, setSslProfiles] = useState<string[]>([])
   const [authProfiles, setAuthProfiles] = useState<string[]>([])
   const [zones, setZones] = useState<string[]>([])
@@ -130,6 +139,7 @@ export function ClassicGlobalProtectPortalsPage(): JSX.Element {
   const [dirty, setDirty] = useState(false)
   const [saving, setSaving] = useState(false)
   const [formError, setFormError] = useState('')
+  const [ticket, setTicket] = useState<{ portal: string; request1: string; request2: string; duration: string; value: string; error: string; loading: boolean } | null>(null)
 
   const reload = useCallback((): void => setReloadKey((value) => value + 1), [])
 
@@ -159,7 +169,9 @@ export function ClassicGlobalProtectPortalsPage(): JSX.Element {
         const node = parseConfigResponse(result.raw, steps)
         setEntries((node?.children ?? []).filter((child): child is XmlElement => child.tag === 'entry' && Boolean(child.attributes.name)))
         const ifaceSteps: PathStep[] = [{ key: 'devices' }, { key: 'entry', name: DEVICE_NAME }, { key: 'network' }, { key: 'interface' }]
-        setInterfaces(collectGpInterfaceNames(parseConfigResponse(ifaceResult.raw, ifaceSteps)))
+        const ifaceNode = parseConfigResponse(ifaceResult.raw, ifaceSteps)
+        setInterfaces(collectGpInterfaceNames(ifaceNode))
+        setInterfaceAddresses(collectGpInterfaceAddresses(ifaceNode))
         setSslProfiles(gpEntryNames(parseConfigResponse(sslResult.raw, [{ key: 'shared' }, { key: 'ssl-tls-service-profile' }])))
         setAuthProfiles(gpEntryNames(parseConfigResponse(authResult.raw, [{ key: 'shared' }, { key: 'authentication-profile' }])))
         const zoneSteps: PathStep[] = [{ key: 'devices' }, { key: 'entry', name: DEVICE_NAME }, { key: 'vsys' }, { key: 'entry', name: vsysName }, { key: 'zone' }]
@@ -222,6 +234,40 @@ export function ClassicGlobalProtectPortalsPage(): JSX.Element {
     setFormError('')
     setDirty(false)
   }
+  const openTicket = (): void => {
+    const selected = selectedEntries[0]
+    if (!selected) return
+    setTicket({ portal: selected.attributes.name ?? '', request1: '', request2: '', duration: '', value: '', error: '', loading: false })
+  }
+
+  const updateTicket = (patch: Partial<NonNullable<typeof ticket>>): void => {
+    setTicket((current) => current ? { ...current, ...patch } : current)
+  }
+
+  const generateTicket = async (): Promise<void> => {
+    if (!ticket || ticket.loading) return
+    const request1 = ticket.request1.trim().toUpperCase()
+    const request2 = ticket.request2.trim().toUpperCase()
+    const duration = ticket.duration.trim()
+    if (!/^[0-9A-F]{4}$/.test(request1) || !/^[0-9A-F]{4}$/.test(request2)) {
+      updateTicket({ error: isEnglish ? 'Request values must each be four hexadecimal digits (0-9A-F).' : '请求值必须各为四位十六进制字符（0-9A-F）。' })
+      return
+    }
+    if (!/^\d+$/.test(duration) || Number(duration) < 1) {
+      updateTicket({ error: isEnglish ? 'Enter a positive duration in minutes.' : '请输入正数的有效分钟数。' })
+      return
+    }
+    updateTicket({ loading: true, error: '' })
+    try {
+      const command = `<request><global-protect-portal><ticket><portal>${escapeXmlText(ticket.portal)}</portal><duration>${escapeXmlText(duration)}</duration><request>${request1}-${request2}</request></ticket></global-protect-portal></request>`
+      const result = await unwrap(window.pa.executeRawApi({ action: 'op', command, vsys: (session.vsys ?? '').trim() || 'vsys1' }))
+      const value = extractTicket(result.raw)
+      updateTicket({ loading: false, value, error: value ? '' : (isEnglish ? 'The device did not return a ticket.' : '设备未返回票据。') })
+    } catch (ticketError) {
+      updateTicket({ loading: false, error: messageOf(ticketError) })
+    }
+  }
+
   const updateEditor = (patch: Partial<PortalEditor>): void => {
     setEditor((current) => (current ? { ...current, ...patch } : current))
     setDirty(true)
@@ -471,13 +517,14 @@ export function ClassicGlobalProtectPortalsPage(): JSX.Element {
   const actions = [
     { key: 'add', label: isEnglish ? 'Add' : '添加', icon: <CirclePlus size={14} />, onClick: openCreate, disabled: offline },
     { key: 'delete', label: isEnglish ? 'Delete' : '删除', icon: <CircleMinus size={14} />, onClick: () => void deleteSelected(), disabled: offline || !hasSelection },
-    { key: 'ticket', label: isEnglish ? 'Generate Ticket' : '生成票据', icon: <Ticket size={14} />, onClick: () => {}, disabled: true },
+    { key: 'ticket', label: isEnglish ? 'Generate Ticket' : '生成票据', icon: <Ticket size={14} />, onClick: openTicket, disabled: offline || selectedEntries.length !== 1 },
     { key: 'export', label: 'PDF/CSV', icon: <FileDown size={14} />, onClick: exportCsv }
   ]
 
   const interfaceOptions = useMemo(() => [...new Set([editor?.localInterface, ...interfaces].filter((value): value is string => Boolean(value)))], [editor?.localInterface, interfaces])
   const sslOptions = useMemo(() => [...new Set([editor?.sslProfile, ...sslProfiles].filter((value): value is string => Boolean(value)))], [editor?.sslProfile, sslProfiles])
   const authOptions = useMemo(() => [...new Set([authEditor?.row.authProfile, ...authProfiles].filter((value): value is string => Boolean(value)))], [authEditor?.row.authProfile, authProfiles])
+  const localIpOptions = useMemo(() => [...new Set([editor?.localIp, ...interfaceAddresses].filter((value): value is string => Boolean(value)))], [editor?.localIp, interfaceAddresses])
 
   const generalTab = editor ? (
     <>
@@ -500,7 +547,7 @@ export function ClassicGlobalProtectPortalsPage(): JSX.Element {
         <CwFormRow label={editor.ipFamily === 'ipv6' ? (isEnglish ? 'IPv6 Address' : 'IPv6 地址') : isEnglish ? 'IPv4 Address' : 'IPv4 地址'}>
           <select id="cw-gp-portal-ip" className="cwui-select" value={editor.localIp} onChange={(event) => updateEditor({ localIp: event.target.value })}>
             <option value="">{isEnglish ? 'None' : '无'}</option>
-            {editor.localIp ? <option value={editor.localIp}>{editor.localIp}</option> : null}
+            {localIpOptions.map((address) => <option key={address} value={address}>{address}</option>)}
           </select>
         </CwFormRow>
       </fieldset>
@@ -1006,6 +1053,38 @@ export function ClassicGlobalProtectPortalsPage(): JSX.Element {
                 {formError ? <div className="cwui-form-error">{formError}</div> : null}
               </div>
             </div>
+          </div>
+        </CwDialog>
+      ) : null}
+      {ticket ? (
+        <CwDialog
+          title={isEnglish ? 'Generate GlobalProtect Portal - Agent User Override Ticket' : '生成 GlobalProtect 门户 - Agent 用户覆盖票据'}
+          isEnglish={isEnglish}
+          onCancel={() => setTicket(null)}
+          onConfirm={() => void generateTicket()}
+          confirmDisabled={ticket.loading}
+          confirmLabel={isEnglish ? 'Generate' : '生成'}
+          width={440}
+        >
+          <div className="cwui-form">
+            <CwFormRow label={isEnglish ? 'Portal Name' : '门户名称'}>
+              <input id="cw-gp-portal-ticket-portal" className="cwui-input" value={ticket.portal} disabled />
+            </CwFormRow>
+            <CwFormRow label={isEnglish ? 'Request' : '请求'}>
+              <div className="cwui-ticket-request">
+                <input id="cw-gp-portal-ticket-request1" className="cwui-input" value={ticket.request1} maxLength={4} spellCheck={false} placeholder="1A2F" onChange={(event) => updateTicket({ request1: event.target.value.toUpperCase().replace(/[^0-9A-F]/g, '') })} />
+                <span>-</span>
+                <input id="cw-gp-portal-ticket-request2" className="cwui-input" value={ticket.request2} maxLength={4} spellCheck={false} placeholder="A123" onChange={(event) => updateTicket({ request2: event.target.value.toUpperCase().replace(/[^0-9A-F]/g, '') })} />
+              </div>
+            </CwFormRow>
+            <CwFormRow label={isEnglish ? 'Duration (minutes)' : '有效期（分钟）'}>
+              <input id="cw-gp-portal-ticket-duration" className="cwui-input" value={ticket.duration} maxLength={5} spellCheck={false} onChange={(event) => updateTicket({ duration: event.target.value.replace(/[^0-9]/g, '') })} />
+            </CwFormRow>
+            <CwFormRow label={isEnglish ? 'Ticket' : '票据'}>
+              <input id="cw-gp-portal-ticket-value" className="cwui-input" value={ticket.value} readOnly placeholder={isEnglish ? 'Generated ticket' : '生成的票据'} />
+            </CwFormRow>
+            <div className="cwui-acl-help">{isEnglish ? 'The portal must be committed and available in the active vsys before a ticket can be generated.' : '门户需已提交并存在于当前虚拟系统中才能生成票据。'}</div>
+            {ticket.error ? <div className="cwui-form-error">{ticket.error}</div> : null}
           </div>
         </CwDialog>
       ) : null}

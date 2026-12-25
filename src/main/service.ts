@@ -1048,7 +1048,7 @@ export class PaService extends EventEmitter {
 
     if (action === 'op') {
       const command = need(request.command, '请输入要执行的运行命令 XML')
-      response = await client.op(command, { retryable: false })
+      response = await client.op(command, { retryable: false, vsys: request.vsys })
     } else {
       if (!xpath) throw new PaError('VALIDATION', 'XPath 不能为空')
       switch (action) {

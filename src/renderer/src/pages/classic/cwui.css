@@ -624,3 +624,5 @@
 .cwui-policy-filter-loading { color: #8a762c; }
 .cwui-custom-check-grid { width: 100%; min-width: 0; table-layout: fixed; }
 .cwui-custom-check-grid td { white-space: nowrap; }
+.cwui-ticket-request { display: flex; align-items: center; gap: 6px; }
+.cwui-ticket-request .cwui-input { width: 72px; flex: 0 0 72px; text-transform: uppercase; }

@@ -156,13 +156,13 @@
   - `.94` 验证 `gre-v2-v06`（ethernet1/8、tunnel.10、203.0.113.20、复制 TOS、Keep Alive 12/4/6）创建、编辑、禁用（灰显）、删除与清理；
   - 已知约束：设备对 `local-address/ip` 做引用校验，直接填候选接口 IP 会报 `not a valid reference`；真实 WebUI 下拉应该只提供合法接口地址。当前页面保留该字段，但本次未验证带 Local Address 的保存。
 - 第五个 v2 页面：`network/global-protect/portals`（`ClassicGlobalProtectPortalsPage.tsx`）：
-  - 列表：搜索、真实列（NAME/LOCATION/INTERFACE/IP/SSL-TLS/认证/证书/INFO）、选择框，底部 `Add / Delete / Generate Ticket / PDF-CSV`；Generate Ticket 目前为禁用占位；
+  - 列表：搜索、真实列（NAME/LOCATION/INTERFACE/IP/SSL-TLS/认证/证书/INFO）、选择框，底部 `Add / Delete / Generate Ticket / PDF-CSV`；Generate Ticket 已实现弹窗（Portal/Request/Duration/Ticket，调用 GlobalProtect portal ticket op），但未提交门户/缺少 vsys 上下文时设备会返回 portal/vsys 校验错误；
   - 弹窗：800px、**左侧垂直页签**（General / Authentication / Portal Data Collection / Agent / Clientless VPN / Satellite）；
   - General 已实现：Name、Network Settings（Interface、IP Address Type、IPv4/IPv6 Address）、Appearance（factory-default 或已有自定义页面）、Log Settings（成功/失败 SSL 握手、Log Forwarding）；
   - Authentication 已实现：Server Authentication、Client Authentication 网格、Add/Delete/Clone/Move Up/Move Down，以及 600px 的 `Client Authentication` 子弹窗（OS、认证配置文件、SoftToken、默认浏览器、用户名/密码标签、认证消息、允许凭据或客户端证书）；
   - `.94` 验证 `gpportal-v2-v06`（ethernet1/8、认证条目 gp-auth-cw + gp-auth-v2-v06）创建、编辑回显、删除与清理；
   - Agent 已实现 Agent User Override Key、Trusted Root CAs 与 Client Configurations 表；Clientless VPN 已实现主机名、Zone、DNS Proxy、登录/非活动超时、最大用户与排除域名；Satellite 已实现根 CA、证书模式、证书生命周期与 Satellite Configurations；Portal Data Collection 已实现 Certificate Profile（配置选择）与 Custom Checks（Mac plist / Windows registry，含 Mac/Windows 子页签、增删与自动生成条目名）；
-  - 仍需补齐：Generate Ticket 未实现；Local IP 下拉目前只能选 None 或当前值；Client Configurations/Satellite 的部分高级字段仍保留原值。
+  - Local IP 下拉已接入接口 IP 候选（当前设备显示 `10.115.100.1/24`）；Generate Ticket 需在已提交门户上进一步复验；Client Configurations/Satellite 的部分高级字段仍保留原值。
 - 第六个 v2 页面：`network/global-protect/gateways`（`ClassicGlobalProtectGatewaysPage.tsx`）：
   - 列表：真实列（NAME/LOCATION/LOCAL INTERFACE/LOCAL IP/TUNNEL/MAX USER/INFO）、搜索、选择、底部 `Add / Delete / PDF-CSV`；
   - 弹窗：870px、左侧垂直页签（General / Authentication / Agent / Satellite）；

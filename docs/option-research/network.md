@@ -713,7 +713,7 @@ Ethernet 页工具栏（`EthernetInterfaceViewer.js:70-100`）有：新增 Ether
     - 支持 templateOverride 和 multi-vsys/fetchAllVsys（只 vsys，不 shared）。
 - 当前实现（本轮更新）：
   - 原生 `GlobalProtectPortalsPage`：专用；支持 portal-config 的 local-address、SSL profile、cert profile、client-auth 行、custom pages、log-success/fail/setting；保留 client-config/satellite 等未知节点。
-  - 经典 `ClassicGlobalProtectPortalsPage`：专用，页签 general/authentication/agent/clientless/satellite/data 均已实现；general 支持名称、接口、IP 族/IPv4 地址、自定义页面与日志；authentication 支持 SSL/TLS 配置、证书配置与客户端认证表；agent/clientless/satellite 与原生共用模型；data 已支持 config-selection 的证书配置文件、Custom Checks（Mac/Windows 子页签、增删、回读与保存）。
+  - 经典 `ClassicGlobalProtectPortalsPage`：专用，页签 general/authentication/agent/clientless/satellite/data 均已实现；general 支持名称、接口、IP 族/IPv4 地址、自定义页面与日志；authentication 支持 SSL/TLS 配置、证书配置与客户端认证表；agent/clientless/satellite 与原生共用模型；data 已支持 config-selection 的证书配置文件、Custom Checks（Mac/Windows 子页签、增删、回读与保存）；Local IP 下拉已接入接口 IP 候选；Generate Ticket 已新增弹窗与 op 调用，需已提交门户/正确 vsys 上下文复验。
   - 新增 Clientless VPN（原生表单与经典 clientless 页签）：
     - 字段：hostname（可选 FQDN/IP，最多 255，正则限制）、security-zone（可选，候选来自当前 vsys 的 zone）、dns-proxy（启用时必填，候选合并 network/dns-proxy 与 vsys/dns-proxy 条目）、login-lifetime union（hours 1–24 / minutes 60–1440，留空使用默认 3 小时）、inactivity-logout union（minutes 5–1440 / hours 1–24，留空使用默认 30 分钟）、max-user（可选 1–30000）、rewrite-exclude-domain-list（可选高级排除域名列表，最多 200 条、每条最多 256 字符，可 `*` 开头）。
     - 语义：字段全部留空且原节点无隐藏高级字段时移除 clientless-vpn；若原节点含 crypto-settings/apps-to-user-mapping/proxy-server-setting 等未展示字段，则保留节点并保留这些字段；启用时校验 DNS Proxy 存在且安全区域存在。保存时只替换本页管理的字段，不破坏未展示的高级节点。排除域名列表使用 `<member>` 数组，校验非空、长度、数量与重复（不区分大小写）。
