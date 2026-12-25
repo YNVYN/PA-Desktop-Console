@@ -6,6 +6,7 @@
 - Classic mode gains dedicated IKE Crypto and IPSec Crypto pages using the real WebUI list columns and dialog structure: ordered multi-value lists with Add/Delete/Move Up/Move Down, Timer fields, ESP/AH mode switching, and the real names/layout for the profile lists.
 
 ### Changed
+- Device Setup Operations now supports Load Named Configuration with confirmation and refresh after loading.
 - Device Setup Operations now supports Save Named Configuration with a name-validation dialog; named snapshots can be cleaned from the CLI/system.
 - GP portal Client Configurations now edit OS and Refresh Config while preserving other advanced fields.
 - GP gateway Network Services now uses an interface dropdown for Inheritance Source; Video Traffic Applications now uses a tag input.

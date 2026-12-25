@@ -9,12 +9,13 @@ import { CwDialog, CwFormRow } from './classic/CwKit'
 import './classic/cwui.css'
 
 export function ClassicDeviceOperationsPage(): JSX.Element {
-  const { offline, language, snapshot, pendingEdits, navigate, confirm, notify, revertCandidateConfig } = useApp()
+  const { offline, language, snapshot, pendingEdits, navigate, confirm, notify, refresh, revertCandidateConfig } = useApp()
   const isEnglish = language === 'en'
   const [reverting, setReverting] = useState(false)
   const [saving, setSaving] = useState(false)
   const [exporting, setExporting] = useState<'candidate' | 'running' | null>(null)
   const [namedDialogOpen, setNamedDialogOpen] = useState(false)
+  const [namedMode, setNamedMode] = useState<'save' | 'load'>('save')
   const [namedConfigName, setNamedConfigName] = useState('')
   const [namedError, setNamedError] = useState('')
   const [savingNamed, setSavingNamed] = useState(false)
@@ -39,6 +40,38 @@ export function ClassicDeviceOperationsPage(): JSX.Element {
       notify(`${isEnglish ? 'Save failed: ' : '保存失败：'}${messageOf(saveError)}`, 'error')
     } finally {
       setSaving(false)
+    }
+  }
+
+  const loadNamedConfiguration = async (): Promise<void> => {
+    if (offline || savingNamed) return
+    const name = namedConfigName.trim()
+    if (!/^[A-Za-z0-9._-]{1,63}$/.test(name)) {
+      setNamedError(isEnglish ? 'Use 1-63 letters, digits, dots, underscores, or hyphens.' : '请输入 1-63 位字母、数字、点、下划线或连字符。')
+      return
+    }
+    const ok = await confirm({
+      title: isEnglish ? 'Load Named Configuration' : '加载命名配置',
+      message: isEnglish ? `Load configuration “${name}” into the candidate configuration?` : `确定将命名配置“${name}”加载到候选配置吗？`,
+      details: isEnglish
+        ? ['This replaces the current candidate configuration; the running configuration is not changed until commit.', 'Review the candidate and commit explicitly after loading.']
+        : ['此操作会替换当前候选配置；提交前不会修改运行配置。', '加载后请检查候选配置，并显式提交。'],
+      confirmLabel: isEnglish ? 'Load' : '加载',
+      danger: true
+    })
+    if (!ok) return
+    setSavingNamed(true)
+    setNamedError('')
+    try {
+      await unwrap(window.pa.executeRawApi({ action: 'op', command: `<load><config><from>${escapeXmlText(name)}</from></config></load>` }))
+      notify(isEnglish ? `Named configuration “${name}” loaded into the candidate configuration.` : `已将命名配置“${name}”加载到候选配置。`, 'success')
+      setNamedDialogOpen(false)
+      setNamedConfigName('')
+      await refresh()
+    } catch (loadError) {
+      setNamedError(`${isEnglish ? 'Load failed: ' : '加载失败：'}${messageOf(loadError)}`)
+    } finally {
+      setSavingNamed(false)
     }
   }
 
@@ -114,9 +147,13 @@ export function ClassicDeviceOperationsPage(): JSX.Element {
             <Save size={14} />
             {isEnglish ? 'Save Candidate Configuration' : '保存候选配置'}
           </button>
-          <button type="button" className="cwui-btn" onClick={() => { setNamedDialogOpen(true); setNamedError('') }} disabled={offline}>
+          <button type="button" className="cwui-btn" onClick={() => { setNamedMode('save'); setNamedDialogOpen(true); setNamedError('') }} disabled={offline}>
             <Save size={14} />
             {isEnglish ? 'Save Named Configuration' : '保存命名配置'}
+          </button>
+          <button type="button" className="cwui-btn" onClick={() => { setNamedMode('load'); setNamedDialogOpen(true); setNamedError('') }} disabled={offline}>
+            <Download size={14} />
+            {isEnglish ? 'Load Named Configuration' : '加载命名配置'}
           </button>
           <button type="button" className="cwui-btn" onClick={() => void revertToRunning()} disabled={offline || reverting}>
             <RotateCcw size={14} />
@@ -173,20 +210,20 @@ export function ClassicDeviceOperationsPage(): JSX.Element {
       </fieldset>
       {namedDialogOpen ? (
         <CwDialog
-          title={isEnglish ? 'Save Named Configuration' : '保存命名配置'}
+          title={namedMode === 'load' ? (isEnglish ? 'Load Named Configuration' : '加载命名配置') : (isEnglish ? 'Save Named Configuration' : '保存命名配置')}
           isEnglish={isEnglish}
           width={480}
           onCancel={() => { setNamedDialogOpen(false); setNamedError('') }}
-          onConfirm={() => void saveNamedConfiguration()}
+          onConfirm={() => void (namedMode === 'load' ? loadNamedConfiguration() : saveNamedConfiguration())}
           confirmDisabled={savingNamed}
-          confirmLabel={isEnglish ? 'Save' : '保存'}
+          confirmLabel={namedMode === 'load' ? (isEnglish ? 'Load' : '加载') : (isEnglish ? 'Save' : '保存')}
           cancelLabel={isEnglish ? 'Cancel' : '取消'}
         >
           <div className="cwui-form">
             <CwFormRow label={isEnglish ? 'Configuration Name' : '配置名称'}>
               <input id="cw-named-config-name" className="cwui-input" value={namedConfigName} maxLength={63} spellCheck={false} autoComplete="off" placeholder={isEnglish ? 'for example before-upgrade' : '例如 before-upgrade'} onChange={(event) => setNamedConfigName(event.target.value)} />
             </CwFormRow>
-            <div className="cwui-acl-help">{isEnglish ? 'Saves a named configuration snapshot. This does not change the candidate or running configuration.' : '保存命名配置快照，不修改候选配置或运行配置。'}</div>
+            <div className="cwui-acl-help">{namedMode === 'load' ? (isEnglish ? 'Loads the named configuration into the candidate configuration; the running configuration is not changed until commit.' : '将命名配置加载到候选配置；提交前不修改运行配置。') : (isEnglish ? 'Saves a named configuration snapshot. This does not change the candidate or running configuration.' : '保存命名配置快照，不修改候选配置或运行配置。')}</div>
             {namedError ? <div className="cwui-form-error">{namedError}</div> : null}
           </div>
         </CwDialog>

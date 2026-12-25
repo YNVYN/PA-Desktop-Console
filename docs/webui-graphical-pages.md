@@ -361,9 +361,9 @@
   - `.94` 应用内验证：DNS Proxy 经典列表、800×500 弹窗、三个页签与 Advanced 内容；本次只打开并取消，未修改配置；
   - 已知差异：顶部已改为 Enable/Listening Interfaces 首行、Name/Location 次行；Listening Interfaces 使用 CwTagInput 而非真实多选列表框；规则/静态条目为行内表格而非真实网格弹窗；部分继承/运行时字段未还原。
 - 页面专属升级：`device/setup`（`ClassicDeviceSetupPage.tsx`）：
-  - 复用 `src/renderer/src/lib/deviceSetupGroups.ts` 的分组，按 `Management / Services / Telemetry / Content-ID / WildFire / Session / HSM / ACE` 8 个顶层页签组织；Management 组的 scope 用双列分区卡片选择，其余组仍用第二行 `CwPageTabs` 切换；顶层新增 Operations 页签（保存候选配置/保存命名配置/回退到运行配置/候选与运行配置导出/软件版本摘要/设备信息）与 Interfaces 页签（复用 `ClassicInterfacesPage`）；
+  - 复用 `src/renderer/src/lib/deviceSetupGroups.ts` 的分组，按 `Management / Services / Telemetry / Content-ID / WildFire / Session / HSM / ACE` 8 个顶层页签组织；Management 组的 scope 用双列分区卡片选择，其余组仍用第二行 `CwPageTabs` 切换；顶层新增 Operations 页签（保存候选配置/保存与加载命名配置/回退到运行配置/候选与运行配置导出/软件版本摘要/设备信息）与 Interfaces 页签（复用 `ClassicInterfacesPage`）；
   - 内容复用 classic `WebUiScopeEditor`；与原生 `WebUiConfigPage` 共用同一套分组匹配，避免两套规则漂移；
-  - `.94` E2E：Device > Setup 进入经典页，Management 组显示 15 个双列分区卡片，操作、服务、接口、遥测、内容识别、WildFire、会话、HSM、ACE 组页签可见；Operations 页签显示保存候选配置、保存命名配置、回退到运行配置、候选/运行配置导出、提交页入口与软件/设备信息；Interfaces 页签可进入接口列表；
+  - `.94` E2E：Device > Setup 进入经典页，Management 组显示 15 个双列分区卡片，操作、服务、接口、遥测、内容识别、WildFire、会话、HSM、ACE 组页签可见；Operations 页签显示保存候选配置、保存/加载命名配置、回退到运行配置、候选/运行配置导出、提交页入口与软件/设备信息；Interfaces 页签可进入接口列表；
   - 已知差异：Management 已改为双列分区卡片选择，但下方仍是 scope/schema 表单，不是真实 Setup 的双列字段级门户；顶层已接入 Operations 与 Interfaces；防火墙场景不再缺 IPSec（仅 Panorama/CMS 使用）；Test/导入导出与部分运行时条件尚未实现。
 - 页面专属升级：`device/server-profile/syslog`（`ClassicSyslogProfilePage.tsx`）：
   - 列表：`NAME / LOCATION / Servers(NAME, SYSLOG SERVER, TRANSPORT, PORT, FORMAT, FACILITY)`，按 server 展开；底部 `Add / Delete / Clone / PDF-CSV`；
