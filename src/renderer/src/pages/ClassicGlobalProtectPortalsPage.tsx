@@ -1083,7 +1083,7 @@ export function ClassicGlobalProtectPortalsPage(): JSX.Element {
             <CwFormRow label={isEnglish ? 'Ticket' : '票据'}>
               <input id="cw-gp-portal-ticket-value" className="cwui-input" value={ticket.value} readOnly placeholder={isEnglish ? 'Generated ticket' : '生成的票据'} />
             </CwFormRow>
-            <div className="cwui-acl-help">{isEnglish ? 'The portal must be committed and available in the active vsys before a ticket can be generated.' : '门户需已提交并存在于当前虚拟系统中才能生成票据。'}</div>
+            <div className="cwui-acl-help">{isEnglish ? 'The portal must be committed, have SSL/TLS, and have at least one client authentication profile before a ticket can be generated.' : '门户需已提交、配置 SSL/TLS 且至少有一个客户端认证配置，才能生成票据。'}</div>
             {ticket.error ? <div className="cwui-form-error">{ticket.error}</div> : null}
           </div>
         </CwDialog>
