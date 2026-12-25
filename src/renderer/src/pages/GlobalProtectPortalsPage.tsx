@@ -75,6 +75,8 @@ export interface PortalClientConfigRow {
   refreshConfig: boolean
   internalHostIp: string
   internalHostHostname: string
+  clientCertificateMode: '' | 'local' | 'scep'
+  clientCertificate: string
   saveUserCredentials: '0' | '1' | '2' | '3'
   portal2fa: boolean
   internalGateway2fa: boolean
@@ -183,6 +185,8 @@ function readClientConfig(entry: XmlElement): Pick<PortalEditor, 'clientConfigRo
           refreshConfig: gpReadBool(child, 'refresh-config', true),
           internalHostIp: gpReadText(gpChild(child, 'internal-host-detection'), 'ip-address'),
           internalHostHostname: gpReadText(gpChild(child, 'internal-host-detection'), 'hostname'),
+          clientCertificateMode: (() => { const cert = gpChild(child, 'client-certificate'); if (!cert) return ''; if (gpChild(cert, 'local')) return 'local'; if (gpChild(cert, 'scep')) return 'scep'; return '' })() as PortalClientConfigRow['clientCertificateMode'],
+          clientCertificate: (() => { const cert = gpChild(child, 'client-certificate'); if (!cert) return ''; return gpReadText(cert, 'local') || gpReadText(cert, 'scep') || '' })(),
           saveUserCredentials: (['0', '1', '2', '3'].includes(gpReadText(child, 'save-user-credentials')) ? gpReadText(child, 'save-user-credentials') : '1') as PortalClientConfigRow['saveUserCredentials'],
           portal2fa: gpReadBool(child, 'portal-2fa'),
           internalGateway2fa: gpReadBool(child, 'internal-gateway-2fa'),
@@ -275,6 +279,14 @@ function applyClientConfig(entry: XmlElement, editor: PortalEditor): void {
       gpSetText(internalHost, 'hostname', row.internalHostHostname.trim())
       gpRemoveChildren(item, 'internal-host-detection')
       if (row.internalHostIp.trim() || row.internalHostHostname.trim()) item.children.push(internalHost)
+      gpRemoveChildren(item, 'client-certificate')
+      if (row.clientCertificateMode && row.clientCertificate.trim()) {
+        const clientCertificate = emptyElement('client-certificate')
+        const certNode = emptyElement(row.clientCertificateMode)
+        certNode.text = row.clientCertificate.trim()
+        clientCertificate.children.push(certNode)
+        item.children.push(clientCertificate)
+      }
       gpSetText(item, 'save-user-credentials', row.saveUserCredentials)
       gpSetBool(item, 'portal-2fa', row.portal2fa)
       gpSetBool(item, 'internal-gateway-2fa', row.internalGateway2fa)
@@ -1013,7 +1025,7 @@ export function GlobalProtectPortalsPage(): JSX.Element {
 
   const addClientConfigRow = (): void => {
     if (!editor) return
-    updateEditor({ clientConfigRows: [...editor.clientConfigRows, { key: `client-config-${nextPortalRowKey('client-config')}`, name: '', os: 'Any', refreshConfig: true, internalHostIp: '', internalHostHostname: '', saveUserCredentials: '1', portal2fa: false, internalGateway2fa: false, autoDiscoveryExternalGateway2fa: false, manualOnlyGateway2fa: false, sourceUser: '', certificateProfile: '' }] })
+    updateEditor({ clientConfigRows: [...editor.clientConfigRows, { key: `client-config-${nextPortalRowKey('client-config')}`, name: '', os: 'Any', refreshConfig: true, internalHostIp: '', internalHostHostname: '', clientCertificateMode: '', clientCertificate: '', saveUserCredentials: '1', portal2fa: false, internalGateway2fa: false, autoDiscoveryExternalGateway2fa: false, manualOnlyGateway2fa: false, sourceUser: '', certificateProfile: '' }] })
   }
 
   const updateClientConfigRow = (key: string, patch: Partial<PortalClientConfigRow>): void => {
@@ -1498,7 +1510,7 @@ export function GlobalProtectPortalsPage(): JSX.Element {
                 <div className="gp-agent-root-empty">{isEnglish ? 'No client configurations configured.' : '尚未配置客户端配置。'}</div>
               ) : (
                 <table className="gp-agent-root-table">
-                  <thead><tr><th>{isEnglish ? 'Name' : '名称'}</th><th>OS</th><th>{isEnglish ? 'Refresh Config' : '刷新配置'}</th><th>{isEnglish ? 'Internal Host IP' : '内部主机 IP'}</th><th>{isEnglish ? 'Internal Host Hostname' : '内部主机 Hostname'}</th><th>{isEnglish ? 'Save Credentials' : '凭据保存'}</th><th>{isEnglish ? 'Portal 2FA' : '门户 2FA'}</th><th>{isEnglish ? 'Internal Gateway 2FA' : '内部网关 2FA'}</th><th>{isEnglish ? 'Auto Discovery 2FA' : '自动发现 2FA'}</th><th>{isEnglish ? 'Manual Only 2FA' : '仅手动 2FA'}</th><th>{isEnglish ? 'Source User' : '源用户'}</th><th>{isEnglish ? 'Certificate Profile' : '证书配置文件'}</th><th /></tr></thead>
+                  <thead><tr><th>{isEnglish ? 'Name' : '名称'}</th><th>OS</th><th>{isEnglish ? 'Refresh Config' : '刷新配置'}</th><th>{isEnglish ? 'Internal Host IP' : '内部主机 IP'}</th><th>{isEnglish ? 'Internal Host Hostname' : '内部主机 Hostname'}</th><th>{isEnglish ? 'Client Certificate Type' : '客户端证书类型'}</th><th>{isEnglish ? 'Client Certificate' : '客户端证书'}</th><th>{isEnglish ? 'Save Credentials' : '凭据保存'}</th><th>{isEnglish ? 'Portal 2FA' : '门户 2FA'}</th><th>{isEnglish ? 'Internal Gateway 2FA' : '内部网关 2FA'}</th><th>{isEnglish ? 'Auto Discovery 2FA' : '自动发现 2FA'}</th><th>{isEnglish ? 'Manual Only 2FA' : '仅手动 2FA'}</th><th>{isEnglish ? 'Source User' : '源用户'}</th><th>{isEnglish ? 'Certificate Profile' : '证书配置文件'}</th><th /></tr></thead>
                   <tbody>
                     {editor.clientConfigRows.map((row, index) => (
                       <tr key={row.key}>
@@ -1507,6 +1519,12 @@ export function GlobalProtectPortalsPage(): JSX.Element {
                         <td><Checkbox checked={row.refreshConfig} label="" onChange={(event) => updateClientConfigRow(row.key, { refreshConfig: event.target.checked })} /></td>
                         <td><TextInput value={row.internalHostIp} spellCheck={false} aria-label={isEnglish ? `Internal host IP ${index + 1}` : `内部主机 IP ${index + 1}`} onChange={(event) => updateClientConfigRow(row.key, { internalHostIp: event.target.value })} /></td>
                         <td><TextInput value={row.internalHostHostname} spellCheck={false} aria-label={isEnglish ? `Internal host hostname ${index + 1}` : `内部主机 Hostname ${index + 1}`} onChange={(event) => updateClientConfigRow(row.key, { internalHostHostname: event.target.value })} /></td>
+                        <td><SelectInput value={row.clientCertificateMode} aria-label={isEnglish ? `Client certificate type ${index + 1}` : `客户端证书类型 ${index + 1}`} onChange={(event) => updateClientConfigRow(row.key, { clientCertificateMode: event.target.value as PortalClientConfigRow['clientCertificateMode'] })}>
+                          <option value="">{isEnglish ? 'None' : '无'}</option>
+                          <option value="local">{isEnglish ? 'Local' : '本地'}</option>
+                          <option value="scep">SCEP</option>
+                        </SelectInput></td>
+                        <td><TextInput value={row.clientCertificate} spellCheck={false} aria-label={isEnglish ? `Client certificate ${index + 1}` : `客户端证书 ${index + 1}`} onChange={(event) => updateClientConfigRow(row.key, { clientCertificate: event.target.value })} /></td>
                         <td><SelectInput value={row.saveUserCredentials} aria-label={isEnglish ? `Save credentials ${index + 1}` : `凭据保存策略 ${index + 1}`} onChange={(event) => updateClientConfigRow(row.key, { saveUserCredentials: event.target.value as PortalClientConfigRow['saveUserCredentials'] })}>
                           <option value="0">{isEnglish ? 'No' : '否'}</option>
                           <option value="1">{isEnglish ? 'Yes' : '是'}</option>
