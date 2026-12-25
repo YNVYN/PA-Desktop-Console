@@ -171,7 +171,7 @@
   - Agent 已按真实页签加入 7 个横向子页签：`Tunnel Settings / Client Settings / Client IP Pool / Network Services / Connection Settings / Video Traffic / HIP Notification`；Tunnel Settings 保留 Tunnel Mode、Tunnel Interface、Max User、Enable IPSec、GlobalProtect IPSec Crypto、Enable X-Auth、Group Name/Password、Skip Auth，未启用隧道时字段按真实页面禁用但仍显示；Satellite Tunnel 已移至 Satellite 页签；Client Settings 为远程用户隧道配置表；Client IP Pool 为 IP 地址池；Network Services 已实现 Inheritance Source、Primary/Secondary DNS、Primary/Secondary WINS、Inherit DNS Suffixes、DNS Suffix，并保留 GlobalProtect DHCP；Connection Settings 为 Session and Roles + Security Restrictions；HIP Notification 为 HIP 通知；Video Traffic 已实现 Exclude video traffic 与 Applications；
   - `.94` 验证 `gpgw-v2-v06`（ethernet1/8、tunnel.10、认证条目 gp-auth-cw、隧道配置 gp-tunnel-v2/10.20.0.0/24）创建、绑定生成、编辑回显、删除与清理；
   - Satellite 已按真实页面加入 3 个横向子页签：`Tunnel Settings / Network Settings / Route Filter`；Tunnel Interface 选择器位于 Satellite > Tunnel Settings，未启用隧道或无卫星隧道时其余字段按真实页面禁用；
-  - 仍需补齐：Tunnel Settings 的 Confirm Group Password；Satellite 的 Tunnel Configuration 复选与部分字段；Network Services 的接口继承来源使用文本/datalist、DNS/WINS 使用输入框而非真实下拉；Video Traffic 的 Applications 使用文本域而非真实视频应用多选；列表最左侧的 22px 展开列。
+  - 仍需补齐：Satellite 的部分高级字段；Network Services 的接口继承来源使用文本/datalist、DNS/WINS 使用输入框而非真实下拉；Video Traffic 的 Applications 使用文本域而非真实视频应用多选；列表最左侧的 22px 展开列。
 - 第七个 v2 页面：`network/zones`（`ClassicZonesPage.tsx`）：
   - 列表：真实 17 列、两行分组表头（User-ID / Device-ID / Pre-NAT Identification 分组）、搜索、选择框、底部 `Add / Delete / PDF-CSV`；
   - 弹窗：800px 无页签双栏；左列 Name、Log Setting、Type、Interfaces 成员（只显示符合当前类型的候选接口）、Zone Protection（Profile、Packet Buffer、L3/L4 Header Inspection）、Pre-NAT Identification；右列 User Identification ACL / Device-ID ACL（Enable + INCLUDE/EXCLUDE 列表）；

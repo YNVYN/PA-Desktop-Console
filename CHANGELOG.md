@@ -6,6 +6,7 @@
 - Classic mode gains dedicated IKE Crypto and IPSec Crypto pages using the real WebUI list columns and dialog structure: ordered multi-value lists with Add/Delete/Move Up/Move Down, Timer fields, ESP/AH mode switching, and the real names/layout for the profile lists.
 
 ### Changed
+- GlobalProtect gateway Tunnel Settings now includes Confirm Group Password validation; Satellite adds a Tunnel Configuration checkbox that selects or clears the satellite tunnel.
 - Security and NAT rule dialogs now use a dropdown multi-select Tags control matching the real WebUI, while retaining search and custom-tag entry.
 - Classic GlobalProtect Portal now implements Portal Data Collection's Certificate Profile selector and preserves existing custom checks, replacing the last placeholder tab.
 - Classic GlobalProtect Gateway Agent now exposes Network Services (inheritance source, DNS/WINS, DNS suffixes) and Video Traffic (exclude video traffic and applications), with matching network-binding read/save and validation.

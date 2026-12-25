@@ -782,6 +782,9 @@ Ethernet 页工具栏（`EthernetInterfaceViewer.js:70-100`）有：新增 Ether
     - `tunnel-mode` 为必填布尔字段，原生与经典均提供“启用隧道模式”复选框；关闭时自动清空远程用户隧道与卫星隧道并在保存时移除 `remote-user-tunnel`/`satellite-tunnel`；开启时至少选择远程用户隧道或卫星隧道，保存前校验。
     - 原生/经典 E2E 已验证：开启隧道模式并选择 `tunnel.10` 保存后，在 `/network/tunnel/global-protect-gateway` 创建绑定（`tunnel-interface`、`local-address.interface`）；关闭隧道模式保存后，网关写入 `tunnel-mode=no`、移除 `remote-user-tunnel` 且删除对应网络绑定；再次开启并选择隧道时重新创建绑定；删除网关时同步删除对应网络绑定。两端均通过。
     - `ensureGatewayNetworkBinding` 会在已存在绑定但本地接口不同时更新绑定的 `local-address.interface`；`cleanupGatewayNetworkBindings` 会检查其他网关是否仍引用旧隧道，避免误删共享绑定；旧绑定清理失败时以错误提示告知，不回滚已保存网关。
+  - X-Auth 组密码确认与卫星隧道开关（本轮补充）：
+    - 经典 Tunnel Settings 增加 Confirm Group Password；输入新组密码时必须与确认一致，留空保持已有加密密码；仅在启用 X-Auth 且输入新密码时校验；E2E 验证不一致提示。
+    - 经典 Satellite 页签增加 Tunnel Configuration 复选框；勾选后自动选择首个可用隧道并启用站点客户端字段，取消清空卫星隧道；E2E 验证开关与隧道接口联动。
   - 卫星隧道 / site-to-site 绑定（本轮补充）：
     - 网关新增 `satellite-tunnel` 字段；原生“卫星隧道”选择框与经典 Agent 页“卫星隧道”选择框均可编辑，隧道模式下可选，关闭隧道模式时自动清空并移除节点。
     - 保存时通过 `ensureGatewaySiteToSiteBinding` 创建或复用 `/network/tunnel/global-protect-site-to-site` 绑定（写入 `tunnel-interface` 与 `local-address.interface`，已有绑定但本地接口不同则更新）；网关删除、清除卫星隧道或更换隧道时清理不再被引用的旧绑定，并检查其他网关是否仍引用。

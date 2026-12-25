@@ -140,6 +140,7 @@ export function ClassicGlobalProtectGatewaysPage(): JSX.Element {
   const [activeTab, setActiveTab] = useState<GatewayTab>('general')
   const [agentSubTab, setAgentSubTab] = useState<AgentSubTab>('tunnel')
   const [satelliteSubTab, setSatelliteSubTab] = useState<SatelliteSubTab>('tunnel')
+  const [xAuthConfirm, setXAuthConfirm] = useState('')
   const [tunnelSelection, setTunnelSelection] = useState<number[]>([])
   const [dirty, setDirty] = useState(false)
   const [saving, setSaving] = useState(false)
@@ -222,6 +223,7 @@ export function ClassicGlobalProtectGatewaysPage(): JSX.Element {
 
   const openCreate = (): void => {
     setEditor({ isNew: true, originalName: '', name: '', ...defaultEditor(), entry: null })
+    setXAuthConfirm('')
     setActiveTab('general')
     setTunnelSelection([])
     setFormError('')
@@ -233,6 +235,7 @@ export function ClassicGlobalProtectGatewaysPage(): JSX.Element {
     const networkBinding = bindings.find((binding) => gpReadText(binding, 'tunnel-interface') === base.remoteUserTunnel)
     const siteBinding = site2siteBindings.find((binding) => gpReadText(binding, 'tunnel-interface') === base.satelliteTunnel)
     setEditor({ isNew: false, originalName: name, name, ...base, ...(networkBinding ? readNetworkBinding(networkBinding) : {}), ...(siteBinding ? readSiteClient(siteBinding) : {}), entry: cloneElement(entry) })
+    setXAuthConfirm('')
     setActiveTab('general')
     setTunnelSelection([])
     setFormError('')
@@ -342,6 +345,18 @@ export function ClassicGlobalProtectGatewaysPage(): JSX.Element {
           setFormError(isEnglish ? `Invalid DNS server “${server}”; use an IPv4 or IPv6 address.` : `DNS 服务器“${server}”格式无效，请填写 IPv4 或 IPv6 地址。`)
           return
         }
+      }
+    }
+    if (editor.tunnelMode && editor.remoteUserTunnel && editor.networkThirdPartyEnabled) {
+      const newPassword = editor.networkThirdPartyGroupPassword.trim()
+      const confirm = xAuthConfirm.trim()
+      if (newPassword && newPassword !== confirm) {
+        setFormError(isEnglish ? 'Group password and confirmation do not match.' : '组密码与确认密码不一致。')
+        return
+      }
+      if (!newPassword && confirm) {
+        setFormError(isEnglish ? 'Enter the group password before confirming it.' : '请先输入组密码再填写确认密码。')
+        return
       }
     }
     const networkBindingError = validateNetworkBinding(editor, isEnglish, gpIpsecCryptoProfiles)
@@ -631,6 +646,9 @@ export function ClassicGlobalProtectGatewaysPage(): JSX.Element {
             <CwFormRow label={isEnglish ? 'Group Password' : '组密码'}>
               <input id="cw-gpgw-net-xauth-pass" type="password" className="cwui-input" value={editor.networkThirdPartyGroupPassword} disabled={!editor.tunnelMode || !editor.remoteUserTunnel || !editor.networkThirdPartyEnabled} spellCheck={false} autoComplete="off" placeholder={editor.networkThirdPartyPasswordSet ? (isEnglish ? 'Set (encrypted); leave blank to keep' : '已设置（加密）；留空保持不变') : ''} onChange={(event) => updateEditor({ networkThirdPartyGroupPassword: event.target.value })} />
             </CwFormRow>
+            <CwFormRow label={isEnglish ? 'Confirm Group Password' : '确认组密码'}>
+              <input id="cw-gpgw-net-xauth-pass-confirm" type="password" className="cwui-input" value={xAuthConfirm} disabled={!editor.tunnelMode || !editor.remoteUserTunnel || !editor.networkThirdPartyEnabled} spellCheck={false} autoComplete="off" onChange={(event) => setXAuthConfirm(event.target.value)} />
+            </CwFormRow>
             <CwFormRow label="">
               <label className="cwui-check"><input id="cw-gpgw-net-xauth-rekey" type="checkbox" checked={editor.networkThirdPartyRekeyNoAuth} disabled={!editor.tunnelMode || !editor.remoteUserTunnel || !editor.networkThirdPartyEnabled} onChange={(event) => updateEditor({ networkThirdPartyRekeyNoAuth: event.target.checked })} /><span>{isEnglish ? 'Skip Auth on IKE Rekey' : 'IKE 重密钥时跳过认证'}</span></label>
             </CwFormRow>
@@ -852,6 +870,9 @@ export function ClassicGlobalProtectGatewaysPage(): JSX.Element {
       </div>
       {satelliteSubTab === 'tunnel' ? (
         <>
+        <CwFormRow label="">
+          <label className="cwui-check"><input id="cw-gpgw-satellite-config-enabled" type="checkbox" checked={Boolean(editor.satelliteTunnel)} disabled={!editor.tunnelMode || tunnelOptions.length === 0} onChange={(event) => { if (event.target.checked) { const first = tunnelOptions[0] ?? ''; if (first) updateEditor({ satelliteTunnel: first, ...siteClientForTunnel(first) }) } else { updateEditor({ satelliteTunnel: '' }) } }} /><span>{isEnglish ? 'Tunnel Configuration' : '隧道配置'}</span></label>
+        </CwFormRow>
         <CwFormRow label={isEnglish ? 'Tunnel Interface' : '隧道接口'}>
           <select id="cw-gpgw-satellite-tunnel" className="cwui-select" disabled={!editor.tunnelMode} value={editor.satelliteTunnel} onChange={(event) => updateEditor({ satelliteTunnel: event.target.value, ...siteClientForTunnel(event.target.value) })}>
             <option value="">{isEnglish ? 'None' : '无'}</option>
