@@ -20,22 +20,42 @@ export function buildRuleHitCountCommand(type: RuleUsageType, vsys: string, name
   return `<show><rule-hit-count><vsys><vsys-name><entry name="${escapeXml(vsys)}"><rule-base><entry name="${type}"><rules><list>${members}</list></rules></entry></rule-base></entry></vsys-name></vsys></rule-hit-count></show>`
 }
 
-/**
- * Extract rule names whose hit count is zero from a rule-hit-count op response.
- * Rules absent from the response are ignored; the caller can decide how to display them.
- */
-export function parseUnusedRuleNames(raw: string, type: RuleUsageType, vsys: string): Set<string> {
+export interface RuleHitUsage {
+  name: string
+  hitCount: number
+  /** Unix seconds, or 0 when the rule has never been hit. */
+  lastHit: number
+}
+
+/** Extract per-rule hit counts and last-hit timestamps from a rule-hit-count op response. */
+export function parseRuleHitUsage(raw: string, type: RuleUsageType, vsys: string): Map<string, RuleHitUsage> {
   const root = parseConfigResponse(raw, [])
   const vsysNode = child(child(root, 'rule-hit-count'), 'vsys')
   const ruleBase = entryNamed(vsysNode, vsys)
   const ruleBaseEntry = entryNamed(child(ruleBase, 'rule-base'), type)
   const rules = child(ruleBaseEntry, 'rules')
-  const unused = new Set<string>()
+  const usage = new Map<string, RuleHitUsage>()
   for (const entry of rules?.children ?? []) {
     if (entry.tag !== 'entry' || !entry.attributes.name) continue
-    const hitCountText = child(entry, 'hit-count')?.text.trim() ?? '0'
-    const hitCount = Number(hitCountText)
-    if (!Number.isFinite(hitCount) || hitCount <= 0) unused.add(entry.attributes.name)
+    const hitCount = Number(child(entry, 'hit-count')?.text.trim() ?? '0')
+    const lastHit = Number(child(entry, 'last-hit-timestamp')?.text.trim() ?? '0')
+    usage.set(entry.attributes.name, {
+      name: entry.attributes.name,
+      hitCount: Number.isFinite(hitCount) ? hitCount : 0,
+      lastHit: Number.isFinite(lastHit) ? lastHit : 0
+    })
+  }
+  return usage
+}
+
+/**
+ * Extract rule names whose hit count is zero from a rule-hit-count op response.
+ * Rules absent from the response are ignored; the caller can decide how to display them.
+ */
+export function parseUnusedRuleNames(raw: string, type: RuleUsageType, vsys: string): Set<string> {
+  const unused = new Set<string>()
+  for (const entry of parseRuleHitUsage(raw, type, vsys).values()) {
+    if (entry.hitCount <= 0) unused.add(entry.name)
   }
   return unused
 }

@@ -619,3 +619,6 @@
 .cwui-actionbar .cwui-action.is-active { background: #e8f1f8; border-color: #9db6c9; }
 .cwui-grid tbody tr.is-unused-rule td { background: #f2f2f2; color: #666; }
 .cwui-grid tbody tr.is-default-rule.is-unused-rule td { background: #f2f2f2; color: #666; }
+.cwui-policy-filter-banner { display: flex; align-items: center; gap: 8px; margin-bottom: 4px; padding: 3px 8px; border: 1px solid #e2c56d; background: #fff8e1; color: #5e4a00; font-size: 11px; }
+.cwui-policy-filter-banner .cwui-btn { margin-left: auto; height: 22px; min-height: 22px; padding: 1px 8px; font-size: 11px; }
+.cwui-policy-filter-loading { color: #8a762c; }

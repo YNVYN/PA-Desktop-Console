@@ -8206,3 +8206,6 @@ body[data-ui-style='panos'] .modal-footer {
 .panos-optimizer-group-title { display: flex; align-items: center; gap: 4px; padding: 2px 6px; color: #222; font-weight: 600; }
 .panos-optimizer-group-title .lucide-chevron-down { color: #557; }
 .panos-optimizer-empty { padding: 5px 7px; color: #7a8289; font-size: 10px; }
+.panos-optimizer-subitem { width: 100%; border: 0; background: transparent; font: inherit; text-align: left; cursor: pointer; }
+.panos-optimizer-subitem.is-active { background: #fff3cd; color: #5a4300; }
+.panos-optimizer-subitem.is-active:hover { background: #f6e3a8; }

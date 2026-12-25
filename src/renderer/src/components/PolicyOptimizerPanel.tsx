@@ -5,6 +5,8 @@ import type { Route } from '../lib/app-context'
 import { useApp } from '../lib/app-context'
 import { unwrap } from '../lib/api'
 import { parseConfigResponse } from '../lib/configSchema'
+import { clearPolicyUsageFilter, setPolicyUsageFilter, usePolicyUsageFilter } from '../lib/policyUsageFilter'
+import type { PolicyUsageFilter } from '../lib/policyUsageFilter'
 
 type PolicyCounts = Record<string, string>
 
@@ -15,10 +17,10 @@ const SECURITY_ITEMS: Array<{ key: string; label: string; icon: JSX.Element }> =
   { key: 'apply_log_forwarding', label: 'Log Forwarding for Security Services', icon: <FileText size={12} /> }
 ]
 
-const USAGE_ITEMS: Array<{ key: string; label: string }> = [
-  { key: 'unused_in_30_days', label: 'Unused in 30 days' },
-  { key: 'unused_in_90_days', label: 'Unused in 90 days' },
-  { key: 'unused', label: 'Unused' }
+const USAGE_ITEMS: Array<{ key: string; label: string; filter: PolicyUsageFilter }> = [
+  { key: 'unused_in_30_days', label: 'Unused in 30 days', filter: 'unused30' },
+  { key: 'unused_in_90_days', label: 'Unused in 90 days', filter: 'unused90' },
+  { key: 'unused', label: 'Unused', filter: 'unused' }
 ]
 
 function displayCount(key: string, value: string | undefined): string {
@@ -38,6 +40,8 @@ export function PolicyOptimizerPanel({ route }: { route: Route }): JSX.Element |
   const [counts, setCounts] = useState<PolicyCounts | null>(null)
   const [failed, setFailed] = useState(false)
   const [reloadKey, setReloadKey] = useState(0)
+  const usageType = isSecurity ? 'security' : isNat ? 'nat' : null
+  const activeFilter = usePolicyUsageFilter(usageType)
 
   useEffect(() => {
     if (!policyPage) {
@@ -99,11 +103,21 @@ export function PolicyOptimizerPanel({ route }: { route: Route }): JSX.Element |
               <div className="panos-optimizer-group">
                 <div className="panos-optimizer-group-title"><ChevronDown size={12} /><ShieldCheck size={12} /><span>Rule Usage</span></div>
                 {USAGE_ITEMS.map((item) => (
-                  <div key={item.key} className="panos-optimizer-subitem">
+                  <button
+                    key={item.key}
+                    type="button"
+                    className={`panos-optimizer-subitem ${activeFilter === item.filter ? 'is-active' : ''}`}
+                    aria-pressed={activeFilter === item.filter}
+                    onClick={() => {
+                      if (!usageType) return
+                      if (activeFilter === item.filter) clearPolicyUsageFilter()
+                      else setPolicyUsageFilter(usageType, item.filter)
+                    }}
+                  >
                     <span className="panos-optimizer-icon"><CircleMinus size={12} /></span>
                     <span className="panos-optimizer-label">{item.label}</span>
                     <span className="panos-optimizer-count">{displayCount(item.key, counts?.[item.key])}</span>
-                  </div>
+                  </button>
                 ))}
               </div>
             </>

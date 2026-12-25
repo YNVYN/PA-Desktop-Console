@@ -10,7 +10,8 @@ import {
   FileDown
 } from 'lucide-react'
 import type { PathStep, XmlElement } from '../lib/configSchema'
-import { buildRuleHitCountCommand, parseUnusedRuleNames } from '../lib/ruleUsage'
+import { buildRuleHitCountCommand, parseRuleHitUsage, parseUnusedRuleNames } from '../lib/ruleUsage'
+import { clearPolicyUsageFilter, ruleNamesForUsageFilter, usePolicyUsageFilter } from '../lib/policyUsageFilter'
 import {
   cloneElement,
   emptyElement,
@@ -342,6 +343,9 @@ export function ClassicNatPolicyPage(): JSX.Element {
   const isEnglish = language === 'en'
   const vsysName = (session.vsys ?? '').trim() || 'vsys1'
   const [entries, setEntries] = useState<NatRow[]>([])
+  const usageFilter = usePolicyUsageFilter('nat')
+  const [filteredRuleNames, setFilteredRuleNames] = useState<Set<string> | null>(null)
+  const [filterLoading, setFilterLoading] = useState(false)
   const [highlightUnused, setHighlightUnused] = useState(false)
   const [unusedRuleNames, setUnusedRuleNames] = useState<Set<string>>(new Set())
   const [unusedLoading, setUnusedLoading] = useState(false)
@@ -412,11 +416,50 @@ export function ClassicNatPolicyPage(): JSX.Element {
     return () => { cancelled = true }
   }, [reloadKey, rulesBase, steps, vsysName])
 
+  useEffect(() => {
+    if (!usageFilter) {
+      setFilteredRuleNames(null)
+      setFilterLoading(false)
+      return
+    }
+    if (entries.length === 0) {
+      setFilteredRuleNames(new Set())
+      return
+    }
+    let cancelled = false
+    setFilterLoading(true)
+    void (async () => {
+      try {
+        const command = buildRuleHitCountCommand('nat', vsysName, entries.map((entry) => entry.name))
+        const result = await unwrap(window.pa.executeRawApi({ action: 'op', command }))
+        if (!cancelled) setFilteredRuleNames(ruleNamesForUsageFilter(parseRuleHitUsage(result.raw, 'nat', vsysName), usageFilter))
+      } catch (filterError) {
+        if (!cancelled) {
+          setFilteredRuleNames(new Set())
+          notify(`${isEnglish ? 'Unable to load rule usage: ' : '无法读取规则使用情况：'}${messageOf(filterError)}`, 'error')
+        }
+      } finally {
+        if (!cancelled) setFilterLoading(false)
+      }
+    })()
+    return () => {
+      cancelled = true
+    }
+  }, [entries, isEnglish, notify, usageFilter, vsysName])
+
+  const usageFilterLabel = usageFilter === 'unused30'
+    ? isEnglish ? 'Unused in 30 days' : '30 天内未使用'
+    : usageFilter === 'unused90'
+      ? isEnglish ? 'Unused in 90 days' : '90 天内未使用'
+      : usageFilter === 'unused'
+        ? isEnglish ? 'Unused' : '未使用'
+        : ''
+
   const rows = useMemo(() => {
     const needle = query.trim().toLowerCase()
-    if (!needle) return entries
-    return entries.filter((row) => [row.name, row.description, row.tags.join(' '), row.from.join(' '), row.to, row.toInterface, row.source.join(' '), row.destination.join(' '), row.service, row.sourceAddresses.join(' '), row.destAddress, row.destPort].join(' ').toLowerCase().includes(needle))
-  }, [entries, query])
+    const matched = !needle ? entries : entries.filter((row) => [row.name, row.description, row.tags.join(' '), row.from.join(' '), row.to, row.toInterface, row.source.join(' '), row.destination.join(' '), row.service, row.sourceAddresses.join(' '), row.destAddress, row.destPort].join(' ').toLowerCase().includes(needle))
+    return usageFilter && filteredRuleNames ? matched.filter((row) => filteredRuleNames.has(row.name)) : matched
+  }, [entries, filteredRuleNames, query, usageFilter])
   const selectedRows = useMemo(() => rows.filter((row) => selectedKeys.includes(row.key)), [rows, selectedKeys])
   const hasSelection = selectedRows.length > 0
 
@@ -711,6 +754,13 @@ export function ClassicNatPolicyPage(): JSX.Element {
       <div className="cwui-topline">
         <CwSearchBar value={query} onChange={setQuery} count={rows.length} isEnglish={isEnglish} />
       </div>
+      {usageFilter ? (
+        <div className="cwui-policy-filter-banner">
+          <span>{isEnglish ? `Rule Usage filter: ${usageFilterLabel}` : `规则使用筛选：${usageFilterLabel}`}</span>
+          {filterLoading ? <span className="cwui-policy-filter-loading">{isEnglish ? 'Loading…' : '加载中…'}</span> : null}
+          <button type="button" className="cwui-btn" onClick={() => clearPolicyUsageFilter()}>{isEnglish ? 'Clear' : '清除'}</button>
+        </div>
+      ) : null}
       <CwGrid groups={groups} rows={rows} rowKey={(row) => row.key} selectedKeys={selectedKeys} onSelectKeys={setSelectedKeys} loading={loading} isEnglish={isEnglish} showCheckboxes={false} rowClassName={(row) => highlightUnused && unusedRuleNames.has(row.name) ? 'is-unused-rule' : ''} />
       <CwActionBar actions={actions} />
       {editor ? (
