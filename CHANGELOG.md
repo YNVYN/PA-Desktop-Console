@@ -6,6 +6,7 @@
 - Classic mode gains dedicated IKE Crypto and IPSec Crypto pages using the real WebUI list columns and dialog structure: ordered multi-value lists with Add/Delete/Move Up/Move Down, Timer fields, ESP/AH mode switching, and the real names/layout for the profile lists.
 
 ### Changed
+- NAT policy now includes Test Policy Match using the nat-policy-match op; security Test Policy Match now prefills/requires source and destination zones.
 - Security policy now includes Test Policy Match with a traffic criteria dialog that calls the pan-OS security-policy-match op and displays the matched rule.
 - Security rule list now includes an APPS SEEN column using policy-app-details by rule UUID; rules with no app traffic show —.
 - Device Setup Operations now exports candidate and running configuration XML to local files; Electron handles anchor downloads by saving to Downloads with unique names.

@@ -477,6 +477,7 @@ export function ClassicSecurityPolicyPage(): JSX.Element {
     return usageFilter && filteredRuleNames ? withTag.filter((row) => filteredRuleNames.has(row.name)) : withTag
   }, [entries, filteredRuleNames, query, tagFilter, usageFilter])
   const selectedRows = useMemo(() => rows.filter((row) => selectedKeys.includes(row.key)), [rows, selectedKeys])
+  const policyMatchZoneOptions = useMemo(() => [...new Set(entries.flatMap((row) => [...row.from, ...row.to]))].filter(Boolean), [entries])
   const selectedCustom = useMemo(() => selectedRows.filter((row) => !row.isDefault), [selectedRows])
   const hasSelection = selectedRows.length > 0
   const hasCustomSelection = selectedCustom.length > 0
@@ -685,7 +686,8 @@ export function ClassicSecurityPolicyPage(): JSX.Element {
   const customCount = entries.filter((item) => !item.isDefault).length
   const moveIndex = selectedCustom.length === 1 ? entries.filter((item) => !item.isDefault).findIndex((item) => item.key === selectedCustom[0].key) : -1
   const openPolicyMatch = (): void => {
-    setPolicyMatch({ from: 'any', to: 'any', source: '', destination: '', protocol: '6', destinationPort: '', application: '' })
+    const reference = selectedCustom.length === 1 ? selectedCustom[0] : entries.find((row) => !row.isDefault) ?? entries[0]
+    setPolicyMatch({ from: reference?.from[0] ?? '', to: reference?.to[0] ?? '', source: '', destination: '', protocol: '6', destinationPort: '', application: '' })
     setPolicyMatchResult(null)
     setPolicyMatchError('')
   }
@@ -694,6 +696,10 @@ export function ClassicSecurityPolicyPage(): JSX.Element {
     const source = policyMatch.source.trim()
     const destination = policyMatch.destination.trim()
     const protocol = policyMatch.protocol.trim()
+    if (!policyMatch.from.trim() || !policyMatch.to.trim()) {
+      setPolicyMatchError(isEnglish ? 'Source and destination zones are required.' : '必须填写源区域和目的区域。')
+      return
+    }
     if (!source || !destination) {
       setPolicyMatchError(isEnglish ? 'Source and destination IP addresses are required.' : '必须填写源 IP 和目的 IP 地址。')
       return
@@ -918,8 +924,8 @@ export function ClassicSecurityPolicyPage(): JSX.Element {
           <div className="cwui-form">
             <div className="cwui-section-title">{isEnglish ? 'Traffic Match Criteria' : '流量匹配条件'}</div>
             <div className="cwui-policy-match-grid">
-              <CwFormRow label={isEnglish ? 'Source Zone' : '源区域'}><input id="cw-sec-pm-from" className="cwui-input" value={policyMatch.from} spellCheck={false} placeholder="any" onChange={(event) => setPolicyMatch({ ...policyMatch, from: event.target.value })} /></CwFormRow>
-              <CwFormRow label={isEnglish ? 'Destination Zone' : '目的区域'}><input id="cw-sec-pm-to" className="cwui-input" value={policyMatch.to} spellCheck={false} placeholder="any" onChange={(event) => setPolicyMatch({ ...policyMatch, to: event.target.value })} /></CwFormRow>
+              <CwFormRow label={isEnglish ? 'Source Zone' : '源区域'}><input id="cw-sec-pm-from" className="cwui-input" value={policyMatch.from} list="cw-sec-pm-zones" spellCheck={false} placeholder="trust" onChange={(event) => setPolicyMatch({ ...policyMatch, from: event.target.value })} /></CwFormRow>
+              <CwFormRow label={isEnglish ? 'Destination Zone' : '目的区域'}><input id="cw-sec-pm-to" className="cwui-input" value={policyMatch.to} list="cw-sec-pm-zones" spellCheck={false} placeholder="untrust" onChange={(event) => setPolicyMatch({ ...policyMatch, to: event.target.value })} /></CwFormRow>
               <CwFormRow label={isEnglish ? 'Source IP' : '源 IP'}><input id="cw-sec-pm-source" className="cwui-input" value={policyMatch.source} spellCheck={false} placeholder="10.1.1.1" onChange={(event) => setPolicyMatch({ ...policyMatch, source: event.target.value })} /></CwFormRow>
               <CwFormRow label={isEnglish ? 'Destination IP' : '目的 IP'}><input id="cw-sec-pm-destination" className="cwui-input" value={policyMatch.destination} spellCheck={false} placeholder="8.8.8.8" onChange={(event) => setPolicyMatch({ ...policyMatch, destination: event.target.value })} /></CwFormRow>
               <CwFormRow label={isEnglish ? 'Protocol' : '协议'}>
@@ -932,6 +938,7 @@ export function ClassicSecurityPolicyPage(): JSX.Element {
               <CwFormRow label={isEnglish ? 'Destination Port' : '目的端口'}><input id="cw-sec-pm-port" className="cwui-input" value={policyMatch.destinationPort} disabled={policyMatch.protocol === '1'} inputMode="numeric" spellCheck={false} placeholder={policyMatch.protocol === '1' ? '—' : '443'} onChange={(event) => setPolicyMatch({ ...policyMatch, destinationPort: event.target.value.replace(/[^\d]/g, '') })} /></CwFormRow>
               <CwFormRow label={isEnglish ? 'Application (optional)' : '应用（可选）'}><input id="cw-sec-pm-app" className="cwui-input" value={policyMatch.application} spellCheck={false} placeholder="ssl" onChange={(event) => setPolicyMatch({ ...policyMatch, application: event.target.value })} /></CwFormRow>
             </div>
+            <datalist id="cw-sec-pm-zones">{policyMatchZoneOptions.map((zone) => <option key={zone} value={zone} />)}</datalist>
             {policyMatchError ? <div className="cwui-form-error">{policyMatchError}</div> : null}
             {policyMatchResult !== null ? (
               <div className="cwui-policy-match-result">

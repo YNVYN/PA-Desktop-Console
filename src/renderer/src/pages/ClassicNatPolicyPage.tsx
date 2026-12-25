@@ -9,10 +9,11 @@ import {
   Copy,
   Eye,
   FileDown,
+  Play,
   RotateCcw
 } from 'lucide-react'
 import type { PathStep, XmlElement } from '../lib/configSchema'
-import { buildRuleHitCountClearCommand, buildRuleHitCountCommand, parseRuleHitUsage, parseUnusedRuleNames, type RuleHitUsage } from '../lib/ruleUsage'
+import { buildNatPolicyMatchTestCommand, buildRuleHitCountClearCommand, buildRuleHitCountCommand, parseNatPolicyMatchRules, parseRuleHitUsage, parseUnusedRuleNames, type RuleHitUsage } from '../lib/ruleUsage'
 import { clearPolicyUsageFilter, ruleNamesForUsageFilter, usePolicyUsageFilter } from '../lib/policyUsageFilter'
 import { clearPolicyTagFilter, usePolicyTagFilter } from '../lib/policyTagFilter'
 import {
@@ -353,6 +354,10 @@ export function ClassicNatPolicyPage(): JSX.Element {
   const [highlightUnused, setHighlightUnused] = useState(false)
   const [unusedRuleNames, setUnusedRuleNames] = useState<Set<string>>(new Set())
   const [usageMap, setUsageMap] = useState<Map<string, RuleHitUsage>>(new Map())
+  const [policyMatch, setPolicyMatch] = useState<{ from: string; to: string; source: string; destination: string; protocol: string; destinationPort: string } | null>(null)
+  const [policyMatchResult, setPolicyMatchResult] = useState<string[] | null>(null)
+  const [policyMatchError, setPolicyMatchError] = useState('')
+  const [policyMatchLoading, setPolicyMatchLoading] = useState(false)
   const [unusedLoading, setUnusedLoading] = useState(false)
   const [viewMode, setViewMode] = useState<'default' | 'tags' | 'groups'>('default')
   const [options, setOptions] = useState<Options>(EMPTY_OPTIONS)
@@ -486,6 +491,7 @@ export function ClassicNatPolicyPage(): JSX.Element {
     return usageFilter && filteredRuleNames ? withTag.filter((row) => filteredRuleNames.has(row.name)) : withTag
   }, [entries, filteredRuleNames, query, tagFilter, usageFilter])
   const selectedRows = useMemo(() => rows.filter((row) => selectedKeys.includes(row.key)), [rows, selectedKeys])
+  const policyMatchZoneOptions = useMemo(() => [...new Set(entries.flatMap((row) => [...row.from, row.to]))].filter(Boolean), [entries])
   const hasSelection = selectedRows.length > 0
 
   const openCreate = (): void => {
@@ -750,6 +756,47 @@ export function ClassicNatPolicyPage(): JSX.Element {
     { label: isEnglish ? 'Rule Usage' : '规则使用情况', columns: columns.slice(11) }
   ]
   const moveIndex = selectedRows.length === 1 ? entries.findIndex((item) => item.key === selectedRows[0].key) : -1
+  const openPolicyMatch = (): void => {
+    const reference = selectedRows.length === 1 ? selectedRows[0] : entries[0]
+    setPolicyMatch({ from: reference?.from[0] ?? '', to: reference?.to ?? '', source: '', destination: '', protocol: '6', destinationPort: '' })
+    setPolicyMatchResult(null)
+    setPolicyMatchError('')
+  }
+  const runPolicyMatch = async (): Promise<void> => {
+    if (!policyMatch || policyMatchLoading) return
+    const source = policyMatch.source.trim()
+    const destination = policyMatch.destination.trim()
+    if (!policyMatch.from.trim() || !policyMatch.to.trim()) {
+      setPolicyMatchError(isEnglish ? 'Source and destination zones are required.' : '必须填写源区域和目的区域。')
+      return
+    }
+    if (!source || !destination) {
+      setPolicyMatchError(isEnglish ? 'Source and destination IP addresses are required.' : '必须填写源 IP 和目的 IP 地址。')
+      return
+    }
+    const port = policyMatch.destinationPort.trim()
+    if (policyMatch.protocol === '6' || policyMatch.protocol === '17') {
+      if (!/^\d+$/.test(port) || Number(port) < 1 || Number(port) > 65535) {
+        setPolicyMatchError(isEnglish ? 'Enter a TCP/UDP destination port between 1 and 65535.' : '请输入 1-65535 之间的 TCP/UDP 目的端口。')
+        return
+      }
+    }
+    setPolicyMatchLoading(true)
+    setPolicyMatchError('')
+    try {
+      const command = buildNatPolicyMatchTestCommand(policyMatch)
+      const result = await unwrap(window.pa.executeRawApi({ action: 'op', command }))
+      const rules = parseNatPolicyMatchRules(result.raw)
+      setPolicyMatchResult(rules)
+      if (rules.length === 0) setPolicyMatchError(isEnglish ? 'No NAT policy matched.' : '没有匹配的 NAT 策略。')
+    } catch (matchError) {
+      setPolicyMatchResult(null)
+      setPolicyMatchError(`${isEnglish ? 'Policy match failed: ' : '策略匹配失败：'}${messageOf(matchError)}`)
+    } finally {
+      setPolicyMatchLoading(false)
+    }
+  }
+
   const resetHitCounters = async (all: boolean): Promise<void> => {
     if (offline) return
     const selectedRowsForReset = selectedRows
@@ -800,7 +847,8 @@ export function ClassicNatPolicyPage(): JSX.Element {
     { key: 'reset-hits', label: isEnglish ? 'Reset Rule Hit Counter' : '重置规则命中计数', icon: <RotateCcw size={14} />, menu: [
       { key: 'all', label: isEnglish ? 'Reset All' : '重置全部', onClick: () => void resetHitCounters(true), disabled: offline },
       { key: 'selected', label: isEnglish ? 'Reset Selected' : '重置所选', onClick: () => void resetHitCounters(false), disabled: offline || selectedRows.length !== 1 }
-    ] }
+    ] },
+    { key: 'test-policy', label: isEnglish ? 'Test Policy Match' : '测试策略匹配', icon: <Play size={14} />, onClick: openPolicyMatch, disabled: offline }
   ]
   const tabs: Array<{ key: TabKey; label: string }> = [
     { key: 'general', label: isEnglish ? 'General' : '常规' },
@@ -995,6 +1043,44 @@ export function ClassicNatPolicyPage(): JSX.Element {
             </div>
           ) : null}
           {dialogTab !== 'translated' && formError ? <div className="cwui-form-error">{formError}</div> : null}
+        </CwDialog>
+      ) : null}
+      {policyMatch ? (
+        <CwDialog
+          title={isEnglish ? 'Test NAT Policy Match' : '测试 NAT 策略匹配'}
+          isEnglish={isEnglish}
+          width={680}
+          onCancel={() => { setPolicyMatch(null); setPolicyMatchError(''); setPolicyMatchResult(null) }}
+          onConfirm={() => void runPolicyMatch()}
+          confirmDisabled={policyMatchLoading}
+          confirmLabel={isEnglish ? 'Test' : '测试'}
+          cancelLabel={isEnglish ? 'Close' : '关闭'}
+        >
+          <div className="cwui-form">
+            <div className="cwui-section-title">{isEnglish ? 'Traffic Match Criteria' : '流量匹配条件'}</div>
+            <div className="cwui-policy-match-grid">
+              <CwFormRow label={isEnglish ? 'Source Zone' : '源区域'}><input id="cw-nat-pm-from" className="cwui-input" value={policyMatch.from} list="cw-nat-pm-zones" spellCheck={false} placeholder="trust" onChange={(event) => setPolicyMatch({ ...policyMatch, from: event.target.value })} /></CwFormRow>
+              <CwFormRow label={isEnglish ? 'Destination Zone' : '目的区域'}><input id="cw-nat-pm-to" className="cwui-input" value={policyMatch.to} list="cw-nat-pm-zones" spellCheck={false} placeholder="untrust" onChange={(event) => setPolicyMatch({ ...policyMatch, to: event.target.value })} /></CwFormRow>
+              <CwFormRow label={isEnglish ? 'Source IP' : '源 IP'}><input id="cw-nat-pm-source" className="cwui-input" value={policyMatch.source} spellCheck={false} placeholder="10.1.1.1" onChange={(event) => setPolicyMatch({ ...policyMatch, source: event.target.value })} /></CwFormRow>
+              <CwFormRow label={isEnglish ? 'Destination IP' : '目的 IP'}><input id="cw-nat-pm-destination" className="cwui-input" value={policyMatch.destination} spellCheck={false} placeholder="8.8.8.8" onChange={(event) => setPolicyMatch({ ...policyMatch, destination: event.target.value })} /></CwFormRow>
+              <CwFormRow label={isEnglish ? 'Protocol' : '协议'}>
+                <select id="cw-nat-pm-protocol" className="cwui-select" value={policyMatch.protocol} onChange={(event) => setPolicyMatch({ ...policyMatch, protocol: event.target.value })}>
+                  <option value="6">TCP (6)</option>
+                  <option value="17">UDP (17)</option>
+                  <option value="1">ICMP (1)</option>
+                </select>
+              </CwFormRow>
+              <CwFormRow label={isEnglish ? 'Destination Port' : '目的端口'}><input id="cw-nat-pm-port" className="cwui-input" value={policyMatch.destinationPort} disabled={policyMatch.protocol === '1'} inputMode="numeric" spellCheck={false} placeholder={policyMatch.protocol === '1' ? '—' : '443'} onChange={(event) => setPolicyMatch({ ...policyMatch, destinationPort: event.target.value.replace(/[^\d]/g, '') })} /></CwFormRow>
+            </div>
+            <datalist id="cw-nat-pm-zones">{policyMatchZoneOptions.map((zone) => <option key={zone} value={zone} />)}</datalist>
+            {policyMatchError ? <div className="cwui-form-error">{policyMatchError}</div> : null}
+            {policyMatchResult !== null ? (
+              <div className="cwui-policy-match-result">
+                <div className="cwui-section-title">{isEnglish ? 'Match Result' : '匹配结果'}</div>
+                <div className="cwui-acl-help">{policyMatchResult.length > 0 ? policyMatchResult.join(', ') : (isEnglish ? 'No NAT policy matched.' : '没有匹配的 NAT 策略。')}</div>
+              </div>
+            ) : null}
+          </div>
         </CwDialog>
       ) : null}
     </div>

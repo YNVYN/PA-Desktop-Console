@@ -109,6 +109,22 @@ function readChildText(entry: XmlElement, tag: string): string {
   return entry.children.find((item) => item.tag === tag)?.text.trim() ?? ''
 }
 
+/** Build a nat-policy-match test request. Zones and source/destination are required by PAN-OS. */
+export function buildNatPolicyMatchTestCommand(input: PolicyMatchTestInput): string {
+  const destinationPort = (input.destinationPort ?? '').trim()
+  return `<test><nat-policy-match><from>${escapeXml(input.from.trim())}</from><to>${escapeXml(input.to.trim())}</to><source>${escapeXml(input.source.trim())}</source><destination>${escapeXml(input.destination.trim())}</destination><protocol>${escapeXml(input.protocol.trim())}</protocol>${destinationPort ? `<destination-port>${escapeXml(destinationPort)}</destination-port>` : ''}</nat-policy-match></test>`
+}
+
+/** Parse NAT rule names returned by a nat-policy-match test. */
+export function parseNatPolicyMatchRules(raw: string): string[] {
+  const root = parseConfigResponse(raw, [])
+  const rules = child(root, 'rules')
+  return (rules?.children ?? [])
+    .filter((entry) => entry.tag === 'entry')
+    .map((entry) => entry.attributes.name || entry.text.trim())
+    .filter(Boolean)
+}
+
 export interface RuleHitUsage {
   name: string
   hitCount: number

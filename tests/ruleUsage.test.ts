@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { buildPolicyAppDetailsCommand, buildPolicyMatchTestCommand, buildRuleHitCountClearCommand, buildRuleHitCountCommand, type RuleHitUsage } from '../src/renderer/src/lib/ruleUsage'
+import { buildNatPolicyMatchTestCommand, buildPolicyAppDetailsCommand, buildPolicyMatchTestCommand, buildRuleHitCountClearCommand, buildRuleHitCountCommand, type RuleHitUsage } from '../src/renderer/src/lib/ruleUsage'
 import { ruleNamesForUsageFilter } from '../src/renderer/src/lib/policyUsageFilter'
 
 test('buildRuleHitCountCommand includes rulebase, vsys and escaped rule names', () => {
@@ -46,4 +46,11 @@ test('buildPolicyMatchTestCommand escapes inputs and includes optional fields', 
   assert.match(command, /<from>trust<\/from><to>untrust<\/to>/)
   assert.match(command, /<source>10.1.1.1<\/source><destination>8.8.8.8<\/destination>/)
   assert.match(command, /<protocol>6<\/protocol><destination-port>443<\/destination-port><application>ssl<\/application>/)
+})
+
+test('buildNatPolicyMatchTestCommand includes zones and optional destination port', () => {
+  const command = buildNatPolicyMatchTestCommand({ from: 'trust', to: 'untrust', source: '10.1.1.1', destination: '8.8.8.8', protocol: '6', destinationPort: '443' })
+  assert.match(command, /^<test><nat-policy-match>/)
+  assert.match(command, /<from>trust<\/from><to>untrust<\/to>/)
+  assert.match(command, /<destination-port>443<\/destination-port><\/nat-policy-match>/)
 })
