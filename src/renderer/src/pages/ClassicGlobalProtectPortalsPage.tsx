@@ -865,7 +865,7 @@ export function ClassicGlobalProtectPortalsPage(): JSX.Element {
 
   const addClientConfigRow = (): void => {
     if (!editor) return
-    updateEditor({ clientConfigRows: [...editor.clientConfigRows, { key: `client-config-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`, name: '', saveUserCredentials: '1', portal2fa: false, internalGateway2fa: false, autoDiscoveryExternalGateway2fa: false, manualOnlyGateway2fa: false, sourceUser: '', certificateProfile: '' }] })
+    updateEditor({ clientConfigRows: [...editor.clientConfigRows, { key: `client-config-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`, name: '', os: 'Any', refreshConfig: true, saveUserCredentials: '1', portal2fa: false, internalGateway2fa: false, autoDiscoveryExternalGateway2fa: false, manualOnlyGateway2fa: false, sourceUser: '', certificateProfile: '' }] })
   }
 
   const updateClientConfigRow = (key: string, patch: Partial<PortalClientConfigRow>): void => {
@@ -921,11 +921,13 @@ export function ClassicGlobalProtectPortalsPage(): JSX.Element {
             ) : (
               <div className="cwui-auth-grid-wrap">
                 <table className="cwui-auth-grid cwui-vr-rip-grid">
-                  <thead><tr><th>{isEnglish ? 'Name' : '名称'}</th><th>{isEnglish ? 'Save Credentials' : '凭据保存'}</th><th>{isEnglish ? 'Portal 2FA' : '门户 2FA'}</th><th>{isEnglish ? 'Internal Gateway 2FA' : '内部网关 2FA'}</th><th>{isEnglish ? 'Auto Discovery 2FA' : '自动发现 2FA'}</th><th>{isEnglish ? 'Manual Only 2FA' : '仅手动 2FA'}</th><th>{isEnglish ? 'Source User' : '源用户'}</th><th>{isEnglish ? 'Certificate Profile' : '证书配置文件'}</th><th /></tr></thead>
+                  <thead><tr><th>{isEnglish ? 'Name' : '名称'}</th><th>OS</th><th>{isEnglish ? 'Refresh Config' : '刷新配置'}</th><th>{isEnglish ? 'Save Credentials' : '凭据保存'}</th><th>{isEnglish ? 'Portal 2FA' : '门户 2FA'}</th><th>{isEnglish ? 'Internal Gateway 2FA' : '内部网关 2FA'}</th><th>{isEnglish ? 'Auto Discovery 2FA' : '自动发现 2FA'}</th><th>{isEnglish ? 'Manual Only 2FA' : '仅手动 2FA'}</th><th>{isEnglish ? 'Source User' : '源用户'}</th><th>{isEnglish ? 'Certificate Profile' : '证书配置文件'}</th><th /></tr></thead>
                   <tbody>
                     {editor.clientConfigRows.map((row, index) => (
                       <tr key={row.key}>
                         <td><input id={`cw-gp-portal-clientcfg-name-${index}`} className="cwui-input" value={row.name} spellCheck={false} maxLength={31} onChange={(event) => updateClientConfigRow(row.key, { name: event.target.value })} /></td>
+                        <td><input id={`cw-gp-portal-clientcfg-os-${index}`} className="cwui-input" value={row.os} spellCheck={false} onChange={(event) => updateClientConfigRow(row.key, { os: event.target.value })} /></td>
+                        <td><input id={`cw-gp-portal-clientcfg-refresh-${index}`} type="checkbox" checked={row.refreshConfig} onChange={(event) => updateClientConfigRow(row.key, { refreshConfig: event.target.checked })} /></td>
                         <td><select id={`cw-gp-portal-clientcfg-save-${index}`} className="cwui-select" value={row.saveUserCredentials} onChange={(event) => updateClientConfigRow(row.key, { saveUserCredentials: event.target.value as PortalClientConfigRow['saveUserCredentials'] })}>
                           <option value="0">{isEnglish ? 'No' : '否'}</option>
                           <option value="1">{isEnglish ? 'Yes' : '是'}</option>
