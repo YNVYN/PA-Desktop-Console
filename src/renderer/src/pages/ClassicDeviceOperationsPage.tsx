@@ -1,6 +1,6 @@
 import type { JSX } from 'react'
 import { useState } from 'react'
-import { ArrowRight, Download, RotateCcw, Save } from 'lucide-react'
+import { ArrowRight, Download, RotateCcw, Save, Upload } from 'lucide-react'
 import { useApp } from '../lib/app-context'
 import { messageOf, unwrap } from '../lib/api'
 import { downloadTextFile } from '../lib/format'
@@ -15,6 +15,7 @@ export function ClassicDeviceOperationsPage(): JSX.Element {
   const [saving, setSaving] = useState(false)
   const [exporting, setExporting] = useState<'candidate' | 'running' | null>(null)
   const [namedDialogOpen, setNamedDialogOpen] = useState(false)
+  const [importing, setImporting] = useState(false)
   const [namedMode, setNamedMode] = useState<'save' | 'load'>('save')
   const [namedConfigName, setNamedConfigName] = useState('')
   const [namedError, setNamedError] = useState('')
@@ -96,6 +97,31 @@ export function ClassicDeviceOperationsPage(): JSX.Element {
     }
   }
 
+  const importConfiguration = async (): Promise<void> => {
+    if (offline || importing) return
+    const ok = await confirm({
+      title: isEnglish ? 'Import Configuration' : '导入配置',
+      message: isEnglish ? 'Import a configuration file into the candidate configuration?' : '确定将配置文件导入到候选配置吗？',
+      details: isEnglish
+        ? ['The imported configuration replaces the current candidate configuration.', 'The running configuration is not changed until commit.', 'Review the candidate and commit explicitly after import.']
+        : ['导入的配置会替换当前候选配置。', '提交前不会修改运行配置。', '导入后请检查候选配置，并显式提交。'],
+      confirmLabel: isEnglish ? 'Choose File' : '选择文件',
+      danger: true
+    })
+    if (!ok) return
+    setImporting(true)
+    try {
+      const result = await unwrap(window.pa.importFile({ category: 'configuration' }))
+      if (result.canceled) return
+      notify(isEnglish ? 'Configuration file imported into the candidate configuration.' : '配置文件已导入候选配置。', 'success')
+      await refresh()
+    } catch (importError) {
+      notify(`${isEnglish ? 'Import failed: ' : '导入失败：'}${messageOf(importError)}`, 'error')
+    } finally {
+      setImporting(false)
+    }
+  }
+
   const exportConfig = async (running: boolean): Promise<void> => {
     if (offline || exporting) return
     const mode = running ? 'running' : 'candidate'
@@ -154,6 +180,10 @@ export function ClassicDeviceOperationsPage(): JSX.Element {
           <button type="button" className="cwui-btn" onClick={() => { setNamedMode('load'); setNamedDialogOpen(true); setNamedError('') }} disabled={offline}>
             <Download size={14} />
             {isEnglish ? 'Load Named Configuration' : '加载命名配置'}
+          </button>
+          <button type="button" className="cwui-btn" onClick={() => void importConfiguration()} disabled={offline || importing}>
+            <Upload size={14} />
+            {isEnglish ? 'Import Configuration' : '导入配置'}
           </button>
           <button type="button" className="cwui-btn" onClick={() => void revertToRunning()} disabled={offline || reverting}>
             <RotateCcw size={14} />

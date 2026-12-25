@@ -6,6 +6,7 @@
 - Classic mode gains dedicated IKE Crypto and IPSec Crypto pages using the real WebUI list columns and dialog structure: ordered multi-value lists with Add/Delete/Move Up/Move Down, Timer fields, ESP/AH mode switching, and the real names/layout for the profile lists.
 
 ### Changed
+- Device Setup Operations now supports Import Configuration by file picker, with confirmation and refresh after import.
 - GP portal Client Configurations now edit IPv6 Internal Host Detection, MDM Address/Port, and Third-Party VPN Clients.
 - GP portal Client Configurations now edit Client Certificate (Local/SCEP).
 - GP portal Client Configurations now edit Internal Host Detection IPv4 address and hostname.
