@@ -10,6 +10,7 @@ import {
   FileDown
 } from 'lucide-react'
 import type { PathStep, XmlElement } from '../lib/configSchema'
+import { buildRuleHitCountCommand, parseUnusedRuleNames } from '../lib/ruleUsage'
 import {
   cloneElement,
   emptyElement,
@@ -341,6 +342,9 @@ export function ClassicNatPolicyPage(): JSX.Element {
   const isEnglish = language === 'en'
   const vsysName = (session.vsys ?? '').trim() || 'vsys1'
   const [entries, setEntries] = useState<NatRow[]>([])
+  const [highlightUnused, setHighlightUnused] = useState(false)
+  const [unusedRuleNames, setUnusedRuleNames] = useState<Set<string>>(new Set())
+  const [unusedLoading, setUnusedLoading] = useState(false)
   const [options, setOptions] = useState<Options>(EMPTY_OPTIONS)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
@@ -601,6 +605,25 @@ export function ClassicNatPolicyPage(): JSX.Element {
       notify(`${isEnglish ? 'Move failed: ' : '移动失败：'}${messageOf(moveError)}`, 'error')
     }
   }
+  const toggleHighlightUnused = async (): Promise<void> => {
+    if (offline) return
+    if (highlightUnused) {
+      setHighlightUnused(false)
+      return
+    }
+    if (entries.length === 0) return
+    setUnusedLoading(true)
+    try {
+      const command = buildRuleHitCountCommand('nat', vsysName, entries.map((entry) => entry.name))
+      const result = await unwrap(window.pa.executeRawApi({ action: 'op', command }))
+      setUnusedRuleNames(parseUnusedRuleNames(result.raw, 'nat', vsysName))
+      setHighlightUnused(true)
+    } catch (highlightError) {
+      notify(`${isEnglish ? 'Unable to load rule usage: ' : '无法读取规则使用情况：'}${messageOf(highlightError)}`, 'error')
+    } finally {
+      setUnusedLoading(false)
+    }
+  }
   const deleteSelected = async (): Promise<void> => {
     if (offline || selectedRows.length === 0) return
     const ok = await confirm({
@@ -667,7 +690,8 @@ export function ClassicNatPolicyPage(): JSX.Element {
       { key: 'down', label: isEnglish ? 'Down' : '下移', onClick: () => void moveSelected('down'), disabled: moveIndex < 0 || moveIndex >= entries.length - 1 },
       { key: 'bottom', label: isEnglish ? 'Bottom' : '底部', onClick: () => void moveSelected('bottom'), disabled: moveIndex < 0 || moveIndex >= entries.length - 1 }
     ] },
-    { key: 'export', label: 'PDF/CSV', icon: <FileDown size={14} />, onClick: exportCsv }
+    { key: 'export', label: 'PDF/CSV', icon: <FileDown size={14} />, onClick: exportCsv },
+    { key: 'highlight-unused', label: isEnglish ? 'Highlight Unused Rules' : '高亮未使用规则', icon: <CircleSlash size={14} />, onClick: () => void toggleHighlightUnused(), disabled: offline || unusedLoading, active: highlightUnused }
   ]
   const tabs: Array<{ key: TabKey; label: string }> = [
     { key: 'general', label: isEnglish ? 'General' : '常规' },
@@ -687,7 +711,7 @@ export function ClassicNatPolicyPage(): JSX.Element {
       <div className="cwui-topline">
         <CwSearchBar value={query} onChange={setQuery} count={rows.length} isEnglish={isEnglish} />
       </div>
-      <CwGrid groups={groups} rows={rows} rowKey={(row) => row.key} selectedKeys={selectedKeys} onSelectKeys={setSelectedKeys} loading={loading} isEnglish={isEnglish} showCheckboxes={false} />
+      <CwGrid groups={groups} rows={rows} rowKey={(row) => row.key} selectedKeys={selectedKeys} onSelectKeys={setSelectedKeys} loading={loading} isEnglish={isEnglish} showCheckboxes={false} rowClassName={(row) => highlightUnused && unusedRuleNames.has(row.name) ? 'is-unused-rule' : ''} />
       <CwActionBar actions={actions} />
       {editor ? (
         <CwDialog

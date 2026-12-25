@@ -6,6 +6,7 @@
 - Classic mode gains dedicated IKE Crypto and IPSec Crypto pages using the real WebUI list columns and dialog structure: ordered multi-value lists with Add/Delete/Move Up/Move Down, Timer fields, ESP/AH mode switching, and the real names/layout for the profile lists.
 
 ### Changed
+- Security and NAT now support Highlight Unused Rules, loading live rule hit counts and greying out rules with no hits.
 - Security and NAT bottom action bars now use a real Move menu with Top/Up/Down/Bottom, replacing separate Move Up and Move Down buttons.
 - Classic Security/NAT pages now show a Policy Optimizer sidebar with live policy usage counts from the device, including Rule Usage categories and security optimization counts.
 - GlobalProtect gateway Tunnel Settings now includes Confirm Group Password validation; Satellite adds a Tunnel Configuration checkbox that selects or clears the satellite tunnel.

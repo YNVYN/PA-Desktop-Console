@@ -30,6 +30,7 @@ export interface CwAction {
   onClick?: () => void
   disabled?: boolean
   hidden?: boolean
+  active?: boolean
   menu?: CwActionMenuItem[]
 }
 
@@ -424,7 +425,7 @@ export function CwActionBar({ actions }: { actions: CwAction[] }): JSX.Element {
         <div className="cwui-action-menu-wrap" key={action.key}>
           <button
             type="button"
-            className="cwui-action"
+            className={`cwui-action ${action.active ? 'is-active' : ''}`}
             disabled={action.disabled}
             aria-expanded={openMenu === action.key}
             onClick={() => setOpenMenu((current) => current === action.key ? null : action.key)}
@@ -445,7 +446,7 @@ export function CwActionBar({ actions }: { actions: CwAction[] }): JSX.Element {
         <button
           key={action.key}
           type="button"
-          className="cwui-action"
+          className={`cwui-action ${action.active ? 'is-active' : ''}`}
           disabled={action.disabled}
           onClick={action.onClick}
         >

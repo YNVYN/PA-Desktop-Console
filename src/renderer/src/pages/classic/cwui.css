@@ -616,3 +616,6 @@
 .cwui-action-menu button { display: block; width: 100%; padding: 4px 10px; border: 0; background: #fff; color: #333; font-family: inherit; font-size: 12px; text-align: left; cursor: pointer; white-space: nowrap; }
 .cwui-action-menu button:hover:not(:disabled) { background: #eef5fa; }
 .cwui-action-menu button:disabled { color: #a0a7ad; cursor: default; }
+.cwui-actionbar .cwui-action.is-active { background: #e8f1f8; border-color: #9db6c9; }
+.cwui-grid tbody tr.is-unused-rule td { background: #f2f2f2; color: #666; }
+.cwui-grid tbody tr.is-default-rule.is-unused-rule td { background: #f2f2f2; color: #666; }
