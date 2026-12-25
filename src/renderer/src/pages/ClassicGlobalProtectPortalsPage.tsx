@@ -27,11 +27,14 @@ import {
   readEditor,
   validLocalIp,
   validName,
+  nextPortalRowKey,
   validatePortalClientConfig,
   validatePortalClientless,
+  validatePortalCustomChecks,
   validatePortalSatellite,
   type PortalEditor,
   type PortalClientConfigRow,
+  type PortalCustomCheckRow,
   type SatelliteConfigRow,
   type SatelliteGatewayRow
 } from './GlobalProtectPortalsPage'
@@ -120,6 +123,7 @@ export function ClassicGlobalProtectPortalsPage(): JSX.Element {
   const [selectedKeys, setSelectedKeys] = useState<string[]>([])
   const [editor, setEditor] = useState<PortalEditor | null>(null)
   const [activeTab, setActiveTab] = useState<PortalTab>('general')
+  const [dataCheckTab, setDataCheckTab] = useState<'mac' | 'windows'>('mac')
   const [authSelection, setAuthSelection] = useState<number[]>([])
   const [authEditor, setAuthEditor] = useState<{ index: number | null; row: GpClientAuthRow } | null>(null)
   const [authError, setAuthError] = useState('')
@@ -201,6 +205,7 @@ export function ClassicGlobalProtectPortalsPage(): JSX.Element {
 
   const openCreate = (): void => {
     setEditor({ isNew: true, originalName: '', name: '', ...defaultEditor(), entry: null })
+    setDataCheckTab('mac')
     setActiveTab('general')
     setAuthSelection([])
     setAuthEditor(null)
@@ -208,6 +213,7 @@ export function ClassicGlobalProtectPortalsPage(): JSX.Element {
     setDirty(false)
   }
   const openEdit = (entry: XmlElement): void => {
+    setDataCheckTab('mac')
     const name = entry.attributes.name ?? ''
     setEditor({ isNew: false, originalName: name, name, ...readEditor(entry), entry: cloneElement(entry) })
     setActiveTab('general')
@@ -373,6 +379,11 @@ export function ClassicGlobalProtectPortalsPage(): JSX.Element {
     }
     if (editor.dataCollectionCertProfile.trim() && certificateProfiles.length > 0 && !certificateProfiles.includes(editor.dataCollectionCertProfile.trim())) {
       setFormError(isEnglish ? 'Select an existing certificate profile for Portal Data Collection.' : '请选择设备上已存在的门户数据收集证书配置文件。')
+      return
+    }
+    const customCheckError = validatePortalCustomChecks(editor, isEnglish)
+    if (customCheckError) {
+      setFormError(customCheckError)
       return
     }
     const clientlessError = validatePortalClientless(editor, isEnglish, zones, dnsProxies)
@@ -894,6 +905,26 @@ export function ClassicGlobalProtectPortalsPage(): JSX.Element {
     </>
   ) : null
 
+  const addCustomCheckRow = (kind: 'mac' | 'windows'): void => {
+    if (!editor) return
+    const row: PortalCustomCheckRow = { key: nextPortalRowKey(kind === 'mac' ? 'custom-mac' : 'custom-windows'), name: '', value: '' }
+    updateEditor(kind === 'mac'
+      ? { customChecksMac: [...editor.customChecksMac, row] }
+      : { customChecksWindows: [...editor.customChecksWindows, row] })
+  }
+
+  const updateCustomCheckRow = (kind: 'mac' | 'windows', key: string, value: string): void => {
+    if (!editor) return
+    if (kind === 'mac') updateEditor({ customChecksMac: editor.customChecksMac.map((row) => row.key === key ? { ...row, value } : row) })
+    else updateEditor({ customChecksWindows: editor.customChecksWindows.map((row) => row.key === key ? { ...row, value } : row) })
+  }
+
+  const removeCustomCheckRow = (kind: 'mac' | 'windows', key: string): void => {
+    if (!editor) return
+    if (kind === 'mac') updateEditor({ customChecksMac: editor.customChecksMac.filter((row) => row.key !== key) })
+    else updateEditor({ customChecksWindows: editor.customChecksWindows.filter((row) => row.key !== key) })
+  }
+
   const dataTab = editor ? (
     <>
       <fieldset className="cwui-fieldset">
@@ -908,7 +939,29 @@ export function ClassicGlobalProtectPortalsPage(): JSX.Element {
       </fieldset>
       <fieldset className="cwui-fieldset">
         <legend>{isEnglish ? 'Custom Checks' : '自定义检查'}</legend>
-        <div className="cwui-acl-help">{isEnglish ? 'Custom Checks (Mac plist and Windows registry) are not implemented in this classic page yet. Existing custom checks are preserved.' : '经典页暂未实现 Custom Checks（Mac plist 与 Windows 注册表）；已有的自定义检查会保留。'}</div>
+        <div className="cwui-dialog-tabs" role="tablist">
+          <button type="button" role="tab" aria-selected={dataCheckTab === 'mac'} className={`cwui-dialog-tab ${dataCheckTab === 'mac' ? 'is-active' : ''}`} onClick={() => setDataCheckTab('mac')}>Mac</button>
+          <button type="button" role="tab" aria-selected={dataCheckTab === 'windows'} className={`cwui-dialog-tab ${dataCheckTab === 'windows' ? 'is-active' : ''}`} onClick={() => setDataCheckTab('windows')}>Windows</button>
+        </div>
+        <table className="cwui-auth-grid cwui-custom-check-grid">
+          <thead>
+            <tr>
+              <th>{dataCheckTab === 'mac' ? (isEnglish ? 'Plist Key' : 'Plist 键') : (isEnglish ? 'Registry Value' : '注册表值')}</th>
+              <th style={{ width: 70 }} />
+            </tr>
+          </thead>
+          <tbody>
+            {(dataCheckTab === 'mac' ? editor.customChecksMac : editor.customChecksWindows).length === 0 ? (
+              <tr><td colSpan={2} className="cwui-acl-help">{isEnglish ? 'No custom checks configured.' : '尚未配置自定义检查。'}</td></tr>
+            ) : (dataCheckTab === 'mac' ? editor.customChecksMac : editor.customChecksWindows).map((row, index) => (
+              <tr key={row.key}>
+                <td><input id={`cw-gp-portal-custom-${dataCheckTab}-${index}`} className="cwui-input" value={row.value} maxLength={1023} spellCheck={false} onChange={(event) => updateCustomCheckRow(dataCheckTab, row.key, event.target.value)} /></td>
+                <td><button type="button" className="cwui-btn" onClick={() => removeCustomCheckRow(dataCheckTab, row.key)}>{isEnglish ? 'Remove' : '移除'}</button></td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+        <div><button type="button" className="cwui-btn" onClick={() => addCustomCheckRow(dataCheckTab)}>{isEnglish ? 'Add Check' : '添加检查'}</button></div>
       </fieldset>
     </>
   ) : null

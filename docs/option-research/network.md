@@ -50,7 +50,7 @@
 | `network/dhcp` | DHCP | `DhcpPage` 专用 | `ClassicDhcpPage` 专用 | Server/Relay 分签、按角色合并/删除、真实列与 700/400 弹窗；运行态 IP Allocation 未实现 |
 | `network/dns-proxy` | DNS Proxy | `DnsProxyPage` 专用 | `ClassicDnsProxyPage` 专用 | 真实 9 列、800×500 弹窗与 Rules/Static/Advanced 页签；顶部字段与 Interfaces 控件仍有差异 |
 | `network/secure-web-gateway` | Proxy | 通用 | 通用 | `enablement` union 不互斥；无 toggleType 删除其他分支；P1 |
-| `network/global-protect/portals` | Portals | `GlobalProtectPortalsPage` 专用 | 专用 | clientless/satellite/client-config（含 configs 基础字段）与 config-selection 证书配置已完成；缺 Custom Checks/高级 configs 字段 |
+| `network/global-protect/portals` | Portals | `GlobalProtectPortalsPage` 专用 | 专用 | clientless/satellite/client-config（含 configs 基础字段）与 config-selection（证书配置、Custom Checks）已完成；缺高级 configs 字段 |
 | `network/global-protect/gateways` | Gateways | `GlobalProtectGatewaysPage` 专用 | 专用 | 双对象/tunnel-mode/roles/site-to-site 已完成；缺失败回滚与部分高级字段 |
 | `network/global-protect/mdm` | MDM | 通用 | 通用 | 简单字段基本可编辑；缺运行态连接状态、location/VSYS 语义；P2 |
 | `network/global-protect/clientless-apps` | Clientless Apps | 通用 | 通用 | 缺 shared 范围与图标文件上传/校验；P2 |
@@ -713,7 +713,7 @@ Ethernet 页工具栏（`EthernetInterfaceViewer.js:70-100`）有：新增 Ether
     - 支持 templateOverride 和 multi-vsys/fetchAllVsys（只 vsys，不 shared）。
 - 当前实现（本轮更新）：
   - 原生 `GlobalProtectPortalsPage`：专用；支持 portal-config 的 local-address、SSL profile、cert profile、client-auth 行、custom pages、log-success/fail/setting；保留 client-config/satellite 等未知节点。
-  - 经典 `ClassicGlobalProtectPortalsPage`：专用，页签 general/authentication/agent/clientless/satellite/data 均已实现；general 支持名称、接口、IP 族/IPv4 地址、自定义页面与日志；authentication 支持 SSL/TLS 配置、证书配置与客户端认证表；agent/clientless/satellite 与原生共用模型；data 已支持 config-selection 的证书配置文件，Custom Checks 尚未实现。
+  - 经典 `ClassicGlobalProtectPortalsPage`：专用，页签 general/authentication/agent/clientless/satellite/data 均已实现；general 支持名称、接口、IP 族/IPv4 地址、自定义页面与日志；authentication 支持 SSL/TLS 配置、证书配置与客户端认证表；agent/clientless/satellite 与原生共用模型；data 已支持 config-selection 的证书配置文件、Custom Checks（Mac/Windows 子页签、增删、回读与保存）。
   - 新增 Clientless VPN（原生表单与经典 clientless 页签）：
     - 字段：hostname（可选 FQDN/IP，最多 255，正则限制）、security-zone（可选，候选来自当前 vsys 的 zone）、dns-proxy（启用时必填，候选合并 network/dns-proxy 与 vsys/dns-proxy 条目）、login-lifetime union（hours 1–24 / minutes 60–1440，留空使用默认 3 小时）、inactivity-logout union（minutes 5–1440 / hours 1–24，留空使用默认 30 分钟）、max-user（可选 1–30000）、rewrite-exclude-domain-list（可选高级排除域名列表，最多 200 条、每条最多 256 字符，可 `*` 开头）。
     - 语义：字段全部留空且原节点无隐藏高级字段时移除 clientless-vpn；若原节点含 crypto-settings/apps-to-user-mapping/proxy-server-setting 等未展示字段，则保留节点并保留这些字段；启用时校验 DNS Proxy 存在且安全区域存在。保存时只替换本页管理的字段，不破坏未展示的高级节点。排除域名列表使用 `<member>` 数组，校验非空、长度、数量与重复（不区分大小写）。
@@ -737,7 +737,7 @@ Ethernet 页工具栏（`EthernetInterfaceViewer.js:70-100`）有：新增 Ether
     - `client-config.configs` 其余未展示字段保留；字段全部为空且无隐藏字段时移除 client-config。
     - 原生与经典 E2E 均验证：临时 CA 证书根 CA、覆盖密钥保存；读取时输入框为空并提示已设置；未修改再次保存后密文保持不变；勾选清除后密钥节点移除而根 CA 保留；删除门户与临时对象清理。
     - 同时修复门户编辑的既有缺陷：`custom-login-page`/`custom-home-page` 为必填且有默认值 `factory-default`，此前空值会被移除，导致再次编辑保存被设备拒绝；现读取回退与保存兜底均写入 `factory-default`。
-  - 仍缺：config-selection 的 Custom Checks（Mac plist / Windows registry）编辑；client-config.configs 的 os/source-address/authentication-override/client-certificate/custom-checks 等高级字段；Clientless 的 crypto-settings、apps-to-user-mapping、proxy-server-setting 编辑（保留）；`<$>` 包装清理；卫星设备合并；删除时证书吊销；location/shared 语义。
+  - 仍缺：client-config.configs 的 os/source-address/authentication-override/client-certificate/custom-checks 等高级字段；Clientless 的 crypto-settings、apps-to-user-mapping、proxy-server-setting 编辑（保留）；`<$>` 包装清理；卫星设备合并；删除时证书吊销；location/shared 语义。
 - 建议（P1）：继续补 client-config/satellite-config 的图形化编辑；补 Clientless 高级字段与应用映射；保存时执行 `<$>` 清理；删除时执行证书吊销；补多 VSYS/模板覆盖语义；与后端 satellite 运行态同步。
 
 ### 15.2 Gateways（`network/global-protect/gateways`）

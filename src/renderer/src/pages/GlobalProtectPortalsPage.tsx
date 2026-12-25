@@ -81,6 +81,12 @@ export interface PortalClientConfigRow {
   original?: XmlElement
 }
 
+export interface PortalCustomCheckRow {
+  key: string
+  name: string
+  value: string
+}
+
 export interface SatelliteGatewayRow {
   key: string
   name: string
@@ -115,6 +121,8 @@ export interface PortalEditor {
   customHomePage: string
   customHelpPage: string
   dataCollectionCertProfile: string
+  customChecksMac: PortalCustomCheckRow[]
+  customChecksWindows: PortalCustomCheckRow[]
   clientAuthRows: GpClientAuthRow[]
   clientlessHostname: string
   clientlessZone: string
@@ -286,7 +294,7 @@ function applyClientConfig(entry: XmlElement, editor: PortalEditor): void {
 }
 
 let portalRowKey = 0
-function nextPortalRowKey(prefix: string): string {
+export function nextPortalRowKey(prefix: string): string {
   portalRowKey += 1
   return `${prefix}-${portalRowKey}`
 }
@@ -598,6 +606,47 @@ export function validatePortalClientless(editor: PortalEditor, isEnglish: boolea
   return null
 }
 
+function readCustomCheckRows(container: XmlElement | null | undefined, valueTag: string, prefix: string): PortalCustomCheckRow[] {
+  const rows: PortalCustomCheckRow[] = []
+  for (const entry of (container?.children ?? []).filter((child) => child.tag === 'entry' && Boolean(child.attributes.name))) {
+    const name = entry.attributes.name ?? ''
+    const values = (gpChild(entry, valueTag)?.children ?? [])
+      .filter((child) => child.tag === 'member')
+      .map((child) => child.text.trim())
+      .filter(Boolean)
+    if (values.length === 0) {
+      rows.push({ key: nextPortalRowKey(prefix), name, value: '' })
+      continue
+    }
+    values.forEach((value, index) => rows.push({
+      key: nextPortalRowKey(prefix),
+      name: index === 0 ? name : `${name}-${index + 1}`,
+      value
+    }))
+  }
+  return rows
+}
+
+function readCustomChecks(selection: XmlElement | null | undefined): Pick<PortalEditor, 'customChecksMac' | 'customChecksWindows'> {
+  const checks = gpChild(selection, 'custom-checks')
+  return {
+    customChecksMac: readCustomCheckRows(gpChild(gpChild(checks, 'mac-os'), 'plist'), 'key', 'custom-mac'),
+    customChecksWindows: readCustomCheckRows(gpChild(gpChild(checks, 'windows'), 'registry-key'), 'registry-value', 'custom-windows')
+  }
+}
+
+export function validatePortalCustomChecks(editor: PortalEditor, isEnglish: boolean): string | null {
+  for (const [label, rows] of [['Mac', editor.customChecksMac], ['Windows', editor.customChecksWindows]] as const) {
+    for (const row of rows) {
+      const value = row.value.trim()
+      if (!value) continue
+      if (value.length > 1023) return isEnglish ? `${label} custom checks can be up to 1023 characters.` : `${label} 自定义检查最多 1023 个字符。`
+      if (row.name.trim().length > 1023) return isEnglish ? `${label} custom check names can be up to 1023 characters.` : `${label} 自定义检查名称最多 1023 个字符。`
+    }
+  }
+  return null
+}
+
 export function readEditor(entry: XmlElement): Omit<PortalEditor, 'isNew' | 'originalName' | 'name' | 'entry'> {
   const portalConfig = gpChild(entry, 'portal-config')
   const local = readGpLocalAddress(portalConfig)
@@ -615,6 +664,7 @@ export function readEditor(entry: XmlElement): Omit<PortalEditor, 'isNew' | 'ori
     customHomePage: gpReadText(portalConfig, 'custom-home-page') || 'factory-default',
     customHelpPage: gpReadText(portalConfig, 'custom-help-page'),
     dataCollectionCertProfile: gpReadText(configSelection, 'certificate-profile'),
+    ...readCustomChecks(configSelection),
     clientAuthRows: readGpClientAuthRows(portalConfig),
     ...readClientless(entry),
     ...readClientConfig(entry),
@@ -637,6 +687,8 @@ export function defaultEditor(): Omit<PortalEditor, 'isNew' | 'originalName' | '
     customHomePage: 'factory-default',
     customHelpPage: '',
     dataCollectionCertProfile: '',
+    customChecksMac: [],
+    customChecksWindows: [],
     clientAuthRows: [],
     clientlessHostname: '',
     clientlessZone: '',
@@ -664,6 +716,44 @@ export function defaultEditor(): Omit<PortalEditor, 'isNew' | 'originalName' | '
   }
 }
 
+function applyPortalCustomChecks(selection: XmlElement, editor: PortalEditor, existingSelection: XmlElement | null): void {
+  const existingChecks = existingSelection ? gpChild(existingSelection, 'custom-checks') : null
+  const checks = existingChecks ? cloneElement(existingChecks) : emptyElement('custom-checks')
+  const applyGroup = (osTag: string, containerTag: string, valueTag: string, rows: PortalCustomCheckRow[], prefix: string): void => {
+    const existingOs = gpChild(checks, osTag)
+    const osNode = existingOs ? cloneElement(existingOs) : emptyElement(osTag)
+    const container = emptyElement(containerTag)
+    const used = new Set<string>()
+    let index = 1
+    for (const row of rows) {
+      const value = row.value.trim()
+      if (!value) continue
+      let name = row.name.trim()
+      if (!name || used.has(name)) {
+        do {
+          name = `${prefix}-${index++}`
+        } while (used.has(name))
+      }
+      used.add(name)
+      const entry = emptyElement('entry', { name })
+      const valueNode = emptyElement(valueTag)
+      const member = emptyElement('member')
+      member.text = value
+      valueNode.children.push(member)
+      entry.children.push(valueNode)
+      container.children.push(entry)
+    }
+    gpRemoveChildren(osNode, containerTag)
+    if (container.children.length > 0) osNode.children.push(container)
+    gpRemoveChildren(checks, osTag)
+    if (osNode.children.length > 0) checks.children.push(osNode)
+  }
+  applyGroup('mac-os', 'plist', 'key', editor.customChecksMac, 'mac-check')
+  applyGroup('windows', 'registry-key', 'registry-value', editor.customChecksWindows, 'windows-check')
+  gpRemoveChildren(selection, 'custom-checks')
+  if (checks.children.length > 0) selection.children.push(checks)
+}
+
 export function applyEditor(editor: PortalEditor): XmlElement {
   const entry = editor.isNew
     ? emptyElement('entry', { name: editor.name.trim() })
@@ -687,6 +777,7 @@ export function applyEditor(editor: PortalEditor): XmlElement {
   const existingSelection = existingConfig ? gpChild(existingConfig, 'config-selection') : null
   const selection = existingSelection ? cloneElement(existingSelection) : emptyElement('config-selection')
   gpSetText(selection, 'certificate-profile', editor.dataCollectionCertProfile.trim())
+  applyPortalCustomChecks(selection, editor, existingSelection)
   gpRemoveChildren(portalConfig, 'config-selection')
   if (selection.children.length > 0) portalConfig.children.push(selection)
   const existingAuth = existingConfig ? gpChild(existingConfig, 'client-auth') : null
