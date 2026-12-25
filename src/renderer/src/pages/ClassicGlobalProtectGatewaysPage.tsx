@@ -55,7 +55,8 @@ import {
   CwDialog,
   CwFormRow,
   CwGrid,
-  CwSearchBar
+  CwSearchBar,
+  CwTagInput
 } from './classic/CwKit'
 import './classic/cwui.css'
 
@@ -773,10 +774,11 @@ export function ClassicGlobalProtectGatewaysPage(): JSX.Element {
       <fieldset className="cwui-fieldset" disabled={!editor.tunnelMode || !editor.remoteUserTunnel}>
         <legend>{isEnglish ? 'Network Services' : '网络服务'}</legend>
         <CwFormRow label={isEnglish ? 'Inheritance Source' : '继承来源'}>
-          <input id="cw-gpgw-net-client-inherit" className="cwui-input" value={editor.networkClientInheritanceSource} list="cw-gpgw-net-client-inherit-options" spellCheck={false} onChange={(event) => updateEditor({ networkClientInheritanceSource: event.target.value })} />
-          <datalist id="cw-gpgw-net-client-inherit-options">
-            {interfaces.map((name) => <option key={name} value={name} />)}
-          </datalist>
+          <select id="cw-gpgw-net-client-inherit" className="cwui-select" value={editor.networkClientInheritanceSource} onChange={(event) => updateEditor({ networkClientInheritanceSource: event.target.value })}>
+            <option value="">{isEnglish ? 'None' : '无'}</option>
+            {interfaces.map((name) => <option key={name} value={name}>{name}</option>)}
+            {editor.networkClientInheritanceSource && !interfaces.includes(editor.networkClientInheritanceSource) ? <option value={editor.networkClientInheritanceSource}>{editor.networkClientInheritanceSource}</option> : null}
+          </select>
         </CwFormRow>
         <CwFormRow label={isEnglish ? 'Primary DNS' : '主 DNS'}>
           <input id="cw-gpgw-net-client-dns-primary" className="cwui-input" value={editor.networkClientDnsPrimary} spellCheck={false} onChange={(event) => updateEditor({ networkClientDnsPrimary: event.target.value })} />
@@ -874,7 +876,14 @@ export function ClassicGlobalProtectGatewaysPage(): JSX.Element {
           <label className="cwui-check"><input id="cw-gpgw-net-exclude-video" type="checkbox" checked={editor.networkExcludeVideoTraffic} onChange={(event) => updateEditor({ networkExcludeVideoTraffic: event.target.checked })} /><span>{isEnglish ? 'Exclude video traffic from the tunnel (Windows and macOS only)' : '从隧道中排除视频流量（仅 Windows 和 macOS）'}</span></label>
         </CwFormRow>
         <CwFormRow label={isEnglish ? 'Applications' : '应用程序'}>
-          <textarea id="cw-gpgw-net-exclude-video-apps" className="cwui-textarea" value={editor.networkExcludeVideoApplications} disabled={!editor.networkExcludeVideoTraffic} spellCheck={false} placeholder={isEnglish ? 'youtube, netflix' : 'youtube, netflix'} onChange={(event) => updateEditor({ networkExcludeVideoApplications: event.target.value })} />
+          <CwTagInput
+            value={editor.networkExcludeVideoApplications.split(/[,\n]/).map((item) => item.trim()).filter(Boolean)}
+            onChange={(items) => updateEditor({ networkExcludeVideoApplications: items.join(', ') })}
+            isEnglish={isEnglish}
+            disabled={!editor.networkExcludeVideoTraffic}
+            placeholder={isEnglish ? 'youtube, netflix' : 'youtube, netflix'}
+            inputId="cw-gpgw-net-exclude-video-apps"
+          />
         </CwFormRow>
         <div className="cwui-acl-help">{isEnglish ? 'If you do not specify any applications, GlobalProtect excludes all video traffic from the tunnel.' : '如果未指定任何应用程序，GlobalProtect 将从隧道中排除所有视频流量。'}</div>
       </fieldset>

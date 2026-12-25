@@ -642,3 +642,5 @@
 .cwui-policy-match-result { margin-top: 8px; padding-top: 6px; border-top: 1px solid #d6dde3; }
 .cwui-policy-match-card { margin-top: 5px; padding: 5px 8px; border: 1px solid #d6dde3; background: #f7f9fb; font-size: 11px; line-height: 1.5; }
 .cwui-policy-match-head { display: flex; justify-content: space-between; gap: 8px; margin-bottom: 2px; }
+.cwui-taginput.is-disabled { opacity: 0.55; }
+.cwui-taginput.is-disabled .cwui-tagchip button { pointer-events: none; }

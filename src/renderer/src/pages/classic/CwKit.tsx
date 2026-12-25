@@ -73,17 +73,19 @@ export function CwSearchBar({ value, onChange, count, isEnglish }: { value: stri
   )
 }
 
-export function CwTagInput({ value, onChange, suggestions = [], placeholder, isEnglish, inputId }: {
+export function CwTagInput({ value, onChange, suggestions = [], placeholder, isEnglish, inputId, disabled = false }: {
   value: string[]
   onChange: (value: string[]) => void
   suggestions?: string[]
   placeholder?: string
   isEnglish: boolean
   inputId?: string
+  disabled?: boolean
 }): JSX.Element {
   const listId = useId()
   const [draft, setDraft] = useState('')
   const commit = (raw: string = draft): void => {
+    if (disabled) return
     const parts = raw.split(',').map((item) => item.trim()).filter(Boolean)
     if (parts.length === 0) {
       setDraft('')
@@ -93,16 +95,17 @@ export function CwTagInput({ value, onChange, suggestions = [], placeholder, isE
     setDraft('')
   }
   return (
-    <div className="cwui-taginput" onClick={(event) => { if (event.target === event.currentTarget) (event.currentTarget.querySelector('input') as HTMLInputElement | null)?.focus() }}>
+    <div className={`cwui-taginput ${disabled ? 'is-disabled' : ''}`} onClick={(event) => { if (event.target === event.currentTarget) (event.currentTarget.querySelector('input') as HTMLInputElement | null)?.focus() }}>
       {value.map((tag) => (
         <span key={tag} className="cwui-tagchip">
           <span>{tag}</span>
-          <button type="button" aria-label={isEnglish ? `Remove ${tag}` : `移除 ${tag}`} onClick={() => onChange(value.filter((item) => item !== tag))}>×</button>
+          <button type="button" disabled={disabled} aria-label={isEnglish ? `Remove ${tag}` : `移除 ${tag}`} onClick={() => onChange(value.filter((item) => item !== tag))}>×</button>
         </span>
       ))}
       <input
         id={inputId}
         className="cwui-taginput-input"
+        disabled={disabled}
         value={draft}
         list={listId}
         spellCheck={false}
