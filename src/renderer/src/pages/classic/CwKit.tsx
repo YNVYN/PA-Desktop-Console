@@ -16,13 +16,21 @@ export interface CwHeaderGroup<T> {
   columns: CwColumn<T>[]
 }
 
+export interface CwActionMenuItem {
+  key: string
+  label: string
+  onClick: () => void
+  disabled?: boolean
+}
+
 export interface CwAction {
   key: string
   label: string
   icon?: ReactNode
-  onClick: () => void
+  onClick?: () => void
   disabled?: boolean
   hidden?: boolean
+  menu?: CwActionMenuItem[]
 }
 
 export function CwPageTabs({ items, active, onChange }: { items: Array<{ key: string; label: string }>; active: string; onChange: (key: string) => void }): JSX.Element {
@@ -400,9 +408,40 @@ export function CwOrderedSelectList({ title, values, options, onChange, isEnglis
 }
 
 export function CwActionBar({ actions }: { actions: CwAction[] }): JSX.Element {
+  const [openMenu, setOpenMenu] = useState<string | null>(null)
+  const barRef = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    if (!openMenu) return
+    const onPointerDown = (event: MouseEvent): void => {
+      if (!barRef.current?.contains(event.target as Node)) setOpenMenu(null)
+    }
+    document.addEventListener('mousedown', onPointerDown)
+    return () => document.removeEventListener('mousedown', onPointerDown)
+  }, [openMenu])
   return (
-    <div className="cwui-actionbar">
-      {actions.filter((action) => !action.hidden).map((action) => (
+    <div className="cwui-actionbar" ref={barRef}>
+      {actions.filter((action) => !action.hidden).map((action) => action.menu && action.menu.length > 0 ? (
+        <div className="cwui-action-menu-wrap" key={action.key}>
+          <button
+            type="button"
+            className="cwui-action"
+            disabled={action.disabled}
+            aria-expanded={openMenu === action.key}
+            onClick={() => setOpenMenu((current) => current === action.key ? null : action.key)}
+          >
+            {action.icon ? <span className="cwui-action-icon" aria-hidden="true">{action.icon}</span> : null}
+            <span>{action.label}</span>
+            <ChevronDown size={10} className="cwui-action-menu-arrow" aria-hidden="true" />
+          </button>
+          {openMenu === action.key ? (
+            <div className="cwui-action-menu" role="menu">
+              {action.menu.map((item) => (
+                <button key={item.key} type="button" role="menuitem" disabled={item.disabled} onClick={() => { setOpenMenu(null); item.onClick() }}>{item.label}</button>
+              ))}
+            </div>
+          ) : null}
+        </div>
+      ) : (
         <button
           key={action.key}
           type="button"

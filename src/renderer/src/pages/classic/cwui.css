@@ -610,3 +610,9 @@
 .cwui-tagselect-option { display: flex; align-items: center; gap: 6px; padding: 3px 4px; font-size: 11px; cursor: pointer; }
 .cwui-tagselect-option:hover { background: #eef5fa; }
 .cwui-tagselect-empty { padding: 4px; color: #8a9299; font-size: 11px; }
+.cwui-action-menu-wrap { position: relative; display: inline-flex; }
+.cwui-action-menu-arrow { margin-left: -2px; }
+.cwui-action-menu { position: absolute; z-index: 60; bottom: 100%; left: 0; min-width: 140px; margin-bottom: 2px; padding: 3px 0; border: 1px solid #c5ccd2; background: #fff; box-shadow: 0 4px 12px rgba(0, 0, 0, 0.18); }
+.cwui-action-menu button { display: block; width: 100%; padding: 4px 10px; border: 0; background: #fff; color: #333; font-family: inherit; font-size: 12px; text-align: left; cursor: pointer; white-space: nowrap; }
+.cwui-action-menu button:hover:not(:disabled) { background: #eef5fa; }
+.cwui-action-menu button:disabled { color: #a0a7ad; cursor: default; }

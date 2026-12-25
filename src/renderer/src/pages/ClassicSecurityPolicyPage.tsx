@@ -1,8 +1,7 @@
 import type { JSX } from 'react'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import {
-  ArrowDown,
-  ArrowUp,
+  ArrowDownUp,
   CircleCheck,
   CircleMinus,
   CirclePlus,
@@ -483,16 +482,20 @@ export function ClassicSecurityPolicyPage(): JSX.Element {
       notify(`${isEnglish ? 'Operation failed: ' : '操作失败：'}${messageOf(toggleError)}`, 'error')
     }
   }
-  const moveSelected = async (direction: 'up' | 'down'): Promise<void> => {
+  const moveSelected = async (direction: 'top' | 'up' | 'down' | 'bottom'): Promise<void> => {
     if (offline || selectedCustom.length !== 1) return
     const row = selectedCustom[0]
     const custom = entries.filter((item) => !item.isDefault)
     const currentIndex = custom.findIndex((item) => item.key === row.key)
-    const target = custom[direction === 'up' ? currentIndex - 1 : currentIndex + 1]
-    if (currentIndex < 0 || !target) return
+    const target = direction === 'up' ? custom[currentIndex - 1] : direction === 'down' ? custom[currentIndex + 1] : undefined
+    if (currentIndex < 0 || ((direction === 'up' || direction === 'down') && !target)) return
     try {
-      await unwrap(window.pa.executeRawApi({ action: 'move', xpath: `${ruleBase}/entry[@name='${row.name.replace(/'/g, '&apos;')}']`, where: direction === 'up' ? 'before' : 'after', dst: target.name }))
-      notify(isEnglish ? `Moved security policy “${row.name}” ${direction}.` : `已将安全策略“${row.name}”${direction === 'up' ? '上移' : '下移'}。`, 'success')
+      const xpath = `${ruleBase}/entry[@name='${row.name.replace(/'/g, '&apos;')}']`
+      const request = direction === 'top' || direction === 'bottom'
+        ? { action: 'move' as const, xpath, where: direction }
+        : { action: 'move' as const, xpath, where: direction === 'up' ? 'before' as const : 'after' as const, dst: target!.name }
+      await unwrap(window.pa.executeRawApi(request))
+      notify(isEnglish ? `Moved security policy “${row.name}” ${direction === 'top' || direction === 'bottom' ? `to the ${direction}` : direction}.` : `已将安全策略“${row.name}”${direction === 'top' ? '移到顶部' : direction === 'bottom' ? '移到底部' : direction === 'up' ? '上移' : '下移'}。`, 'success')
       setSelectedKeys([])
       reload()
     } catch (moveError) {
@@ -558,14 +561,20 @@ export function ClassicSecurityPolicyPage(): JSX.Element {
     { label: isEnglish ? 'Destination' : '目的', columns: columns.slice(8, 11) },
     { columns: columns.slice(11) }
   ]
+  const customCount = entries.filter((item) => !item.isDefault).length
+  const moveIndex = selectedCustom.length === 1 ? entries.filter((item) => !item.isDefault).findIndex((item) => item.key === selectedCustom[0].key) : -1
   const actions = [
     { key: 'add', label: isEnglish ? 'Add' : '添加', icon: <CirclePlus size={14} />, onClick: openCreate, disabled: offline },
     { key: 'delete', label: isEnglish ? 'Delete' : '删除', icon: <CircleMinus size={14} />, onClick: () => void deleteSelected(), disabled: offline || !hasCustomSelection },
     { key: 'clone', label: isEnglish ? 'Clone' : '克隆', icon: <Copy size={14} />, onClick: cloneSelected, disabled: offline || selectedCustom.length !== 1 },
     { key: 'enable', label: isEnglish ? 'Enable' : '启用', icon: <CircleCheck size={14} />, onClick: () => void toggleSelected(false), disabled: offline || !hasCustomSelection },
     { key: 'disable', label: isEnglish ? 'Disable' : '停用', icon: <CircleSlash size={14} />, onClick: () => void toggleSelected(true), disabled: offline || !hasCustomSelection },
-    { key: 'up', label: isEnglish ? 'Move Up' : '上移', icon: <ArrowUp size={14} />, onClick: () => void moveSelected('up'), disabled: offline || selectedCustom.length !== 1 },
-    { key: 'down', label: isEnglish ? 'Move Down' : '下移', icon: <ArrowDown size={14} />, onClick: () => void moveSelected('down'), disabled: offline || selectedCustom.length !== 1 },
+    { key: 'move', label: isEnglish ? 'Move' : '移动', icon: <ArrowDownUp size={14} />, disabled: offline || selectedCustom.length !== 1, menu: [
+      { key: 'top', label: isEnglish ? 'Top' : '顶部', onClick: () => void moveSelected('top'), disabled: moveIndex <= 0 },
+      { key: 'up', label: isEnglish ? 'Up' : '上移', onClick: () => void moveSelected('up'), disabled: moveIndex <= 0 },
+      { key: 'down', label: isEnglish ? 'Down' : '下移', onClick: () => void moveSelected('down'), disabled: moveIndex < 0 || moveIndex >= customCount - 1 },
+      { key: 'bottom', label: isEnglish ? 'Bottom' : '底部', onClick: () => void moveSelected('bottom'), disabled: moveIndex < 0 || moveIndex >= customCount - 1 }
+    ] },
     { key: 'export', label: 'PDF/CSV', icon: <FileDown size={14} />, onClick: exportCsv }
   ]
   const tabItems: Array<{ key: TabKey; label: string }> = [
