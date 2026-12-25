@@ -1,4 +1,4 @@
-import { app, BrowserWindow, Menu, dialog, shell } from 'electron'
+import { app, BrowserWindow, Menu, dialog, shell, session } from 'electron'
 import fs from 'node:fs'
 import path from 'node:path'
 import { DataStore } from './store'
@@ -137,6 +137,20 @@ function migrateLegacyUserData(currentUserData: string): void {
 async function start(): Promise<void> {
   app.setAppUserModelId('com.paconsole.desktop')
   app.setName(APP_DISPLAY_NAME)
+  session.defaultSession.on('will-download', (_event, item) => {
+    const downloads = app.getPath('downloads')
+    fs.mkdirSync(downloads, { recursive: true })
+    const filename = item.getFilename()
+    const extension = path.extname(filename)
+    const base = path.basename(filename, extension)
+    let target = path.join(downloads, filename)
+    let counter = 1
+    while (fs.existsSync(target)) {
+      target = path.join(downloads, `${base} (${counter})${extension}`)
+      counter += 1
+    }
+    item.setSavePath(target)
+  })
   Menu.setApplicationMenu(
     Menu.buildFromTemplate([
       {

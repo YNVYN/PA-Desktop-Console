@@ -1,8 +1,9 @@
 import type { JSX } from 'react'
 import { useState } from 'react'
-import { ArrowRight, RotateCcw, Save } from 'lucide-react'
+import { ArrowRight, Download, RotateCcw, Save } from 'lucide-react'
 import { useApp } from '../lib/app-context'
 import { messageOf, unwrap } from '../lib/api'
+import { downloadTextFile } from '../lib/format'
 import { CwFormRow } from './classic/CwKit'
 import './classic/cwui.css'
 
@@ -11,6 +12,7 @@ export function ClassicDeviceOperationsPage(): JSX.Element {
   const isEnglish = language === 'en'
   const [reverting, setReverting] = useState(false)
   const [saving, setSaving] = useState(false)
+  const [exporting, setExporting] = useState<'candidate' | 'running' | null>(null)
   const info = snapshot.info
 
   const saveCandidate = async (): Promise<void> => {
@@ -32,6 +34,22 @@ export function ClassicDeviceOperationsPage(): JSX.Element {
       notify(`${isEnglish ? 'Save failed: ' : '保存失败：'}${messageOf(saveError)}`, 'error')
     } finally {
       setSaving(false)
+    }
+  }
+
+  const exportConfig = async (running: boolean): Promise<void> => {
+    if (offline || exporting) return
+    const mode = running ? 'running' : 'candidate'
+    setExporting(mode)
+    try {
+      const result = await unwrap(window.pa.executeRawApi({ action: 'get', xpath: '/config', running }))
+      const configMatch = result.raw.match(/<config(?:\s[^>]*)?>[\s\S]*<\/config>/)
+      downloadTextFile(`pa-${mode}-config.xml`, configMatch ? configMatch[0] : result.raw, 'application/xml')
+      notify(isEnglish ? `${running ? 'Running' : 'Candidate'} configuration exported.` : `已导出${running ? '运行' : '候选'}配置。`, 'success')
+    } catch (exportError) {
+      notify(`${isEnglish ? 'Export failed: ' : '导出失败：'}${messageOf(exportError)}`, 'error')
+    } finally {
+      setExporting(null)
     }
   }
 
@@ -79,6 +97,22 @@ export function ClassicDeviceOperationsPage(): JSX.Element {
           {isEnglish
             ? `${pendingEdits.length} local pending edit(s). Revert discards candidate configuration changes; it does not change the running configuration.`
             : `本地待处理编辑 ${pendingEdits.length} 条。回退会丢弃候选配置更改，不会修改运行配置。`}
+        </div>
+      </fieldset>
+      <fieldset className="cwui-fieldset">
+        <legend>{isEnglish ? 'Configuration Export' : '配置导出'}</legend>
+        <div className="cwui-operations-actions">
+          <button type="button" className="cwui-btn" onClick={() => void exportConfig(false)} disabled={offline || exporting !== null}>
+            <Download size={14} />
+            {isEnglish ? 'Export Candidate Configuration' : '导出候选配置'}
+          </button>
+          <button type="button" className="cwui-btn" onClick={() => void exportConfig(true)} disabled={offline || exporting !== null}>
+            <Download size={14} />
+            {isEnglish ? 'Export Running Configuration' : '导出运行配置'}
+          </button>
+        </div>
+        <div className="cwui-acl-help">
+          {isEnglish ? 'Exports the full configuration XML to a local file. This does not change device configuration.' : '将完整配置 XML 导出为本地文件，不会修改设备配置。'}
         </div>
       </fieldset>
 
