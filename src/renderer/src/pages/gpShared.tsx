@@ -14,6 +14,7 @@ import {
   SelectInput,
   TextInput
 } from '../components/ui'
+import { applyGpAuthOverride, DEFAULT_GP_AUTH_OVERRIDE, readGpAuthOverride, type GpAuthOverrideValues } from '../lib/gpAuthOverride'
 import './gpShared.css'
 
 export const GP_OS_OPTIONS = ['Any', 'Windows', 'macOS', 'Linux', 'Android', 'iOS', 'Chrome OS']
@@ -41,6 +42,7 @@ export interface GpTunnelConfigRow {
   dnsSuffix: string
   ipPool: string
   noDirectAccess: boolean
+  authOverride: GpAuthOverrideValues
   entry: XmlElement | null
 }
 
@@ -202,6 +204,7 @@ export function readGpTunnelConfigRows(gateway: XmlElement | null): GpTunnelConf
       dnsSuffix: gpJoinMembers(entry, 'dns-suffix'),
       ipPool: gpJoinMembers(entry, 'ip-pool'),
       noDirectAccess: gpReadBool(entry, 'no-direct-access-to-local-network'),
+      authOverride: readGpAuthOverride(entry),
       entry: cloneElement(entry)
     }))
 }
@@ -218,6 +221,7 @@ export function buildGpTunnelConfigsNode(rows: GpTunnelConfigRow[], existingNode
     gpSetMemberArray(entry, 'dns-suffix', gpSplitList(row.dnsSuffix))
     gpSetMemberArray(entry, 'ip-pool', gpSplitList(row.ipPool))
     gpSetBool(entry, 'no-direct-access-to-local-network', row.noDirectAccess)
+    applyGpAuthOverride(entry, row.authOverride)
     node.children.push(entry)
   }
   return node
@@ -375,6 +379,7 @@ export function GpTunnelConfigEditor({ rows, onChange, isEnglish }: GpTunnelConf
         dnsSuffix: '',
         ipPool: '',
         noDirectAccess: false,
+        authOverride: { ...DEFAULT_GP_AUTH_OVERRIDE },
         entry: null
       }
     ])
@@ -422,6 +427,26 @@ export function GpTunnelConfigEditor({ rows, onChange, isEnglish }: GpTunnelConf
             </div>
             <div className="gp-sub-checks">
               <Checkbox checked={row.noDirectAccess} label={isEnglish ? 'No Direct Access to Local Network' : '禁止直接访问本地网络'} onChange={(event) => updateRow(index, { noDirectAccess: event.target.checked })} />
+            </div>
+            <div className="gp-sub-section-title">{isEnglish ? 'Authentication Override' : '认证覆盖'}</div>
+            <div className="gp-sub-checks">
+              <Checkbox checked={row.authOverride.generateCookie} label={isEnglish ? 'Generate Cookie for Authentication Override' : '生成认证覆盖 Cookie'} onChange={(event) => updateRow(index, { authOverride: { ...row.authOverride, generateCookie: event.target.checked } })} />
+              <Checkbox checked={row.authOverride.acceptCookie} label={isEnglish ? 'Accept Cookie for Authentication Override' : '接受认证覆盖 Cookie'} onChange={(event) => updateRow(index, { authOverride: { ...row.authOverride, acceptCookie: event.target.checked } })} />
+            </div>
+            <div className="gp-tunnel-grid">
+              <Field label={isEnglish ? 'Cookie Lifetime' : 'Cookie 生命周期'} hint={isEnglish ? 'Days 1-365, hours 1-72, minutes 1-59.' : '天 1-365，小时 1-72，分钟 1-59。'}>
+                <TextInput value={row.authOverride.cookieLifetime} disabled={!row.authOverride.acceptCookie} inputMode="numeric" spellCheck={false} placeholder="24" aria-label={isEnglish ? `Cookie lifetime ${index + 1}` : `Cookie 生命周期 ${index + 1}`} onChange={(event) => updateRow(index, { authOverride: { ...row.authOverride, cookieLifetime: event.target.value.replace(/[^\d]/g, '') } })} />
+              </Field>
+              <Field label={isEnglish ? 'Cookie Lifetime Unit' : 'Cookie 生命周期单位'}>
+                <SelectInput value={row.authOverride.cookieLifetimeUnit} disabled={!row.authOverride.acceptCookie} aria-label={isEnglish ? `Cookie lifetime unit ${index + 1}` : `Cookie 生命周期单位 ${index + 1}`} onChange={(event) => updateRow(index, { authOverride: { ...row.authOverride, cookieLifetimeUnit: event.target.value as GpAuthOverrideValues['cookieLifetimeUnit'] } })}>
+                  <option value="hours">{isEnglish ? 'Hours' : '小时'}</option>
+                  <option value="days">{isEnglish ? 'Days' : '天'}</option>
+                  <option value="minutes">{isEnglish ? 'Minutes' : '分钟'}</option>
+                </SelectInput>
+              </Field>
+              <Field label={isEnglish ? 'Certificate to Encrypt/Decrypt Cookie' : 'Cookie 加解密证书'} hint={isEnglish ? 'Certificate name used for cookie encryption/decryption.' : '用于 Cookie 加解密的证书名称。'}>
+                <TextInput value={row.authOverride.certificate} spellCheck={false} aria-label={isEnglish ? `Cookie certificate ${index + 1}` : `Cookie 证书 ${index + 1}`} onChange={(event) => updateRow(index, { authOverride: { ...row.authOverride, certificate: event.target.value } })} />
+              </Field>
             </div>
           </div>
         ))

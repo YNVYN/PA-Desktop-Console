@@ -17,6 +17,7 @@ import {
   serializeElement
 } from '../lib/configSchema'
 import { useApp } from '../lib/app-context'
+import { validateGpAuthOverride } from '../lib/gpAuthOverride'
 import { messageOf, unwrap } from '../lib/api'
 import { uniqueCopyName } from '../lib/copyName'
 import {
@@ -1359,6 +1360,11 @@ export function GlobalProtectGatewaysPage(): JSX.Element {
           setFormError(isEnglish ? `Invalid DNS server “${server}”; use an IPv4 or IPv6 address.` : `DNS 服务器“${server}”格式无效，请填写 IPv4 或 IPv6 地址。`)
           return
         }
+      }
+      const authError = validateGpAuthOverride(row.authOverride, isEnglish)
+      if (authError) {
+        setFormError(`${rowName}: ${authError}`)
+        return
       }
       if (!row.ipPool.trim()) {
         setFormError(isEnglish ? `Enter at least one IP pool for remote user tunnel “${rowName}”.` : `请为远程用户隧道“${rowName}”至少填写一个 IP 地址池。`)

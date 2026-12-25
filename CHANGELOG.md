@@ -6,6 +6,7 @@
 - Classic mode gains dedicated IKE Crypto and IPSec Crypto pages using the real WebUI list columns and dialog structure: ordered multi-value lists with Add/Delete/Move Up/Move Down, Timer fields, ESP/AH mode switching, and the real names/layout for the profile lists.
 
 ### Changed
+- GlobalProtect Gateway Client Settings now supports Authentication Override: Generate Cookie, Accept Cookie, Cookie Lifetime, and cookie encryption/decryption certificate, in both native and classic editors.
 - Device Setup Operations now supports Save Candidate Configuration in addition to revert and commit-page navigation.
 - Security/NAT now expose Reset Rule Hit Counter with Reset All / Reset Selected actions, clearing runtime hit statistics without changing configuration.
 - Device Setup now includes an Operations top-level tab with configuration-management actions, software/content versions, and device information.

@@ -15,6 +15,7 @@ import {
   serializeElement
 } from '../lib/configSchema'
 import { useApp } from '../lib/app-context'
+import { DEFAULT_GP_AUTH_OVERRIDE, validateGpAuthOverride, type GpAuthOverrideValues } from '../lib/gpAuthOverride'
 import { messageOf, unwrap } from '../lib/api'
 import {
   applyEditor,
@@ -100,6 +101,7 @@ function emptyTunnelRow(): GpTunnelConfigRow {
     dnsSuffix: '',
     ipPool: '',
     noDirectAccess: false,
+    authOverride: { ...DEFAULT_GP_AUTH_OVERRIDE },
     entry: null
   }
 }
@@ -145,6 +147,8 @@ export function ClassicGlobalProtectGatewaysPage(): JSX.Element {
   const [dirty, setDirty] = useState(false)
   const [saving, setSaving] = useState(false)
   const [formError, setFormError] = useState('')
+  const [authEditor, setAuthEditor] = useState<{ index: number; value: GpAuthOverrideValues } | null>(null)
+  const [authError, setAuthError] = useState('')
 
   const reload = useCallback((): void => setReloadKey((value) => value + 1), [])
 
@@ -345,6 +349,11 @@ export function ClassicGlobalProtectGatewaysPage(): JSX.Element {
           setFormError(isEnglish ? `Invalid DNS server “${server}”; use an IPv4 or IPv6 address.` : `DNS 服务器“${server}”格式无效，请填写 IPv4 或 IPv6 地址。`)
           return
         }
+      }
+      const authError = validateGpAuthOverride(row.authOverride, isEnglish)
+      if (authError) {
+        setFormError(`${row.name.trim()}: ${authError}`)
+        return
       }
     }
     if (editor.tunnelMode && editor.remoteUserTunnel && editor.networkThirdPartyEnabled) {
@@ -668,12 +677,13 @@ export function ClassicGlobalProtectGatewaysPage(): JSX.Element {
               <th>{isEnglish ? 'DNS SUFFIXES' : 'DNS 后缀'}</th>
               <th>{isEnglish ? 'IP POOLS' : 'IP 地址池'}</th>
               <th>{isEnglish ? 'NO DIRECT ACCESS' : '禁止直连本地网络'}</th>
+              <th>{isEnglish ? 'AUTH OVERRIDE' : '认证覆盖'}</th>
               <th />
             </tr>
           </thead>
           <tbody>
             {editor.tunnelConfigRows.length === 0 ? (
-              <tr><td colSpan={9} className="cwui-auth-empty" /></tr>
+              <tr><td colSpan={10} className="cwui-auth-empty" /></tr>
             ) : editor.tunnelConfigRows.map((row, index) => (
               <tr key={`${row.originalName}-${index}`} className={tunnelSelection.includes(index) ? 'is-selected' : undefined}>
                 <td className="cwui-check-cell"><input type="checkbox" className="cwui-row-check" checked={tunnelSelection.includes(index)} onChange={(event) => setTunnelSelection((current) => event.target.checked ? [...new Set([...current, index])] : current.filter((item) => item !== index))} /></td>
@@ -684,6 +694,7 @@ export function ClassicGlobalProtectGatewaysPage(): JSX.Element {
                 <td><input className="cwui-input" value={row.dnsSuffix} spellCheck={false} aria-label={isEnglish ? 'Tunnel config DNS suffix' : '隧道配置 DNS 后缀'} onChange={(event) => updateTunnelRow(index, { dnsSuffix: event.target.value })} /></td>
                 <td><input className="cwui-input" value={row.ipPool} spellCheck={false} aria-label={isEnglish ? 'Tunnel config IP pool' : '隧道配置 IP 地址池'} onChange={(event) => updateTunnelRow(index, { ipPool: event.target.value })} /></td>
                 <td><input type="checkbox" checked={row.noDirectAccess} aria-label={isEnglish ? 'No direct access' : '禁止直连本地网络'} onChange={(event) => updateTunnelRow(index, { noDirectAccess: event.target.checked })} /></td>
+                <td><button type="button" className="cwui-link" onClick={() => { setAuthEditor({ index, value: { ...row.authOverride } }); setAuthError('') }}>{isEnglish ? 'Edit' : '编辑'}</button></td>
                 <td><button type="button" className="cwui-icon-btn" title={isEnglish ? 'Remove' : '移除'} onClick={() => { updateEditor({ tunnelConfigRows: editor.tunnelConfigRows.filter((_, rowIndex) => rowIndex !== index) }); setTunnelSelection([]) }}><Trash2 size={14} /></button></td>
               </tr>
             ))}
@@ -1010,6 +1021,44 @@ export function ClassicGlobalProtectGatewaysPage(): JSX.Element {
                 {formError ? <div className="cwui-form-error">{formError}</div> : null}
               </div>
             </div>
+          </div>
+        </CwDialog>
+      ) : null}
+      {authEditor ? (
+        <CwDialog
+          title={isEnglish ? 'Authentication Override' : '认证覆盖'}
+          isEnglish={isEnglish}
+          width={520}
+          onCancel={() => { setAuthEditor(null); setAuthError('') }}
+          onConfirm={() => {
+            const error = validateGpAuthOverride(authEditor.value, isEnglish)
+            if (error) { setAuthError(error); return }
+            updateTunnelRow(authEditor.index, { authOverride: authEditor.value })
+            setAuthEditor(null)
+            setAuthError('')
+          }}
+        >
+          <div className="cwui-form">
+            <CwFormRow label={isEnglish ? 'Generate Cookie' : '生成 Cookie'}>
+              <label className="cwui-check"><input id="cw-gpgw-auth-generate" type="checkbox" checked={authEditor.value.generateCookie} onChange={(event) => setAuthEditor({ ...authEditor, value: { ...authEditor.value, generateCookie: event.target.checked } })} /><span>{isEnglish ? 'Generate cookie for authentication override' : '生成认证覆盖 Cookie'}</span></label>
+            </CwFormRow>
+            <CwFormRow label={isEnglish ? 'Accept Cookie' : '接受 Cookie'}>
+              <label className="cwui-check"><input id="cw-gpgw-auth-accept" type="checkbox" checked={authEditor.value.acceptCookie} onChange={(event) => setAuthEditor({ ...authEditor, value: { ...authEditor.value, acceptCookie: event.target.checked } })} /><span>{isEnglish ? 'Accept cookie for authentication override' : '接受认证覆盖 Cookie'}</span></label>
+            </CwFormRow>
+            <CwFormRow label={isEnglish ? 'Cookie Lifetime' : 'Cookie 生命周期'}>
+              <input id="cw-gpgw-auth-lifetime" className="cwui-input" value={authEditor.value.cookieLifetime} disabled={!authEditor.value.acceptCookie} inputMode="numeric" spellCheck={false} placeholder="24" onChange={(event) => setAuthEditor({ ...authEditor, value: { ...authEditor.value, cookieLifetime: event.target.value.replace(/[^\d]/g, '') } })} />
+            </CwFormRow>
+            <CwFormRow label={isEnglish ? 'Cookie Lifetime Unit' : 'Cookie 生命周期单位'}>
+              <select id="cw-gpgw-auth-unit" className="cwui-select" value={authEditor.value.cookieLifetimeUnit} disabled={!authEditor.value.acceptCookie} onChange={(event) => setAuthEditor({ ...authEditor, value: { ...authEditor.value, cookieLifetimeUnit: event.target.value as GpAuthOverrideValues['cookieLifetimeUnit'] } })}>
+                <option value="hours">{isEnglish ? 'Hours' : '小时'}</option>
+                <option value="days">{isEnglish ? 'Days' : '天'}</option>
+                <option value="minutes">{isEnglish ? 'Minutes' : '分钟'}</option>
+              </select>
+            </CwFormRow>
+            <CwFormRow label={isEnglish ? 'Certificate to Encrypt/Decrypt Cookie' : 'Cookie 加解密证书'}>
+              <input id="cw-gpgw-auth-cert" className="cwui-input" value={authEditor.value.certificate} spellCheck={false} onChange={(event) => setAuthEditor({ ...authEditor, value: { ...authEditor.value, certificate: event.target.value } })} />
+            </CwFormRow>
+            {authError ? <div className="cwui-form-error">{authError}</div> : null}
           </div>
         </CwDialog>
       ) : null}
