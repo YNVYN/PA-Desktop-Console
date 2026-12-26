@@ -37,9 +37,9 @@ export function ClassicDeviceSetupPage(): JSX.Element {
         schema: scope.schema,
         steps,
         excludeRootChildren: SETUP_ROUTE_EXCLUSIONS[scope.schema] ?? [],
-        showRootLeaves: scope.schema === 'devices.entry.deviceconfig.setting',
+        showRootLeaves: true,
         checkboxBooleans: scope.schema === 'devices.entry.deviceconfig.setting',
-        inlineRootLabels: scope.schema === 'devices.entry.deviceconfig.system',
+        inlineRootLabels: true,
         groupKey: setupGroupKey(scope.label)
       }]
     })

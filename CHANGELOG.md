@@ -6,6 +6,7 @@
 - Classic mode gains dedicated IKE Crypto and IPSec Crypto pages using the real WebUI list columns and dialog structure: ordered multi-value lists with Add/Delete/Move Up/Move Down, Timer fields, ESP/AH mode switching, and the real names/layout for the profile lists.
 
 ### Changed
+- Device Setup now exposes all root-level leaf fields and uses left-label/right-control layout across its scopes.
 - General Settings and Management Interface now place direct leaf labels beside their controls like the WebUI.
 - General Settings boolean rows now align the label and checkbox on one line.
 - General Settings boolean fields now render as checkboxes with schema defaults.
