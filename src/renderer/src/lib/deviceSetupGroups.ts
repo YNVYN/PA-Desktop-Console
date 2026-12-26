@@ -94,8 +94,8 @@ const SETUP_DISPLAY_LABELS: Record<string, SetupDisplayLabel> = {
   'Logging Service': { en: 'Logging Settings', zh: '日志设置' }
 }
 
-export function setupDisplayLabel(label: string, isEnglish: boolean): string {
+export function setupDisplayLabel(label: string, isEnglish: boolean, localized = label): string {
   const mapped = SETUP_DISPLAY_LABELS[label]
-  if (!mapped) return label
+  if (!mapped) return localized
   return isEnglish ? mapped.en : mapped.zh
 }

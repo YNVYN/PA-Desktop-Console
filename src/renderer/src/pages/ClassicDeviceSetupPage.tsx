@@ -10,6 +10,17 @@ import { ClassicDeviceOperationsPage } from './ClassicDeviceOperationsPage'
 import { CwPageTabs } from './classic/CwKit'
 import './classic/cwui.css'
 
+const SETUP_ROUTE_EXCLUSIONS: Record<string, string[]> = {
+  'devices.entry.deviceconfig.system': ['panorama', 'route', 'snmp-setting', 'ssh', 'device-telemetry', 'motd-and-banner', 'hsm-settings'],
+  'devices.entry.deviceconfig.setting': [
+    'nat', 'jumbo-frame', 'icmpv6-rate-limit', 'nat64', 'packet', 'util', 'pan-url-db', 'hawkeye',
+    'global-protect', 'l3-service', 'captive-portal', 'application', 'autofocus', 'wildfire', 'ctd',
+    'inline-url-setting', 'inline-spyware-setting', 'inline-wf-setting', 'ssl-decrypt', 'session', 'tcp',
+    'zip', 'http2', 'dns-over-https', 'pow', 'config', 'logging', 'management', 'logrcvr', 'vpn',
+    'custom-logo', 'iot', 'cloudapp', 'cloud-userid', 'dhcp-syslog-server'
+  ]
+}
+
 export function ClassicDeviceSetupPage(): JSX.Element {
   const { language, session } = useApp()
   const isEnglish = language === 'en'
@@ -22,9 +33,11 @@ export function ClassicDeviceSetupPage(): JSX.Element {
       if (!steps) return []
       return [{
         label: isEnglish ? scope.label : scope.labelZh || scope.label,
-        displayLabel: setupDisplayLabel(scope.label, isEnglish),
+        displayLabel: setupDisplayLabel(scope.label, isEnglish, isEnglish ? scope.label : scope.labelZh || scope.label),
         schema: scope.schema,
         steps,
+        excludeRootChildren: SETUP_ROUTE_EXCLUSIONS[scope.schema] ?? [],
+        showRootLeaves: scope.schema === 'devices.entry.deviceconfig.setting',
         groupKey: setupGroupKey(scope.label)
       }]
     })
@@ -93,6 +106,8 @@ export function ClassicDeviceSetupPage(): JSX.Element {
                 pageId={`${page.id}:${scope.schema}:all`}
                 scopeLabel={scope.displayLabel}
                 steps={scope.steps}
+                excludeRootChildren={scope.excludeRootChildren}
+                showRootLeaves={scope.showRootLeaves}
                 classic
               />
             </section>
@@ -132,6 +147,8 @@ export function ClassicDeviceSetupPage(): JSX.Element {
           pageId={`${page.id}:${active.schema}`}
           scopeLabel={active.displayLabel}
           steps={active.steps}
+          excludeRootChildren={active.excludeRootChildren}
+          showRootLeaves={active.showRootLeaves}
           classic
         />
       ) : null}

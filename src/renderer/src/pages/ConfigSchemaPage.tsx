@@ -215,6 +215,10 @@ export interface ConfigSchemaPageProps {
   onSaved?: () => void
   /** Reports whether the embedded form currently has unsaved edits. */
   onDirtyChange?: (dirty: boolean) => void
+  /** Direct child keys to omit from the fixed scope root only. */
+  excludeRootChildren?: string[]
+  /** Show optional direct leaf fields at the root even when unset. */
+  showRootLeaves?: boolean
 }
 
 function sameSteps(left: PathStep[], right: PathStep[] | undefined): boolean {
@@ -244,7 +248,9 @@ export function ConfigSchemaPage({
   rootLabel,
   embedded = false,
   onSaved,
-  onDirtyChange
+  onDirtyChange,
+  excludeRootChildren,
+  showRootLeaves = false
 }: ConfigSchemaPageProps = {}): JSX.Element {
   const { session, notify, confirm, offline } = useApp()
   const vsys = (session.vsys ?? '').trim() || 'vsys1'
@@ -1263,6 +1269,7 @@ export function ConfigSchemaPage({
     const nodes: JSX.Element[] = []
     const hiddenLeaves: HiddenLeaf[] = []
     for (const { key, node } of schemaChildNodes(containerNode)) {
+      if (containerNode === currentSchema && excludeRootChildren?.includes(key)) continue
       if (isAttributeField(key)) continue
       if (containerNode === currentSchema && key === 'disabled' && isLeafSchema(node) && attrString(attrOf(node), 'type') === 'bool') {
         continue
@@ -1276,7 +1283,7 @@ export function ConfigSchemaPage({
       if (type === 'attr-req') continue
       if (isLeafSchema(node)) {
         const required = isRequiredNode(node)
-        if (required || leafVisible(childPath, required)) {
+        if (required || (containerNode === currentSchema && showRootLeaves) || leafVisible(childPath, required)) {
           nodes.push(renderLeafRow(node, key, childPath, depth))
         } else {
           hiddenLeaves.push({ key, path: childPath, node })

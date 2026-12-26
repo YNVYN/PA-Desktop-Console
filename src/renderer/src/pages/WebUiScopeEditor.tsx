@@ -73,6 +73,10 @@ interface WebUiScopeEditorProps {
   scopeLabel: string
   steps: PathStep[]
   classic?: boolean
+  /** Direct child keys to omit from the fixed scope root. */
+  excludeRootChildren?: string[]
+  /** Show optional direct leaf fields at the root even when unset. */
+  showRootLeaves?: boolean
 }
 
 type ArrayView =
@@ -142,7 +146,9 @@ export function WebUiScopeEditor({
   pageId,
   scopeLabel,
   steps,
-  classic = false
+  classic = false,
+  excludeRootChildren,
+  showRootLeaves = false
 }: WebUiScopeEditorProps): JSX.Element {
   const { offline, notify, confirm, language } = useApp()
   const isEnglish = language === 'en'
@@ -652,7 +658,7 @@ export function WebUiScopeEditor({
       return <div className="cwui-banner cwui-banner-error">{label('加载配置 schema 失败：', 'Failed to load configuration schema: ')}{view.message}</div>
     }
     if (view.kind === 'fallback') {
-      return <ConfigSchemaPage key={`${pageId}:${stepsKey}`} initialSteps={steps} rootLabel={scopeLabel} embedded />
+      return <ConfigSchemaPage key={`${pageId}:${stepsKey}`} initialSteps={steps} rootLabel={scopeLabel} embedded excludeRootChildren={excludeRootChildren} showRootLeaves={showRootLeaves} />
     }
     const singleSelected = selectedNames.size === 1 ? entries.find((entry) => selectedNames.has(entry.attributes.name ?? '')) : undefined
     const leafFields = entrySchema
