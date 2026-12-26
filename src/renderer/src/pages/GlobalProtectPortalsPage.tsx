@@ -2037,7 +2037,7 @@ export function GlobalProtectPortalsPage(): JSX.Element {
                           <option value="7443">7443</option>
                           <option value="8443">8443</option>
                         </SelectInput></td>
-                        <td><TextInput value={row.thirdPartyVpnClients} spellCheck={false} aria-label={isEnglish ? `Third-party VPN clients ${index + 1}` : `第三方 VPN 客户端 ${index + 1}`} onChange={(event) => updateClientConfigRow(row.key, { thirdPartyVpnClients: event.target.value })} /></td>
+                        <td><MultiSelect value={row.thirdPartyVpnClients.split(/[,\n]/).map((item) => item.trim()).filter(Boolean)} onChange={(values) => updateClientConfigRow(row.key, { thirdPartyVpnClients: values.join(', ') })} options={[]} allowCustom placeholder="AnyConnect" ariaLabel={isEnglish ? `Third-party VPN clients ${index + 1}` : `第三方 VPN 客户端 ${index + 1}`} /></td>
                         <td><SelectInput value={row.clientCertificateMode} aria-label={isEnglish ? `Client certificate type ${index + 1}` : `客户端证书类型 ${index + 1}`} onChange={(event) => updateClientConfigRow(row.key, { clientCertificateMode: event.target.value as PortalClientConfigRow['clientCertificateMode'] })}>
                           <option value="">{isEnglish ? 'None' : '无'}</option>
                           <option value="local">{isEnglish ? 'Local' : '本地'}</option>
@@ -2220,7 +2220,7 @@ export function GlobalProtectPortalsPage(): JSX.Element {
                       <MultiSelect value={config.sourceUsers.split(/[,\n]/).map((item) => item.trim()).filter(Boolean)} onChange={(values) => updateSatelliteConfig(config.key, { sourceUsers: values.join(', ') })} options={[]} allowCustom exclusiveAny placeholder={isEnglish ? 'any, user1, ...' : 'any, user1, ...'} ariaLabel={isEnglish ? `Satellite configuration source users ${configIndex + 1}` : `卫星配置源用户 ${configIndex + 1}`} />
                     </Field>
                     <Field label={isEnglish ? 'Device Serial Numbers' : '设备序列号'} hint={isEnglish ? 'Optional; comma-separated uppercase hexadecimal serial numbers.' : '可选；以逗号分隔的大写十六进制序列号。'}>
-                      <TextInput value={config.devices} spellCheck={false} aria-label={isEnglish ? `Satellite configuration devices ${configIndex + 1}` : `卫星配置设备序列号 ${configIndex + 1}`} onChange={(event) => updateSatelliteConfig(config.key, { devices: event.target.value })} />
+                      <MultiSelect value={config.devices.split(/[,\n]/).map((item) => item.trim()).filter(Boolean)} onChange={(values) => updateSatelliteConfig(config.key, { devices: values.join(', ') })} options={[]} allowCustom placeholder={isEnglish ? 'Uppercase hex serial numbers' : '大写十六进制序列号'} ariaLabel={isEnglish ? `Satellite configuration devices ${configIndex + 1}` : `卫星配置设备序列号 ${configIndex + 1}`} />
                     </Field>
                   </div>
                   <div className="gp-agent-root-head">

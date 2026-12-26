@@ -6,6 +6,7 @@
 - Classic mode gains dedicated IKE Crypto and IPSec Crypto pages using the real WebUI list columns and dialog structure: ordered multi-value lists with Add/Delete/Move Up/Move Down, Timer fields, ESP/AH mode switching, and the real names/layout for the profile lists.
 
 ### Changed
+- GP portal Client Configurations and satellite configs now use token inputs for third-party VPN clients and satellite device serials.
 - GP gateway Client Settings now use token inputs for DNS servers, DNS suffixes, and IP pools.
 - Classic DHCP Servers now provide View Allocation for active IP leases.
 - Added unit coverage for parsing DHCP allocation lease responses.

@@ -375,6 +375,7 @@
 .cwui-clientcfg-grid { min-width: 2500px; }
 .cwui-clientcfg-grid .cwui-col-os { width: 120px; }
 .cwui-clientcfg-grid .cwui-col-source-user { width: 160px; }
+.cwui-clientcfg-grid .cwui-col-thirdparty { width: 170px; }
 .cwui-gpgw-tunnel-grid .cwui-col-os { width: 110px; }
 .cwui-gpgw-tunnel-grid .cwui-col-source-user { width: 150px; }
 .cwui-gpgw-tunnel-grid .cwui-col-dns-servers { width: 140px; }
