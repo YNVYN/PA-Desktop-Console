@@ -42,6 +42,7 @@ export function ClassicDeviceSetupPage(): JSX.Element {
   }, [scopes])
   const [selectedGroup, setSelectedGroup] = useState('management')
   const [selected, setSelected] = useState(0)
+  const [managementExpanded, setManagementExpanded] = useState(true)
 
   useEffect(() => {
     if (groups.length > 0 && !groups.some((group) => group.key === selectedGroup)) {
@@ -53,6 +54,8 @@ export function ClassicDeviceSetupPage(): JSX.Element {
   const activeGroup = groups.find((group) => group.key === selectedGroup) ?? groups[0]
   const visibleScopes = activeGroup?.scopes ?? []
   const active = visibleScopes[Math.min(selected, Math.max(visibleScopes.length - 1, 0))]
+  const isManagement = activeGroup?.key === 'management'
+  const isAllManagement = isManagement && visibleScopes.length > 1 && managementExpanded
   const isInterfaces = activeGroup?.key === 'interfaces'
   const isOperations = activeGroup?.key === 'operations'
   if (!page || (!active && !isInterfaces && !isOperations)) {
@@ -72,7 +75,30 @@ export function ClassicDeviceSetupPage(): JSX.Element {
         active={activeGroup?.key ?? selectedGroup}
         onChange={(key) => { setSelectedGroup(key); setSelected(0) }}
       />
-      {visibleScopes.length > 1 && activeGroup?.key === 'management' ? (
+      {isManagement && visibleScopes.length > 1 ? (
+        <div className="cwui-setup-toolbar">
+          <button type="button" className="cwui-btn" onClick={() => setManagementExpanded((value) => !value)}>
+            {managementExpanded ? (isEnglish ? 'Compact Sections' : '紧凑视图') : (isEnglish ? 'Show All Sections' : '展开全部分区')}
+          </button>
+        </div>
+      ) : null}
+      {isAllManagement ? (
+        <div className="cwui-setup-allgrid">
+          {visibleScopes.map((scope) => (
+            <section className="cwui-setup-sectionscope" key={`${page.id}:${scope.schema}:all`}>
+              <div className="cwui-section-title">{scope.label}</div>
+              <WebUiScopeEditor
+                key={`${page.id}:${scope.schema}:all`}
+                pageId={`${page.id}:${scope.schema}:all`}
+                scopeLabel={scope.label}
+                steps={scope.steps}
+                classic
+              />
+            </section>
+          ))}
+        </div>
+      ) : null}
+      {!isAllManagement && visibleScopes.length > 1 && activeGroup?.key === 'management' ? (
         <div className="cwui-setup-portal" role="tablist" aria-label={isEnglish ? 'Management sections' : '管理分区'}>
           {visibleScopes.map((scope, index) => (
             <button
@@ -88,7 +114,7 @@ export function ClassicDeviceSetupPage(): JSX.Element {
             </button>
           ))}
         </div>
-      ) : visibleScopes.length > 1 ? (
+      ) : !isAllManagement && visibleScopes.length > 1 ? (
         <CwPageTabs
           items={visibleScopes.map((scope, index) => ({ key: String(index), label: scope.label }))}
           active={String(selected)}
@@ -99,7 +125,7 @@ export function ClassicDeviceSetupPage(): JSX.Element {
         <ClassicInterfacesPage />
       ) : isOperations ? (
         <ClassicDeviceOperationsPage />
-      ) : active ? (
+      ) : !isAllManagement && active ? (
         <WebUiScopeEditor
           key={`${page.id}:${active.schema}`}
           pageId={`${page.id}:${active.schema}`}
