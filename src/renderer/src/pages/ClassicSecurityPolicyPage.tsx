@@ -69,6 +69,10 @@ type RuleRow = {
   description: string
   auditComment: string
   logSetting: string
+  logStart: boolean
+  logEnd: boolean
+  icmpUnreachable: boolean
+  disableServerResponseInspection: boolean
   schedule: string
   disabled: boolean
   negateSource: boolean
@@ -97,6 +101,10 @@ type RuleEditor = {
   description: string
   auditComment: string
   logSetting: string
+  logStart: boolean
+  logEnd: boolean
+  icmpUnreachable: boolean
+  disableServerResponseInspection: boolean
   schedule: string
   disabled: boolean
   negateSource: boolean
@@ -127,6 +135,10 @@ const EMPTY_EDITOR: RuleEditor = {
   description: '',
   auditComment: '',
   logSetting: '',
+  logStart: false,
+  logEnd: true,
+  icmpUnreachable: false,
+  disableServerResponseInspection: false,
   schedule: '',
   disabled: false,
   negateSource: false,
@@ -146,7 +158,7 @@ function readMembers(entry: XmlElement, tag: string, fallback: string[]): string
   const values = node.children.filter((child) => child.tag === 'member').map((child) => child.text?.trim() ?? '').filter(Boolean)
   return values.length > 0 ? values : [...fallback]
 }
-function readBool(entry: XmlElement, tag: string): boolean {
+function readBool(entry: XmlElement | null | undefined, tag: string): boolean {
   return readText(entry, tag) === 'yes'
 }
 function profileSummary(entry: XmlElement): string {
@@ -188,6 +200,10 @@ function readRule(entry: XmlElement, isDefault: boolean, index: number): RuleRow
     description: readText(entry, 'description'),
     auditComment: entry.attributes['audit-comment'] ?? '',
     logSetting: readText(entry, 'log-setting'),
+    logStart: readBool(entry, 'log-start'),
+    logEnd: childOf(entry, 'log-end') ? readBool(entry, 'log-end') : true,
+    icmpUnreachable: readBool(entry, 'icmp-unreachable'),
+    disableServerResponseInspection: readBool(childOf(entry, 'option'), 'disable-server-response-inspection'),
     schedule: readText(entry, 'schedule'),
     disabled: readBool(entry, 'disabled'),
     negateSource: readBool(entry, 'negate-source'),
@@ -218,6 +234,10 @@ function toEditor(row: RuleRow): RuleEditor {
     description: row.description,
     auditComment: row.auditComment,
     logSetting: row.logSetting,
+    logStart: row.logStart,
+    logEnd: row.logEnd,
+    icmpUnreachable: row.icmpUnreachable,
+    disableServerResponseInspection: row.disableServerResponseInspection,
     schedule: row.schedule,
     disabled: row.disabled,
     negateSource: row.negateSource,
@@ -268,6 +288,21 @@ function applyRule(editor: RuleEditor): XmlElement {
   if (auditComment) entry.attributes['audit-comment'] = auditComment
   else delete entry.attributes['audit-comment']
   setLeaf(entry, 'log-setting', editor.logSetting.trim())
+  setLeaf(entry, 'log-start', editor.logStart ? 'yes' : 'no')
+  setLeaf(entry, 'log-end', editor.logEnd ? 'yes' : 'no')
+  const icmpAllowed = editor.action !== 'allow' && editor.action !== 'deny'
+  setBool(entry, 'icmp-unreachable', icmpAllowed && editor.icmpUnreachable)
+  let optionNode = childOf(entry, 'option')
+  if (editor.disableServerResponseInspection) {
+    if (!optionNode) {
+      optionNode = emptyElement('option')
+      entry.children.push(optionNode)
+    }
+    setBool(optionNode, 'disable-server-response-inspection', true)
+  } else if (optionNode) {
+    setBool(optionNode, 'disable-server-response-inspection', false)
+    if (optionNode.children.length === 0) entry.children = entry.children.filter((child) => child !== optionNode)
+  }
   setLeaf(entry, 'schedule', editor.schedule.trim())
   setBool(entry, 'disabled', editor.disabled)
   setBool(entry, 'negate-source', editor.negateSource)
@@ -1002,20 +1037,44 @@ export function ClassicSecurityPolicyPage(): JSX.Element {
           ) : null}
           {dialogTab === 'actions' ? (
             <div className="cwui-form">
-              <CwFormRow label={isEnglish ? 'Action' : '操作'}>
-                <select id="cw-sp-action" className="cwui-select" value={editor.action} onChange={(event) => updateEditor({ action: event.target.value as RuleAction })}>
-                  {ACTIONS.map((action) => <option key={action} value={action}>{action}</option>)}
-                </select>
-              </CwFormRow>
-              <CwFormRow label={isEnglish ? 'Log Setting' : '日志转发配置文件'}>
-                <input id="cw-sp-log-setting" className="cwui-input" value={editor.logSetting} spellCheck={false} placeholder={isEnglish ? 'Optional' : '可选'} onChange={(event) => updateEditor({ logSetting: event.target.value })} />
-              </CwFormRow>
-              <CwFormRow label={isEnglish ? 'Schedule' : '时间计划'}>
-                <select id="cw-sp-schedule" className="cwui-select" value={editor.schedule} onChange={(event) => updateEditor({ schedule: event.target.value })}>
-                  <option value="">{isEnglish ? 'None' : '无'}</option>
-                  {[...new Set([...(editor.schedule ? [editor.schedule] : []), ...options.schedule])].map((name) => <option key={name} value={name}>{name}</option>)}
-                </select>
-              </CwFormRow>
+              <fieldset className="cwui-fieldset">
+                <legend>{isEnglish ? 'Action Setting' : '操作设置'}</legend>
+                <CwFormRow label={isEnglish ? 'Action' : '操作'}>
+                  <select id="cw-sp-action" className="cwui-select" value={editor.action} onChange={(event) => { const action = event.target.value as RuleAction; updateEditor({ action, icmpUnreachable: action === 'allow' || action === 'deny' ? false : editor.icmpUnreachable }) }}>
+                    {ACTIONS.map((action) => <option key={action} value={action}>{action}</option>)}
+                  </select>
+                </CwFormRow>
+                <CwFormRow label="">
+                  <label className="cwui-check">
+                    <input id="cw-sp-icmp-unreachable" type="checkbox" checked={editor.icmpUnreachable && editor.action !== 'allow' && editor.action !== 'deny'} disabled={editor.action === 'allow' || editor.action === 'deny'} onChange={(event) => updateEditor({ icmpUnreachable: event.target.checked })} />
+                    <span>{isEnglish ? 'Send ICMP Unreachable' : '发送 ICMP 不可达'}</span>
+                  </label>
+                </CwFormRow>
+              </fieldset>
+              <fieldset className="cwui-fieldset">
+                <legend>{isEnglish ? 'Log Setting' : '日志设置'}</legend>
+                <CwFormRow label="">
+                  <div className="cwui-check-row">
+                    <label className="cwui-check"><input id="cw-sp-log-start" type="checkbox" checked={editor.logStart} onChange={(event) => updateEditor({ logStart: event.target.checked })} /><span>{isEnglish ? 'Log at Session Start' : '会话开始时记录日志'}</span></label>
+                    <label className="cwui-check"><input id="cw-sp-log-end" type="checkbox" checked={editor.logEnd} onChange={(event) => updateEditor({ logEnd: event.target.checked })} /><span>{isEnglish ? 'Log at Session End' : '会话结束时记录日志'}</span></label>
+                  </div>
+                </CwFormRow>
+                <CwFormRow label={isEnglish ? 'Log Setting' : '日志转发配置文件'}>
+                  <input id="cw-sp-log-setting" className="cwui-input" value={editor.logSetting} spellCheck={false} placeholder={isEnglish ? 'Optional' : '可选'} onChange={(event) => updateEditor({ logSetting: event.target.value })} />
+                </CwFormRow>
+              </fieldset>
+              <fieldset className="cwui-fieldset">
+                <legend>{isEnglish ? 'Other Settings' : '其他设置'}</legend>
+                <CwFormRow label={isEnglish ? 'Schedule' : '时间计划'}>
+                  <select id="cw-sp-schedule" className="cwui-select" value={editor.schedule} onChange={(event) => updateEditor({ schedule: event.target.value })}>
+                    <option value="">{isEnglish ? 'None' : '无'}</option>
+                    {[...new Set([...(editor.schedule ? [editor.schedule] : []), ...options.schedule])].map((name) => <option key={name} value={name}>{name}</option>)}
+                  </select>
+                </CwFormRow>
+                <CwFormRow label="">
+                  <label className="cwui-check"><input id="cw-sp-disable-inspect" type="checkbox" checked={editor.disableServerResponseInspection} onChange={(event) => updateEditor({ disableServerResponseInspection: event.target.checked })} /><span>{isEnglish ? 'Disable Server Response Inspection' : '禁用服务器响应检查'}</span></label>
+                </CwFormRow>
+              </fieldset>
               <CwFormRow label="">
                 <div className="cwui-check-column">
                   <label className="cwui-check"><input id="cw-sp-disabled" type="checkbox" checked={editor.disabled} onChange={(event) => updateEditor({ disabled: event.target.checked })} /><span>{isEnglish ? 'Disable this rule' : '停用此策略'}</span></label>
