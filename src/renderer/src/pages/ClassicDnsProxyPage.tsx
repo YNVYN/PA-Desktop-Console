@@ -451,7 +451,12 @@ export function ClassicDnsProxyPage(): JSX.Element {
           <fieldset className="cwui-fieldset">
             <legend>{isEnglish ? 'Default DNS Servers' : '默认 DNS 服务器'}</legend>
             <CwFormRow label={isEnglish ? 'Inheritance Source' : '继承来源'}>
-              <input className="cwui-input" value={editor.inheritSource} spellCheck={false} placeholder="ethernet1/1" onChange={(event) => updateEditor({ inheritSource: event.target.value })} />
+              <select id="cw-dnsproxy-inherit-source" className="cwui-select" value={editor.inheritSource} onChange={(event) => updateEditor({ inheritSource: event.target.value })}>
+                <option value="">{isEnglish ? 'None' : '无'}</option>
+                {[...new Set([...(editor.inheritSource ? [editor.inheritSource] : []), ...availableInterfaces.list])]
+                  .sort((left, right) => left.localeCompare(right, undefined, { numeric: true }))
+                  .map((name) => <option key={name} value={name}>{name}</option>)}
+              </select>
             </CwFormRow>
             <CwFormRow label={isEnglish ? 'Primary DNS' : '主 DNS'}>
               <input id="cw-dnsproxy-primary" className="cwui-input" value={editor.defaultPrimary} spellCheck={false} placeholder="8.8.8.8" onChange={(event) => updateEditor({ defaultPrimary: event.target.value })} />
