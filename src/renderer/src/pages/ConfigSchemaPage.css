@@ -882,3 +882,32 @@
     flex-direction: column;
   }
 }
+
+
+.schema-field.schema-bool-field {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  column-gap: 10px;
+  row-gap: 2px;
+}
+
+.schema-bool-field > .field-label {
+  grid-column: 1;
+  grid-row: 1;
+}
+
+.schema-bool-field > .schema-control-row {
+  grid-column: 2;
+  grid-row: 1;
+  align-items: center;
+}
+
+.schema-bool-field > .schema-control-row .schema-remove-field {
+  margin-top: 0;
+}
+
+.schema-bool-field > .field-hint {
+  grid-column: 1 / -1;
+  grid-row: 2;
+}

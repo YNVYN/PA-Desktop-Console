@@ -1013,11 +1013,12 @@ export function ConfigSchemaPage({
     const sensitive = isSensitiveLeaf(key, attr)
     const hint = [help, constraintHintText(attr)].filter(Boolean).join(' · ') || undefined
     const id = safeDomId(path)
+    const checkboxLeaf = checkboxBooleans && attrString(attr, 'type') === 'bool'
     const value = leafValue(path)
     return (
       <Field
         key={pathId(path)}
-        className={`schema-field schema-depth-${Math.min(depth, 3)}`}
+        className={`schema-field ${checkboxLeaf ? 'schema-bool-field ' : ''}schema-depth-${Math.min(depth, 3)}`}
         label={label}
         hint={hint}
         required={required}
