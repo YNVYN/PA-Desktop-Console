@@ -49,13 +49,16 @@ import {
   gpRemoveChildren,
   gpSetBool,
   gpSetMemberArray,
+  gpSplitList,
   gpSetText,
   readGpClientAuthRows,
   readGpLocalAddress,
   type GpClientAuthRow,
   type GpClientConfigGatewayRow,
   type GpClientConfigRegistryKeyRow,
-  type GpClientConfigPlistRow
+  type GpClientConfigPlistRow,
+  type GpClientConfigHipRegistryKeyRow,
+  type GpClientConfigHipPlistRow
 } from './gpShared'
 import { GpClientConfigGateways } from './GpClientConfigGateways'
 import { GpClientConfigAuthOverride } from './GpClientConfigAuthOverride'
@@ -112,6 +115,11 @@ export interface PortalClientConfigRow {
   hipCollectData: boolean
   hipMaxWaitTime: string
   hipCertProfile: string
+  hipWinRegistryKeys: GpClientConfigHipRegistryKeyRow[]
+  hipMacPlists: GpClientConfigHipPlistRow[]
+  hipWinProcesses: string
+  hipMacProcesses: string
+  hipLinuxProcesses: string
   saveUserCredentials: '0' | '1' | '2' | '3'
   portal2fa: boolean
   internalGateway2fa: boolean
@@ -375,6 +383,11 @@ function readClientConfig(entry: XmlElement): Pick<PortalEditor, 'clientConfigRo
           hipCollectData: gpReadBool(gpChild(child, 'hip-collection'), 'collect-hip-data', true),
           hipMaxWaitTime: gpReadText(gpChild(child, 'hip-collection'), 'max-wait-time') || '20',
           hipCertProfile: gpReadText(gpChild(child, 'hip-collection'), 'certificate-profile'),
+          hipWinRegistryKeys: (gpChild(gpChild(gpChild(gpChild(child, 'hip-collection'), 'custom-checks'), 'windows'), 'registry-key')?.children ?? []).filter((entry) => entry.tag === 'entry' && Boolean(entry.attributes.name)).map((entry) => ({ key: nextPortalRowKey('hip-registry-key'), name: entry.attributes.name ?? '', values: gpJoinMembers(entry, 'registry-value'), original: cloneElement(entry) })),
+          hipMacPlists: (gpChild(gpChild(gpChild(gpChild(child, 'hip-collection'), 'custom-checks'), 'mac-os'), 'plist')?.children ?? []).filter((entry) => entry.tag === 'entry' && Boolean(entry.attributes.name)).map((entry) => ({ key: nextPortalRowKey('hip-plist'), name: entry.attributes.name ?? '', keys: gpJoinMembers(entry, 'key'), original: cloneElement(entry) })),
+          hipWinProcesses: gpJoinMembers(gpChild(gpChild(gpChild(child, 'hip-collection'), 'custom-checks'), 'windows'), 'process-list'),
+          hipMacProcesses: gpJoinMembers(gpChild(gpChild(gpChild(child, 'hip-collection'), 'custom-checks'), 'mac-os'), 'process-list'),
+          hipLinuxProcesses: gpJoinMembers(gpChild(gpChild(gpChild(child, 'hip-collection'), 'custom-checks'), 'linux'), 'process-list'),
           saveUserCredentials: (['0', '1', '2', '3'].includes(gpReadText(child, 'save-user-credentials')) ? gpReadText(child, 'save-user-credentials') : '1') as PortalClientConfigRow['saveUserCredentials'],
           portal2fa: gpReadBool(child, 'portal-2fa'),
           internalGateway2fa: gpReadBool(child, 'internal-gateway-2fa'),
@@ -450,6 +463,12 @@ export function validatePortalClientConfig(editor: PortalEditor, isEnglish: bool
     if (maxOverrides && (!/^\d+$/.test(maxOverrides) || Number(maxOverrides) < 0)) return isEnglish ? 'Maximum agent user overrides must be a non-negative integer.' : 'Agent 最大用户覆盖次数必须是非负整数。'
     if (row.agentUiWelcomePage.trim().length > 63) return isEnglish ? 'Agent welcome page can be up to 63 characters.' : 'Agent 欢迎页路径最多 63 个字符。'
     if (row.agentUiWelcomePage.trim() && !welcomePages.includes(row.agentUiWelcomePage.trim())) return isEnglish ? 'Agent welcome page must be an existing GlobalProtect custom welcome response page.' : 'Agent 欢迎页必须是已存在的 GlobalProtect 自定义欢迎响应页面。'
+    for (const registryKey of row.hipWinRegistryKeys) {
+      if (!registryKey.name.trim()) return isEnglish ? 'Every HIP registry key check needs a name.' : '每个 HIP 注册表键检查都需要填写名称。'
+    }
+    for (const plist of row.hipMacPlists) {
+      if (!plist.name.trim()) return isEnglish ? 'Every HIP plist check needs a name.' : '每个 HIP Plist 检查都需要填写名称。'
+    }
     const hipWait = row.hipMaxWaitTime.trim()
     if (hipWait && (!/^\d+$/.test(hipWait) || Number(hipWait) < 10 || Number(hipWait) > 60)) return isEnglish ? 'HIP max wait time must be between 10 and 60 seconds.' : 'HIP 最大等待时间必须在 10–60 秒之间。'
     for (const registryKey of row.customRegistryKeys) {
@@ -623,7 +642,8 @@ function applyClientConfig(entry: XmlElement, editor: PortalEditor): void {
       if (agentUi.children.length > 0) item.children.push(agentUi)
       applyClientConfigCustomChecks(item, row)
       const existingHip = gpChild(item, 'hip-collection')
-      const hipChanged = Boolean(existingHip) || !row.hipCollectData || row.hipMaxWaitTime.trim() !== '20' || Boolean(row.hipCertProfile.trim())
+      const hipCustomPresent = Boolean(gpChild(existingHip, 'custom-checks')) || row.hipWinRegistryKeys.length > 0 || row.hipMacPlists.length > 0 || Boolean(row.hipWinProcesses.trim()) || Boolean(row.hipMacProcesses.trim()) || Boolean(row.hipLinuxProcesses.trim())
+      const hipChanged = Boolean(existingHip) || !row.hipCollectData || row.hipMaxWaitTime.trim() !== '20' || Boolean(row.hipCertProfile.trim()) || hipCustomPresent
       if (hipChanged) {
         const hip = existingHip ? cloneElement(existingHip) : emptyElement('hip-collection')
         gpSetBool(hip, 'collect-hip-data', row.hipCollectData)
@@ -631,6 +651,51 @@ function applyClientConfig(entry: XmlElement, editor: PortalEditor): void {
         if (row.hipMaxWaitTime.trim()) gpSetText(hip, 'max-wait-time', row.hipMaxWaitTime.trim())
         gpRemoveChildren(hip, 'certificate-profile')
         if (row.hipCertProfile.trim()) gpSetText(hip, 'certificate-profile', row.hipCertProfile.trim())
+        if (hipCustomPresent) {
+          const existingCustom = gpChild(hip, 'custom-checks')
+          const custom = existingCustom ? cloneElement(existingCustom) : emptyElement('custom-checks')
+          const existingWindows = gpChild(custom, 'windows')
+          const windows = existingWindows ? cloneElement(existingWindows) : emptyElement('windows')
+          gpRemoveChildren(windows, 'registry-key')
+          if (row.hipWinRegistryKeys.length > 0) {
+            const registryKey = emptyElement('registry-key')
+            for (const keyRow of row.hipWinRegistryKeys) {
+              if (!keyRow.name.trim()) continue
+              const entry = keyRow.original ? cloneElement(keyRow.original) : emptyElement('entry', { name: keyRow.name.trim() })
+              entry.attributes.name = keyRow.name.trim()
+              gpSetMemberArray(entry, 'registry-value', gpSplitList(keyRow.values))
+              registryKey.children.push(entry)
+            }
+            if (registryKey.children.length > 0) windows.children.push(registryKey)
+          }
+          gpSetMemberArray(windows, 'process-list', gpSplitList(row.hipWinProcesses))
+          gpRemoveChildren(custom, 'windows')
+          if (windows.children.length > 0) custom.children.push(windows)
+          const existingMac = gpChild(custom, 'mac-os')
+          const mac = existingMac ? cloneElement(existingMac) : emptyElement('mac-os')
+          gpRemoveChildren(mac, 'plist')
+          if (row.hipMacPlists.length > 0) {
+            const plist = emptyElement('plist')
+            for (const plistRow of row.hipMacPlists) {
+              if (!plistRow.name.trim()) continue
+              const entry = plistRow.original ? cloneElement(plistRow.original) : emptyElement('entry', { name: plistRow.name.trim() })
+              entry.attributes.name = plistRow.name.trim()
+              gpSetMemberArray(entry, 'key', gpSplitList(plistRow.keys))
+              plist.children.push(entry)
+            }
+            if (plist.children.length > 0) mac.children.push(plist)
+          }
+          gpSetMemberArray(mac, 'process-list', gpSplitList(row.hipMacProcesses))
+          gpRemoveChildren(custom, 'mac-os')
+          if (mac.children.length > 0) custom.children.push(mac)
+          const existingLinux = gpChild(custom, 'linux')
+          const linux = existingLinux ? cloneElement(existingLinux) : emptyElement('linux')
+          gpSetMemberArray(linux, 'process-list', gpSplitList(row.hipLinuxProcesses))
+          gpRemoveChildren(custom, 'linux')
+          if (linux.children.length > 0) custom.children.push(linux)
+          gpRemoveChildren(hip, 'custom-checks')
+          if (custom.children.length > 0) hip.children.push(custom)
+        }
         gpRemoveChildren(item, 'hip-collection')
         if (hip.children.length > 0) item.children.push(hip)
       }
@@ -1388,7 +1453,7 @@ export function GlobalProtectPortalsPage(): JSX.Element {
 
   const addClientConfigRow = (): void => {
     if (!editor) return
-    updateEditor({ clientConfigRows: [...editor.clientConfigRows, { key: `client-config-${nextPortalRowKey('client-config')}`, name: '', os: 'Any', refreshConfig: true, internalHostIp: '', internalHostHostname: '', internalHostV6Ip: '', internalHostV6Hostname: '', mdmAddress: '', mdmPort: '443', thirdPartyVpnClients: '', externalCutoffTime: '5', internalGateways: [], externalGateways: [], authOverrideGenerateCookie: false, authOverrideAcceptCookie: false, authOverrideLifetimeUnit: 'hours', authOverrideLifetimeValue: '', authOverrideCert: '', agentUiPasscodeSet: false, agentUiPasscode: '', agentUiPasscodeClear: false, agentUiUninstallPasswordSet: false, agentUiUninstallPassword: '', agentUiUninstallPasswordClear: false, agentUiOverrideTimeout: '', agentUiMaxOverrides: '', agentUiWelcomePage: '', customRegistryKeys: [], customPlists: [], hipCollectData: true, hipMaxWaitTime: '20', hipCertProfile: '', clientCertificateMode: '', clientCertificate: '', saveUserCredentials: '1', portal2fa: false, internalGateway2fa: false, autoDiscoveryExternalGateway2fa: false, manualOnlyGateway2fa: false, sourceUser: '', certificateProfile: '' }] })
+    updateEditor({ clientConfigRows: [...editor.clientConfigRows, { key: `client-config-${nextPortalRowKey('client-config')}`, name: '', os: 'Any', refreshConfig: true, internalHostIp: '', internalHostHostname: '', internalHostV6Ip: '', internalHostV6Hostname: '', mdmAddress: '', mdmPort: '443', thirdPartyVpnClients: '', externalCutoffTime: '5', internalGateways: [], externalGateways: [], authOverrideGenerateCookie: false, authOverrideAcceptCookie: false, authOverrideLifetimeUnit: 'hours', authOverrideLifetimeValue: '', authOverrideCert: '', agentUiPasscodeSet: false, agentUiPasscode: '', agentUiPasscodeClear: false, agentUiUninstallPasswordSet: false, agentUiUninstallPassword: '', agentUiUninstallPasswordClear: false, agentUiOverrideTimeout: '', agentUiMaxOverrides: '', agentUiWelcomePage: '', customRegistryKeys: [], customPlists: [], hipCollectData: true, hipMaxWaitTime: '20', hipCertProfile: '', hipWinRegistryKeys: [], hipMacPlists: [], hipWinProcesses: '', hipMacProcesses: '', hipLinuxProcesses: '', clientCertificateMode: '', clientCertificate: '', saveUserCredentials: '1', portal2fa: false, internalGateway2fa: false, autoDiscoveryExternalGateway2fa: false, manualOnlyGateway2fa: false, sourceUser: '', certificateProfile: '' }] })
   }
 
   const updateClientConfigRow = (key: string, patch: Partial<PortalClientConfigRow>): void => {
@@ -1976,6 +2041,11 @@ export function GlobalProtectPortalsPage(): JSX.Element {
                   hipCollectData={hipCollectionRow.hipCollectData}
                   hipMaxWaitTime={hipCollectionRow.hipMaxWaitTime}
                   hipCertProfile={hipCollectionRow.hipCertProfile}
+                  hipWinRegistryKeys={hipCollectionRow.hipWinRegistryKeys}
+                  hipMacPlists={hipCollectionRow.hipMacPlists}
+                  hipWinProcesses={hipCollectionRow.hipWinProcesses}
+                  hipMacProcesses={hipCollectionRow.hipMacProcesses}
+                  hipLinuxProcesses={hipCollectionRow.hipLinuxProcesses}
                   isEnglish={isEnglish}
                   onChange={(patch) => updateClientConfigRow(hipCollectionRow.key, patch)}
                   onClose={() => setHipCollectionKey(null)}

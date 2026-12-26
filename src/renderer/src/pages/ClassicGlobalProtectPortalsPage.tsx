@@ -878,7 +878,7 @@ export function ClassicGlobalProtectPortalsPage(): JSX.Element {
 
   const addClientConfigRow = (): void => {
     if (!editor) return
-    updateEditor({ clientConfigRows: [...editor.clientConfigRows, { key: `client-config-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`, name: '', os: 'Any', refreshConfig: true, internalHostIp: '', internalHostHostname: '', internalHostV6Ip: '', internalHostV6Hostname: '', mdmAddress: '', mdmPort: '443', thirdPartyVpnClients: '', externalCutoffTime: '5', internalGateways: [], externalGateways: [], authOverrideGenerateCookie: false, authOverrideAcceptCookie: false, authOverrideLifetimeUnit: 'hours', authOverrideLifetimeValue: '', authOverrideCert: '', agentUiPasscodeSet: false, agentUiPasscode: '', agentUiPasscodeClear: false, agentUiUninstallPasswordSet: false, agentUiUninstallPassword: '', agentUiUninstallPasswordClear: false, agentUiOverrideTimeout: '', agentUiMaxOverrides: '', agentUiWelcomePage: '', customRegistryKeys: [], customPlists: [], hipCollectData: true, hipMaxWaitTime: '20', hipCertProfile: '', clientCertificateMode: '', clientCertificate: '', saveUserCredentials: '1', portal2fa: false, internalGateway2fa: false, autoDiscoveryExternalGateway2fa: false, manualOnlyGateway2fa: false, sourceUser: '', certificateProfile: '' }] })
+    updateEditor({ clientConfigRows: [...editor.clientConfigRows, { key: `client-config-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`, name: '', os: 'Any', refreshConfig: true, internalHostIp: '', internalHostHostname: '', internalHostV6Ip: '', internalHostV6Hostname: '', mdmAddress: '', mdmPort: '443', thirdPartyVpnClients: '', externalCutoffTime: '5', internalGateways: [], externalGateways: [], authOverrideGenerateCookie: false, authOverrideAcceptCookie: false, authOverrideLifetimeUnit: 'hours', authOverrideLifetimeValue: '', authOverrideCert: '', agentUiPasscodeSet: false, agentUiPasscode: '', agentUiPasscodeClear: false, agentUiUninstallPasswordSet: false, agentUiUninstallPassword: '', agentUiUninstallPasswordClear: false, agentUiOverrideTimeout: '', agentUiMaxOverrides: '', agentUiWelcomePage: '', customRegistryKeys: [], customPlists: [], hipCollectData: true, hipMaxWaitTime: '20', hipCertProfile: '', hipWinRegistryKeys: [], hipMacPlists: [], hipWinProcesses: '', hipMacProcesses: '', hipLinuxProcesses: '', clientCertificateMode: '', clientCertificate: '', saveUserCredentials: '1', portal2fa: false, internalGateway2fa: false, autoDiscoveryExternalGateway2fa: false, manualOnlyGateway2fa: false, sourceUser: '', certificateProfile: '' }] })
   }
 
   const updateClientConfigRow = (key: string, patch: Partial<PortalClientConfigRow>): void => {
@@ -1036,6 +1036,11 @@ export function ClassicGlobalProtectPortalsPage(): JSX.Element {
                 hipCollectData={hipCollectionRow.hipCollectData}
                 hipMaxWaitTime={hipCollectionRow.hipMaxWaitTime}
                 hipCertProfile={hipCollectionRow.hipCertProfile}
+                hipWinRegistryKeys={hipCollectionRow.hipWinRegistryKeys}
+                hipMacPlists={hipCollectionRow.hipMacPlists}
+                hipWinProcesses={hipCollectionRow.hipWinProcesses}
+                hipMacProcesses={hipCollectionRow.hipMacProcesses}
+                hipLinuxProcesses={hipCollectionRow.hipLinuxProcesses}
                 isEnglish={isEnglish}
                 onChange={(patch) => updateClientConfigRow(hipCollectionRow.key, patch)}
                 onClose={() => setHipCollectionKey(null)}

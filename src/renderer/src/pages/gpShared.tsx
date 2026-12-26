@@ -66,6 +66,20 @@ export interface GpClientConfigPlistRow {
   original?: XmlElement
 }
 
+export interface GpClientConfigHipRegistryKeyRow {
+  key: string
+  name: string
+  values: string
+  original?: XmlElement
+}
+
+export interface GpClientConfigHipPlistRow {
+  key: string
+  name: string
+  keys: string
+  original?: XmlElement
+}
+
 export interface GpClientConfigGatewayRow {
   key: string
   name: string
