@@ -25,3 +25,11 @@
 .gpui-field > label { font-size: 11px; font-weight: 600; }
 .gpui-field.gpui-wide { grid-column: 1 / -1; }
 .gpui-check { display: inline-flex; align-items: center; gap: 5px; font-size: 11px; color: #5a6b77; }
+.gpcc-card { margin-top: 8px; padding: 8px; border: 1px solid #dfe5ea; border-radius: 2px; background: #fff; }
+.gpcc-card-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 6px; color: #2a3a46; }
+.gpcc-grid { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr) auto; gap: 8px; align-items: end; }
+.gpcc-grid label { display: flex; flex-direction: column; gap: 3px; color: #435461; font-size: 11px; }
+.gpcc-grid label.gpcc-check { flex-direction: row; align-items: center; gap: 5px; padding-bottom: 5px; }
+.gpcc-nested-head { display: flex; align-items: center; justify-content: space-between; margin: 8px 0 4px; color: #586a76; font-size: 11px; font-weight: 600; }
+.gpcc-icon-btn { display: inline-flex; align-items: center; justify-content: center; width: 24px; height: 24px; padding: 0; border: 1px solid transparent; border-radius: 2px; background: transparent; color: #b04a3f; cursor: pointer; }
+.gpcc-icon-btn:hover { background: #fbeeec; }

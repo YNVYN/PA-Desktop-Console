@@ -53,11 +53,14 @@ import {
   readGpClientAuthRows,
   readGpLocalAddress,
   type GpClientAuthRow,
-  type GpClientConfigGatewayRow
+  type GpClientConfigGatewayRow,
+  type GpClientConfigRegistryKeyRow,
+  type GpClientConfigPlistRow
 } from './gpShared'
 import { GpClientConfigGateways } from './GpClientConfigGateways'
 import { GpClientConfigAuthOverride } from './GpClientConfigAuthOverride'
 import { GpClientConfigAgentUi } from './GpClientConfigAgentUi'
+import { GpClientConfigCustomChecks } from './GpClientConfigCustomChecks'
 import './GlobalProtectGatewaysPage.css'
 
 const DEVICE_NAME = 'localhost.localdomain'
@@ -103,6 +106,8 @@ export interface PortalClientConfigRow {
   agentUiOverrideTimeout: string
   agentUiMaxOverrides: string
   agentUiWelcomePage: string
+  customRegistryKeys: GpClientConfigRegistryKeyRow[]
+  customPlists: GpClientConfigPlistRow[]
   saveUserCredentials: '0' | '1' | '2' | '3'
   portal2fa: boolean
   internalGateway2fa: boolean
@@ -210,6 +215,111 @@ function readClientConfigGatewayList(gateways: XmlElement | null, kind: 'interna
     })
 }
 
+function readClientConfigCustomChecks(child: XmlElement): { customRegistryKeys: GpClientConfigRegistryKeyRow[]; customPlists: GpClientConfigPlistRow[] } {
+  const criteria = gpChild(gpChild(child, 'custom-checks'), 'criteria')
+  const registryKeys = (gpChild(criteria, 'registry-key')?.children ?? [])
+    .filter((entry) => entry.tag === 'entry' && Boolean(entry.attributes.name))
+    .map((entry) => ({
+      key: nextPortalRowKey('custom-registry-key'),
+      name: entry.attributes.name ?? '',
+      defaultValueData: gpReadText(entry, 'default-value-data'),
+      negate: gpReadBool(entry, 'negate'),
+      values: (gpChild(entry, 'registry-value')?.children ?? [])
+        .filter((value) => value.tag === 'entry' && Boolean(value.attributes.name))
+        .map((value) => ({
+          key: nextPortalRowKey('custom-registry-value'),
+          name: value.attributes.name ?? '',
+          valueData: gpReadText(value, 'value-data'),
+          negate: gpReadBool(value, 'negate'),
+          original: cloneElement(value)
+        })),
+      original: cloneElement(entry)
+    }))
+  const plists = (gpChild(criteria, 'plist')?.children ?? [])
+    .filter((entry) => entry.tag === 'entry' && Boolean(entry.attributes.name))
+    .map((entry) => ({
+      key: nextPortalRowKey('custom-plist'),
+      name: entry.attributes.name ?? '',
+      negate: gpReadBool(entry, 'negate'),
+      keys: (gpChild(entry, 'key')?.children ?? [])
+        .filter((key) => key.tag === 'entry' && Boolean(key.attributes.name))
+        .map((key) => ({
+          key: nextPortalRowKey('custom-plist-key'),
+          name: key.attributes.name ?? '',
+          value: gpReadText(key, 'value'),
+          negate: gpReadBool(key, 'negate'),
+          original: cloneElement(key)
+        })),
+      original: cloneElement(entry)
+    }))
+  return { customRegistryKeys: registryKeys, customPlists: plists }
+}
+
+function applyClientConfigCustomChecks(item: XmlElement, row: PortalClientConfigRow): void {
+  const existing = gpChild(item, 'custom-checks')
+  if (!existing && row.customRegistryKeys.length === 0 && row.customPlists.length === 0) return
+  const customChecks = existing ? cloneElement(existing) : emptyElement('custom-checks')
+  const criteria = gpChild(customChecks, 'criteria') ? cloneElement(gpChild(customChecks, 'criteria')!) : emptyElement('criteria')
+  gpRemoveChildren(criteria, 'registry-key')
+  if (row.customRegistryKeys.length > 0) {
+    const registryKey = emptyElement('registry-key')
+    for (const keyRow of row.customRegistryKeys) {
+      if (!keyRow.name.trim()) continue
+      const entry = keyRow.original ? cloneElement(keyRow.original) : emptyElement('entry', { name: keyRow.name.trim() })
+      entry.attributes.name = keyRow.name.trim()
+      gpRemoveChildren(entry, 'default-value-data')
+      if (keyRow.defaultValueData.trim()) gpSetText(entry, 'default-value-data', keyRow.defaultValueData.trim())
+      gpSetBool(entry, 'negate', keyRow.negate)
+      gpRemoveChildren(entry, 'registry-value')
+      if (keyRow.values.some((value) => value.name.trim())) {
+        const values = emptyElement('registry-value')
+        for (const valueRow of keyRow.values) {
+          if (!valueRow.name.trim()) continue
+          const value = valueRow.original ? cloneElement(valueRow.original) : emptyElement('entry', { name: valueRow.name.trim() })
+          value.attributes.name = valueRow.name.trim()
+          gpRemoveChildren(value, 'value-data')
+          if (valueRow.valueData.trim()) gpSetText(value, 'value-data', valueRow.valueData.trim())
+          gpSetBool(value, 'negate', valueRow.negate)
+          values.children.push(value)
+        }
+        if (values.children.length > 0) entry.children.push(values)
+      }
+      registryKey.children.push(entry)
+    }
+    if (registryKey.children.length > 0) criteria.children.push(registryKey)
+  }
+  gpRemoveChildren(criteria, 'plist')
+  if (row.customPlists.length > 0) {
+    const plist = emptyElement('plist')
+    for (const plistRow of row.customPlists) {
+      if (!plistRow.name.trim()) continue
+      const entry = plistRow.original ? cloneElement(plistRow.original) : emptyElement('entry', { name: plistRow.name.trim() })
+      entry.attributes.name = plistRow.name.trim()
+      gpSetBool(entry, 'negate', plistRow.negate)
+      gpRemoveChildren(entry, 'key')
+      if (plistRow.keys.some((key) => key.name.trim())) {
+        const keys = emptyElement('key')
+        for (const keyRow of plistRow.keys) {
+          if (!keyRow.name.trim()) continue
+          const key = keyRow.original ? cloneElement(keyRow.original) : emptyElement('entry', { name: keyRow.name.trim() })
+          key.attributes.name = keyRow.name.trim()
+          gpRemoveChildren(key, 'value')
+          if (keyRow.value.trim()) gpSetText(key, 'value', keyRow.value.trim())
+          gpSetBool(key, 'negate', keyRow.negate)
+          keys.children.push(key)
+        }
+        if (keys.children.length > 0) entry.children.push(keys)
+      }
+      plist.children.push(entry)
+    }
+    if (plist.children.length > 0) criteria.children.push(plist)
+  }
+  gpRemoveChildren(customChecks, 'criteria')
+  if (criteria.children.length > 0) customChecks.children.push(criteria)
+  gpRemoveChildren(item, 'custom-checks')
+  if (customChecks.children.length > 0) item.children.push(customChecks)
+}
+
 function readClientConfig(entry: XmlElement): Pick<PortalEditor, 'clientConfigRootCas' | 'clientConfigRows' | 'clientAgentOverrideKey' | 'clientAgentOverrideKeySet' | 'clientAgentOverrideKeyClear'> {
   const clientConfig = gpChild(entry, 'client-config')
   const rootCa = clientConfig ? gpChild(clientConfig, 'root-ca') : null
@@ -257,6 +367,7 @@ function readClientConfig(entry: XmlElement): Pick<PortalEditor, 'clientConfigRo
           agentUiOverrideTimeout: gpReadText(gpChild(child, 'agent-ui'), 'agent-user-override-timeout'),
           agentUiMaxOverrides: gpReadText(gpChild(child, 'agent-ui'), 'max-agent-user-overrides'),
           agentUiWelcomePage: gpReadText(gpChild(gpChild(child, 'agent-ui'), 'welcome-page'), 'page'),
+          ...readClientConfigCustomChecks(child),
           saveUserCredentials: (['0', '1', '2', '3'].includes(gpReadText(child, 'save-user-credentials')) ? gpReadText(child, 'save-user-credentials') : '1') as PortalClientConfigRow['saveUserCredentials'],
           portal2fa: gpReadBool(child, 'portal-2fa'),
           internalGateway2fa: gpReadBool(child, 'internal-gateway-2fa'),
@@ -331,6 +442,18 @@ export function validatePortalClientConfig(editor: PortalEditor, isEnglish: bool
     const maxOverrides = row.agentUiMaxOverrides.trim()
     if (maxOverrides && (!/^\d+$/.test(maxOverrides) || Number(maxOverrides) < 0)) return isEnglish ? 'Maximum agent user overrides must be a non-negative integer.' : 'Agent 最大用户覆盖次数必须是非负整数。'
     if (row.agentUiWelcomePage.trim().length > 63) return isEnglish ? 'Agent welcome page can be up to 63 characters.' : 'Agent 欢迎页路径最多 63 个字符。'
+    for (const registryKey of row.customRegistryKeys) {
+      if (!registryKey.name.trim()) return isEnglish ? 'Every registry key check needs a key name.' : '每个注册表键检查都需要填写键名称。'
+      for (const value of registryKey.values) {
+        if (!value.name.trim()) return isEnglish ? `Registry key “${registryKey.name.trim()}” has a registry value without a name.` : `注册表键“${registryKey.name.trim()}”存在未填写名称的注册表值。`
+      }
+    }
+    for (const plist of row.customPlists) {
+      if (!plist.name.trim()) return isEnglish ? 'Every plist check needs a plist name.' : '每个 Plist 检查都需要填写 Plist 名称。'
+      for (const key of plist.keys) {
+        if (!key.name.trim()) return isEnglish ? `Plist “${plist.name.trim()}” has a key without a name.` : `Plist“${plist.name.trim()}”存在未填写名称的键。`
+      }
+    }
   }
   const overrideKey = editor.clientAgentOverrideKey.trim()
   if (overrideKey && overrideKey.length > 4) {
@@ -488,6 +611,7 @@ function applyClientConfig(entry: XmlElement, editor: PortalEditor): void {
       }
       gpRemoveChildren(item, 'agent-ui')
       if (agentUi.children.length > 0) item.children.push(agentUi)
+      applyClientConfigCustomChecks(item, row)
       gpRemoveChildren(item, 'client-certificate')
       if (row.clientCertificateMode && row.clientCertificate.trim()) {
         const clientCertificate = emptyElement('client-certificate')
@@ -1110,6 +1234,7 @@ export function GlobalProtectPortalsPage(): JSX.Element {
   const [gatewaysKey, setGatewaysKey] = useState<string | null>(null)
   const [authKey, setAuthKey] = useState<string | null>(null)
   const [agentUiKey, setAgentUiKey] = useState<string | null>(null)
+  const [customChecksKey, setCustomChecksKey] = useState<string | null>(null)
   const [dirty, setDirty] = useState(false)
   const [saving, setSaving] = useState(false)
   const [formError, setFormError] = useState('')
@@ -1237,7 +1362,7 @@ export function GlobalProtectPortalsPage(): JSX.Element {
 
   const addClientConfigRow = (): void => {
     if (!editor) return
-    updateEditor({ clientConfigRows: [...editor.clientConfigRows, { key: `client-config-${nextPortalRowKey('client-config')}`, name: '', os: 'Any', refreshConfig: true, internalHostIp: '', internalHostHostname: '', internalHostV6Ip: '', internalHostV6Hostname: '', mdmAddress: '', mdmPort: '443', thirdPartyVpnClients: '', externalCutoffTime: '5', internalGateways: [], externalGateways: [], authOverrideGenerateCookie: false, authOverrideAcceptCookie: false, authOverrideLifetimeUnit: 'hours', authOverrideLifetimeValue: '', authOverrideCert: '', agentUiPasscodeSet: false, agentUiPasscode: '', agentUiPasscodeClear: false, agentUiUninstallPasswordSet: false, agentUiUninstallPassword: '', agentUiUninstallPasswordClear: false, agentUiOverrideTimeout: '', agentUiMaxOverrides: '', agentUiWelcomePage: '', clientCertificateMode: '', clientCertificate: '', saveUserCredentials: '1', portal2fa: false, internalGateway2fa: false, autoDiscoveryExternalGateway2fa: false, manualOnlyGateway2fa: false, sourceUser: '', certificateProfile: '' }] })
+    updateEditor({ clientConfigRows: [...editor.clientConfigRows, { key: `client-config-${nextPortalRowKey('client-config')}`, name: '', os: 'Any', refreshConfig: true, internalHostIp: '', internalHostHostname: '', internalHostV6Ip: '', internalHostV6Hostname: '', mdmAddress: '', mdmPort: '443', thirdPartyVpnClients: '', externalCutoffTime: '5', internalGateways: [], externalGateways: [], authOverrideGenerateCookie: false, authOverrideAcceptCookie: false, authOverrideLifetimeUnit: 'hours', authOverrideLifetimeValue: '', authOverrideCert: '', agentUiPasscodeSet: false, agentUiPasscode: '', agentUiPasscodeClear: false, agentUiUninstallPasswordSet: false, agentUiUninstallPassword: '', agentUiUninstallPasswordClear: false, agentUiOverrideTimeout: '', agentUiMaxOverrides: '', agentUiWelcomePage: '', customRegistryKeys: [], customPlists: [], clientCertificateMode: '', clientCertificate: '', saveUserCredentials: '1', portal2fa: false, internalGateway2fa: false, autoDiscoveryExternalGateway2fa: false, manualOnlyGateway2fa: false, sourceUser: '', certificateProfile: '' }] })
   }
 
   const updateClientConfigRow = (key: string, patch: Partial<PortalClientConfigRow>): void => {
@@ -1428,6 +1553,7 @@ export function GlobalProtectPortalsPage(): JSX.Element {
   const gatewaysRow = editor ? editor.clientConfigRows.find((row) => row.key === gatewaysKey) ?? null : null
   const authRow = editor ? editor.clientConfigRows.find((row) => row.key === authKey) ?? null : null
   const agentUiRow = editor ? editor.clientConfigRows.find((row) => row.key === agentUiKey) ?? null : null
+  const customChecksRow = editor ? editor.clientConfigRows.find((row) => row.key === customChecksKey) ?? null : null
 
   return (
     <div className="page gp-page">
@@ -1763,7 +1889,7 @@ export function GlobalProtectPortalsPage(): JSX.Element {
                         <td><Checkbox checked={row.manualOnlyGateway2fa} label="" onChange={(event) => updateClientConfigRow(row.key, { manualOnlyGateway2fa: event.target.checked })} /></td>
                         <td><TextInput value={row.sourceUser} spellCheck={false} placeholder="any" aria-label={isEnglish ? `Source user ${index + 1}` : `源用户 ${index + 1}`} onChange={(event) => updateClientConfigRow(row.key, { sourceUser: event.target.value })} /></td>
                         <td><TextInput value={row.certificateProfile} spellCheck={false} aria-label={isEnglish ? `Certificate profile ${index + 1}` : `证书配置文件 ${index + 1}`} onChange={(event) => updateClientConfigRow(row.key, { certificateProfile: event.target.value })} /></td>
-                        <td><div className="row-actions"><Button variant="secondary" size="sm" onClick={() => { setAgentUiKey((current) => (current === row.key ? null : row.key)); setGatewaysKey(null); setAuthKey(null) }}>{isEnglish ? 'Agent UI' : 'Agent 界面'}</Button><Button variant="secondary" size="sm" onClick={() => { setAuthKey((current) => (current === row.key ? null : row.key)); setGatewaysKey(null); setAgentUiKey(null) }}>{isEnglish ? 'Auth Override' : '认证覆盖'}</Button><Button variant="secondary" size="sm" onClick={() => { setGatewaysKey((current) => (current === row.key ? null : row.key)); setAuthKey(null); setAgentUiKey(null) }}>{isEnglish ? 'Gateways' : '网关'}</Button><IconButton label={isEnglish ? 'Remove client configuration' : '移除客户端配置'} tone="danger" onClick={() => removeClientConfigRow(row.key)}><Trash2 size={14} /></IconButton></div></td>
+                        <td><div className="row-actions"><Button variant="secondary" size="sm" onClick={() => { setAgentUiKey((current) => (current === row.key ? null : row.key)); setGatewaysKey(null); setAuthKey(null); setCustomChecksKey(null) }}>{isEnglish ? 'Agent UI' : 'Agent 界面'}</Button><Button variant="secondary" size="sm" onClick={() => { setAuthKey((current) => (current === row.key ? null : row.key)); setGatewaysKey(null); setAgentUiKey(null); setCustomChecksKey(null) }}>{isEnglish ? 'Auth Override' : '认证覆盖'}</Button><Button variant="secondary" size="sm" onClick={() => { setGatewaysKey((current) => (current === row.key ? null : row.key)); setAuthKey(null); setAgentUiKey(null); setCustomChecksKey(null) }}>{isEnglish ? 'Gateways' : '网关'}</Button><Button variant="secondary" size="sm" onClick={() => { setCustomChecksKey((current) => (current === row.key ? null : row.key)); setGatewaysKey(null); setAuthKey(null); setAgentUiKey(null) }}>{isEnglish ? 'Custom Checks' : '自定义检查'}</Button><IconButton label={isEnglish ? 'Remove client configuration' : '移除客户端配置'} tone="danger" onClick={() => removeClientConfigRow(row.key)}><Trash2 size={14} /></IconButton></div></td>
                       </tr>
                     ))}
                   </tbody>
@@ -1805,6 +1931,15 @@ export function GlobalProtectPortalsPage(): JSX.Element {
                   isEnglish={isEnglish}
                   onChange={(patch) => updateClientConfigRow(agentUiRow.key, patch)}
                   onClose={() => setAgentUiKey(null)}
+                />
+              ) : null}
+              {customChecksRow ? (
+                <GpClientConfigCustomChecks
+                  customRegistryKeys={customChecksRow.customRegistryKeys}
+                  customPlists={customChecksRow.customPlists}
+                  isEnglish={isEnglish}
+                  onChange={(patch) => updateClientConfigRow(customChecksRow.key, patch)}
+                  onClose={() => setCustomChecksKey(null)}
                 />
               ) : null}
             </section>

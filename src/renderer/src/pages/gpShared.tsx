@@ -33,6 +33,39 @@ export interface GpClientAuthRow {
   entry: XmlElement | null
 }
 
+export interface GpClientConfigRegistryValueRow {
+  key: string
+  name: string
+  valueData: string
+  negate: boolean
+  original?: XmlElement
+}
+
+export interface GpClientConfigRegistryKeyRow {
+  key: string
+  name: string
+  defaultValueData: string
+  negate: boolean
+  values: GpClientConfigRegistryValueRow[]
+  original?: XmlElement
+}
+
+export interface GpClientConfigPlistKeyRow {
+  key: string
+  name: string
+  value: string
+  negate: boolean
+  original?: XmlElement
+}
+
+export interface GpClientConfigPlistRow {
+  key: string
+  name: string
+  negate: boolean
+  keys: GpClientConfigPlistKeyRow[]
+  original?: XmlElement
+}
+
 export interface GpClientConfigGatewayRow {
   key: string
   name: string
