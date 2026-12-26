@@ -15,3 +15,8 @@
 .gpcfg-cutoff { display: flex; align-items: center; gap: 6px; margin: 4px 0 6px; color: #536470; }
 .gpcfg-cutoff label { display: inline-flex; align-items: center; gap: 6px; }
 .gpcfg-hint { margin-top: 5px; color: #74838e; font-size: 10px; }
+.gpauth-checks { display: flex; flex-wrap: wrap; gap: 16px; margin: 4px 0 6px; }
+.gpauth-check { display: inline-flex; align-items: center; gap: 5px; color: #263743; }
+.gpauth-lifetime { display: flex; align-items: center; gap: 6px; color: #536470; }
+.gpauth-lifetime .gpcfg-input { min-width: 100px; }
+.gpauth-lifetime .gpcfg-input[type='number'] { width: 90px; }

@@ -56,6 +56,7 @@ import {
   type GpClientConfigGatewayRow
 } from './gpShared'
 import { GpClientConfigGateways } from './GpClientConfigGateways'
+import { GpClientConfigAuthOverride } from './GpClientConfigAuthOverride'
 import './GlobalProtectGatewaysPage.css'
 
 const DEVICE_NAME = 'localhost.localdomain'
@@ -87,6 +88,11 @@ export interface PortalClientConfigRow {
   externalCutoffTime: string
   internalGateways: GpClientConfigGatewayRow[]
   externalGateways: GpClientConfigGatewayRow[]
+  authOverrideGenerateCookie: boolean
+  authOverrideAcceptCookie: boolean
+  authOverrideLifetimeUnit: 'days' | 'hours' | 'minutes'
+  authOverrideLifetimeValue: string
+  authOverrideCert: string
   saveUserCredentials: '0' | '1' | '2' | '3'
   portal2fa: boolean
   internalGateway2fa: boolean
@@ -227,6 +233,11 @@ function readClientConfig(entry: XmlElement): Pick<PortalEditor, 'clientConfigRo
           externalCutoffTime: gpReadText(gpChild(gpChild(child, 'gateways'), 'external'), 'cutoff-time') || '5',
           internalGateways: readClientConfigGatewayList(gpChild(child, 'gateways'), 'internal'),
           externalGateways: readClientConfigGatewayList(gpChild(child, 'gateways'), 'external'),
+          authOverrideGenerateCookie: gpReadBool(gpChild(child, 'authentication-override'), 'generate-cookie'),
+          authOverrideAcceptCookie: Boolean(gpChild(gpChild(child, 'authentication-override'), 'accept-cookie')),
+          authOverrideLifetimeUnit: (() => { const lifetime = gpChild(gpChild(gpChild(child, 'authentication-override'), 'accept-cookie'), 'cookie-lifetime'); if (gpChild(lifetime, 'lifetime-in-days')) return 'days'; if (gpChild(lifetime, 'lifetime-in-minutes')) return 'minutes'; return 'hours' })(),
+          authOverrideLifetimeValue: (() => { const lifetime = gpChild(gpChild(gpChild(child, 'authentication-override'), 'accept-cookie'), 'cookie-lifetime'); return gpReadText(lifetime, 'lifetime-in-days') || gpReadText(lifetime, 'lifetime-in-minutes') || gpReadText(lifetime, 'lifetime-in-hours') })(),
+          authOverrideCert: gpReadText(gpChild(child, 'authentication-override'), 'cookie-encrypt-decrypt-cert'),
           saveUserCredentials: (['0', '1', '2', '3'].includes(gpReadText(child, 'save-user-credentials')) ? gpReadText(child, 'save-user-credentials') : '1') as PortalClientConfigRow['saveUserCredentials'],
           portal2fa: gpReadBool(child, 'portal-2fa'),
           internalGateway2fa: gpReadBool(child, 'internal-gateway-2fa'),
@@ -284,6 +295,14 @@ export function validatePortalClientConfig(editor: PortalEditor, isEnglish: bool
     if (cutoff && (!/^\d+$/.test(cutoff) || Number(cutoff) < 0 || Number(cutoff) > 10)) {
       return isEnglish ? 'Gateway discovery cutoff time must be between 0 and 10 seconds.' : '网关发现超时必须在 0–10 秒之间。'
     }
+    const authLifetime = row.authOverrideLifetimeValue.trim()
+    if (row.authOverrideAcceptCookie && authLifetime) {
+      const max = row.authOverrideLifetimeUnit === 'days' ? 365 : row.authOverrideLifetimeUnit === 'minutes' ? 59 : 72
+      if (!/^\d+$/.test(authLifetime) || Number(authLifetime) < 1 || Number(authLifetime) > max) {
+        return isEnglish ? `Cookie lifetime must be between 1 and ${max} for the selected unit.` : `所选单位的 Cookie 有效期必须在 1–${max} 之间。`
+      }
+    }
+    if (row.authOverrideCert.trim().length > 255) return isEnglish ? 'Cookie encrypt/decrypt certificate can be up to 255 characters.' : 'Cookie 加解密证书最多 255 个字符。'
   }
   const overrideKey = editor.clientAgentOverrideKey.trim()
   if (overrideKey && overrideKey.length > 4) {
@@ -406,6 +425,23 @@ function applyClientConfig(entry: XmlElement, editor: PortalEditor): void {
       if (internal.children.length > 0) gateways.children.push(internal)
       gpRemoveChildren(item, 'gateways')
       if (gateways.children.length > 0) item.children.push(gateways)
+      const existingAuth = gpChild(item, 'authentication-override')
+      const auth = existingAuth ? cloneElement(existingAuth) : emptyElement('authentication-override')
+      gpSetBool(auth, 'generate-cookie', row.authOverrideGenerateCookie)
+      gpRemoveChildren(auth, 'accept-cookie')
+      if (row.authOverrideAcceptCookie) {
+        const accept = emptyElement('accept-cookie')
+        const lifetime = emptyElement('cookie-lifetime')
+        const value = row.authOverrideLifetimeValue.trim() || (row.authOverrideLifetimeUnit === 'days' ? '365' : row.authOverrideLifetimeUnit === 'minutes' ? '5' : '24')
+        const tag = row.authOverrideLifetimeUnit === 'days' ? 'lifetime-in-days' : row.authOverrideLifetimeUnit === 'minutes' ? 'lifetime-in-minutes' : 'lifetime-in-hours'
+        gpSetText(lifetime, tag, value)
+        accept.children.push(lifetime)
+        auth.children.push(accept)
+      }
+      gpRemoveChildren(auth, 'cookie-encrypt-decrypt-cert')
+      if (row.authOverrideCert.trim()) gpSetText(auth, 'cookie-encrypt-decrypt-cert', row.authOverrideCert.trim())
+      gpRemoveChildren(item, 'authentication-override')
+      if (row.authOverrideGenerateCookie || row.authOverrideAcceptCookie || row.authOverrideCert.trim() || existingAuth) item.children.push(auth)
       gpRemoveChildren(item, 'client-certificate')
       if (row.clientCertificateMode && row.clientCertificate.trim()) {
         const clientCertificate = emptyElement('client-certificate')
@@ -1026,6 +1062,7 @@ export function GlobalProtectPortalsPage(): JSX.Element {
   const [query, setQuery] = useState('')
   const [editor, setEditor] = useState<PortalEditor | null>(null)
   const [gatewaysKey, setGatewaysKey] = useState<string | null>(null)
+  const [authKey, setAuthKey] = useState<string | null>(null)
   const [dirty, setDirty] = useState(false)
   const [saving, setSaving] = useState(false)
   const [formError, setFormError] = useState('')
@@ -1153,7 +1190,7 @@ export function GlobalProtectPortalsPage(): JSX.Element {
 
   const addClientConfigRow = (): void => {
     if (!editor) return
-    updateEditor({ clientConfigRows: [...editor.clientConfigRows, { key: `client-config-${nextPortalRowKey('client-config')}`, name: '', os: 'Any', refreshConfig: true, internalHostIp: '', internalHostHostname: '', internalHostV6Ip: '', internalHostV6Hostname: '', mdmAddress: '', mdmPort: '443', thirdPartyVpnClients: '', externalCutoffTime: '5', internalGateways: [], externalGateways: [], clientCertificateMode: '', clientCertificate: '', saveUserCredentials: '1', portal2fa: false, internalGateway2fa: false, autoDiscoveryExternalGateway2fa: false, manualOnlyGateway2fa: false, sourceUser: '', certificateProfile: '' }] })
+    updateEditor({ clientConfigRows: [...editor.clientConfigRows, { key: `client-config-${nextPortalRowKey('client-config')}`, name: '', os: 'Any', refreshConfig: true, internalHostIp: '', internalHostHostname: '', internalHostV6Ip: '', internalHostV6Hostname: '', mdmAddress: '', mdmPort: '443', thirdPartyVpnClients: '', externalCutoffTime: '5', internalGateways: [], externalGateways: [], authOverrideGenerateCookie: false, authOverrideAcceptCookie: false, authOverrideLifetimeUnit: 'hours', authOverrideLifetimeValue: '', authOverrideCert: '', clientCertificateMode: '', clientCertificate: '', saveUserCredentials: '1', portal2fa: false, internalGateway2fa: false, autoDiscoveryExternalGateway2fa: false, manualOnlyGateway2fa: false, sourceUser: '', certificateProfile: '' }] })
   }
 
   const updateClientConfigRow = (key: string, patch: Partial<PortalClientConfigRow>): void => {
@@ -1342,6 +1379,7 @@ export function GlobalProtectPortalsPage(): JSX.Element {
   }
 
   const gatewaysRow = editor ? editor.clientConfigRows.find((row) => row.key === gatewaysKey) ?? null : null
+  const authRow = editor ? editor.clientConfigRows.find((row) => row.key === authKey) ?? null : null
 
   return (
     <div className="page gp-page">
@@ -1677,7 +1715,7 @@ export function GlobalProtectPortalsPage(): JSX.Element {
                         <td><Checkbox checked={row.manualOnlyGateway2fa} label="" onChange={(event) => updateClientConfigRow(row.key, { manualOnlyGateway2fa: event.target.checked })} /></td>
                         <td><TextInput value={row.sourceUser} spellCheck={false} placeholder="any" aria-label={isEnglish ? `Source user ${index + 1}` : `源用户 ${index + 1}`} onChange={(event) => updateClientConfigRow(row.key, { sourceUser: event.target.value })} /></td>
                         <td><TextInput value={row.certificateProfile} spellCheck={false} aria-label={isEnglish ? `Certificate profile ${index + 1}` : `证书配置文件 ${index + 1}`} onChange={(event) => updateClientConfigRow(row.key, { certificateProfile: event.target.value })} /></td>
-                        <td><div className="row-actions"><Button variant="secondary" size="sm" onClick={() => setGatewaysKey((current) => (current === row.key ? null : row.key))}>{isEnglish ? 'Gateways' : '网关'}</Button><IconButton label={isEnglish ? 'Remove client configuration' : '移除客户端配置'} tone="danger" onClick={() => removeClientConfigRow(row.key)}><Trash2 size={14} /></IconButton></div></td>
+                        <td><div className="row-actions"><Button variant="secondary" size="sm" onClick={() => { setAuthKey((current) => (current === row.key ? null : row.key)); setGatewaysKey(null) }}>{isEnglish ? 'Auth Override' : '认证覆盖'}</Button><Button variant="secondary" size="sm" onClick={() => { setGatewaysKey((current) => (current === row.key ? null : row.key)); setAuthKey(null) }}>{isEnglish ? 'Gateways' : '网关'}</Button><IconButton label={isEnglish ? 'Remove client configuration' : '移除客户端配置'} tone="danger" onClick={() => removeClientConfigRow(row.key)}><Trash2 size={14} /></IconButton></div></td>
                       </tr>
                     ))}
                   </tbody>
@@ -1692,6 +1730,18 @@ export function GlobalProtectPortalsPage(): JSX.Element {
                   isEnglish={isEnglish}
                   onChange={(patch) => updateClientConfigRow(gatewaysRow.key, patch)}
                   onClose={() => setGatewaysKey(null)}
+                />
+              ) : null}
+              {authRow ? (
+                <GpClientConfigAuthOverride
+                  authOverrideGenerateCookie={authRow.authOverrideGenerateCookie}
+                  authOverrideAcceptCookie={authRow.authOverrideAcceptCookie}
+                  authOverrideLifetimeUnit={authRow.authOverrideLifetimeUnit}
+                  authOverrideLifetimeValue={authRow.authOverrideLifetimeValue}
+                  authOverrideCert={authRow.authOverrideCert}
+                  isEnglish={isEnglish}
+                  onChange={(patch) => updateClientConfigRow(authRow.key, patch)}
+                  onClose={() => setAuthKey(null)}
                 />
               ) : null}
             </section>
