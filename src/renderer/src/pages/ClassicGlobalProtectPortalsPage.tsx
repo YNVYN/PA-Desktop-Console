@@ -20,6 +20,7 @@ import {
 } from '../lib/configSchema'
 import { GpClientConfigGateways } from './GpClientConfigGateways'
 import { GpClientConfigAuthOverride } from './GpClientConfigAuthOverride'
+import { GpClientConfigAgentUi } from './GpClientConfigAgentUi'
 import { useApp } from '../lib/app-context'
 import { messageOf, unwrap } from '../lib/api'
 import { uniqueCopyName } from '../lib/copyName'
@@ -135,6 +136,7 @@ export function ClassicGlobalProtectPortalsPage(): JSX.Element {
   const [editor, setEditor] = useState<PortalEditor | null>(null)
   const [gatewaysKey, setGatewaysKey] = useState<string | null>(null)
   const [authKey, setAuthKey] = useState<string | null>(null)
+  const [agentUiKey, setAgentUiKey] = useState<string | null>(null)
   const [activeTab, setActiveTab] = useState<PortalTab>('general')
   const [dataCheckTab, setDataCheckTab] = useState<'mac' | 'windows'>('mac')
   const [authSelection, setAuthSelection] = useState<number[]>([])
@@ -869,7 +871,7 @@ export function ClassicGlobalProtectPortalsPage(): JSX.Element {
 
   const addClientConfigRow = (): void => {
     if (!editor) return
-    updateEditor({ clientConfigRows: [...editor.clientConfigRows, { key: `client-config-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`, name: '', os: 'Any', refreshConfig: true, internalHostIp: '', internalHostHostname: '', internalHostV6Ip: '', internalHostV6Hostname: '', mdmAddress: '', mdmPort: '443', thirdPartyVpnClients: '', externalCutoffTime: '5', internalGateways: [], externalGateways: [], authOverrideGenerateCookie: false, authOverrideAcceptCookie: false, authOverrideLifetimeUnit: 'hours', authOverrideLifetimeValue: '', authOverrideCert: '', clientCertificateMode: '', clientCertificate: '', saveUserCredentials: '1', portal2fa: false, internalGateway2fa: false, autoDiscoveryExternalGateway2fa: false, manualOnlyGateway2fa: false, sourceUser: '', certificateProfile: '' }] })
+    updateEditor({ clientConfigRows: [...editor.clientConfigRows, { key: `client-config-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`, name: '', os: 'Any', refreshConfig: true, internalHostIp: '', internalHostHostname: '', internalHostV6Ip: '', internalHostV6Hostname: '', mdmAddress: '', mdmPort: '443', thirdPartyVpnClients: '', externalCutoffTime: '5', internalGateways: [], externalGateways: [], authOverrideGenerateCookie: false, authOverrideAcceptCookie: false, authOverrideLifetimeUnit: 'hours', authOverrideLifetimeValue: '', authOverrideCert: '', agentUiPasscodeSet: false, agentUiPasscode: '', agentUiPasscodeClear: false, agentUiUninstallPasswordSet: false, agentUiUninstallPassword: '', agentUiUninstallPasswordClear: false, agentUiOverrideTimeout: '', agentUiMaxOverrides: '', agentUiWelcomePage: '', clientCertificateMode: '', clientCertificate: '', saveUserCredentials: '1', portal2fa: false, internalGateway2fa: false, autoDiscoveryExternalGateway2fa: false, manualOnlyGateway2fa: false, sourceUser: '', certificateProfile: '' }] })
   }
 
   const updateClientConfigRow = (key: string, patch: Partial<PortalClientConfigRow>): void => {
@@ -884,6 +886,7 @@ export function ClassicGlobalProtectPortalsPage(): JSX.Element {
 
   const gatewaysRow = editor ? editor.clientConfigRows.find((row) => row.key === gatewaysKey) ?? null : null
   const authRow = editor ? editor.clientConfigRows.find((row) => row.key === authKey) ?? null : null
+  const agentUiRow = editor ? editor.clientConfigRows.find((row) => row.key === agentUiKey) ?? null : null
 
   const agentTab = editor ? (
     <>
@@ -964,7 +967,7 @@ export function ClassicGlobalProtectPortalsPage(): JSX.Element {
                         <td><input id={`cw-gp-portal-clientcfg-manual2fa-${index}`} type="checkbox" checked={row.manualOnlyGateway2fa} onChange={(event) => updateClientConfigRow(row.key, { manualOnlyGateway2fa: event.target.checked })} /></td>
                         <td><input id={`cw-gp-portal-clientcfg-source-${index}`} className="cwui-input" value={row.sourceUser} spellCheck={false} placeholder="any" onChange={(event) => updateClientConfigRow(row.key, { sourceUser: event.target.value })} /></td>
                         <td><input id={`cw-gp-portal-clientcfg-certprofile-${index}`} className="cwui-input" value={row.certificateProfile} spellCheck={false} onChange={(event) => updateClientConfigRow(row.key, { certificateProfile: event.target.value })} /></td>
-                        <td><button type="button" className="cwui-btn" onClick={() => { setAuthKey((current) => (current === row.key ? null : row.key)); setGatewaysKey(null) }}>{isEnglish ? 'Auth Override' : '认证覆盖'}</button> <button type="button" className="cwui-btn" onClick={() => { setGatewaysKey((current) => (current === row.key ? null : row.key)); setAuthKey(null) }}>{isEnglish ? 'Gateways' : '网关'}</button> <button type="button" className="cwui-btn" onClick={() => removeClientConfigRow(row.key)}>{isEnglish ? 'Remove' : '移除'}</button></td>
+                        <td><button type="button" className="cwui-btn" onClick={() => { setAgentUiKey((current) => (current === row.key ? null : row.key)); setGatewaysKey(null); setAuthKey(null) }}>{isEnglish ? 'Agent UI' : 'Agent 界面'}</button> <button type="button" className="cwui-btn" onClick={() => { setAuthKey((current) => (current === row.key ? null : row.key)); setGatewaysKey(null); setAgentUiKey(null) }}>{isEnglish ? 'Auth Override' : '认证覆盖'}</button> <button type="button" className="cwui-btn" onClick={() => { setGatewaysKey((current) => (current === row.key ? null : row.key)); setAuthKey(null); setAgentUiKey(null) }}>{isEnglish ? 'Gateways' : '网关'}</button> <button type="button" className="cwui-btn" onClick={() => removeClientConfigRow(row.key)}>{isEnglish ? 'Remove' : '移除'}</button></td>
                       </tr>
                     ))}
                   </tbody>
@@ -991,6 +994,21 @@ export function ClassicGlobalProtectPortalsPage(): JSX.Element {
                 isEnglish={isEnglish}
                 onChange={(patch) => updateClientConfigRow(authRow.key, patch)}
                 onClose={() => setAuthKey(null)}
+              />
+            ) : null}
+            {agentUiRow ? (
+              <GpClientConfigAgentUi
+                agentUiPasscodeSet={agentUiRow.agentUiPasscodeSet}
+                agentUiPasscode={agentUiRow.agentUiPasscode}
+                agentUiPasscodeClear={agentUiRow.agentUiPasscodeClear}
+                agentUiUninstallPasswordSet={agentUiRow.agentUiUninstallPasswordSet}
+                agentUiUninstallPassword={agentUiRow.agentUiUninstallPassword}
+                agentUiUninstallPasswordClear={agentUiRow.agentUiUninstallPasswordClear}
+                agentUiOverrideTimeout={agentUiRow.agentUiOverrideTimeout}
+                agentUiMaxOverrides={agentUiRow.agentUiMaxOverrides}
+                isEnglish={isEnglish}
+                onChange={(patch) => updateClientConfigRow(agentUiRow.key, patch)}
+                onClose={() => setAgentUiKey(null)}
               />
             ) : null}
             <div><button type="button" className="cwui-btn" onClick={addClientConfigRow}>{isEnglish ? 'Add Client Configuration' : '添加客户端配置'}</button></div>

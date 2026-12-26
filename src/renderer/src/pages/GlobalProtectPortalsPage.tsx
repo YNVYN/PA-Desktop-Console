@@ -57,6 +57,7 @@ import {
 } from './gpShared'
 import { GpClientConfigGateways } from './GpClientConfigGateways'
 import { GpClientConfigAuthOverride } from './GpClientConfigAuthOverride'
+import { GpClientConfigAgentUi } from './GpClientConfigAgentUi'
 import './GlobalProtectGatewaysPage.css'
 
 const DEVICE_NAME = 'localhost.localdomain'
@@ -93,6 +94,15 @@ export interface PortalClientConfigRow {
   authOverrideLifetimeUnit: 'days' | 'hours' | 'minutes'
   authOverrideLifetimeValue: string
   authOverrideCert: string
+  agentUiPasscodeSet: boolean
+  agentUiPasscode: string
+  agentUiPasscodeClear: boolean
+  agentUiUninstallPasswordSet: boolean
+  agentUiUninstallPassword: string
+  agentUiUninstallPasswordClear: boolean
+  agentUiOverrideTimeout: string
+  agentUiMaxOverrides: string
+  agentUiWelcomePage: string
   saveUserCredentials: '0' | '1' | '2' | '3'
   portal2fa: boolean
   internalGateway2fa: boolean
@@ -238,6 +248,15 @@ function readClientConfig(entry: XmlElement): Pick<PortalEditor, 'clientConfigRo
           authOverrideLifetimeUnit: (() => { const lifetime = gpChild(gpChild(gpChild(child, 'authentication-override'), 'accept-cookie'), 'cookie-lifetime'); if (gpChild(lifetime, 'lifetime-in-days')) return 'days'; if (gpChild(lifetime, 'lifetime-in-minutes')) return 'minutes'; return 'hours' })(),
           authOverrideLifetimeValue: (() => { const lifetime = gpChild(gpChild(gpChild(child, 'authentication-override'), 'accept-cookie'), 'cookie-lifetime'); return gpReadText(lifetime, 'lifetime-in-days') || gpReadText(lifetime, 'lifetime-in-minutes') || gpReadText(lifetime, 'lifetime-in-hours') })(),
           authOverrideCert: gpReadText(gpChild(child, 'authentication-override'), 'cookie-encrypt-decrypt-cert'),
+          agentUiPasscodeSet: Boolean(gpReadText(gpChild(child, 'agent-ui'), 'passcode')),
+          agentUiPasscode: '',
+          agentUiPasscodeClear: false,
+          agentUiUninstallPasswordSet: Boolean(gpReadText(gpChild(child, 'agent-ui'), 'uninstall-password')),
+          agentUiUninstallPassword: '',
+          agentUiUninstallPasswordClear: false,
+          agentUiOverrideTimeout: gpReadText(gpChild(child, 'agent-ui'), 'agent-user-override-timeout'),
+          agentUiMaxOverrides: gpReadText(gpChild(child, 'agent-ui'), 'max-agent-user-overrides'),
+          agentUiWelcomePage: gpReadText(gpChild(gpChild(child, 'agent-ui'), 'welcome-page'), 'page'),
           saveUserCredentials: (['0', '1', '2', '3'].includes(gpReadText(child, 'save-user-credentials')) ? gpReadText(child, 'save-user-credentials') : '1') as PortalClientConfigRow['saveUserCredentials'],
           portal2fa: gpReadBool(child, 'portal-2fa'),
           internalGateway2fa: gpReadBool(child, 'internal-gateway-2fa'),
@@ -303,6 +322,15 @@ export function validatePortalClientConfig(editor: PortalEditor, isEnglish: bool
       }
     }
     if (row.authOverrideCert.trim().length > 255) return isEnglish ? 'Cookie encrypt/decrypt certificate can be up to 255 characters.' : 'Cookie 加解密证书最多 255 个字符。'
+    const passcode = row.agentUiPasscode.trim()
+    if (!row.agentUiPasscodeClear && passcode && (passcode.length < 6 || passcode.length > 64)) return isEnglish ? 'Agent override passcode must be 6–64 characters.' : 'Agent 覆盖密码长度需为 6–64 个字符。'
+    const uninstallPassword = row.agentUiUninstallPassword.trim()
+    if (!row.agentUiUninstallPasswordClear && uninstallPassword && (uninstallPassword.length < 6 || uninstallPassword.length > 32)) return isEnglish ? 'Agent uninstall password must be 6–32 characters.' : 'Agent 卸载密码长度需为 6–32 个字符。'
+    const overrideTimeout = row.agentUiOverrideTimeout.trim()
+    if (overrideTimeout && (!/^\d+$/.test(overrideTimeout) || Number(overrideTimeout) < 0)) return isEnglish ? 'Agent user override duration must be a non-negative integer.' : 'Agent 用户覆盖时长必须是非负整数。'
+    const maxOverrides = row.agentUiMaxOverrides.trim()
+    if (maxOverrides && (!/^\d+$/.test(maxOverrides) || Number(maxOverrides) < 0)) return isEnglish ? 'Maximum agent user overrides must be a non-negative integer.' : 'Agent 最大用户覆盖次数必须是非负整数。'
+    if (row.agentUiWelcomePage.trim().length > 63) return isEnglish ? 'Agent welcome page can be up to 63 characters.' : 'Agent 欢迎页路径最多 63 个字符。'
   }
   const overrideKey = editor.clientAgentOverrideKey.trim()
   if (overrideKey && overrideKey.length > 4) {
@@ -442,6 +470,24 @@ function applyClientConfig(entry: XmlElement, editor: PortalEditor): void {
       if (row.authOverrideCert.trim()) gpSetText(auth, 'cookie-encrypt-decrypt-cert', row.authOverrideCert.trim())
       gpRemoveChildren(item, 'authentication-override')
       if (row.authOverrideGenerateCookie || row.authOverrideAcceptCookie || row.authOverrideCert.trim() || existingAuth) item.children.push(auth)
+      const existingAgentUi = gpChild(item, 'agent-ui')
+      const agentUi = existingAgentUi ? cloneElement(existingAgentUi) : emptyElement('agent-ui')
+      if (row.agentUiPasscodeClear) gpRemoveChildren(agentUi, 'passcode')
+      else if (row.agentUiPasscode.trim()) gpSetText(agentUi, 'passcode', row.agentUiPasscode.trim())
+      if (row.agentUiUninstallPasswordClear) gpRemoveChildren(agentUi, 'uninstall-password')
+      else if (row.agentUiUninstallPassword.trim()) gpSetText(agentUi, 'uninstall-password', row.agentUiUninstallPassword.trim())
+      gpRemoveChildren(agentUi, 'agent-user-override-timeout')
+      if (row.agentUiOverrideTimeout.trim()) gpSetText(agentUi, 'agent-user-override-timeout', row.agentUiOverrideTimeout.trim())
+      gpRemoveChildren(agentUi, 'max-agent-user-overrides')
+      if (row.agentUiMaxOverrides.trim()) gpSetText(agentUi, 'max-agent-user-overrides', row.agentUiMaxOverrides.trim())
+      gpRemoveChildren(agentUi, 'welcome-page')
+      if (row.agentUiWelcomePage.trim()) {
+        const welcomePage = emptyElement('welcome-page')
+        gpSetText(welcomePage, 'page', row.agentUiWelcomePage.trim())
+        agentUi.children.push(welcomePage)
+      }
+      gpRemoveChildren(item, 'agent-ui')
+      if (agentUi.children.length > 0) item.children.push(agentUi)
       gpRemoveChildren(item, 'client-certificate')
       if (row.clientCertificateMode && row.clientCertificate.trim()) {
         const clientCertificate = emptyElement('client-certificate')
@@ -1063,6 +1109,7 @@ export function GlobalProtectPortalsPage(): JSX.Element {
   const [editor, setEditor] = useState<PortalEditor | null>(null)
   const [gatewaysKey, setGatewaysKey] = useState<string | null>(null)
   const [authKey, setAuthKey] = useState<string | null>(null)
+  const [agentUiKey, setAgentUiKey] = useState<string | null>(null)
   const [dirty, setDirty] = useState(false)
   const [saving, setSaving] = useState(false)
   const [formError, setFormError] = useState('')
@@ -1190,7 +1237,7 @@ export function GlobalProtectPortalsPage(): JSX.Element {
 
   const addClientConfigRow = (): void => {
     if (!editor) return
-    updateEditor({ clientConfigRows: [...editor.clientConfigRows, { key: `client-config-${nextPortalRowKey('client-config')}`, name: '', os: 'Any', refreshConfig: true, internalHostIp: '', internalHostHostname: '', internalHostV6Ip: '', internalHostV6Hostname: '', mdmAddress: '', mdmPort: '443', thirdPartyVpnClients: '', externalCutoffTime: '5', internalGateways: [], externalGateways: [], authOverrideGenerateCookie: false, authOverrideAcceptCookie: false, authOverrideLifetimeUnit: 'hours', authOverrideLifetimeValue: '', authOverrideCert: '', clientCertificateMode: '', clientCertificate: '', saveUserCredentials: '1', portal2fa: false, internalGateway2fa: false, autoDiscoveryExternalGateway2fa: false, manualOnlyGateway2fa: false, sourceUser: '', certificateProfile: '' }] })
+    updateEditor({ clientConfigRows: [...editor.clientConfigRows, { key: `client-config-${nextPortalRowKey('client-config')}`, name: '', os: 'Any', refreshConfig: true, internalHostIp: '', internalHostHostname: '', internalHostV6Ip: '', internalHostV6Hostname: '', mdmAddress: '', mdmPort: '443', thirdPartyVpnClients: '', externalCutoffTime: '5', internalGateways: [], externalGateways: [], authOverrideGenerateCookie: false, authOverrideAcceptCookie: false, authOverrideLifetimeUnit: 'hours', authOverrideLifetimeValue: '', authOverrideCert: '', agentUiPasscodeSet: false, agentUiPasscode: '', agentUiPasscodeClear: false, agentUiUninstallPasswordSet: false, agentUiUninstallPassword: '', agentUiUninstallPasswordClear: false, agentUiOverrideTimeout: '', agentUiMaxOverrides: '', agentUiWelcomePage: '', clientCertificateMode: '', clientCertificate: '', saveUserCredentials: '1', portal2fa: false, internalGateway2fa: false, autoDiscoveryExternalGateway2fa: false, manualOnlyGateway2fa: false, sourceUser: '', certificateProfile: '' }] })
   }
 
   const updateClientConfigRow = (key: string, patch: Partial<PortalClientConfigRow>): void => {
@@ -1380,6 +1427,7 @@ export function GlobalProtectPortalsPage(): JSX.Element {
 
   const gatewaysRow = editor ? editor.clientConfigRows.find((row) => row.key === gatewaysKey) ?? null : null
   const authRow = editor ? editor.clientConfigRows.find((row) => row.key === authKey) ?? null : null
+  const agentUiRow = editor ? editor.clientConfigRows.find((row) => row.key === agentUiKey) ?? null : null
 
   return (
     <div className="page gp-page">
@@ -1715,7 +1763,7 @@ export function GlobalProtectPortalsPage(): JSX.Element {
                         <td><Checkbox checked={row.manualOnlyGateway2fa} label="" onChange={(event) => updateClientConfigRow(row.key, { manualOnlyGateway2fa: event.target.checked })} /></td>
                         <td><TextInput value={row.sourceUser} spellCheck={false} placeholder="any" aria-label={isEnglish ? `Source user ${index + 1}` : `源用户 ${index + 1}`} onChange={(event) => updateClientConfigRow(row.key, { sourceUser: event.target.value })} /></td>
                         <td><TextInput value={row.certificateProfile} spellCheck={false} aria-label={isEnglish ? `Certificate profile ${index + 1}` : `证书配置文件 ${index + 1}`} onChange={(event) => updateClientConfigRow(row.key, { certificateProfile: event.target.value })} /></td>
-                        <td><div className="row-actions"><Button variant="secondary" size="sm" onClick={() => { setAuthKey((current) => (current === row.key ? null : row.key)); setGatewaysKey(null) }}>{isEnglish ? 'Auth Override' : '认证覆盖'}</Button><Button variant="secondary" size="sm" onClick={() => { setGatewaysKey((current) => (current === row.key ? null : row.key)); setAuthKey(null) }}>{isEnglish ? 'Gateways' : '网关'}</Button><IconButton label={isEnglish ? 'Remove client configuration' : '移除客户端配置'} tone="danger" onClick={() => removeClientConfigRow(row.key)}><Trash2 size={14} /></IconButton></div></td>
+                        <td><div className="row-actions"><Button variant="secondary" size="sm" onClick={() => { setAgentUiKey((current) => (current === row.key ? null : row.key)); setGatewaysKey(null); setAuthKey(null) }}>{isEnglish ? 'Agent UI' : 'Agent 界面'}</Button><Button variant="secondary" size="sm" onClick={() => { setAuthKey((current) => (current === row.key ? null : row.key)); setGatewaysKey(null); setAgentUiKey(null) }}>{isEnglish ? 'Auth Override' : '认证覆盖'}</Button><Button variant="secondary" size="sm" onClick={() => { setGatewaysKey((current) => (current === row.key ? null : row.key)); setAuthKey(null); setAgentUiKey(null) }}>{isEnglish ? 'Gateways' : '网关'}</Button><IconButton label={isEnglish ? 'Remove client configuration' : '移除客户端配置'} tone="danger" onClick={() => removeClientConfigRow(row.key)}><Trash2 size={14} /></IconButton></div></td>
                       </tr>
                     ))}
                   </tbody>
@@ -1742,6 +1790,21 @@ export function GlobalProtectPortalsPage(): JSX.Element {
                   isEnglish={isEnglish}
                   onChange={(patch) => updateClientConfigRow(authRow.key, patch)}
                   onClose={() => setAuthKey(null)}
+                />
+              ) : null}
+              {agentUiRow ? (
+                <GpClientConfigAgentUi
+                  agentUiPasscodeSet={agentUiRow.agentUiPasscodeSet}
+                  agentUiPasscode={agentUiRow.agentUiPasscode}
+                  agentUiPasscodeClear={agentUiRow.agentUiPasscodeClear}
+                  agentUiUninstallPasswordSet={agentUiRow.agentUiUninstallPasswordSet}
+                  agentUiUninstallPassword={agentUiRow.agentUiUninstallPassword}
+                  agentUiUninstallPasswordClear={agentUiRow.agentUiUninstallPasswordClear}
+                  agentUiOverrideTimeout={agentUiRow.agentUiOverrideTimeout}
+                  agentUiMaxOverrides={agentUiRow.agentUiMaxOverrides}
+                  isEnglish={isEnglish}
+                  onChange={(patch) => updateClientConfigRow(agentUiRow.key, patch)}
+                  onClose={() => setAgentUiKey(null)}
                 />
               ) : null}
             </section>
