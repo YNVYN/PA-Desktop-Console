@@ -125,6 +125,7 @@ export interface PortalClientConfigRow {
   hipLinuxProcesses: string
   hipExclusionCategories: GpClientConfigHipExclusionCategoryRow[]
   gpAppConfigs: GpClientConfigAppConfigRow[]
+  machineAccountWithSerial: '' | 'no' | 'yes'
   saveUserCredentials: '0' | '1' | '2' | '3'
   portal2fa: boolean
   internalGateway2fa: boolean
@@ -395,6 +396,7 @@ function readClientConfig(entry: XmlElement): Pick<PortalEditor, 'clientConfigRo
           hipLinuxProcesses: gpJoinMembers(gpChild(gpChild(gpChild(child, 'hip-collection'), 'custom-checks'), 'linux'), 'process-list'),
           hipExclusionCategories: (gpChild(gpChild(gpChild(child, 'hip-collection'), 'exclusion'), 'category')?.children ?? []).filter((entry) => entry.tag === 'entry' && Boolean(entry.attributes.name)).map((entry) => ({ key: nextPortalRowKey('hip-exclusion-category'), name: entry.attributes.name ?? '', vendors: (gpChild(entry, 'vendor')?.children ?? []).filter((vendor) => vendor.tag === 'entry' && Boolean(vendor.attributes.name)).map((vendor) => ({ key: nextPortalRowKey('hip-exclusion-vendor'), name: vendor.attributes.name ?? '', products: gpJoinMembers(vendor, 'product'), original: cloneElement(vendor) })), original: cloneElement(entry) })),
           gpAppConfigs: (gpChild(gpChild(child, 'gp-app-config'), 'config')?.children ?? []).filter((entry) => entry.tag === 'entry' && Boolean(entry.attributes.name)).map((entry) => ({ key: nextPortalRowKey('gp-app-config'), name: entry.attributes.name ?? '', values: gpJoinMembers(entry, 'value'), original: cloneElement(entry) })),
+          machineAccountWithSerial: (() => { const serial = gpChild(child, 'machine-account-exists-with-serialno'); if (!serial) return ''; if (gpChild(serial, 'yes')) return 'yes'; if (gpChild(serial, 'no')) return 'no'; return '' })(),
           saveUserCredentials: (['0', '1', '2', '3'].includes(gpReadText(child, 'save-user-credentials')) ? gpReadText(child, 'save-user-credentials') : '1') as PortalClientConfigRow['saveUserCredentials'],
           portal2fa: gpReadBool(child, 'portal-2fa'),
           internalGateway2fa: gpReadBool(child, 'internal-gateway-2fa'),
@@ -762,6 +764,12 @@ function applyClientConfig(entry: XmlElement, editor: PortalEditor): void {
         }
         gpRemoveChildren(item, 'gp-app-config')
         if (appConfig.children.length > 0) item.children.push(appConfig)
+      }
+      gpRemoveChildren(item, 'machine-account-exists-with-serialno')
+      if (row.machineAccountWithSerial) {
+        const serial = emptyElement('machine-account-exists-with-serialno')
+        serial.children.push(emptyElement(row.machineAccountWithSerial))
+        item.children.push(serial)
       }
       gpRemoveChildren(item, 'client-certificate')
       if (row.clientCertificateMode && row.clientCertificate.trim()) {
@@ -1518,7 +1526,7 @@ export function GlobalProtectPortalsPage(): JSX.Element {
 
   const addClientConfigRow = (): void => {
     if (!editor) return
-    updateEditor({ clientConfigRows: [...editor.clientConfigRows, { key: `client-config-${nextPortalRowKey('client-config')}`, name: '', os: 'Any', refreshConfig: true, internalHostIp: '', internalHostHostname: '', internalHostV6Ip: '', internalHostV6Hostname: '', mdmAddress: '', mdmPort: '443', thirdPartyVpnClients: '', externalCutoffTime: '5', internalGateways: [], externalGateways: [], authOverrideGenerateCookie: false, authOverrideAcceptCookie: false, authOverrideLifetimeUnit: 'hours', authOverrideLifetimeValue: '', authOverrideCert: '', agentUiPasscodeSet: false, agentUiPasscode: '', agentUiPasscodeClear: false, agentUiUninstallPasswordSet: false, agentUiUninstallPassword: '', agentUiUninstallPasswordClear: false, agentUiOverrideTimeout: '', agentUiMaxOverrides: '', agentUiWelcomePage: '', customRegistryKeys: [], customPlists: [], hipCollectData: true, hipMaxWaitTime: '20', hipCertProfile: '', hipWinRegistryKeys: [], hipMacPlists: [], hipWinProcesses: '', hipMacProcesses: '', hipLinuxProcesses: '', hipExclusionCategories: [], gpAppConfigs: [], clientCertificateMode: '', clientCertificate: '', saveUserCredentials: '1', portal2fa: false, internalGateway2fa: false, autoDiscoveryExternalGateway2fa: false, manualOnlyGateway2fa: false, sourceUser: '', certificateProfile: '' }] })
+    updateEditor({ clientConfigRows: [...editor.clientConfigRows, { key: `client-config-${nextPortalRowKey('client-config')}`, name: '', os: 'Any', refreshConfig: true, internalHostIp: '', internalHostHostname: '', internalHostV6Ip: '', internalHostV6Hostname: '', mdmAddress: '', mdmPort: '443', thirdPartyVpnClients: '', externalCutoffTime: '5', internalGateways: [], externalGateways: [], authOverrideGenerateCookie: false, authOverrideAcceptCookie: false, authOverrideLifetimeUnit: 'hours', authOverrideLifetimeValue: '', authOverrideCert: '', agentUiPasscodeSet: false, agentUiPasscode: '', agentUiPasscodeClear: false, agentUiUninstallPasswordSet: false, agentUiUninstallPassword: '', agentUiUninstallPasswordClear: false, agentUiOverrideTimeout: '', agentUiMaxOverrides: '', agentUiWelcomePage: '', customRegistryKeys: [], customPlists: [], hipCollectData: true, hipMaxWaitTime: '20', hipCertProfile: '', hipWinRegistryKeys: [], hipMacPlists: [], hipWinProcesses: '', hipMacProcesses: '', hipLinuxProcesses: '', hipExclusionCategories: [], gpAppConfigs: [], machineAccountWithSerial: '', clientCertificateMode: '', clientCertificate: '', saveUserCredentials: '1', portal2fa: false, internalGateway2fa: false, autoDiscoveryExternalGateway2fa: false, manualOnlyGateway2fa: false, sourceUser: '', certificateProfile: '' }] })
   }
 
   const updateClientConfigRow = (key: string, patch: Partial<PortalClientConfigRow>): void => {
@@ -2011,7 +2019,7 @@ export function GlobalProtectPortalsPage(): JSX.Element {
               ) : (
                 <div className="gp-agent-root-table-wrap">
                 <table className="gp-agent-root-table">
-                  <thead><tr><th>{isEnglish ? 'Name' : '名称'}</th><th>OS</th><th>{isEnglish ? 'Refresh Config' : '刷新配置'}</th><th>{isEnglish ? 'Internal Host IP' : '内部主机 IP'}</th><th>{isEnglish ? 'Internal Host Hostname' : '内部主机 Hostname'}</th><th>{isEnglish ? 'Internal Host IPv6' : '内部主机 IPv6'}</th><th>{isEnglish ? 'Internal Host Hostname IPv6' : '内部主机 Hostname IPv6'}</th><th>{isEnglish ? 'MDM Address' : 'MDM 地址'}</th><th>{isEnglish ? 'MDM Port' : 'MDM 端口'}</th><th>{isEnglish ? 'Third-Party VPN Clients' : '第三方 VPN 客户端'}</th><th>{isEnglish ? 'Client Certificate Type' : '客户端证书类型'}</th><th>{isEnglish ? 'Client Certificate' : '客户端证书'}</th><th>{isEnglish ? 'Save Credentials' : '凭据保存'}</th><th>{isEnglish ? 'Portal 2FA' : '门户 2FA'}</th><th>{isEnglish ? 'Internal Gateway 2FA' : '内部网关 2FA'}</th><th>{isEnglish ? 'Auto Discovery 2FA' : '自动发现 2FA'}</th><th>{isEnglish ? 'Manual Only 2FA' : '仅手动 2FA'}</th><th>{isEnglish ? 'Source User' : '源用户'}</th><th>{isEnglish ? 'Certificate Profile' : '证书配置文件'}</th><th /></tr></thead>
+                  <thead><tr><th>{isEnglish ? 'Name' : '名称'}</th><th>OS</th><th>{isEnglish ? 'Refresh Config' : '刷新配置'}</th><th>{isEnglish ? 'Internal Host IP' : '内部主机 IP'}</th><th>{isEnglish ? 'Internal Host Hostname' : '内部主机 Hostname'}</th><th>{isEnglish ? 'Internal Host IPv6' : '内部主机 IPv6'}</th><th>{isEnglish ? 'Internal Host Hostname IPv6' : '内部主机 Hostname IPv6'}</th><th>{isEnglish ? 'MDM Address' : 'MDM 地址'}</th><th>{isEnglish ? 'MDM Port' : 'MDM 端口'}</th><th>{isEnglish ? 'Third-Party VPN Clients' : '第三方 VPN 客户端'}</th><th>{isEnglish ? 'Client Certificate Type' : '客户端证书类型'}</th><th>{isEnglish ? 'Client Certificate' : '客户端证书'}</th><th>{isEnglish ? 'Save Credentials' : '凭据保存'}</th><th>{isEnglish ? 'Portal 2FA' : '门户 2FA'}</th><th>{isEnglish ? 'Internal Gateway 2FA' : '内部网关 2FA'}</th><th>{isEnglish ? 'Auto Discovery 2FA' : '自动发现 2FA'}</th><th>{isEnglish ? 'Manual Only 2FA' : '仅手动 2FA'}</th><th>{isEnglish ? 'Source User' : '源用户'}</th><th>{isEnglish ? 'Certificate Profile' : '证书配置文件'}</th><th>{isEnglish ? 'Machine Account w/ Serial' : '按序列号检查机器账户'}</th><th /></tr></thead>
                   <tbody>
                     {editor.clientConfigRows.map((row, index) => (
                       <tr key={row.key}>
@@ -2047,6 +2055,11 @@ export function GlobalProtectPortalsPage(): JSX.Element {
                         <td><Checkbox checked={row.manualOnlyGateway2fa} label="" onChange={(event) => updateClientConfigRow(row.key, { manualOnlyGateway2fa: event.target.checked })} /></td>
                         <td><TextInput value={row.sourceUser} spellCheck={false} placeholder="any" aria-label={isEnglish ? `Source user ${index + 1}` : `源用户 ${index + 1}`} onChange={(event) => updateClientConfigRow(row.key, { sourceUser: event.target.value })} /></td>
                         <td><TextInput value={row.certificateProfile} spellCheck={false} aria-label={isEnglish ? `Certificate profile ${index + 1}` : `证书配置文件 ${index + 1}`} onChange={(event) => updateClientConfigRow(row.key, { certificateProfile: event.target.value })} /></td>
+                        <td><SelectInput value={row.machineAccountWithSerial} aria-label={isEnglish ? `Machine account with serial ${index + 1}` : `按序列号检查机器账户 ${index + 1}`} onChange={(event) => updateClientConfigRow(row.key, { machineAccountWithSerial: event.target.value as PortalClientConfigRow['machineAccountWithSerial'] })}>
+                          <option value="">{isEnglish ? 'None' : '无'}</option>
+                          <option value="no">{isEnglish ? 'No' : '否'}</option>
+                          <option value="yes">{isEnglish ? 'Yes' : '是'}</option>
+                        </SelectInput></td>
                         <td><div className="row-actions"><Button variant="secondary" size="sm" onClick={() => { setAgentUiKey((current) => (current === row.key ? null : row.key)); setGatewaysKey(null); setAuthKey(null); setCustomChecksKey(null); setHipCollectionKey(null); setAppConfigKey(null) }}>{isEnglish ? 'Agent UI' : 'Agent 界面'}</Button><Button variant="secondary" size="sm" onClick={() => { setAuthKey((current) => (current === row.key ? null : row.key)); setGatewaysKey(null); setAgentUiKey(null); setCustomChecksKey(null); setHipCollectionKey(null); setAppConfigKey(null) }}>{isEnglish ? 'Auth Override' : '认证覆盖'}</Button><Button variant="secondary" size="sm" onClick={() => { setGatewaysKey((current) => (current === row.key ? null : row.key)); setAuthKey(null); setAgentUiKey(null); setCustomChecksKey(null); setHipCollectionKey(null); setAppConfigKey(null) }}>{isEnglish ? 'Gateways' : '网关'}</Button><Button variant="secondary" size="sm" onClick={() => { setCustomChecksKey((current) => (current === row.key ? null : row.key)); setGatewaysKey(null); setAuthKey(null); setAgentUiKey(null); setHipCollectionKey(null); setAppConfigKey(null) }}>{isEnglish ? 'Custom Checks' : '自定义检查'}</Button><Button variant="secondary" size="sm" onClick={() => { setHipCollectionKey((current) => (current === row.key ? null : row.key)); setGatewaysKey(null); setAuthKey(null); setAgentUiKey(null); setCustomChecksKey(null); setAppConfigKey(null) }}>{isEnglish ? 'HIP Collection' : 'HIP 数据收集'}</Button><Button variant="secondary" size="sm" onClick={() => { setAppConfigKey((current) => (current === row.key ? null : row.key)); setGatewaysKey(null); setAuthKey(null); setAgentUiKey(null); setCustomChecksKey(null); setHipCollectionKey(null) }}>{isEnglish ? 'GP App Config' : 'GP 应用配置'}</Button><IconButton label={isEnglish ? 'Remove client configuration' : '移除客户端配置'} tone="danger" onClick={() => removeClientConfigRow(row.key)}><Trash2 size={14} /></IconButton></div></td>
                       </tr>
                     ))}

@@ -6,6 +6,7 @@
 - Classic mode gains dedicated IKE Crypto and IPSec Crypto pages using the real WebUI list columns and dialog structure: ordered multi-value lists with Add/Delete/Move Up/Move Down, Timer fields, ESP/AH mode switching, and the real names/layout for the profile lists.
 
 ### Changed
+- GP portal Client Configurations now edit the machine-account-exists-with-serialno yes/no option.
 - GP portal Client Configurations now edit GP App Config key/value entries.
 - GP portal Client Configurations now edit HIP exclusion categories with vendors and products.
 - GP portal Client Configurations now edit HIP custom checks (Windows registry keys/values, macOS plists/keys, and Windows/macOS/Linux process lists).
