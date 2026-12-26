@@ -14,6 +14,7 @@ interface MultiSelectProps {
   invalid?: boolean
   emptyText?: string
   maxVisible?: number
+  ariaLabel?: string
 }
 
 export function MultiSelect({
@@ -26,7 +27,8 @@ export function MultiSelect({
   disabled = false,
   invalid = false,
   emptyText = '没有可选项',
-  maxVisible = 80
+  maxVisible = 80,
+  ariaLabel
 }: MultiSelectProps): JSX.Element {
   const [open, setOpen] = useState(false)
   const [query, setQuery] = useState('')
@@ -129,6 +131,7 @@ export function MultiSelect({
         ))}
         <input
           ref={inputRef}
+          aria-label={ariaLabel}
           value={query}
           disabled={disabled}
           placeholder={value.length === 0 ? placeholder : allowCustom ? '继续输入...' : '继续选择...'}

@@ -579,7 +579,7 @@ export function GpTunnelConfigEditor({ rows, onChange, isEnglish, regionOptions 
                 <TextInput value={row.name} maxLength={31} spellCheck={false} autoComplete="off" placeholder={isEnglish ? 'for example GP-Users' : '例如 GP-Users'} aria-label={isEnglish ? `Tunnel config name ${index + 1}` : `隧道配置名称 ${index + 1}`} onChange={(event) => updateRow(index, { name: event.target.value })} />
               </Field>
               <Field label={isEnglish ? 'Source User' : '源用户'} hint={isEnglish ? 'Comma-separated users or groups; default any.' : '多个用户或组用逗号分隔；默认 any。'}>
-                <TextInput value={row.sourceUser} spellCheck={false} placeholder="any" aria-label={isEnglish ? `Tunnel config source user ${index + 1}` : `隧道配置源用户 ${index + 1}`} onChange={(event) => updateRow(index, { sourceUser: event.target.value })} />
+                <MultiSelect value={gpSplitList(row.sourceUser)} onChange={(values) => updateRow(index, { sourceUser: values.join(', ') })} options={[]} allowCustom exclusiveAny placeholder="any" ariaLabel={isEnglish ? `Tunnel config source user ${index + 1}` : `隧道配置源用户 ${index + 1}`} />
               </Field>
               <Field label={isEnglish ? 'Client OS' : '客户端系统'} hint={isEnglish ? 'Comma-separated, for example Any or Windows, macOS.' : '多个用逗号分隔，例如 Any 或 Windows, macOS。'}>
                 <TextInput value={row.os} spellCheck={false} placeholder="Any" aria-label={isEnglish ? `Tunnel config OS ${index + 1}` : `隧道配置客户端系统 ${index + 1}`} onChange={(event) => updateRow(index, { os: event.target.value })} />
