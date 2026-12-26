@@ -42,6 +42,9 @@ import './classic/cwui.css'
 const DEVICE_NAME = 'localhost.localdomain'
 const RULE_TYPES = ['universal', 'intrazone', 'interzone'] as const
 const ACTIONS = ['allow', 'deny', 'drop', 'reset-client', 'reset-server', 'reset-both'] as const
+const QOS_DSCP_VALUES = ['af11', 'af12', 'af13', 'af21', 'af22', 'af23', 'af31', 'af32', 'af33', 'af41', 'af42', 'af43', 'cs0', 'cs1', 'cs2', 'cs3', 'cs4', 'cs5', 'cs6', 'cs7', 'ef']
+const QOS_PRECEDENCE_VALUES = ['000', '001', '010', '011', '100', '101', '110', '111', 'cs0', 'cs1', 'cs2', 'cs3', 'cs4', 'cs5', 'cs6', 'cs7']
+type QosMarkingType = 'none' | 'ip-dscp' | 'ip-precedence'
 type RuleType = (typeof RULE_TYPES)[number]
 type RuleAction = (typeof ACTIONS)[number]
 type TabKey = 'general' | 'source' | 'destination' | 'application' | 'service' | 'actions'
@@ -73,6 +76,8 @@ type RuleRow = {
   logEnd: boolean
   icmpUnreachable: boolean
   disableServerResponseInspection: boolean
+  qosMarkingType: QosMarkingType
+  qosMarkingValue: string
   schedule: string
   disabled: boolean
   negateSource: boolean
@@ -105,6 +110,8 @@ type RuleEditor = {
   logEnd: boolean
   icmpUnreachable: boolean
   disableServerResponseInspection: boolean
+  qosMarkingType: QosMarkingType
+  qosMarkingValue: string
   schedule: string
   disabled: boolean
   negateSource: boolean
@@ -139,6 +146,8 @@ const EMPTY_EDITOR: RuleEditor = {
   logEnd: true,
   icmpUnreachable: false,
   disableServerResponseInspection: false,
+  qosMarkingType: 'none',
+  qosMarkingValue: '',
   schedule: '',
   disabled: false,
   negateSource: false,
@@ -174,6 +183,14 @@ function profileSummary(entry: XmlElement): string {
   }
   return names.join(', ')
 }
+function readQosMarking(entry: XmlElement): { qosMarkingType: QosMarkingType; qosMarkingValue: string } {
+  const marking = childOf(childOf(entry, 'qos'), 'marking')
+  const dscp = readText(marking, 'ip-dscp')
+  if (dscp) return { qosMarkingType: 'ip-dscp', qosMarkingValue: dscp }
+  const precedence = readText(marking, 'ip-precedence')
+  if (precedence) return { qosMarkingType: 'ip-precedence', qosMarkingValue: precedence }
+  return { qosMarkingType: 'none', qosMarkingValue: '' }
+}
 function readRule(entry: XmlElement, isDefault: boolean, index: number): RuleRow {
   const name = entry.attributes.name ?? ''
   return {
@@ -204,6 +221,7 @@ function readRule(entry: XmlElement, isDefault: boolean, index: number): RuleRow
     logEnd: childOf(entry, 'log-end') ? readBool(entry, 'log-end') : true,
     icmpUnreachable: readBool(entry, 'icmp-unreachable'),
     disableServerResponseInspection: readBool(childOf(entry, 'option'), 'disable-server-response-inspection'),
+    ...readQosMarking(entry),
     schedule: readText(entry, 'schedule'),
     disabled: readBool(entry, 'disabled'),
     negateSource: readBool(entry, 'negate-source'),
@@ -238,6 +256,8 @@ function toEditor(row: RuleRow): RuleEditor {
     logEnd: row.logEnd,
     icmpUnreachable: row.icmpUnreachable,
     disableServerResponseInspection: row.disableServerResponseInspection,
+    qosMarkingType: row.qosMarkingType,
+    qosMarkingValue: row.qosMarkingValue,
     schedule: row.schedule,
     disabled: row.disabled,
     negateSource: row.negateSource,
@@ -302,6 +322,23 @@ function applyRule(editor: RuleEditor): XmlElement {
   } else if (optionNode) {
     setBool(optionNode, 'disable-server-response-inspection', false)
     if (optionNode.children.length === 0) entry.children = entry.children.filter((child) => child !== optionNode)
+  }
+  const qosValue = editor.qosMarkingValue.trim()
+  if (editor.qosMarkingType === 'none' || !qosValue) {
+    const qos = childOf(entry, 'qos')
+    if (qos) {
+      qos.children = qos.children.filter((child) => child.tag !== 'marking')
+      if (qos.children.length === 0) entry.children = entry.children.filter((child) => child !== qos)
+    }
+  } else {
+    let qos = childOf(entry, 'qos')
+    if (!qos) { qos = emptyElement('qos'); entry.children.push(qos) }
+    let marking = childOf(qos, 'marking')
+    if (!marking) { marking = emptyElement('marking'); qos.children.push(marking) }
+    marking.children = marking.children.filter((child) => child.tag !== 'ip-dscp' && child.tag !== 'ip-precedence')
+    const node = emptyElement(editor.qosMarkingType)
+    node.text = qosValue
+    marking.children.push(node)
   }
   setLeaf(entry, 'schedule', editor.schedule.trim())
   setBool(entry, 'disabled', editor.disabled)
@@ -1070,6 +1107,23 @@ export function ClassicSecurityPolicyPage(): JSX.Element {
                     <option value="">{isEnglish ? 'None' : '无'}</option>
                     {[...new Set([...(editor.schedule ? [editor.schedule] : []), ...options.schedule])].map((name) => <option key={name} value={name}>{name}</option>)}
                   </select>
+                </CwFormRow>
+                <CwFormRow label={isEnglish ? 'QoS Marking' : 'QoS 标记'}>
+                  <div className="cwui-qos-row">
+                    <select id="cw-sp-qos-type" className="cwui-select" value={editor.qosMarkingType} onChange={(event) => updateEditor({ qosMarkingType: event.target.value as QosMarkingType, qosMarkingValue: '' })}>
+                      <option value="none">{isEnglish ? 'None' : '无'}</option>
+                      <option value="ip-dscp">{isEnglish ? 'IP DSCP' : 'IP DSCP'}</option>
+                      <option value="ip-precedence">{isEnglish ? 'IP Precedence' : 'IP 优先级'}</option>
+                    </select>
+                    {editor.qosMarkingType !== 'none' ? (
+                      <>
+                        <input id="cw-sp-qos-value" className="cwui-input" list="cw-sp-qos-values" value={editor.qosMarkingValue} spellCheck={false} maxLength={31} placeholder={editor.qosMarkingType === 'ip-dscp' ? 'af21' : '011'} onChange={(event) => updateEditor({ qosMarkingValue: event.target.value })} />
+                        <datalist id="cw-sp-qos-values">
+                          {(editor.qosMarkingType === 'ip-dscp' ? QOS_DSCP_VALUES : QOS_PRECEDENCE_VALUES).map((value) => <option key={value} value={value} />)}
+                        </datalist>
+                      </>
+                    ) : null}
+                  </div>
                 </CwFormRow>
                 <CwFormRow label="">
                   <label className="cwui-check"><input id="cw-sp-disable-inspect" type="checkbox" checked={editor.disableServerResponseInspection} onChange={(event) => updateEditor({ disableServerResponseInspection: event.target.checked })} /><span>{isEnglish ? 'Disable Server Response Inspection' : '禁用服务器响应检查'}</span></label>

@@ -657,3 +657,7 @@
 .cwui-setup-allgrid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; align-items: start; margin-top: 8px; }
 .cwui-setup-sectionscope { min-width: 0; padding: 8px 10px 12px; border: 1px solid #d5d9dd; background: #fff; }
 .cwui-setup-sectionscope > .cwui-section-title { margin-top: 0; }
+
+.cwui-qos-row { display: flex; align-items: center; gap: 6px; }
+.cwui-qos-row .cwui-select { width: 160px; flex: 0 0 160px; }
+.cwui-qos-row .cwui-input { flex: 1; min-width: 0; }
