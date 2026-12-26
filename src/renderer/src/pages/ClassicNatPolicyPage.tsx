@@ -361,7 +361,7 @@ export function ClassicNatPolicyPage(): JSX.Element {
   const [policyMatchLoading, setPolicyMatchLoading] = useState(false)
   const [unusedLoading, setUnusedLoading] = useState(false)
   const [viewMode, setViewMode] = useState<'default' | 'tags' | 'groups'>('default')
-  const [groupMode, setGroupMode] = useState<'change' | 'delete' | null>(null)
+  const [groupMode, setGroupMode] = useState<'change' | 'delete' | 'clone' | null>(null)
   const [groupSource, setGroupSource] = useState('')
   const [groupTarget, setGroupTarget] = useState('')
   const [groupError, setGroupError] = useState('')
@@ -805,9 +805,9 @@ export function ClassicNatPolicyPage(): JSX.Element {
     }
   }
 
-  const openGroupDialog = (mode: 'change' | 'delete'): void => {
+  const openGroupDialog = (mode: 'change' | 'delete' | 'clone'): void => {
     const source = groupNames[0] ?? ''
-    const target = groupTargetOptions.find((tag) => tag !== source) ?? ''
+    const target = mode === 'clone' ? source : (groupTargetOptions.find((tag) => tag !== source) ?? '')
     setGroupMode(mode)
     setGroupSource(source)
     setGroupTarget(target)
@@ -826,9 +826,13 @@ export function ClassicNatPolicyPage(): JSX.Element {
       setGroupError(isEnglish ? 'No rules were found in that group.' : '该组下没有规则。')
       return
     }
-    const target = groupTarget.trim()
+    const target = groupMode === 'clone' ? (groupTarget.trim() || source) : groupTarget.trim()
     if (groupMode === 'change' && (!target || target === source)) {
       setGroupError(isEnglish ? 'Select a different target group.' : '请选择不同的目标组。')
+      return
+    }
+    if (groupMode === 'clone' && !target) {
+      setGroupError(isEnglish ? 'Select a target group.' : '请选择目标组。')
       return
     }
     setGroupBusy(true)
@@ -845,6 +849,17 @@ export function ClassicNatPolicyPage(): JSX.Element {
           }))
         }
         notify(isEnglish ? `Moved ${targets.length} rule(s) from group “${source}” to “${target}”.` : `已将 ${targets.length} 条规则从组“${source}”更改到“${target}”。`, 'success')
+      } else if (groupMode === 'clone') {
+        const existingNames = new Set(entries.map((row) => row.name))
+        for (const row of targets) {
+          const entry = cloneElement(row.entry)
+          const newName = uniqueCopyName(row.name, [...existingNames], 63)
+          existingNames.add(newName)
+          entry.attributes.name = newName
+          setLeaf(entry, 'group-tag', target)
+          await unwrap(window.pa.executeRawApi({ action: 'set', xpath: rulesBase, element: serializeElement(entry) }))
+        }
+        notify(isEnglish ? `Cloned ${targets.length} rule(s) in group “${source}” to “${target}”.` : `已将组“${source}”中的 ${targets.length} 条规则克隆到“${target}”。`, 'success')
       } else {
         for (const row of targets) {
           await unwrap(window.pa.executeRawApi({ action: 'delete', xpath: `${rulesBase}/entry[@name='${row.name.replace(/'/g, '&apos;')}']` }))
@@ -903,6 +918,7 @@ export function ClassicNatPolicyPage(): JSX.Element {
     ] },
     { key: 'group', label: isEnglish ? 'Group' : '组', icon: <Users size={14} />, disabled: offline || groupNames.length === 0, menu: [
       { key: 'change-group', label: isEnglish ? 'Change Group of All Rules...' : '更改组内全部规则的组...', onClick: () => openGroupDialog('change') },
+      { key: 'clone-group', label: isEnglish ? 'Clone All Rules in Group...' : '克隆组内全部规则...', onClick: () => openGroupDialog('clone') },
       { key: 'delete-group', label: isEnglish ? 'Delete All Rules in Group...' : '删除组内全部规则...', onClick: () => openGroupDialog('delete') }
     ] },
     { key: 'export', label: 'PDF/CSV', icon: <FileDown size={14} />, onClick: exportCsv },
@@ -1153,23 +1169,23 @@ export function ClassicNatPolicyPage(): JSX.Element {
       ) : null}
       {groupMode ? (
         <CwDialog
-          title={groupMode === 'change' ? (isEnglish ? 'Change Group of All Rules' : '更改组内全部规则的组') : (isEnglish ? 'Delete All Rules in Group' : '删除组内全部规则')}
+          title={groupMode === 'change' ? (isEnglish ? 'Change Group of All Rules' : '更改组内全部规则的组') : groupMode === 'clone' ? (isEnglish ? 'Clone All Rules in Group' : '克隆组内全部规则') : (isEnglish ? 'Delete All Rules in Group' : '删除组内全部规则')}
           isEnglish={isEnglish}
           width={520}
           onCancel={() => { if (!groupBusy) { setGroupMode(null); setGroupError('') } }}
           onConfirm={() => void applyGroupDialog()}
-          confirmDisabled={groupBusy || !groupSource || (groupMode === 'change' && !groupTarget)}
-          confirmLabel={groupMode === 'change' ? (isEnglish ? 'Change' : '更改') : (isEnglish ? 'Delete' : '删除')}
+          confirmDisabled={groupBusy || !groupSource || ((groupMode === 'change' || groupMode === 'clone') && !groupTarget)}
+          confirmLabel={groupMode === 'change' ? (isEnglish ? 'Change' : '更改') : groupMode === 'clone' ? (isEnglish ? 'Clone' : '克隆') : (isEnglish ? 'Delete' : '删除')}
           cancelLabel={isEnglish ? 'Cancel' : '取消'}
         >
           <div className="cwui-form">
             <CwFormRow label={isEnglish ? 'Group' : '组'}>
-              <select id="cw-nat-group-source" className="cwui-select" value={groupSource} onChange={(event) => { const source = event.target.value; setGroupSource(source); if (groupTarget === source) setGroupTarget(groupTargetOptions.find((tag) => tag !== source) ?? '') }}>
+              <select id="cw-nat-group-source" className="cwui-select" value={groupSource} onChange={(event) => { const nextSource = event.target.value; const previousSource = groupSource; setGroupSource(nextSource); if (groupMode === 'clone' && (groupTarget === previousSource || !groupTarget)) setGroupTarget(nextSource); else if (groupTarget === nextSource) setGroupTarget(groupTargetOptions.find((tag) => tag !== nextSource) ?? '') }}>
                 {groupNames.map((tag) => <option key={tag} value={tag}>{tag}</option>)}
               </select>
             </CwFormRow>
-            {groupMode === 'change' ? (
-              <CwFormRow label={isEnglish ? 'New Group' : '新组'}>
+            {groupMode === 'change' || groupMode === 'clone' ? (
+              <CwFormRow label={groupMode === 'clone' ? (isEnglish ? 'Target Group' : '目标组') : (isEnglish ? 'New Group' : '新组')}>
                 <select id="cw-nat-group-target" className="cwui-select" value={groupTarget} onChange={(event) => setGroupTarget(event.target.value)}>
                   {groupTargetOptions.map((tag) => <option key={tag} value={tag}>{tag}</option>)}
                 </select>
@@ -1178,7 +1194,9 @@ export function ClassicNatPolicyPage(): JSX.Element {
             <div className="cwui-form-note">
               {groupMode === 'change'
                 ? (isEnglish ? 'Changes the group tag of every NAT rule currently in the selected group.' : '更改当前所选组中全部 NAT 规则的组标签。')
-                : (isEnglish ? 'Deletes every NAT rule currently in the selected group. This cannot be undone without a config backup.' : '删除当前所选组中的全部 NAT 规则；没有配置备份时无法恢复。')}
+                : groupMode === 'clone'
+                  ? (isEnglish ? 'Clones every NAT rule currently in the source group with new unique names, placing the clones at the end of the NAT rulebase.' : '克隆源组中的所有 NAT 规则并生成唯一的新名称，克隆规则追加到 NAT 规则库末尾。')
+                  : (isEnglish ? 'Deletes every NAT rule currently in the selected group. This cannot be undone without a config backup.' : '删除当前所选组中的全部 NAT 规则；没有配置备份时无法恢复。')}
             </div>
             {groupError ? <div className="cwui-form-error">{groupError}</div> : null}
           </div>
