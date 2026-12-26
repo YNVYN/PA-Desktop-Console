@@ -1137,10 +1137,10 @@ export function ClassicGlobalProtectGatewaysPage(): JSX.Element {
             </CwFormRow>
             <div className="cwui-section-title">{isEnglish ? 'Source Address' : '源地址'}</div>
             <CwFormRow label={isEnglish ? 'Regions' : '区域'}>
-              <input id="cw-gpgw-client-source-region" className="cwui-input" value={clientEditor.value.sourceRegion} spellCheck={false} onChange={(event) => setClientEditor({ ...clientEditor, value: { ...clientEditor.value, sourceRegion: event.target.value } })} />
+              <CwTagInput value={clientEditor.value.sourceRegion.split(/[,\n]/).map((item) => item.trim()).filter(Boolean)} onChange={(items) => setClientEditor({ ...clientEditor, value: { ...clientEditor.value, sourceRegion: items.join(", ") } })} isEnglish={isEnglish} inputId="cw-gpgw-client-source-region" placeholder={isEnglish ? "Add a region and press Enter..." : "输入区域后按 Enter..."} />
             </CwFormRow>
             <CwFormRow label={isEnglish ? 'IP Addresses' : 'IP 地址'}>
-              <input id="cw-gpgw-client-source-ip" className="cwui-input" value={clientEditor.value.sourceIpAddress} spellCheck={false} onChange={(event) => setClientEditor({ ...clientEditor, value: { ...clientEditor.value, sourceIpAddress: event.target.value } })} />
+              <CwTagInput value={clientEditor.value.sourceIpAddress.split(/[,\n]/).map((item) => item.trim()).filter(Boolean)} onChange={(items) => setClientEditor({ ...clientEditor, value: { ...clientEditor.value, sourceIpAddress: items.join(", ") } })} isEnglish={isEnglish} inputId="cw-gpgw-client-source-ip" placeholder="10.20.0.0/24" />
             </CwFormRow>
             <CwFormRow label="" >
               <label className="cwui-check"><input id="cw-gpgw-client-retrieve-framed" type="checkbox" checked={clientEditor.value.retrieveFramedIpAddress} onChange={(event) => setClientEditor({ ...clientEditor, value: { ...clientEditor.value, retrieveFramedIpAddress: event.target.checked } })} /><span>{isEnglish ? 'Retrieve Framed IP Address' : '获取 Framed IP 地址'}</span></label>

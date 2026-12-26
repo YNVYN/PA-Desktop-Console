@@ -10,6 +10,7 @@ import {
   Checkbox,
   Field,
   IconButton,
+  MultiSelect,
   Notice,
   SelectInput,
   TextInput
@@ -606,10 +607,10 @@ export function GpTunnelConfigEditor({ rows, onChange, isEnglish }: GpTunnelConf
             <div className="gp-sub-section-title">{isEnglish ? 'Source Address' : '源地址'}</div>
             <div className="gp-tunnel-grid">
               <Field label={isEnglish ? 'Regions' : '区域'} hint={isEnglish ? 'Comma-separated regions.' : '多个区域用逗号分隔。'}>
-                <TextInput value={row.sourceRegion} spellCheck={false} aria-label={isEnglish ? `Source regions ${index + 1}` : `源区域 ${index + 1}`} onChange={(event) => updateRow(index, { sourceRegion: event.target.value })} />
+                <MultiSelect value={gpSplitList(row.sourceRegion)} onChange={(values) => updateRow(index, { sourceRegion: values.join(', ') })} options={[]} allowCustom exclusiveAny={false} placeholder={isEnglish ? 'Add a region and press Enter...' : '输入区域后按 Enter...'} />
               </Field>
               <Field label={isEnglish ? 'IP Addresses' : 'IP 地址'} hint={isEnglish ? 'Comma-separated IP addresses, CIDRs, or ranges.' : '多个 IP 地址、CIDR 或范围用逗号分隔。'}>
-                <TextInput value={row.sourceIpAddress} spellCheck={false} placeholder="10.20.0.0/24" aria-label={isEnglish ? `Source IP addresses ${index + 1}` : `源 IP 地址 ${index + 1}`} onChange={(event) => updateRow(index, { sourceIpAddress: event.target.value })} />
+                <MultiSelect value={gpSplitList(row.sourceIpAddress)} onChange={(values) => updateRow(index, { sourceIpAddress: values.join(', ') })} options={[]} allowCustom exclusiveAny={false} placeholder={isEnglish ? '10.20.0.0/24 (press Enter)' : '10.20.0.0/24（按 Enter）'} />
               </Field>
             </div>
             <div className="gp-sub-checks">
