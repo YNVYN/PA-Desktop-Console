@@ -54,6 +54,7 @@ type NatRow = {
   index: number
   tags: string[]
   description: string
+  auditComment: string
   natType: NatType
   from: string[]
   to: string
@@ -85,6 +86,7 @@ type NatEditor = {
   originalName: string
   name: string
   description: string
+  auditComment: string
   tags: string[]
   natType: NatType
   from: string[]
@@ -117,7 +119,7 @@ type OptionKey = 'zone' | 'interface' | 'address' | 'service' | 'tag'
 type Options = Record<OptionKey, string[]>
 const EMPTY_OPTIONS: Options = { zone: [], interface: [], address: ['any'], service: ['any'], tag: [] }
 const EMPTY_EDITOR: NatEditor = {
-  isNew: true, originalName: '', name: '', description: '', tags: [], natType: 'ipv4', from: ['any'], to: '', toInterface: 'any', source: ['any'], destination: ['any'], service: 'any', sourceType: 'none', sourceMode: 'address', sourceInterface: '', sourceAddresses: [], fallbackAddresses: [], fallbackInterface: '', biDirectional: false, destType: 'none', destAddress: '', destPort: '', dnsRewrite: false, dnsDirection: 'reverse', dynamicDestAddress: '', dynamicDestPort: '', dynamicDistribution: 'round-robin', haBinding: 'primary', groupTag: '', disabled: false, entry: null
+  isNew: true, originalName: '', name: '', description: '', auditComment: '', tags: [], natType: 'ipv4', from: ['any'], to: '', toInterface: 'any', source: ['any'], destination: ['any'], service: 'any', sourceType: 'none', sourceMode: 'address', sourceInterface: '', sourceAddresses: [], fallbackAddresses: [], fallbackInterface: '', biDirectional: false, destType: 'none', destAddress: '', destPort: '', dnsRewrite: false, dnsDirection: 'reverse', dynamicDestAddress: '', dynamicDestPort: '', dynamicDistribution: 'round-robin', haBinding: 'primary', groupTag: '', disabled: false, entry: null
 }
 function childOf(parent: XmlElement | null | undefined, tag: string): XmlElement | null {
   return parent?.children.find((child) => child.tag === tag) ?? null
@@ -200,6 +202,7 @@ function readNat(entry: XmlElement, index: number): NatRow {
     entry, key: name, name, index,
     tags: readMembers(entry, 'tag', []),
     description: readText(entry, 'description'),
+    auditComment: entry.attributes['audit-comment'] ?? '',
     natType: (readText(entry, 'nat-type', 'ipv4') as NatType) ?? 'ipv4',
     from: readMembers(entry, 'from', ['any']),
     to: readMembers(entry, 'to', []).join(', '),
@@ -215,7 +218,7 @@ function readNat(entry: XmlElement, index: number): NatRow {
   }
 }
 function toEditor(row: NatRow): NatEditor {
-  return { isNew: false, originalName: row.name, name: row.name, description: row.description, tags: [...row.tags], natType: row.natType, from: [...row.from], to: row.to.split(', ')[0] ?? '', toInterface: row.toInterface, source: [...row.source], destination: [...row.destination], service: row.service, sourceType: row.sourceType, sourceMode: row.sourceMode, sourceInterface: row.sourceInterface, sourceAddresses: [...row.sourceAddresses], fallbackAddresses: [...row.fallbackAddresses], fallbackInterface: row.fallbackInterface, biDirectional: row.biDirectional, destType: row.destType, destAddress: row.destAddress, destPort: row.destPort, dnsRewrite: row.dnsRewrite, dnsDirection: row.dnsDirection, dynamicDestAddress: row.dynamicDestAddress, dynamicDestPort: row.dynamicDestPort, dynamicDistribution: row.dynamicDistribution, haBinding: row.haBinding, groupTag: row.groupTag, disabled: row.disabled, entry: cloneElement(row.entry) }
+  return { isNew: false, originalName: row.name, name: row.name, description: row.description, auditComment: row.auditComment, tags: [...row.tags], natType: row.natType, from: [...row.from], to: row.to.split(', ')[0] ?? '', toInterface: row.toInterface, source: [...row.source], destination: [...row.destination], service: row.service, sourceType: row.sourceType, sourceMode: row.sourceMode, sourceInterface: row.sourceInterface, sourceAddresses: [...row.sourceAddresses], fallbackAddresses: [...row.fallbackAddresses], fallbackInterface: row.fallbackInterface, biDirectional: row.biDirectional, destType: row.destType, destAddress: row.destAddress, destPort: row.destPort, dnsRewrite: row.dnsRewrite, dnsDirection: row.dnsDirection, dynamicDestAddress: row.dynamicDestAddress, dynamicDestPort: row.dynamicDestPort, dynamicDistribution: row.dynamicDistribution, haBinding: row.haBinding, groupTag: row.groupTag, disabled: row.disabled, entry: cloneElement(row.entry) }
 }
 function sourceTranslationSummary(row: Pick<NatRow, 'sourceType' | 'sourceMode' | 'sourceInterface' | 'sourceAddresses' | 'fallbackAddresses' | 'fallbackInterface' | 'biDirectional'>): string {
   if (row.sourceType === 'none') return 'none'
@@ -306,6 +309,9 @@ function applyNat(editor: NatEditor): XmlElement {
   setLeaf(entry, 'active-active-device-binding', editor.haBinding !== 'primary' ? editor.haBinding : '')
   setLeaf(entry, 'group-tag', editor.groupTag.trim())
   setLeaf(entry, 'description', editor.description.trim())
+  const auditComment = editor.auditComment.trim()
+  if (auditComment) entry.attributes['audit-comment'] = auditComment
+  else delete entry.attributes['audit-comment']
   setBool(entry, 'disabled', editor.disabled)
   entry.children = entry.children.filter((child) => child.tag !== 'source-translation' && child.tag !== 'destination-translation' && child.tag !== 'dynamic-destination-translation')
   const sourceTranslation = buildSourceTranslation(editor)
@@ -1007,6 +1013,7 @@ export function ClassicNatPolicyPage(): JSX.Element {
             <div className="cwui-form">
               <CwFormRow label={isEnglish ? 'Name' : '名称'}><input id="cw-nat-name" className={`cwui-input ${!editor.name.trim() ? 'is-invalid' : ''}`} value={editor.name} disabled={!editor.isNew} maxLength={63} spellCheck={false} autoComplete="off" onChange={(event) => updateEditor({ name: event.target.value })} /></CwFormRow>
               <CwFormRow label={isEnglish ? 'Description' : '描述'}><textarea id="cw-nat-description" className="cwui-input cwui-textarea" value={editor.description} maxLength={1024} spellCheck={false} onChange={(event) => updateEditor({ description: event.target.value })} /></CwFormRow>
+              <CwFormRow label={isEnglish ? 'Audit Comment' : '审计注释'}><textarea id="cw-nat-audit-comment" className="cwui-input cwui-textarea" value={editor.auditComment} maxLength={256} spellCheck={false} onChange={(event) => updateEditor({ auditComment: event.target.value })} /></CwFormRow>
               <CwFormRow label={isEnglish ? 'Tags' : '标记'}><CwTagSelect value={editor.tags} onChange={(tags) => updateEditor({ tags })} options={options.tag} isEnglish={isEnglish} inputId="cw-nat-tags-input" /></CwFormRow>
               <CwFormRow label={isEnglish ? 'Group Rules By Tag' : '按标记分组规则'}>
                 <select id="cw-nat-group-tag" className="cwui-select" value={editor.groupTag} onChange={(event) => updateEditor({ groupTag: event.target.value })}>

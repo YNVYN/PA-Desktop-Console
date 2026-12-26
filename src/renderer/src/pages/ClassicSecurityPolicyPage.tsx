@@ -67,6 +67,7 @@ type RuleRow = {
   category: string[]
   action: RuleAction
   description: string
+  auditComment: string
   logSetting: string
   schedule: string
   disabled: boolean
@@ -94,6 +95,7 @@ type RuleEditor = {
   category: string[]
   action: RuleAction
   description: string
+  auditComment: string
   logSetting: string
   schedule: string
   disabled: boolean
@@ -123,6 +125,7 @@ const EMPTY_EDITOR: RuleEditor = {
   category: ['any'],
   action: 'allow',
   description: '',
+  auditComment: '',
   logSetting: '',
   schedule: '',
   disabled: false,
@@ -183,6 +186,7 @@ function readRule(entry: XmlElement, isDefault: boolean, index: number): RuleRow
     category: readMembers(entry, 'category', ['any']),
     action: (readText(entry, 'action', 'allow') as RuleAction) ?? 'allow',
     description: readText(entry, 'description'),
+    auditComment: entry.attributes['audit-comment'] ?? '',
     logSetting: readText(entry, 'log-setting'),
     schedule: readText(entry, 'schedule'),
     disabled: readBool(entry, 'disabled'),
@@ -212,6 +216,7 @@ function toEditor(row: RuleRow): RuleEditor {
     category: [...row.category],
     action: row.action,
     description: row.description,
+    auditComment: row.auditComment,
     logSetting: row.logSetting,
     schedule: row.schedule,
     disabled: row.disabled,
@@ -259,6 +264,9 @@ function applyRule(editor: RuleEditor): XmlElement {
   setLeaf(entry, 'action', editor.action)
   setLeaf(entry, 'rule-type', editor.ruleType)
   setLeaf(entry, 'description', editor.description.trim())
+  const auditComment = editor.auditComment.trim()
+  if (auditComment) entry.attributes['audit-comment'] = auditComment
+  else delete entry.attributes['audit-comment']
   setLeaf(entry, 'log-setting', editor.logSetting.trim())
   setLeaf(entry, 'schedule', editor.schedule.trim())
   setBool(entry, 'disabled', editor.disabled)
@@ -950,6 +958,9 @@ export function ClassicSecurityPolicyPage(): JSX.Element {
               </CwFormRow>
               <CwFormRow label={isEnglish ? 'Description' : '描述'}>
                 <textarea id="cw-sp-description" className="cwui-input cwui-textarea" value={editor.description} maxLength={1024} spellCheck={false} onChange={(event) => updateEditor({ description: event.target.value })} />
+              </CwFormRow>
+              <CwFormRow label={isEnglish ? 'Audit Comment' : '审计注释'}>
+                <textarea id="cw-sp-audit-comment" className="cwui-input cwui-textarea" value={editor.auditComment} maxLength={256} spellCheck={false} onChange={(event) => updateEditor({ auditComment: event.target.value })} />
               </CwFormRow>
               <CwFormRow label={isEnglish ? 'Tags' : '标记'}>
                 <CwTagSelect value={editor.tags} onChange={(tags) => updateEditor({ tags })} options={options.tag} isEnglish={isEnglish} inputId="cw-sp-tags-input" />
