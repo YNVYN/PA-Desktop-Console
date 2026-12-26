@@ -161,8 +161,8 @@
   - General 已实现：Name、Network Settings（Interface、IP Address Type、IPv4/IPv6 Address）、Appearance（factory-default 或已有自定义页面）、Log Settings（成功/失败 SSL 握手、Log Forwarding）；
   - Authentication 已实现：Server Authentication、Client Authentication 网格、Add/Delete/Clone/Move Up/Move Down，以及 600px 的 `Client Authentication` 子弹窗（OS、认证配置文件、SoftToken、默认浏览器、用户名/密码标签、认证消息、允许凭据或客户端证书）；
   - `.94` 验证 `gpportal-v2-v06`（ethernet1/8、认证条目 gp-auth-cw + gp-auth-v2-v06）创建、编辑回显、删除与清理；
-  - Agent 已实现 Agent User Override Key、Trusted Root CAs 与 Client Configurations 表（含 OS、Refresh Config、IPv4/IPv6 Internal Host Detection、MDM Address/Port、Third-Party VPN Clients、Client Certificate（Local/SCEP）、凭据保存、2FA、源用户、证书配置文件）；Clientless VPN 已实现主机名、Zone、DNS Proxy、登录/非活动超时、最大用户与排除域名；Satellite 已实现根 CA、证书模式、证书生命周期与 Satellite Configurations；Portal Data Collection 已实现 Certificate Profile（配置选择）与 Custom Checks（Mac plist / Windows registry，含 Mac/Windows 子页签、增删与自动生成条目名）；
-  - Local IP 下拉已接入接口 IP 候选（当前设备显示 `10.115.100.1/24`）；Generate Ticket 已在已提交门户上验证成功（返回 `B018-B4C9` 形式票据）；Client Configurations 的其余高级字段（如 Gateways、Custom Checks 等）与 Satellite 的部分高级字段仍保留原值。
+  - Agent 已实现 Agent User Override Key、Trusted Root CAs 与 Client Configurations 表（含 OS、Refresh Config、IPv4/IPv6 Internal Host Detection、MDM Address/Port、Third-Party VPN Clients、Internal/External Gateways 与发现超时、Client Certificate（Local/SCEP）、凭据保存、2FA、源用户、证书配置文件）；宽表支持横向滚动；Clientless VPN 已实现主机名、Zone、DNS Proxy、登录/非活动超时、最大用户与排除域名；Satellite 已实现根 CA、证书模式、证书生命周期与 Satellite Configurations；Portal Data Collection 已实现 Certificate Profile（配置选择）与 Custom Checks（Mac plist / Windows registry，含 Mac/Windows 子页签、增删与自动生成条目名）；
+  - Local IP 下拉已接入接口 IP 候选（当前设备显示 `10.115.100.1/24`）；Generate Ticket 已在已提交门户上验证成功（返回 `B018-B4C9` 形式票据）；Client Configurations 的其余高级字段（如 Custom Checks 等）与 Satellite 的部分高级字段仍保留原值。
 - 第六个 v2 页面：`network/global-protect/gateways`（`ClassicGlobalProtectGatewaysPage.tsx`）：
   - 列表：真实列（NAME/LOCATION/LOCAL INTERFACE/LOCAL IP/TUNNEL/MAX USER/INFO）、搜索、选择、底部 `Add / Delete / PDF-CSV`；
   - 弹窗：870px、左侧垂直页签（General / Authentication / Agent / Satellite）；

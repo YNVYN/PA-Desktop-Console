@@ -52,8 +52,10 @@ import {
   gpSetText,
   readGpClientAuthRows,
   readGpLocalAddress,
-  type GpClientAuthRow
+  type GpClientAuthRow,
+  type GpClientConfigGatewayRow
 } from './gpShared'
+import { GpClientConfigGateways } from './GpClientConfigGateways'
 import './GlobalProtectGatewaysPage.css'
 
 const DEVICE_NAME = 'localhost.localdomain'
@@ -82,6 +84,9 @@ export interface PortalClientConfigRow {
   mdmAddress: string
   mdmPort: '443' | '7443' | '8443'
   thirdPartyVpnClients: string
+  externalCutoffTime: string
+  internalGateways: GpClientConfigGatewayRow[]
+  externalGateways: GpClientConfigGatewayRow[]
   saveUserCredentials: '0' | '1' | '2' | '3'
   portal2fa: boolean
   internalGateway2fa: boolean
@@ -167,6 +172,28 @@ const SATELLITE_MANAGED_TAGS = new Set(['root-ca', 'client-certificate', 'config
 
 const CLIENT_CONFIG_MANAGED_TAGS = new Set(['root-ca', 'agent-user-override-key', 'configs'])
 
+function readClientConfigGatewayList(gateways: XmlElement | null, kind: 'internal' | 'external'): GpClientConfigGatewayRow[] {
+  const section = gpChild(gateways, kind)
+  const list = gpChild(section, 'list')
+  if (!list) return []
+  return list.children
+    .filter((child) => child.tag === 'entry' && Boolean(child.attributes.name))
+    .map((child) => {
+      const fqdn = gpReadText(child, 'fqdn')
+      const ip = gpChild(child, 'ip')
+      const ipv4 = gpReadText(ip, 'ipv4')
+      const ipv6 = gpReadText(ip, 'ipv6')
+      return {
+        key: nextPortalRowKey('client-gateway'),
+        name: child.attributes.name ?? '',
+        addressType: (fqdn ? 'fqdn' : ipv4 ? 'ipv4' : ipv6 ? 'ipv6' : 'fqdn') as GpClientConfigGatewayRow['addressType'],
+        address: fqdn || ipv4 || ipv6 || '',
+        sourceIps: gpJoinMembers(child, 'source-ip'),
+        original: cloneElement(child)
+      }
+    })
+}
+
 function readClientConfig(entry: XmlElement): Pick<PortalEditor, 'clientConfigRootCas' | 'clientConfigRows' | 'clientAgentOverrideKey' | 'clientAgentOverrideKeySet' | 'clientAgentOverrideKeyClear'> {
   const clientConfig = gpChild(entry, 'client-config')
   const rootCa = clientConfig ? gpChild(clientConfig, 'root-ca') : null
@@ -197,6 +224,9 @@ function readClientConfig(entry: XmlElement): Pick<PortalEditor, 'clientConfigRo
           mdmAddress: gpReadText(child, 'mdm-address'),
           mdmPort: (['443', '7443', '8443'].includes(gpReadText(child, 'mdm-enrollment-port')) ? gpReadText(child, 'mdm-enrollment-port') : '443') as PortalClientConfigRow['mdmPort'],
           thirdPartyVpnClients: (child.children.find((node) => node.tag === 'third-party-vpn-clients')?.children ?? []).filter((node) => node.tag === 'member').map((node) => node.text?.trim() ?? '').filter(Boolean).join(', '),
+          externalCutoffTime: gpReadText(gpChild(gpChild(child, 'gateways'), 'external'), 'cutoff-time') || '5',
+          internalGateways: readClientConfigGatewayList(gpChild(child, 'gateways'), 'internal'),
+          externalGateways: readClientConfigGatewayList(gpChild(child, 'gateways'), 'external'),
           saveUserCredentials: (['0', '1', '2', '3'].includes(gpReadText(child, 'save-user-credentials')) ? gpReadText(child, 'save-user-credentials') : '1') as PortalClientConfigRow['saveUserCredentials'],
           portal2fa: gpReadBool(child, 'portal-2fa'),
           internalGateway2fa: gpReadBool(child, 'internal-gateway-2fa'),
@@ -242,6 +272,17 @@ export function validatePortalClientConfig(editor: PortalEditor, isEnglish: bool
     if (!['0', '1', '2', '3'].includes(row.saveUserCredentials)) return isEnglish ? 'Select a valid save-user-credentials option.' : '请选择有效的凭据保存策略。'
     for (const user of row.sourceUser.split(/[,\n]/).map((part) => part.trim()).filter(Boolean)) {
       if (user.length > 1023) return isEnglish ? `Source user “${user}” can be up to 1023 characters.` : `源用户“${user}”最多 1023 个字符。`
+    }
+    for (const gateway of [...row.internalGateways, ...row.externalGateways]) {
+      const gatewayName = gateway.name.trim()
+      if (!gatewayName) return isEnglish ? 'Every configured gateway needs a name.' : '每个已配置网关都需要填写名称。'
+      if (gatewayName.length > 255) return isEnglish ? `Gateway “${gatewayName}” can be up to 255 characters.` : `网关“${gatewayName}”最多 255 个字符。`
+      if (!gateway.address.trim()) return isEnglish ? `Gateway “${gatewayName}” needs an address.` : `网关“${gatewayName}”需要填写地址。`
+      if (!['fqdn', 'ipv4', 'ipv6'].includes(gateway.addressType)) return isEnglish ? `Gateway “${gatewayName}” has an invalid address type.` : `网关“${gatewayName}”的地址类型无效。`
+    }
+    const cutoff = row.externalCutoffTime.trim()
+    if (cutoff && (!/^\d+$/.test(cutoff) || Number(cutoff) < 0 || Number(cutoff) > 10)) {
+      return isEnglish ? 'Gateway discovery cutoff time must be between 0 and 10 seconds.' : '网关发现超时必须在 0–10 秒之间。'
     }
   }
   const overrideKey = editor.clientAgentOverrideKey.trim()
@@ -304,6 +345,67 @@ function applyClientConfig(entry: XmlElement, editor: PortalEditor): void {
         for (const client of vpnClients) { const member = emptyElement('member'); member.text = client; vpnNode.children.push(member) }
         item.children.push(vpnNode)
       }
+      const existingGateways = gpChild(item, 'gateways')
+      const gateways = existingGateways ? cloneElement(existingGateways) : emptyElement('gateways')
+      const existingInternal = gpChild(gateways, 'internal')
+      const internal = existingInternal ? cloneElement(existingInternal) : emptyElement('internal')
+      gpRemoveChildren(internal, 'list')
+      if (row.internalGateways.length > 0) {
+        const list = emptyElement('list')
+        for (const gateway of row.internalGateways) {
+          if (!gateway.name.trim() || !gateway.address.trim()) continue
+          const entry = gateway.original ? cloneElement(gateway.original) : emptyElement('entry', { name: gateway.name.trim() })
+          entry.attributes.name = gateway.name.trim()
+          gpRemoveChildren(entry, 'fqdn')
+          gpRemoveChildren(entry, 'ip')
+          if (gateway.addressType === 'fqdn') gpSetText(entry, 'fqdn', gateway.address.trim())
+          else {
+            const ip = emptyElement('ip')
+            gpSetText(ip, gateway.addressType === 'ipv4' ? 'ipv4' : 'ipv6', gateway.address.trim())
+            entry.children.push(ip)
+          }
+          gpRemoveChildren(entry, 'source-ip')
+          const sourceIps = gateway.sourceIps.split(/[,\n]/).map((part) => part.trim()).filter(Boolean)
+          if (sourceIps.length > 0) {
+            const sourceIp = emptyElement('source-ip')
+            for (const value of sourceIps) { const member = emptyElement('member'); member.text = value; sourceIp.children.push(member) }
+            entry.children.push(sourceIp)
+          }
+          list.children.push(entry)
+        }
+        if (list.children.length > 0) internal.children.push(list)
+      }
+      const existingExternal = gpChild(gateways, 'external')
+      const external = existingExternal ? cloneElement(existingExternal) : null
+      if (row.externalGateways.length > 0 || external) {
+        const target = external ?? emptyElement('external')
+        gpSetText(target, 'cutoff-time', row.externalCutoffTime.trim() || '5')
+        gpRemoveChildren(target, 'list')
+        if (row.externalGateways.length > 0) {
+          const list = emptyElement('list')
+          for (const gateway of row.externalGateways) {
+            if (!gateway.name.trim() || !gateway.address.trim()) continue
+            const entry = gateway.original ? cloneElement(gateway.original) : emptyElement('entry', { name: gateway.name.trim() })
+            entry.attributes.name = gateway.name.trim()
+            gpRemoveChildren(entry, 'fqdn')
+            gpRemoveChildren(entry, 'ip')
+            if (gateway.addressType === 'fqdn') gpSetText(entry, 'fqdn', gateway.address.trim())
+            else {
+              const ip = emptyElement('ip')
+              gpSetText(ip, gateway.addressType === 'ipv4' ? 'ipv4' : 'ipv6', gateway.address.trim())
+              entry.children.push(ip)
+            }
+            list.children.push(entry)
+          }
+          if (list.children.length > 0) target.children.push(list)
+        }
+        gpRemoveChildren(gateways, 'external')
+        gateways.children.push(target)
+      }
+      gpRemoveChildren(gateways, 'internal')
+      if (internal.children.length > 0) gateways.children.push(internal)
+      gpRemoveChildren(item, 'gateways')
+      if (gateways.children.length > 0) item.children.push(gateways)
       gpRemoveChildren(item, 'client-certificate')
       if (row.clientCertificateMode && row.clientCertificate.trim()) {
         const clientCertificate = emptyElement('client-certificate')
@@ -923,6 +1025,7 @@ export function GlobalProtectPortalsPage(): JSX.Element {
   const [reloadKey, setReloadKey] = useState(0)
   const [query, setQuery] = useState('')
   const [editor, setEditor] = useState<PortalEditor | null>(null)
+  const [gatewaysKey, setGatewaysKey] = useState<string | null>(null)
   const [dirty, setDirty] = useState(false)
   const [saving, setSaving] = useState(false)
   const [formError, setFormError] = useState('')
@@ -1050,7 +1153,7 @@ export function GlobalProtectPortalsPage(): JSX.Element {
 
   const addClientConfigRow = (): void => {
     if (!editor) return
-    updateEditor({ clientConfigRows: [...editor.clientConfigRows, { key: `client-config-${nextPortalRowKey('client-config')}`, name: '', os: 'Any', refreshConfig: true, internalHostIp: '', internalHostHostname: '', internalHostV6Ip: '', internalHostV6Hostname: '', mdmAddress: '', mdmPort: '443', thirdPartyVpnClients: '', clientCertificateMode: '', clientCertificate: '', saveUserCredentials: '1', portal2fa: false, internalGateway2fa: false, autoDiscoveryExternalGateway2fa: false, manualOnlyGateway2fa: false, sourceUser: '', certificateProfile: '' }] })
+    updateEditor({ clientConfigRows: [...editor.clientConfigRows, { key: `client-config-${nextPortalRowKey('client-config')}`, name: '', os: 'Any', refreshConfig: true, internalHostIp: '', internalHostHostname: '', internalHostV6Ip: '', internalHostV6Hostname: '', mdmAddress: '', mdmPort: '443', thirdPartyVpnClients: '', externalCutoffTime: '5', internalGateways: [], externalGateways: [], clientCertificateMode: '', clientCertificate: '', saveUserCredentials: '1', portal2fa: false, internalGateway2fa: false, autoDiscoveryExternalGateway2fa: false, manualOnlyGateway2fa: false, sourceUser: '', certificateProfile: '' }] })
   }
 
   const updateClientConfigRow = (key: string, patch: Partial<PortalClientConfigRow>): void => {
@@ -1237,6 +1340,8 @@ export function GlobalProtectPortalsPage(): JSX.Element {
       notify(`${isEnglish ? 'Delete failed: ' : '删除失败：'}${messageOf(deleteError)}`, 'error')
     }
   }
+
+  const gatewaysRow = editor ? editor.clientConfigRows.find((row) => row.key === gatewaysKey) ?? null : null
 
   return (
     <div className="page gp-page">
@@ -1534,6 +1639,7 @@ export function GlobalProtectPortalsPage(): JSX.Element {
               {editor.clientConfigRows.length === 0 ? (
                 <div className="gp-agent-root-empty">{isEnglish ? 'No client configurations configured.' : '尚未配置客户端配置。'}</div>
               ) : (
+                <div className="gp-agent-root-table-wrap">
                 <table className="gp-agent-root-table">
                   <thead><tr><th>{isEnglish ? 'Name' : '名称'}</th><th>OS</th><th>{isEnglish ? 'Refresh Config' : '刷新配置'}</th><th>{isEnglish ? 'Internal Host IP' : '内部主机 IP'}</th><th>{isEnglish ? 'Internal Host Hostname' : '内部主机 Hostname'}</th><th>{isEnglish ? 'Internal Host IPv6' : '内部主机 IPv6'}</th><th>{isEnglish ? 'Internal Host Hostname IPv6' : '内部主机 Hostname IPv6'}</th><th>{isEnglish ? 'MDM Address' : 'MDM 地址'}</th><th>{isEnglish ? 'MDM Port' : 'MDM 端口'}</th><th>{isEnglish ? 'Third-Party VPN Clients' : '第三方 VPN 客户端'}</th><th>{isEnglish ? 'Client Certificate Type' : '客户端证书类型'}</th><th>{isEnglish ? 'Client Certificate' : '客户端证书'}</th><th>{isEnglish ? 'Save Credentials' : '凭据保存'}</th><th>{isEnglish ? 'Portal 2FA' : '门户 2FA'}</th><th>{isEnglish ? 'Internal Gateway 2FA' : '内部网关 2FA'}</th><th>{isEnglish ? 'Auto Discovery 2FA' : '自动发现 2FA'}</th><th>{isEnglish ? 'Manual Only 2FA' : '仅手动 2FA'}</th><th>{isEnglish ? 'Source User' : '源用户'}</th><th>{isEnglish ? 'Certificate Profile' : '证书配置文件'}</th><th /></tr></thead>
                   <tbody>
@@ -1571,12 +1677,23 @@ export function GlobalProtectPortalsPage(): JSX.Element {
                         <td><Checkbox checked={row.manualOnlyGateway2fa} label="" onChange={(event) => updateClientConfigRow(row.key, { manualOnlyGateway2fa: event.target.checked })} /></td>
                         <td><TextInput value={row.sourceUser} spellCheck={false} placeholder="any" aria-label={isEnglish ? `Source user ${index + 1}` : `源用户 ${index + 1}`} onChange={(event) => updateClientConfigRow(row.key, { sourceUser: event.target.value })} /></td>
                         <td><TextInput value={row.certificateProfile} spellCheck={false} aria-label={isEnglish ? `Certificate profile ${index + 1}` : `证书配置文件 ${index + 1}`} onChange={(event) => updateClientConfigRow(row.key, { certificateProfile: event.target.value })} /></td>
-                        <td><IconButton label={isEnglish ? 'Remove client configuration' : '移除客户端配置'} tone="danger" onClick={() => removeClientConfigRow(row.key)}><Trash2 size={14} /></IconButton></td>
+                        <td><div className="row-actions"><Button variant="secondary" size="sm" onClick={() => setGatewaysKey((current) => (current === row.key ? null : row.key))}>{isEnglish ? 'Gateways' : '网关'}</Button><IconButton label={isEnglish ? 'Remove client configuration' : '移除客户端配置'} tone="danger" onClick={() => removeClientConfigRow(row.key)}><Trash2 size={14} /></IconButton></div></td>
                       </tr>
                     ))}
                   </tbody>
                 </table>
+                </div>
               )}
+              {gatewaysRow ? (
+                <GpClientConfigGateways
+                  internalGateways={gatewaysRow.internalGateways}
+                  externalGateways={gatewaysRow.externalGateways}
+                  externalCutoffTime={gatewaysRow.externalCutoffTime}
+                  isEnglish={isEnglish}
+                  onChange={(patch) => updateClientConfigRow(gatewaysRow.key, patch)}
+                  onClose={() => setGatewaysKey(null)}
+                />
+              ) : null}
             </section>
 
             <section className="gp-section">

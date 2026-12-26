@@ -18,6 +18,7 @@ import {
   parseConfigResponse,
   serializeElement
 } from '../lib/configSchema'
+import { GpClientConfigGateways } from './GpClientConfigGateways'
 import { useApp } from '../lib/app-context'
 import { messageOf, unwrap } from '../lib/api'
 import { uniqueCopyName } from '../lib/copyName'
@@ -131,6 +132,7 @@ export function ClassicGlobalProtectPortalsPage(): JSX.Element {
   const [query, setQuery] = useState('')
   const [selectedKeys, setSelectedKeys] = useState<string[]>([])
   const [editor, setEditor] = useState<PortalEditor | null>(null)
+  const [gatewaysKey, setGatewaysKey] = useState<string | null>(null)
   const [activeTab, setActiveTab] = useState<PortalTab>('general')
   const [dataCheckTab, setDataCheckTab] = useState<'mac' | 'windows'>('mac')
   const [authSelection, setAuthSelection] = useState<number[]>([])
@@ -865,7 +867,7 @@ export function ClassicGlobalProtectPortalsPage(): JSX.Element {
 
   const addClientConfigRow = (): void => {
     if (!editor) return
-    updateEditor({ clientConfigRows: [...editor.clientConfigRows, { key: `client-config-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`, name: '', os: 'Any', refreshConfig: true, internalHostIp: '', internalHostHostname: '', internalHostV6Ip: '', internalHostV6Hostname: '', mdmAddress: '', mdmPort: '443', thirdPartyVpnClients: '', clientCertificateMode: '', clientCertificate: '', saveUserCredentials: '1', portal2fa: false, internalGateway2fa: false, autoDiscoveryExternalGateway2fa: false, manualOnlyGateway2fa: false, sourceUser: '', certificateProfile: '' }] })
+    updateEditor({ clientConfigRows: [...editor.clientConfigRows, { key: `client-config-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`, name: '', os: 'Any', refreshConfig: true, internalHostIp: '', internalHostHostname: '', internalHostV6Ip: '', internalHostV6Hostname: '', mdmAddress: '', mdmPort: '443', thirdPartyVpnClients: '', externalCutoffTime: '5', internalGateways: [], externalGateways: [], clientCertificateMode: '', clientCertificate: '', saveUserCredentials: '1', portal2fa: false, internalGateway2fa: false, autoDiscoveryExternalGateway2fa: false, manualOnlyGateway2fa: false, sourceUser: '', certificateProfile: '' }] })
   }
 
   const updateClientConfigRow = (key: string, patch: Partial<PortalClientConfigRow>): void => {
@@ -877,6 +879,8 @@ export function ClassicGlobalProtectPortalsPage(): JSX.Element {
     if (!editor) return
     updateEditor({ clientConfigRows: editor.clientConfigRows.filter((row) => row.key !== key) })
   }
+
+  const gatewaysRow = editor ? editor.clientConfigRows.find((row) => row.key === gatewaysKey) ?? null : null
 
   const agentTab = editor ? (
     <>
@@ -920,7 +924,7 @@ export function ClassicGlobalProtectPortalsPage(): JSX.Element {
               <div className="cwui-acl-help">{isEnglish ? 'No client configurations configured.' : '尚未配置客户端配置。'}</div>
             ) : (
               <div className="cwui-auth-grid-wrap">
-                <table className="cwui-auth-grid cwui-vr-rip-grid">
+                <table className="cwui-auth-grid cwui-vr-rip-grid cwui-clientcfg-grid">
                   <thead><tr><th>{isEnglish ? 'Name' : '名称'}</th><th>OS</th><th>{isEnglish ? 'Refresh Config' : '刷新配置'}</th><th>{isEnglish ? 'Internal Host IP' : '内部主机 IP'}</th><th>{isEnglish ? 'Internal Host Hostname' : '内部主机 Hostname'}</th><th>{isEnglish ? 'Internal Host IPv6' : '内部主机 IPv6'}</th><th>{isEnglish ? 'Internal Host Hostname IPv6' : '内部主机 Hostname IPv6'}</th><th>{isEnglish ? 'MDM Address' : 'MDM 地址'}</th><th>{isEnglish ? 'MDM Port' : 'MDM 端口'}</th><th>{isEnglish ? 'Third-Party VPN Clients' : '第三方 VPN 客户端'}</th><th>{isEnglish ? 'Client Certificate Type' : '客户端证书类型'}</th><th>{isEnglish ? 'Client Certificate' : '客户端证书'}</th><th>{isEnglish ? 'Save Credentials' : '凭据保存'}</th><th>{isEnglish ? 'Portal 2FA' : '门户 2FA'}</th><th>{isEnglish ? 'Internal Gateway 2FA' : '内部网关 2FA'}</th><th>{isEnglish ? 'Auto Discovery 2FA' : '自动发现 2FA'}</th><th>{isEnglish ? 'Manual Only 2FA' : '仅手动 2FA'}</th><th>{isEnglish ? 'Source User' : '源用户'}</th><th>{isEnglish ? 'Certificate Profile' : '证书配置文件'}</th><th /></tr></thead>
                   <tbody>
                     {editor.clientConfigRows.map((row, index) => (
@@ -957,13 +961,23 @@ export function ClassicGlobalProtectPortalsPage(): JSX.Element {
                         <td><input id={`cw-gp-portal-clientcfg-manual2fa-${index}`} type="checkbox" checked={row.manualOnlyGateway2fa} onChange={(event) => updateClientConfigRow(row.key, { manualOnlyGateway2fa: event.target.checked })} /></td>
                         <td><input id={`cw-gp-portal-clientcfg-source-${index}`} className="cwui-input" value={row.sourceUser} spellCheck={false} placeholder="any" onChange={(event) => updateClientConfigRow(row.key, { sourceUser: event.target.value })} /></td>
                         <td><input id={`cw-gp-portal-clientcfg-certprofile-${index}`} className="cwui-input" value={row.certificateProfile} spellCheck={false} onChange={(event) => updateClientConfigRow(row.key, { certificateProfile: event.target.value })} /></td>
-                        <td><button type="button" className="cwui-btn" onClick={() => removeClientConfigRow(row.key)}>{isEnglish ? 'Remove' : '移除'}</button></td>
+                        <td><button type="button" className="cwui-btn" onClick={() => setGatewaysKey((current) => (current === row.key ? null : row.key))}>{isEnglish ? 'Gateways' : '网关'}</button> <button type="button" className="cwui-btn" onClick={() => removeClientConfigRow(row.key)}>{isEnglish ? 'Remove' : '移除'}</button></td>
                       </tr>
                     ))}
                   </tbody>
                 </table>
               </div>
             )}
+            {gatewaysRow ? (
+              <GpClientConfigGateways
+                internalGateways={gatewaysRow.internalGateways}
+                externalGateways={gatewaysRow.externalGateways}
+                externalCutoffTime={gatewaysRow.externalCutoffTime}
+                isEnglish={isEnglish}
+                onChange={(patch) => updateClientConfigRow(gatewaysRow.key, patch)}
+                onClose={() => setGatewaysKey(null)}
+              />
+            ) : null}
             <div><button type="button" className="cwui-btn" onClick={addClientConfigRow}>{isEnglish ? 'Add Client Configuration' : '添加客户端配置'}</button></div>
           </div>
         </CwFormRow>

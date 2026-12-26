@@ -33,6 +33,15 @@ export interface GpClientAuthRow {
   entry: XmlElement | null
 }
 
+export interface GpClientConfigGatewayRow {
+  key: string
+  name: string
+  addressType: 'fqdn' | 'ipv4' | 'ipv6'
+  address: string
+  sourceIps: string
+  original?: XmlElement
+}
+
 export interface GpTunnelConfigRow {
   originalName: string
   name: string
