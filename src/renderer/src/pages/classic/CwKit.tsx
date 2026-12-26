@@ -73,7 +73,7 @@ export function CwSearchBar({ value, onChange, count, isEnglish }: { value: stri
   )
 }
 
-export function CwTagInput({ value, onChange, suggestions = [], placeholder, isEnglish, inputId, disabled = false }: {
+export function CwTagInput({ value, onChange, suggestions = [], placeholder, isEnglish, inputId, disabled = false, exclusiveAny = false }: {
   value: string[]
   onChange: (value: string[]) => void
   suggestions?: string[]
@@ -81,6 +81,7 @@ export function CwTagInput({ value, onChange, suggestions = [], placeholder, isE
   isEnglish: boolean
   inputId?: string
   disabled?: boolean
+  exclusiveAny?: boolean
 }): JSX.Element {
   const listId = useId()
   const [draft, setDraft] = useState('')
@@ -91,7 +92,20 @@ export function CwTagInput({ value, onChange, suggestions = [], placeholder, isE
       setDraft('')
       return
     }
-    onChange([...new Set([...value, ...parts])])
+    if (exclusiveAny) {
+      let next = [...value]
+      for (const part of parts) {
+        if (part.toLowerCase() === 'any') {
+          next = [part]
+        } else {
+          next = next.filter((item) => item.toLowerCase() !== 'any')
+          if (!next.includes(part)) next.push(part)
+        }
+      }
+      onChange(next)
+    } else {
+      onChange([...new Set([...value, ...parts])])
+    }
     setDraft('')
   }
   return (
