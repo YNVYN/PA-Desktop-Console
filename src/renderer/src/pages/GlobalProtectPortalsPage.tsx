@@ -59,13 +59,15 @@ import {
   type GpClientConfigPlistRow,
   type GpClientConfigHipRegistryKeyRow,
   type GpClientConfigHipPlistRow,
-  type GpClientConfigHipExclusionCategoryRow
+  type GpClientConfigHipExclusionCategoryRow,
+  type GpClientConfigAppConfigRow
 } from './gpShared'
 import { GpClientConfigGateways } from './GpClientConfigGateways'
 import { GpClientConfigAuthOverride } from './GpClientConfigAuthOverride'
 import { GpClientConfigAgentUi } from './GpClientConfigAgentUi'
 import { GpClientConfigCustomChecks } from './GpClientConfigCustomChecks'
 import { GpClientConfigHipCollection } from './GpClientConfigHipCollection'
+import { GpClientConfigAppConfig } from './GpClientConfigAppConfig'
 import './GlobalProtectGatewaysPage.css'
 
 const DEVICE_NAME = 'localhost.localdomain'
@@ -122,6 +124,7 @@ export interface PortalClientConfigRow {
   hipMacProcesses: string
   hipLinuxProcesses: string
   hipExclusionCategories: GpClientConfigHipExclusionCategoryRow[]
+  gpAppConfigs: GpClientConfigAppConfigRow[]
   saveUserCredentials: '0' | '1' | '2' | '3'
   portal2fa: boolean
   internalGateway2fa: boolean
@@ -391,6 +394,7 @@ function readClientConfig(entry: XmlElement): Pick<PortalEditor, 'clientConfigRo
           hipMacProcesses: gpJoinMembers(gpChild(gpChild(gpChild(child, 'hip-collection'), 'custom-checks'), 'mac-os'), 'process-list'),
           hipLinuxProcesses: gpJoinMembers(gpChild(gpChild(gpChild(child, 'hip-collection'), 'custom-checks'), 'linux'), 'process-list'),
           hipExclusionCategories: (gpChild(gpChild(gpChild(child, 'hip-collection'), 'exclusion'), 'category')?.children ?? []).filter((entry) => entry.tag === 'entry' && Boolean(entry.attributes.name)).map((entry) => ({ key: nextPortalRowKey('hip-exclusion-category'), name: entry.attributes.name ?? '', vendors: (gpChild(entry, 'vendor')?.children ?? []).filter((vendor) => vendor.tag === 'entry' && Boolean(vendor.attributes.name)).map((vendor) => ({ key: nextPortalRowKey('hip-exclusion-vendor'), name: vendor.attributes.name ?? '', products: gpJoinMembers(vendor, 'product'), original: cloneElement(vendor) })), original: cloneElement(entry) })),
+          gpAppConfigs: (gpChild(gpChild(child, 'gp-app-config'), 'config')?.children ?? []).filter((entry) => entry.tag === 'entry' && Boolean(entry.attributes.name)).map((entry) => ({ key: nextPortalRowKey('gp-app-config'), name: entry.attributes.name ?? '', values: gpJoinMembers(entry, 'value'), original: cloneElement(entry) })),
           saveUserCredentials: (['0', '1', '2', '3'].includes(gpReadText(child, 'save-user-credentials')) ? gpReadText(child, 'save-user-credentials') : '1') as PortalClientConfigRow['saveUserCredentials'],
           portal2fa: gpReadBool(child, 'portal-2fa'),
           internalGateway2fa: gpReadBool(child, 'internal-gateway-2fa'),
@@ -466,6 +470,9 @@ export function validatePortalClientConfig(editor: PortalEditor, isEnglish: bool
     if (maxOverrides && (!/^\d+$/.test(maxOverrides) || Number(maxOverrides) < 0)) return isEnglish ? 'Maximum agent user overrides must be a non-negative integer.' : 'Agent 最大用户覆盖次数必须是非负整数。'
     if (row.agentUiWelcomePage.trim().length > 63) return isEnglish ? 'Agent welcome page can be up to 63 characters.' : 'Agent 欢迎页路径最多 63 个字符。'
     if (row.agentUiWelcomePage.trim() && !welcomePages.includes(row.agentUiWelcomePage.trim())) return isEnglish ? 'Agent welcome page must be an existing GlobalProtect custom welcome response page.' : 'Agent 欢迎页必须是已存在的 GlobalProtect 自定义欢迎响应页面。'
+    for (const appConfig of row.gpAppConfigs) {
+      if (!appConfig.name.trim()) return isEnglish ? 'Every GP App Config entry needs a name.' : '每个 GP App Config 条目都需要填写名称。'
+    }
     for (const category of row.hipExclusionCategories) {
       if (!category.name.trim()) return isEnglish ? 'Every HIP exclusion category needs a name.' : '每个 HIP 排除类别都需要填写名称。'
       for (const vendor of category.vendors) {
@@ -737,6 +744,24 @@ function applyClientConfig(entry: XmlElement, editor: PortalEditor): void {
         }
         gpRemoveChildren(item, 'hip-collection')
         if (hip.children.length > 0) item.children.push(hip)
+      }
+      const existingAppConfig = gpChild(item, 'gp-app-config')
+      if (existingAppConfig || row.gpAppConfigs.length > 0) {
+        const appConfig = existingAppConfig ? cloneElement(existingAppConfig) : emptyElement('gp-app-config')
+        gpRemoveChildren(appConfig, 'config')
+        if (row.gpAppConfigs.length > 0) {
+          const config = emptyElement('config')
+          for (const appRow of row.gpAppConfigs) {
+            if (!appRow.name.trim()) continue
+            const entry = appRow.original ? cloneElement(appRow.original) : emptyElement('entry', { name: appRow.name.trim() })
+            entry.attributes.name = appRow.name.trim()
+            gpSetMemberArray(entry, 'value', gpSplitList(appRow.values))
+            config.children.push(entry)
+          }
+          if (config.children.length > 0) appConfig.children.push(config)
+        }
+        gpRemoveChildren(item, 'gp-app-config')
+        if (appConfig.children.length > 0) item.children.push(appConfig)
       }
       gpRemoveChildren(item, 'client-certificate')
       if (row.clientCertificateMode && row.clientCertificate.trim()) {
@@ -1363,6 +1388,7 @@ export function GlobalProtectPortalsPage(): JSX.Element {
   const [agentUiKey, setAgentUiKey] = useState<string | null>(null)
   const [customChecksKey, setCustomChecksKey] = useState<string | null>(null)
   const [hipCollectionKey, setHipCollectionKey] = useState<string | null>(null)
+  const [appConfigKey, setAppConfigKey] = useState<string | null>(null)
   const [dirty, setDirty] = useState(false)
   const [saving, setSaving] = useState(false)
   const [formError, setFormError] = useState('')
@@ -1492,7 +1518,7 @@ export function GlobalProtectPortalsPage(): JSX.Element {
 
   const addClientConfigRow = (): void => {
     if (!editor) return
-    updateEditor({ clientConfigRows: [...editor.clientConfigRows, { key: `client-config-${nextPortalRowKey('client-config')}`, name: '', os: 'Any', refreshConfig: true, internalHostIp: '', internalHostHostname: '', internalHostV6Ip: '', internalHostV6Hostname: '', mdmAddress: '', mdmPort: '443', thirdPartyVpnClients: '', externalCutoffTime: '5', internalGateways: [], externalGateways: [], authOverrideGenerateCookie: false, authOverrideAcceptCookie: false, authOverrideLifetimeUnit: 'hours', authOverrideLifetimeValue: '', authOverrideCert: '', agentUiPasscodeSet: false, agentUiPasscode: '', agentUiPasscodeClear: false, agentUiUninstallPasswordSet: false, agentUiUninstallPassword: '', agentUiUninstallPasswordClear: false, agentUiOverrideTimeout: '', agentUiMaxOverrides: '', agentUiWelcomePage: '', customRegistryKeys: [], customPlists: [], hipCollectData: true, hipMaxWaitTime: '20', hipCertProfile: '', hipWinRegistryKeys: [], hipMacPlists: [], hipWinProcesses: '', hipMacProcesses: '', hipLinuxProcesses: '', hipExclusionCategories: [], clientCertificateMode: '', clientCertificate: '', saveUserCredentials: '1', portal2fa: false, internalGateway2fa: false, autoDiscoveryExternalGateway2fa: false, manualOnlyGateway2fa: false, sourceUser: '', certificateProfile: '' }] })
+    updateEditor({ clientConfigRows: [...editor.clientConfigRows, { key: `client-config-${nextPortalRowKey('client-config')}`, name: '', os: 'Any', refreshConfig: true, internalHostIp: '', internalHostHostname: '', internalHostV6Ip: '', internalHostV6Hostname: '', mdmAddress: '', mdmPort: '443', thirdPartyVpnClients: '', externalCutoffTime: '5', internalGateways: [], externalGateways: [], authOverrideGenerateCookie: false, authOverrideAcceptCookie: false, authOverrideLifetimeUnit: 'hours', authOverrideLifetimeValue: '', authOverrideCert: '', agentUiPasscodeSet: false, agentUiPasscode: '', agentUiPasscodeClear: false, agentUiUninstallPasswordSet: false, agentUiUninstallPassword: '', agentUiUninstallPasswordClear: false, agentUiOverrideTimeout: '', agentUiMaxOverrides: '', agentUiWelcomePage: '', customRegistryKeys: [], customPlists: [], hipCollectData: true, hipMaxWaitTime: '20', hipCertProfile: '', hipWinRegistryKeys: [], hipMacPlists: [], hipWinProcesses: '', hipMacProcesses: '', hipLinuxProcesses: '', hipExclusionCategories: [], gpAppConfigs: [], clientCertificateMode: '', clientCertificate: '', saveUserCredentials: '1', portal2fa: false, internalGateway2fa: false, autoDiscoveryExternalGateway2fa: false, manualOnlyGateway2fa: false, sourceUser: '', certificateProfile: '' }] })
   }
 
   const updateClientConfigRow = (key: string, patch: Partial<PortalClientConfigRow>): void => {
@@ -1685,6 +1711,7 @@ export function GlobalProtectPortalsPage(): JSX.Element {
   const agentUiRow = editor ? editor.clientConfigRows.find((row) => row.key === agentUiKey) ?? null : null
   const customChecksRow = editor ? editor.clientConfigRows.find((row) => row.key === customChecksKey) ?? null : null
   const hipCollectionRow = editor ? editor.clientConfigRows.find((row) => row.key === hipCollectionKey) ?? null : null
+  const appConfigRow = editor ? editor.clientConfigRows.find((row) => row.key === appConfigKey) ?? null : null
 
   return (
     <div className="page gp-page">
@@ -2020,7 +2047,7 @@ export function GlobalProtectPortalsPage(): JSX.Element {
                         <td><Checkbox checked={row.manualOnlyGateway2fa} label="" onChange={(event) => updateClientConfigRow(row.key, { manualOnlyGateway2fa: event.target.checked })} /></td>
                         <td><TextInput value={row.sourceUser} spellCheck={false} placeholder="any" aria-label={isEnglish ? `Source user ${index + 1}` : `源用户 ${index + 1}`} onChange={(event) => updateClientConfigRow(row.key, { sourceUser: event.target.value })} /></td>
                         <td><TextInput value={row.certificateProfile} spellCheck={false} aria-label={isEnglish ? `Certificate profile ${index + 1}` : `证书配置文件 ${index + 1}`} onChange={(event) => updateClientConfigRow(row.key, { certificateProfile: event.target.value })} /></td>
-                        <td><div className="row-actions"><Button variant="secondary" size="sm" onClick={() => { setAgentUiKey((current) => (current === row.key ? null : row.key)); setGatewaysKey(null); setAuthKey(null); setCustomChecksKey(null); setHipCollectionKey(null) }}>{isEnglish ? 'Agent UI' : 'Agent 界面'}</Button><Button variant="secondary" size="sm" onClick={() => { setAuthKey((current) => (current === row.key ? null : row.key)); setGatewaysKey(null); setAgentUiKey(null); setCustomChecksKey(null); setHipCollectionKey(null) }}>{isEnglish ? 'Auth Override' : '认证覆盖'}</Button><Button variant="secondary" size="sm" onClick={() => { setGatewaysKey((current) => (current === row.key ? null : row.key)); setAuthKey(null); setAgentUiKey(null); setCustomChecksKey(null); setHipCollectionKey(null) }}>{isEnglish ? 'Gateways' : '网关'}</Button><Button variant="secondary" size="sm" onClick={() => { setCustomChecksKey((current) => (current === row.key ? null : row.key)); setGatewaysKey(null); setAuthKey(null); setAgentUiKey(null); setHipCollectionKey(null) }}>{isEnglish ? 'Custom Checks' : '自定义检查'}</Button><Button variant="secondary" size="sm" onClick={() => { setHipCollectionKey((current) => (current === row.key ? null : row.key)); setGatewaysKey(null); setAuthKey(null); setAgentUiKey(null); setCustomChecksKey(null) }}>{isEnglish ? 'HIP Collection' : 'HIP 数据收集'}</Button><IconButton label={isEnglish ? 'Remove client configuration' : '移除客户端配置'} tone="danger" onClick={() => removeClientConfigRow(row.key)}><Trash2 size={14} /></IconButton></div></td>
+                        <td><div className="row-actions"><Button variant="secondary" size="sm" onClick={() => { setAgentUiKey((current) => (current === row.key ? null : row.key)); setGatewaysKey(null); setAuthKey(null); setCustomChecksKey(null); setHipCollectionKey(null); setAppConfigKey(null) }}>{isEnglish ? 'Agent UI' : 'Agent 界面'}</Button><Button variant="secondary" size="sm" onClick={() => { setAuthKey((current) => (current === row.key ? null : row.key)); setGatewaysKey(null); setAgentUiKey(null); setCustomChecksKey(null); setHipCollectionKey(null); setAppConfigKey(null) }}>{isEnglish ? 'Auth Override' : '认证覆盖'}</Button><Button variant="secondary" size="sm" onClick={() => { setGatewaysKey((current) => (current === row.key ? null : row.key)); setAuthKey(null); setAgentUiKey(null); setCustomChecksKey(null); setHipCollectionKey(null); setAppConfigKey(null) }}>{isEnglish ? 'Gateways' : '网关'}</Button><Button variant="secondary" size="sm" onClick={() => { setCustomChecksKey((current) => (current === row.key ? null : row.key)); setGatewaysKey(null); setAuthKey(null); setAgentUiKey(null); setHipCollectionKey(null); setAppConfigKey(null) }}>{isEnglish ? 'Custom Checks' : '自定义检查'}</Button><Button variant="secondary" size="sm" onClick={() => { setHipCollectionKey((current) => (current === row.key ? null : row.key)); setGatewaysKey(null); setAuthKey(null); setAgentUiKey(null); setCustomChecksKey(null); setAppConfigKey(null) }}>{isEnglish ? 'HIP Collection' : 'HIP 数据收集'}</Button><Button variant="secondary" size="sm" onClick={() => { setAppConfigKey((current) => (current === row.key ? null : row.key)); setGatewaysKey(null); setAuthKey(null); setAgentUiKey(null); setCustomChecksKey(null); setHipCollectionKey(null) }}>{isEnglish ? 'GP App Config' : 'GP 应用配置'}</Button><IconButton label={isEnglish ? 'Remove client configuration' : '移除客户端配置'} tone="danger" onClick={() => removeClientConfigRow(row.key)}><Trash2 size={14} /></IconButton></div></td>
                       </tr>
                     ))}
                   </tbody>
@@ -2089,6 +2116,14 @@ export function GlobalProtectPortalsPage(): JSX.Element {
                   isEnglish={isEnglish}
                   onChange={(patch) => updateClientConfigRow(hipCollectionRow.key, patch)}
                   onClose={() => setHipCollectionKey(null)}
+                />
+              ) : null}
+              {appConfigRow ? (
+                <GpClientConfigAppConfig
+                  gpAppConfigs={appConfigRow.gpAppConfigs}
+                  isEnglish={isEnglish}
+                  onChange={(patch) => updateClientConfigRow(appConfigRow.key, patch)}
+                  onClose={() => setAppConfigKey(null)}
                 />
               ) : null}
             </section>
