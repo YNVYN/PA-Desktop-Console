@@ -9,6 +9,7 @@ import {
   serializeElement
 } from '../lib/configSchema'
 import { useApp } from '../lib/app-context'
+import { parseDhcpAllocationResponse, type DhcpAllocationRow } from '../lib/dhcpAllocation'
 import { messageOf, unwrap } from '../lib/api'
 import {
   applyRole,
@@ -47,6 +48,8 @@ import './classic/cwui.css'
 import './ClassicDhcpPage.css'
 
 const DEVICE_NAME = 'localhost.localdomain'
+
+
 const DHCP_BASE_XPATH = `/config/devices/entry[@name='${DEVICE_NAME}']/network/dhcp/interface`
 const IFACE_BASE_XPATH = `/config/devices/entry[@name='${DEVICE_NAME}']/network/interface`
 const DHCP_STEPS: PathStep[] = [
@@ -93,6 +96,7 @@ export function ClassicDhcpPage(): JSX.Element {
   const [saving, setSaving] = useState(false)
   const [formError, setFormError] = useState('')
   const [serverTab, setServerTab] = useState<'lease' | 'options'>('lease')
+  const [allocation, setAllocation] = useState<{ interfaceName: string; rows: DhcpAllocationRow[]; message: string; loading: boolean; error: string } | null>(null)
   const showAdvanced = true
 
   const reload = useCallback((): void => setReloadKey((value) => value + 1), [])
@@ -568,8 +572,13 @@ export function ClassicDhcpPage(): JSX.Element {
       {
         key: 'pools',
         label: isEnglish ? 'IP POOLS' : 'IP 地址池',
-        width: 160,
-        render: (row: ServerRow) => row.data.pools.length > 0 ? row.data.pools.join(', ') : '—'
+        width: 190,
+        render: (row: ServerRow) => row.data.pools.length > 0 ? (
+          <div>
+            <button type="button" className="cwui-link" onClick={(event) => { event.stopPropagation(); void openAllocation(row.name) }}>{isEnglish ? 'View Allocation' : '查看分配'}</button>
+            <div>{row.data.pools.join(', ')}</div>
+          </div>
+        ) : '—'
       },
       {
         key: 'reserved',
@@ -600,6 +609,18 @@ export function ClassicDhcpPage(): JSX.Element {
     ],
     [isEnglish]
   )
+
+  const openAllocation = async (interfaceName: string): Promise<void> => {
+    setAllocation({ interfaceName, rows: [], message: '', loading: true, error: '' })
+    try {
+      const escapedName = interfaceName.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+      const result = await unwrap(window.pa.executeRawApi({ action: 'op', command: `<show><dhcp><server><lease><interface>${escapedName}</interface></lease></server></dhcp></show>` }))
+      const parsed = parseDhcpAllocationResponse(result.raw ?? '', interfaceName)
+      setAllocation({ ...parsed, loading: false, error: '' })
+    } catch (failure) {
+      setAllocation({ interfaceName, rows: [], message: '', loading: false, error: messageOf(failure) })
+    }
+  }
 
   const exportCsv = (): void => {
     const csvCell = (value: string): string => `"${value.replace(/"/g, '""')}"`
@@ -648,6 +669,50 @@ export function ClassicDhcpPage(): JSX.Element {
     },
     { key: 'export', label: 'PDF/CSV', icon: <FileDown size={14} />, onClick: exportCsv }
   ]
+
+  const allocationDialog = allocation ? (
+    <CwDialog
+      title={isEnglish ? `DHCP Server IP Allocation - ${allocation.interfaceName}` : `DHCP 服务器 IP 分配 - ${allocation.interfaceName}`}
+      isEnglish={isEnglish}
+      width={600}
+      onCancel={() => setAllocation(null)}
+      onConfirm={() => setAllocation(null)}
+      className="cwui-dhcp-allocation-dialog"
+      footer={<button type="button" className="cwui-btn" onClick={() => setAllocation(null)}>{isEnglish ? 'Close' : '关闭'}</button>}
+    >
+      <div id="cw-dhcp-allocation-body" className="cwui-dhcp-allocation">
+        {allocation.loading ? <div>{isEnglish ? 'Loading...' : '加载中...'}</div> : null}
+        {!allocation.loading && allocation.error ? <div className="cwui-form-error">{allocation.error}</div> : null}
+        {!allocation.loading && !allocation.error && allocation.rows.length === 0 ? (
+          <div className="cwui-dhcp-allocation-empty">{allocation.message || (isEnglish ? 'No current IP allocations have been made' : '当前没有 IP 分配记录')}</div>
+        ) : null}
+        {!allocation.loading && !allocation.error && allocation.rows.length > 0 ? (
+          <table className="cwui-auth-grid cwui-dhcp-allocation-table">
+            <thead>
+              <tr>
+                <th>IP</th>
+                <th>MAC</th>
+                <th>{isEnglish ? 'STATE' : '状态'}</th>
+                <th>{isEnglish ? 'DURATION' : '租期'}</th>
+                <th>{isEnglish ? 'LEASE TIME' : '租约时间'}</th>
+              </tr>
+            </thead>
+            <tbody>
+              {allocation.rows.map((row, index) => (
+                <tr key={`${row.ip}-${row.mac}-${index}`}>
+                  <td>{row.ip}</td>
+                  <td>{row.mac}</td>
+                  <td>{row.state}</td>
+                  <td>{row.duration}</td>
+                  <td>{row.leaseTime}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        ) : null}
+      </div>
+    </CwDialog>
+  ) : null
 
   const serverDialog = serverEditor ? (
     <CwDialog
@@ -1018,6 +1083,7 @@ export function ClassicDhcpPage(): JSX.Element {
         />
       )}
       <CwActionBar actions={actions} />
+      {allocationDialog}
       {serverDialog}
       {relayDialog}
     </div>

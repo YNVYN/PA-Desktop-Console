@@ -351,10 +351,10 @@
   - `.94` 验证 `urlcat-v2-v06`（URL List，`example.com/`、`*.example.org/`、`max.example.net/path`）创建、编辑回显、删除与清理；配置写入 `profiles/custom-url-category`；
   - 已知差异：站点使用多行文本而非真实 SITES 网格 + Add/Delete/Import/Export；未实现 Append trailing slash 提醒与 URL Category Exceptions；`Category Match` 类型可选但站点/类别语义未在真机验证（仅按同一 list 字段保存）；MATCH 列是本页预览，不是真实完整匹配表达式；未合成真实页面的预定义行。
 - 页面专属升级：`network/dhcp`（`ClassicDhcpPage.tsx`）：
-  - 列表：Server `INTERFACE / MODE / PROBE IP / OPTIONS / IP POOLS / RESERVED`，Relay `INTERFACE / IPv4 ENABLED / IPv4 SERVERS / IPv6 ENABLED / IPv6 SERVERS`；顶部页签 `DHCP Server / DHCP Relay` 不再显示计数；底部 `Add / Delete / PDF-CSV`；
+  - 列表：Server `INTERFACE / MODE / PROBE IP / OPTIONS / IP POOLS / RESERVED`，IP Pools 列提供 `View Allocation` 入口（打开 DHCP Server IP Allocation 窗口），Relay `INTERFACE / IPv4 ENABLED / IPv4 SERVERS / IPv6 ENABLED / IPv6 SERVERS`；顶部页签 `DHCP Server / DHCP Relay` 不再显示计数；底部 `Add / Delete / PDF-CSV`；
   - 弹窗：Server 700px，`Lease / Options` 两个页签；Lease 含 Ping IP、Lease、地址池与保留地址；Options 含继承来源、网关/子网掩码/DNS/DNS 后缀、WINS/NIS/NTP/POP3/SMTP 与自定义 DHCP 选项；Relay 400px，DHCPv4/DHCPv6 两段；
   - `.94` 应用内验证：DHCP Server/Relay 真实列表表头、Server 700px 与 Relay 400px 弹窗、Lease/Options 页签、底部 PDF/CSV；本次只打开并取消，未修改配置；
-  - 已知差异：OPTIONS 列为多行摘要，点击可打开 Server 的 Options 页签；IP Pools/Reserved 仍为行内文本/输入表格；Server Options 页签分组较真实左侧标准选项/右侧自定义选项布局简化；自定义选项表格在 700px 弹窗内会横向滚动；运行态 IP Pools/Allocation 查看器未实现。
+  - 已知差异：OPTIONS 列为多行摘要，点击可打开 Server 的 Options 页签；IP Pools/Reserved 仍为行内文本/输入表格；Server Options 页签分组较真实左侧标准选项/右侧自定义选项布局简化；自定义选项表格在 700px 弹窗内会横向滚动；IP Pools 的 `View Allocation` 已实现，读取 `<show><dhcp><server><lease><interface>…</interface></lease></server></dhcp></show>`；仅运行中的 DHCP Server/接口会返回租约，候选配置未提交时设备会返回 `invalid interface name`。租约 XML 解析以示例 XML 单测覆盖。
 - 页面专属升级：`network/dns-proxy`（`ClassicDnsProxyPage.tsx`）：
   - 列表：`NAME / LOCATION / ENABLED / INTERFACES / PRIMARY DNS / SECONDARY DNS / DNS SERVER PROFILE / CACHE ENABLED / STATIC DNS COUNT`；底部 `Add DNS Proxy / Delete / Refresh`；
   - 弹窗 800×500：顶部 Name、Location、Enable、Listening Interfaces、Default DNS 或 DNS Server Profile；页签 `DNS Proxy Rules / Static DNS Entries / Advanced`；规则和静态条目使用行内表格，Advanced 为缓存/查询设置；

@@ -167,3 +167,7 @@
 }
 .cwui-dhcp-options-cell.is-clickable { cursor: pointer; }
 .cwui-dhcp-options-cell.is-clickable:hover { text-decoration: underline; }
+.cwui-dhcp-allocation { min-height: 90px; padding: 4px 0; }
+.cwui-dhcp-allocation-empty { padding: 18px 4px; color: #5f6a73; }
+.cwui-dhcp-allocation-table { width: 100%; min-width: 0; }
+.cwui-dhcp-allocation-table th, .cwui-dhcp-allocation-table td { white-space: nowrap; }
