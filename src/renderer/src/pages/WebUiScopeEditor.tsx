@@ -79,7 +79,7 @@ interface WebUiScopeEditorProps {
   showRootLeaves?: boolean
   /** Render boolean leaves as checkboxes instead of tri-state selects. */
   checkboxBooleans?: boolean
-  /** Put direct root leaf labels beside their controls. */
+  /** Put leaf labels beside their controls. */
   inlineRootLabels?: boolean
 }
 

@@ -222,7 +222,7 @@ export interface ConfigSchemaPageProps {
   showRootLeaves?: boolean
   /** Render boolean leaves as checkboxes instead of tri-state selects. */
   checkboxBooleans?: boolean
-  /** Put direct root leaf labels beside their controls. */
+  /** Put leaf labels beside their controls. */
   inlineRootLabels?: boolean
 }
 
@@ -1017,7 +1017,7 @@ export function ConfigSchemaPage({
     const hint = [help, constraintHintText(attr)].filter(Boolean).join(' · ') || undefined
     const id = safeDomId(path)
     const checkboxLeaf = checkboxBooleans && attrString(attr, 'type') === 'bool'
-    const inlineLeaf = inlineRootLabels && depth === 0 && !checkboxLeaf
+    const inlineLeaf = inlineRootLabels && !checkboxLeaf
     const value = leafValue(path)
     return (
       <Field
