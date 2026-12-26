@@ -390,7 +390,7 @@ function clientConfigWillExist(editor: PortalEditor): boolean {
   return editor.clientConfigRootCas.length > 0 || editor.clientConfigRows.length > 0 || Boolean(editor.clientAgentOverrideKey.trim()) || (editor.clientAgentOverrideKeySet && !editor.clientAgentOverrideKeyClear) || hasHidden
 }
 
-export function validatePortalClientConfig(editor: PortalEditor, isEnglish: boolean, certificates: string[]): string | null {
+export function validatePortalClientConfig(editor: PortalEditor, isEnglish: boolean, certificates: string[], welcomePages: string[] = []): string | null {
   if (!clientConfigWillExist(editor)) return null
   const seen = new Set<string>()
   for (const rawRow of editor.clientConfigRootCas) {
@@ -442,6 +442,7 @@ export function validatePortalClientConfig(editor: PortalEditor, isEnglish: bool
     const maxOverrides = row.agentUiMaxOverrides.trim()
     if (maxOverrides && (!/^\d+$/.test(maxOverrides) || Number(maxOverrides) < 0)) return isEnglish ? 'Maximum agent user overrides must be a non-negative integer.' : 'Agent 最大用户覆盖次数必须是非负整数。'
     if (row.agentUiWelcomePage.trim().length > 63) return isEnglish ? 'Agent welcome page can be up to 63 characters.' : 'Agent 欢迎页路径最多 63 个字符。'
+    if (row.agentUiWelcomePage.trim() && !welcomePages.includes(row.agentUiWelcomePage.trim())) return isEnglish ? 'Agent welcome page must be an existing GlobalProtect custom welcome response page.' : 'Agent 欢迎页必须是已存在的 GlobalProtect 自定义欢迎响应页面。'
     for (const registryKey of row.customRegistryKeys) {
       if (!registryKey.name.trim()) return isEnglish ? 'Every registry key check needs a key name.' : '每个注册表键检查都需要填写键名称。'
       for (const value of registryKey.values) {
@@ -1226,6 +1227,7 @@ export function GlobalProtectPortalsPage(): JSX.Element {
   const [zones, setZones] = useState<string[]>([])
   const [dnsProxies, setDnsProxies] = useState<string[]>([])
   const [certificates, setCertificates] = useState<string[]>([])
+  const [welcomePages, setWelcomePages] = useState<string[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
   const [reloadKey, setReloadKey] = useState(0)
@@ -1252,7 +1254,7 @@ export function GlobalProtectPortalsPage(): JSX.Element {
           if (isMissingNodeError(failure)) return { raw: '' } as { raw: string }
           throw failure
         }
-        const [result, ifaceResult, sslResult, authResult, zoneResult, sharedDnsResult, vsysDnsResult, certificateResult] = await Promise.all([
+        const [result, ifaceResult, sslResult, authResult, zoneResult, sharedDnsResult, vsysDnsResult, certificateResult, welcomeResult] = await Promise.all([
           unwrap(window.pa.executeRawApi({ action: 'get', xpath: baseXPath })),
           unwrap(window.pa.executeRawApi({ action: 'get', xpath: `${base}/network/interface` })).catch(emptyIfMissing),
           unwrap(window.pa.executeRawApi({ action: 'get', xpath: '/config/shared/ssl-tls-service-profile' })).catch(emptyIfMissing),
@@ -1260,7 +1262,8 @@ export function GlobalProtectPortalsPage(): JSX.Element {
           unwrap(window.pa.executeRawApi({ action: 'get', xpath: `${base}/vsys/entry[@name='${vsysName}']/zone` })).catch(emptyIfMissing),
           unwrap(window.pa.executeRawApi({ action: 'get', xpath: `${base}/network/dns-proxy` })).catch(emptyIfMissing),
           unwrap(window.pa.executeRawApi({ action: 'get', xpath: `${base}/vsys/entry[@name='${vsysName}']/dns-proxy` })).catch(emptyIfMissing),
-          unwrap(window.pa.executeRawApi({ action: 'get', xpath: '/config/shared/certificate' })).catch(emptyIfMissing)
+          unwrap(window.pa.executeRawApi({ action: 'get', xpath: '/config/shared/certificate' })).catch(emptyIfMissing),
+          unwrap(window.pa.executeRawApi({ action: 'get', xpath: '/config/shared/response-page/global-protect-portal-custom-welcome-page' })).catch(emptyIfMissing)
         ])
         if (cancelled) return
         const node = parseConfigResponse(result.raw, steps)
@@ -1280,6 +1283,7 @@ export function GlobalProtectPortalsPage(): JSX.Element {
           ...gpEntryNames(parseConfigResponse(vsysDnsResult.raw, vsysDnsSteps))
         ])].sort((left, right) => left.localeCompare(right, undefined, { numeric: true })))
         setCertificates(gpEntryNames(parseConfigResponse(certificateResult.raw, [{ key: 'shared' }, { key: 'certificate' }])))
+        setWelcomePages(gpEntryNames(parseConfigResponse(welcomeResult.raw, [{ key: 'shared' }, { key: 'response-page' }, { key: 'global-protect-portal-custom-welcome-page' }])))
       } catch (loadError) {
         if (cancelled) return
         if (isMissingNodeError(loadError)) setEntries([])
@@ -1491,7 +1495,7 @@ export function GlobalProtectPortalsPage(): JSX.Element {
       setFormError(clientlessError)
       return
     }
-    const clientConfigError = validatePortalClientConfig(editor, isEnglish, certificates)
+    const clientConfigError = validatePortalClientConfig(editor, isEnglish, certificates, welcomePages)
     if (clientConfigError) {
       setFormError(clientConfigError)
       return
@@ -1928,6 +1932,8 @@ export function GlobalProtectPortalsPage(): JSX.Element {
                   agentUiUninstallPasswordClear={agentUiRow.agentUiUninstallPasswordClear}
                   agentUiOverrideTimeout={agentUiRow.agentUiOverrideTimeout}
                   agentUiMaxOverrides={agentUiRow.agentUiMaxOverrides}
+                  agentUiWelcomePage={agentUiRow.agentUiWelcomePage}
+                  welcomePageOptions={welcomePages}
                   isEnglish={isEnglish}
                   onChange={(patch) => updateClientConfigRow(agentUiRow.key, patch)}
                   onClose={() => setAgentUiKey(null)}

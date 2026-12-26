@@ -128,6 +128,7 @@ export function ClassicGlobalProtectPortalsPage(): JSX.Element {
   const [zones, setZones] = useState<string[]>([])
   const [dnsProxies, setDnsProxies] = useState<string[]>([])
   const [certificates, setCertificates] = useState<string[]>([])
+  const [welcomePages, setWelcomePages] = useState<string[]>([])
   const [certificateProfiles, setCertificateProfiles] = useState<string[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
@@ -162,7 +163,7 @@ export function ClassicGlobalProtectPortalsPage(): JSX.Element {
           if (isMissingNodeError(failure)) return { raw: '' } as { raw: string }
           throw failure
         }
-        const [result, ifaceResult, sslResult, authResult, zoneResult, sharedDnsResult, vsysDnsResult, certificateResult, certificateProfileResult] = await Promise.all([
+        const [result, ifaceResult, sslResult, authResult, zoneResult, sharedDnsResult, vsysDnsResult, certificateResult, certificateProfileResult, welcomeResult] = await Promise.all([
           unwrap(window.pa.executeRawApi({ action: 'get', xpath: baseXPath })),
           unwrap(window.pa.executeRawApi({ action: 'get', xpath: `${base}/network/interface` })).catch(emptyIfMissing),
           unwrap(window.pa.executeRawApi({ action: 'get', xpath: '/config/shared/ssl-tls-service-profile' })).catch(emptyIfMissing),
@@ -171,7 +172,8 @@ export function ClassicGlobalProtectPortalsPage(): JSX.Element {
           unwrap(window.pa.executeRawApi({ action: 'get', xpath: `${base}/network/dns-proxy` })).catch(emptyIfMissing),
           unwrap(window.pa.executeRawApi({ action: 'get', xpath: `${base}/vsys/entry[@name='${vsysName}']/dns-proxy` })).catch(emptyIfMissing),
           unwrap(window.pa.executeRawApi({ action: 'get', xpath: '/config/shared/certificate' })).catch(emptyIfMissing),
-          unwrap(window.pa.executeRawApi({ action: 'get', xpath: '/config/shared/certificate-profile' })).catch(emptyIfMissing)
+          unwrap(window.pa.executeRawApi({ action: 'get', xpath: '/config/shared/certificate-profile' })).catch(emptyIfMissing),
+          unwrap(window.pa.executeRawApi({ action: 'get', xpath: '/config/shared/response-page/global-protect-portal-custom-welcome-page' })).catch(emptyIfMissing)
         ])
         if (cancelled) return
         const node = parseConfigResponse(result.raw, steps)
@@ -192,6 +194,7 @@ export function ClassicGlobalProtectPortalsPage(): JSX.Element {
         ])].sort((left, right) => left.localeCompare(right, undefined, { numeric: true })))
         setCertificates(gpEntryNames(parseConfigResponse(certificateResult.raw, [{ key: 'shared' }, { key: 'certificate' }])))
         setCertificateProfiles(gpEntryNames(parseConfigResponse(certificateProfileResult.raw, [{ key: 'shared' }, { key: 'certificate-profile' }])))
+        setWelcomePages(gpEntryNames(parseConfigResponse(welcomeResult.raw, [{ key: 'shared' }, { key: 'response-page' }, { key: 'global-protect-portal-custom-welcome-page' }])))
       } catch (loadError) {
         if (cancelled) return
         if (isMissingNodeError(loadError)) setEntries([])
@@ -445,7 +448,7 @@ export function ClassicGlobalProtectPortalsPage(): JSX.Element {
       setFormError(clientlessError)
       return
     }
-    const clientConfigError = validatePortalClientConfig(editor, isEnglish, certificates)
+    const clientConfigError = validatePortalClientConfig(editor, isEnglish, certificates, welcomePages)
     if (clientConfigError) {
       setFormError(clientConfigError)
       return
@@ -1009,6 +1012,8 @@ export function ClassicGlobalProtectPortalsPage(): JSX.Element {
                 agentUiUninstallPasswordClear={agentUiRow.agentUiUninstallPasswordClear}
                 agentUiOverrideTimeout={agentUiRow.agentUiOverrideTimeout}
                 agentUiMaxOverrides={agentUiRow.agentUiMaxOverrides}
+                agentUiWelcomePage={agentUiRow.agentUiWelcomePage}
+                welcomePageOptions={welcomePages}
                 isEnglish={isEnglish}
                 onChange={(patch) => updateClientConfigRow(agentUiRow.key, patch)}
                 onClose={() => setAgentUiKey(null)}
