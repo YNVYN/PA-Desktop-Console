@@ -807,6 +807,8 @@ export function ClassicDhcpPage(): JSX.Element {
         ) : null}
         {serverTab === 'options' ? (
           <>
+          <div className="cwui-dhcp-options-columns">
+          <div className="cwui-dhcp-options-left">
             <CwFormRow label={isEnglish ? 'Inheritance Source' : '继承来源'}>
               <input className="cwui-input" value={serverEditor.inheritSource} list="cwui-dhcp-inherit-options" spellCheck={false} onChange={(event) => updateServer({ inheritSource: event.target.value })} />
               <datalist id="cwui-dhcp-inherit-options">
@@ -848,6 +850,8 @@ export function ClassicDhcpPage(): JSX.Element {
             </div>
           </fieldset>
         ) : null}
+          </div>
+          <div className="cwui-dhcp-options-right">
                     <fieldset className="cwui-fieldset">
           <legend>{isEnglish ? 'Custom DHCP Options' : '自定义 DHCP 选项'}</legend>
           <div className="cwui-dhcp-reserved-head">
@@ -952,6 +956,8 @@ export function ClassicDhcpPage(): JSX.Element {
           </div>
         </fieldset>
                     <div className="cwui-acl-help">{isEnglish ? 'Custom DHCP options already stored on this interface are preserved when the server is saved.' : '保存服务器时，接口上已有的自定义 DHCP 选项会原样保留。'}</div>
+          </div>
+          </div>
           </>
         ) : null}
         {formError ? <div className="cwui-form-error">{formError}</div> : null}

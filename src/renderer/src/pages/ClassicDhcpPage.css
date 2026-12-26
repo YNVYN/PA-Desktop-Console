@@ -171,3 +171,28 @@
 .cwui-dhcp-allocation-empty { padding: 18px 4px; color: #5f6a73; }
 .cwui-dhcp-allocation-table { width: 100%; min-width: 0; }
 .cwui-dhcp-allocation-table th, .cwui-dhcp-allocation-table td { white-space: nowrap; }
+
+
+.cwui-dhcp-options-columns {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 14px;
+  align-items: start;
+}
+
+.cwui-dhcp-options-left {
+  min-width: 0;
+}
+
+.cwui-dhcp-options-left .cwui-dhcp-grid {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.cwui-dhcp-options-right {
+  min-width: 0;
+  overflow-x: auto;
+}
+
+.cwui-dhcp-options-right .cwui-dhcp-custom-table {
+  min-width: 620px;
+}
