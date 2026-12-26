@@ -70,3 +70,32 @@ export function setupGroupKey(label: string): string {
   const matched = SETUP_TAB_GROUPS.find((group) => group.match(label))
   return matched?.key ?? 'management'
 }
+
+interface SetupDisplayLabel {
+  en: string
+  zh: string
+}
+
+/** Portlet titles used by Device > Setup in the real PAN-OS WebUI. */
+const SETUP_DISPLAY_LABELS: Record<string, SetupDisplayLabel> = {
+  'Management / Services / Interfaces / Accounting': {
+    en: 'General Settings and Management Interface',
+    zh: '常规设置与管理接口'
+  },
+  'Authentication / Logging / Panorama (Management) / Rulebase': {
+    en: 'Authentication, Logging, Panorama and Rulebase',
+    zh: '认证、日志、Panorama 与规则基础'
+  },
+  Panorama: { en: 'Panorama Settings', zh: 'Panorama 设置' },
+  'SSH Profile': { en: 'SSH Setup', zh: 'SSH 配置' },
+  'Secure Communication': { en: 'Secure Communication Settings', zh: '安全通信设置' },
+  'Secure Communication (Client)': { en: 'Secure Communication Settings (Client)', zh: '安全通信设置（客户端）' },
+  'Message and Banner': { en: 'Banners and Messages', zh: '横幅与消息' },
+  'Logging Service': { en: 'Logging Settings', zh: '日志设置' }
+}
+
+export function setupDisplayLabel(label: string, isEnglish: boolean): string {
+  const mapped = SETUP_DISPLAY_LABELS[label]
+  if (!mapped) return label
+  return isEnglish ? mapped.en : mapped.zh
+}

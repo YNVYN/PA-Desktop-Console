@@ -2,7 +2,7 @@ import type { JSX } from 'react'
 import { useEffect, useMemo, useState } from 'react'
 import { Pencil } from 'lucide-react'
 import { useApp } from '../lib/app-context'
-import { SETUP_TAB_GROUPS, setupGroupKey } from '../lib/deviceSetupGroups'
+import { SETUP_TAB_GROUPS, setupDisplayLabel, setupGroupKey } from '../lib/deviceSetupGroups'
 import { findWebUiPage, schemaPathToSteps } from '../lib/webuiConfig'
 import { WebUiScopeEditor } from './WebUiScopeEditor'
 import { ClassicInterfacesPage } from './ClassicInterfacesPage'
@@ -22,6 +22,7 @@ export function ClassicDeviceSetupPage(): JSX.Element {
       if (!steps) return []
       return [{
         label: isEnglish ? scope.label : scope.labelZh || scope.label,
+        displayLabel: setupDisplayLabel(scope.label, isEnglish),
         schema: scope.schema,
         steps,
         groupKey: setupGroupKey(scope.label)
@@ -86,11 +87,11 @@ export function ClassicDeviceSetupPage(): JSX.Element {
         <div className="cwui-setup-allgrid">
           {visibleScopes.map((scope) => (
             <section className="cwui-setup-sectionscope" key={`${page.id}:${scope.schema}:all`}>
-              <div className="cwui-section-title">{scope.label}</div>
+              <div className="cwui-section-title">{scope.displayLabel}</div>
               <WebUiScopeEditor
                 key={`${page.id}:${scope.schema}:all`}
                 pageId={`${page.id}:${scope.schema}:all`}
-                scopeLabel={scope.label}
+                scopeLabel={scope.displayLabel}
                 steps={scope.steps}
                 classic
               />
@@ -109,14 +110,14 @@ export function ClassicDeviceSetupPage(): JSX.Element {
               className={`cwui-setup-card ${selected === index ? 'is-active' : ''}`}
               onClick={() => setSelected(index)}
             >
-              <span className="cwui-setup-card-title">{scope.label}</span>
+              <span className="cwui-setup-card-title">{scope.displayLabel}</span>
               <span className="cwui-setup-card-action"><Pencil size={11} aria-hidden="true" />{isEnglish ? 'Edit' : '编辑'}</span>
             </button>
           ))}
         </div>
       ) : !isAllManagement && visibleScopes.length > 1 ? (
         <CwPageTabs
-          items={visibleScopes.map((scope, index) => ({ key: String(index), label: scope.label }))}
+          items={visibleScopes.map((scope, index) => ({ key: String(index), label: scope.displayLabel }))}
           active={String(selected)}
           onChange={(key) => setSelected(Number(key))}
         />
@@ -129,7 +130,7 @@ export function ClassicDeviceSetupPage(): JSX.Element {
         <WebUiScopeEditor
           key={`${page.id}:${active.schema}`}
           pageId={`${page.id}:${active.schema}`}
-          scopeLabel={active.label}
+          scopeLabel={active.displayLabel}
           steps={active.steps}
           classic
         />
