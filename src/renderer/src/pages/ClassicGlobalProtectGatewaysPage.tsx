@@ -15,6 +15,7 @@ import {
   serializeElement
 } from '../lib/configSchema'
 import { useApp } from '../lib/app-context'
+import { useSharedLogForwardingProfiles } from '../lib/logForwardingProfiles'
 import { DEFAULT_GP_AUTH_OVERRIDE, validateGpAuthOverride, type GpAuthOverrideValues } from '../lib/gpAuthOverride'
 import { messageOf, unwrap } from '../lib/api'
 import {
@@ -160,6 +161,7 @@ function emptyTunnelRow(): GpTunnelConfigRow {
 export function ClassicGlobalProtectGatewaysPage(): JSX.Element {
   const { offline, language, notify, confirm, session } = useApp()
   const isEnglish = language === 'en'
+  const logForwardingProfiles = useSharedLogForwardingProfiles()
   const vsysName = (session.vsys ?? '').trim() || 'vsys1'
   const steps: PathStep[] = useMemo(
     () => [
@@ -658,7 +660,9 @@ export function ClassicGlobalProtectGatewaysPage(): JSX.Element {
         <CwFormRow label={isEnglish ? 'Log Forwarding' : '日志转发'}>
           <select id="cw-gpgw-log-forwarding" className="cwui-select" value={editor.logSetting} onChange={(event) => updateEditor({ logSetting: event.target.value })}>
             <option value="">{isEnglish ? 'None' : '无'}</option>
-            {editor.logSetting ? <option value={editor.logSetting}>{editor.logSetting}</option> : null}
+            {[...new Set([...(editor.logSetting ? [editor.logSetting] : []), ...logForwardingProfiles])]
+              .sort((left, right) => left.localeCompare(right, undefined, { numeric: true }))
+              .map((name) => <option key={name} value={name}>{name}</option>)}
           </select>
         </CwFormRow>
       </fieldset>

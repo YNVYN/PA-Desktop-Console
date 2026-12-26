@@ -25,6 +25,7 @@ import { GpClientConfigCustomChecks } from './GpClientConfigCustomChecks'
 import { GpClientConfigHipCollection } from './GpClientConfigHipCollection'
 import { GpClientConfigAppConfig } from './GpClientConfigAppConfig'
 import { useApp } from '../lib/app-context'
+import { useSharedLogForwardingProfiles } from '../lib/logForwardingProfiles'
 import { messageOf, unwrap } from '../lib/api'
 import { uniqueCopyName } from '../lib/copyName'
 import {
@@ -110,6 +111,7 @@ function extractTicket(raw: string): string {
 export function ClassicGlobalProtectPortalsPage(): JSX.Element {
   const { offline, language, notify, confirm, session } = useApp()
   const isEnglish = language === 'en'
+  const logForwardingProfiles = useSharedLogForwardingProfiles()
   const vsysName = (session.vsys ?? '').trim() || 'vsys1'
   const steps: PathStep[] = useMemo(
     () => [
@@ -596,7 +598,9 @@ export function ClassicGlobalProtectPortalsPage(): JSX.Element {
         <CwFormRow label={isEnglish ? 'Log Forwarding' : '日志转发'}>
           <select id="cw-gp-portal-log-forwarding" className="cwui-select" value={editor.logSetting} onChange={(event) => updateEditor({ logSetting: event.target.value })}>
             <option value="">{isEnglish ? 'None' : '无'}</option>
-            {editor.logSetting ? <option value={editor.logSetting}>{editor.logSetting}</option> : null}
+            {[...new Set([...(editor.logSetting ? [editor.logSetting] : []), ...logForwardingProfiles])]
+              .sort((left, right) => left.localeCompare(right, undefined, { numeric: true }))
+              .map((name) => <option key={name} value={name}>{name}</option>)}
           </select>
         </CwFormRow>
       </fieldset>
