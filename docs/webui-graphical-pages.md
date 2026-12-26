@@ -12,7 +12,7 @@
 | 安全域 | `network/zones` | Layer3/Layer2/Virtual Wire/Tap 类型卡片；按类型筛选接口复选框；用户/设备识别开关；名称校验与复制 | `.94` 创建 `zone-v06-test`、开启用户识别、保存、删除 |
 | 虚拟路由器 | `network/virtual-routers` | 路由接口成员复选框；IPv4 静态路由快速添加（自动 `route-N`）、内联表格、批量粘贴导入、逐行校验；保留 OSPF/BGP 等高级协议；复制 | `.94` 创建临时 VR、快速添加 2 条 + 导入 3 条静态路由、保存、删除 |
 | 安全 / 默认规则 | `policies/security-rulebase` | Security Policies 使用成熟有序规则表格与规则表单；Default Rules 固定展示 `intrazone-default` / `interzone-default`，不可增删 | `.94` 编辑默认规则开启会话开始日志、保存覆盖、删除覆盖恢复 |
-| NAT | `policies/nat-rulebase` | 专用 NAT 规则表格、表单、排序/启停/复制 | 列表/路由与复制功能验证 |
+| NAT | `policies/nat-rulebase` | 专用 NAT 规则表格、表单、排序/启停/复制、Group 组变更/删除 | 列表/路由与复制功能验证 |
 | 服务 / 标记 | `objects/services`、`objects/tags` | 专用对象 CRUD、复制 | 页面与复制接入验证 |
 | 文件传送阻止 | `objects/security-profiles/file-blocking` | 配置列表；快速添加规则；应用与文件类型多选；方向与动作；内部规则名自动生成；复制 | `.94` 创建 `fb-v06-test`（`any × exe → block` 双向）、保存、删除 |
 | WildFire 分析 | `objects/security-profiles/wildfire-analysis` | 同上，动作改为公有云/私有云分析位置 | `.94` 创建 `wf-v06-test`（`any × pdf → public-cloud` 双向）、保存、删除 |

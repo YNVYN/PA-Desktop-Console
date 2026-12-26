@@ -6,6 +6,7 @@
 - Classic mode gains dedicated IKE Crypto and IPSec Crypto pages using the real WebUI list columns and dialog structure: ordered multi-value lists with Add/Delete/Move Up/Move Down, Timer fields, ESP/AH mode switching, and the real names/layout for the profile lists.
 
 ### Changed
+- Classic NAT Policies now have a Group menu to change the group of all rules in a group or delete all NAT rules in a group.
 - Classic Security Policies now have a Group menu to change the group of all rules in a group or delete all rules in a group, with confirmation and validation.
 - GP portal Client Configurations now select an existing GlobalProtect custom welcome page for Agent UI; unavailable pages are rejected.
 - GP portal Client Configurations now edit Custom Checks (Windows registry keys/values and macOS plists/keys); client-config action buttons now wrap in a scrollable action column.

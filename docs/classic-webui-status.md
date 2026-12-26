@@ -46,7 +46,7 @@
 ### 策略页（10）
 
 - `policies/security-rulebase`（Security Policy；6 页签，默认规则合成只读行，Move Up/Down、Enable/Disable 已验证）
-- `policies/nat-rulebase`（NAT Policy；3 页签，源/目的转换，目的区域强制校验）
+- `policies/nat-rulebase`（NAT Policy；3 页签，源/目的转换，目的区域强制校验，Group 支持更改组内全部规则与删除组内全部规则）
 - `policies/qos-rulebase`（QoS Policy；7 页签，DSCP/ToS 与 Class/Schedule）
 - `policies/pbf-rulebase`（PBF Policy；4 页签，ANY 源区域以空 zone 序列化，Forward/Monitor）
 - `policies/application-override-rulebase`（Application Override；4 页签，TCP/UDP + 端口列表校验）

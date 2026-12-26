@@ -10,7 +10,8 @@ import {
   Eye,
   FileDown,
   Play,
-  RotateCcw
+  RotateCcw,
+  Users
 } from 'lucide-react'
 import type { PathStep, XmlElement } from '../lib/configSchema'
 import { buildNatPolicyMatchTestCommand, buildRuleHitCountClearCommand, buildRuleHitCountCommand, parseNatPolicyMatchRules, parseRuleHitUsage, parseUnusedRuleNames, type RuleHitUsage } from '../lib/ruleUsage'
@@ -360,6 +361,11 @@ export function ClassicNatPolicyPage(): JSX.Element {
   const [policyMatchLoading, setPolicyMatchLoading] = useState(false)
   const [unusedLoading, setUnusedLoading] = useState(false)
   const [viewMode, setViewMode] = useState<'default' | 'tags' | 'groups'>('default')
+  const [groupMode, setGroupMode] = useState<'change' | 'delete' | null>(null)
+  const [groupSource, setGroupSource] = useState('')
+  const [groupTarget, setGroupTarget] = useState('')
+  const [groupError, setGroupError] = useState('')
+  const [groupBusy, setGroupBusy] = useState(false)
   const [options, setOptions] = useState<Options>(EMPTY_OPTIONS)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
@@ -491,6 +497,8 @@ export function ClassicNatPolicyPage(): JSX.Element {
     return usageFilter && filteredRuleNames ? withTag.filter((row) => filteredRuleNames.has(row.name)) : withTag
   }, [entries, filteredRuleNames, query, tagFilter, usageFilter])
   const selectedRows = useMemo(() => rows.filter((row) => selectedKeys.includes(row.key)), [rows, selectedKeys])
+  const groupNames = useMemo(() => [...new Set(entries.map((row) => row.groupTag).filter(Boolean))].sort((left, right) => left.localeCompare(right, undefined, { numeric: true })), [entries])
+  const groupTargetOptions = useMemo(() => [...new Set([...options.tag, ...groupNames])].sort((left, right) => left.localeCompare(right, undefined, { numeric: true })), [options.tag, groupNames])
   const policyMatchZoneOptions = useMemo(() => [...new Set(entries.flatMap((row) => [...row.from, row.to]))].filter(Boolean), [entries])
   const hasSelection = selectedRows.length > 0
 
@@ -797,6 +805,62 @@ export function ClassicNatPolicyPage(): JSX.Element {
     }
   }
 
+  const openGroupDialog = (mode: 'change' | 'delete'): void => {
+    const source = groupNames[0] ?? ''
+    const target = groupTargetOptions.find((tag) => tag !== source) ?? ''
+    setGroupMode(mode)
+    setGroupSource(source)
+    setGroupTarget(target)
+    setGroupError('')
+  }
+
+  const applyGroupDialog = async (): Promise<void> => {
+    if (groupBusy || !groupMode) return
+    const source = groupSource.trim()
+    if (!source) {
+      setGroupError(isEnglish ? 'Select a group.' : '请选择组。')
+      return
+    }
+    const targets = entries.filter((row) => row.groupTag === source)
+    if (targets.length === 0) {
+      setGroupError(isEnglish ? 'No rules were found in that group.' : '该组下没有规则。')
+      return
+    }
+    const target = groupTarget.trim()
+    if (groupMode === 'change' && (!target || target === source)) {
+      setGroupError(isEnglish ? 'Select a different target group.' : '请选择不同的目标组。')
+      return
+    }
+    setGroupBusy(true)
+    setGroupError('')
+    try {
+      if (groupMode === 'change') {
+        for (const row of targets) {
+          const entry = cloneElement(row.entry)
+          setLeaf(entry, 'group-tag', target)
+          await unwrap(window.pa.executeRawApi({
+            action: 'edit',
+            xpath: `${rulesBase}/entry[@name='${row.name.replace(/'/g, '&apos;')}']`,
+            element: serializeElement(entry)
+          }))
+        }
+        notify(isEnglish ? `Moved ${targets.length} rule(s) from group “${source}” to “${target}”.` : `已将 ${targets.length} 条规则从组“${source}”更改到“${target}”。`, 'success')
+      } else {
+        for (const row of targets) {
+          await unwrap(window.pa.executeRawApi({ action: 'delete', xpath: `${rulesBase}/entry[@name='${row.name.replace(/'/g, '&apos;')}']` }))
+        }
+        notify(isEnglish ? `Deleted ${targets.length} rule(s) in group “${source}”.` : `已删除组“${source}”中的 ${targets.length} 条规则。`, 'success')
+      }
+      setGroupMode(null)
+      setSelectedKeys([])
+      reload()
+    } catch (groupFailure) {
+      setGroupError(`${isEnglish ? 'Operation failed: ' : '操作失败：'}${messageOf(groupFailure)}`)
+    } finally {
+      setGroupBusy(false)
+    }
+  }
+
   const resetHitCounters = async (all: boolean): Promise<void> => {
     if (offline) return
     const selectedRowsForReset = selectedRows
@@ -836,6 +900,10 @@ export function ClassicNatPolicyPage(): JSX.Element {
       { key: 'up', label: isEnglish ? 'Up' : '上移', onClick: () => void moveSelected('up'), disabled: moveIndex <= 0 },
       { key: 'down', label: isEnglish ? 'Down' : '下移', onClick: () => void moveSelected('down'), disabled: moveIndex < 0 || moveIndex >= entries.length - 1 },
       { key: 'bottom', label: isEnglish ? 'Bottom' : '底部', onClick: () => void moveSelected('bottom'), disabled: moveIndex < 0 || moveIndex >= entries.length - 1 }
+    ] },
+    { key: 'group', label: isEnglish ? 'Group' : '组', icon: <Users size={14} />, disabled: offline || groupNames.length === 0, menu: [
+      { key: 'change-group', label: isEnglish ? 'Change Group of All Rules...' : '更改组内全部规则的组...', onClick: () => openGroupDialog('change') },
+      { key: 'delete-group', label: isEnglish ? 'Delete All Rules in Group...' : '删除组内全部规则...', onClick: () => openGroupDialog('delete') }
     ] },
     { key: 'export', label: 'PDF/CSV', icon: <FileDown size={14} />, onClick: exportCsv },
     { key: 'highlight-unused', label: isEnglish ? 'Highlight Unused Rules' : '高亮未使用规则', icon: <CircleSlash size={14} />, onClick: () => void toggleHighlightUnused(), disabled: offline || unusedLoading, active: highlightUnused },
@@ -1080,6 +1148,39 @@ export function ClassicNatPolicyPage(): JSX.Element {
                 <div className="cwui-acl-help">{policyMatchResult.length > 0 ? policyMatchResult.join(', ') : (isEnglish ? 'No NAT policy matched.' : '没有匹配的 NAT 策略。')}</div>
               </div>
             ) : null}
+          </div>
+        </CwDialog>
+      ) : null}
+      {groupMode ? (
+        <CwDialog
+          title={groupMode === 'change' ? (isEnglish ? 'Change Group of All Rules' : '更改组内全部规则的组') : (isEnglish ? 'Delete All Rules in Group' : '删除组内全部规则')}
+          isEnglish={isEnglish}
+          width={520}
+          onCancel={() => { if (!groupBusy) { setGroupMode(null); setGroupError('') } }}
+          onConfirm={() => void applyGroupDialog()}
+          confirmDisabled={groupBusy || !groupSource || (groupMode === 'change' && !groupTarget)}
+          confirmLabel={groupMode === 'change' ? (isEnglish ? 'Change' : '更改') : (isEnglish ? 'Delete' : '删除')}
+          cancelLabel={isEnglish ? 'Cancel' : '取消'}
+        >
+          <div className="cwui-form">
+            <CwFormRow label={isEnglish ? 'Group' : '组'}>
+              <select id="cw-nat-group-source" className="cwui-select" value={groupSource} onChange={(event) => { const source = event.target.value; setGroupSource(source); if (groupTarget === source) setGroupTarget(groupTargetOptions.find((tag) => tag !== source) ?? '') }}>
+                {groupNames.map((tag) => <option key={tag} value={tag}>{tag}</option>)}
+              </select>
+            </CwFormRow>
+            {groupMode === 'change' ? (
+              <CwFormRow label={isEnglish ? 'New Group' : '新组'}>
+                <select id="cw-nat-group-target" className="cwui-select" value={groupTarget} onChange={(event) => setGroupTarget(event.target.value)}>
+                  {groupTargetOptions.map((tag) => <option key={tag} value={tag}>{tag}</option>)}
+                </select>
+              </CwFormRow>
+            ) : null}
+            <div className="cwui-form-note">
+              {groupMode === 'change'
+                ? (isEnglish ? 'Changes the group tag of every NAT rule currently in the selected group.' : '更改当前所选组中全部 NAT 规则的组标签。')
+                : (isEnglish ? 'Deletes every NAT rule currently in the selected group. This cannot be undone without a config backup.' : '删除当前所选组中的全部 NAT 规则；没有配置备份时无法恢复。')}
+            </div>
+            {groupError ? <div className="cwui-form-error">{groupError}</div> : null}
           </div>
         </CwDialog>
       ) : null}
