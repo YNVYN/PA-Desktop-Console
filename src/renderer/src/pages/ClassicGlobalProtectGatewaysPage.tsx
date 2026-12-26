@@ -744,9 +744,9 @@ export function ClassicGlobalProtectGatewaysPage(): JSX.Element {
               <th>{isEnglish ? 'CONFIG NAME' : '配置名称'}</th>
               <th className="cwui-col-source-user">{isEnglish ? 'SOURCE USER' : '源用户'}</th>
               <th className="cwui-col-os">OS</th>
-              <th>{isEnglish ? 'DNS SERVERS' : 'DNS 服务器'}</th>
-              <th>{isEnglish ? 'DNS SUFFIXES' : 'DNS 后缀'}</th>
-              <th>{isEnglish ? 'IP POOLS' : 'IP 地址池'}</th>
+              <th className="cwui-col-dns-servers">{isEnglish ? 'DNS SERVERS' : 'DNS 服务器'}</th>
+              <th className="cwui-col-dns-suffixes">{isEnglish ? 'DNS SUFFIXES' : 'DNS 后缀'}</th>
+              <th className="cwui-col-ip-pools">{isEnglish ? 'IP POOLS' : 'IP 地址池'}</th>
               <th>{isEnglish ? 'NO DIRECT ACCESS' : '禁止直连本地网络'}</th>
               <th>{isEnglish ? 'CLIENT SETTINGS' : '客户端设置'}</th>
               <th />
@@ -761,9 +761,9 @@ export function ClassicGlobalProtectGatewaysPage(): JSX.Element {
                 <td><input className="cwui-input" value={row.name} spellCheck={false} aria-label={isEnglish ? 'Tunnel config name' : '隧道配置名称'} onChange={(event) => updateTunnelRow(index, { name: event.target.value })} /></td>
                 <td className="cwui-col-source-user"><CwTagInput value={row.sourceUser.split(/[,\n]/).map((item) => item.trim()).filter(Boolean)} onChange={(items) => updateTunnelRow(index, { sourceUser: items.join(', ') })} isEnglish={isEnglish} inputId={`cw-gpgw-clientcfg-source-${index}`} placeholder="any" exclusiveAny /></td>
                 <td className="cwui-col-os"><CwTagSelect value={row.os.split(/[,\n]/).map((item) => item.trim()).filter(Boolean)} onChange={(items) => updateTunnelRow(index, { os: items.join(', ') })} options={GP_OS_OPTIONS} isEnglish={isEnglish} exclusiveAny inputId={`cw-gpgw-clientcfg-os-${index}`} /></td>
-                <td><input className="cwui-input" value={row.dnsServer} spellCheck={false} aria-label={isEnglish ? 'Tunnel config DNS server' : '隧道配置 DNS 服务器'} onChange={(event) => updateTunnelRow(index, { dnsServer: event.target.value })} /></td>
-                <td><input className="cwui-input" value={row.dnsSuffix} spellCheck={false} aria-label={isEnglish ? 'Tunnel config DNS suffix' : '隧道配置 DNS 后缀'} onChange={(event) => updateTunnelRow(index, { dnsSuffix: event.target.value })} /></td>
-                <td><input className="cwui-input" value={row.ipPool} spellCheck={false} aria-label={isEnglish ? 'Tunnel config IP pool' : '隧道配置 IP 地址池'} onChange={(event) => updateTunnelRow(index, { ipPool: event.target.value })} /></td>
+                <td className="cwui-col-dns-servers"><CwTagInput value={row.dnsServer.split(/[,\n]/).map((item) => item.trim()).filter(Boolean)} onChange={(items) => updateTunnelRow(index, { dnsServer: items.join(', ') })} isEnglish={isEnglish} inputId={`cw-gpgw-clientcfg-dns-${index}`} placeholder="8.8.8.8" /></td>
+                <td className="cwui-col-dns-suffixes"><CwTagInput value={row.dnsSuffix.split(/[,\n]/).map((item) => item.trim()).filter(Boolean)} onChange={(items) => updateTunnelRow(index, { dnsSuffix: items.join(', ') })} isEnglish={isEnglish} inputId={`cw-gpgw-clientcfg-suffix-${index}`} placeholder="example.com" /></td>
+                <td className="cwui-col-ip-pools"><CwTagInput value={row.ipPool.split(/[,\n]/).map((item) => item.trim()).filter(Boolean)} onChange={(items) => updateTunnelRow(index, { ipPool: items.join(', ') })} isEnglish={isEnglish} inputId={`cw-gpgw-clientcfg-ippool-${index}`} placeholder="10.20.0.0/24" /></td>
                 <td><input type="checkbox" checked={row.noDirectAccess} aria-label={isEnglish ? 'No direct access' : '禁止直连本地网络'} onChange={(event) => updateTunnelRow(index, { noDirectAccess: event.target.checked })} /></td>
                 <td><button type="button" className="cwui-link" onClick={() => { setClientEditor({ index, value: { authOverride: { ...row.authOverride }, sourceRegion: row.sourceRegion, sourceIpAddress: row.sourceIpAddress, retrieveFramedIpAddress: row.retrieveFramedIpAddress, authenticationServerIpPool: row.authenticationServerIpPool, splitAccessRoute: row.splitAccessRoute, splitExcludeAccessRoute: row.splitExcludeAccessRoute, splitIncludeApplications: row.splitIncludeApplications, splitExcludeApplications: row.splitExcludeApplications, splitIncludeDomains: row.splitIncludeDomains, splitExcludeDomains: row.splitExcludeDomains } }); setClientError('') }}>{isEnglish ? 'Edit' : '编辑'}</button></td>
                 <td><button type="button" className="cwui-icon-btn" title={isEnglish ? 'Remove' : '移除'} onClick={() => { updateEditor({ tunnelConfigRows: editor.tunnelConfigRows.filter((_, rowIndex) => rowIndex !== index) }); setTunnelSelection([]) }}><Trash2 size={14} /></button></td>

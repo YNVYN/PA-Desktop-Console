@@ -584,14 +584,14 @@ export function GpTunnelConfigEditor({ rows, onChange, isEnglish, regionOptions 
               <Field label={isEnglish ? 'Client OS' : '客户端系统'} hint={isEnglish ? 'Comma-separated, for example Any or Windows, macOS.' : '多个用逗号分隔，例如 Any 或 Windows, macOS。'}>
                 <MultiSelect value={gpSplitList(row.os)} onChange={(values) => updateRow(index, { os: values.join(', ') })} options={GP_OS_OPTIONS} allowCustom exclusiveAny placeholder="Any" ariaLabel={isEnglish ? `Tunnel config OS ${index + 1}` : `隧道配置客户端系统 ${index + 1}`} />
               </Field>
-              <Field label={isEnglish ? 'DNS Servers' : 'DNS 服务器'} hint={isEnglish ? 'Comma-separated IPv4/IPv6 addresses.' : '多个 DNS 地址用逗号分隔。'}>
-                <TextInput value={row.dnsServer} spellCheck={false} placeholder="8.8.8.8" aria-label={isEnglish ? `Tunnel config DNS server ${index + 1}` : `隧道配置 DNS 服务器 ${index + 1}`} onChange={(event) => updateRow(index, { dnsServer: event.target.value })} />
+              <Field label={isEnglish ? 'DNS Servers' : 'DNS 服务器'} hint={isEnglish ? 'Enter IPv4/IPv6 addresses; press Enter after each.' : '输入 IPv4/IPv6 地址，每项按回车。'}>
+                <MultiSelect value={gpSplitList(row.dnsServer)} onChange={(values) => updateRow(index, { dnsServer: values.join(', ') })} options={[]} allowCustom exclusiveAny placeholder="8.8.8.8" ariaLabel={isEnglish ? `Tunnel config DNS server ${index + 1}` : `隧道配置 DNS 服务器 ${index + 1}`} />
               </Field>
-              <Field label={isEnglish ? 'DNS Suffixes' : 'DNS 后缀'} hint={isEnglish ? 'Comma-separated suffixes.' : '多个 DNS 后缀用逗号分隔。'}>
-                <TextInput value={row.dnsSuffix} spellCheck={false} placeholder="example.com" aria-label={isEnglish ? `Tunnel config DNS suffix ${index + 1}` : `隧道配置 DNS 后缀 ${index + 1}`} onChange={(event) => updateRow(index, { dnsSuffix: event.target.value })} />
+              <Field label={isEnglish ? 'DNS Suffixes' : 'DNS 后缀'} hint={isEnglish ? 'Enter suffixes; press Enter after each.' : '输入 DNS 后缀，每项按回车。'}>
+                <MultiSelect value={gpSplitList(row.dnsSuffix)} onChange={(values) => updateRow(index, { dnsSuffix: values.join(', ') })} options={[]} allowCustom exclusiveAny placeholder="example.com" ariaLabel={isEnglish ? `Tunnel config DNS suffix ${index + 1}` : `隧道配置 DNS 后缀 ${index + 1}`} />
               </Field>
-              <Field label={isEnglish ? 'IP Pools' : 'IP 地址池'} hint={isEnglish ? 'Comma-separated CIDRs or ranges, for example 10.20.0.0/24.' : '多个地址池用逗号分隔，例如 10.20.0.0/24。'}>
-                <TextInput value={row.ipPool} spellCheck={false} placeholder="10.20.0.0/24" aria-label={isEnglish ? `Tunnel config IP pool ${index + 1}` : `隧道配置 IP 地址池 ${index + 1}`} onChange={(event) => updateRow(index, { ipPool: event.target.value })} />
+              <Field label={isEnglish ? 'IP Pools' : 'IP 地址池'} hint={isEnglish ? 'Enter CIDRs or ranges; press Enter after each.' : '输入 CIDR 或地址范围，每项按回车。'}>
+                <MultiSelect value={gpSplitList(row.ipPool)} onChange={(values) => updateRow(index, { ipPool: values.join(', ') })} options={[]} allowCustom exclusiveAny placeholder="10.20.0.0/24" ariaLabel={isEnglish ? `Tunnel config IP pool ${index + 1}` : `隧道配置 IP 地址池 ${index + 1}`} />
               </Field>
             </div>
             <div className="gp-sub-checks">

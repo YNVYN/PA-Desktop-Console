@@ -377,6 +377,9 @@
 .cwui-clientcfg-grid .cwui-col-source-user { width: 160px; }
 .cwui-gpgw-tunnel-grid .cwui-col-os { width: 110px; }
 .cwui-gpgw-tunnel-grid .cwui-col-source-user { width: 150px; }
+.cwui-gpgw-tunnel-grid .cwui-col-dns-servers { width: 140px; }
+.cwui-gpgw-tunnel-grid .cwui-col-dns-suffixes { width: 140px; }
+.cwui-gpgw-tunnel-grid .cwui-col-ip-pools { width: 150px; }
 .cwui-clientcfg-grid td.cwui-clientcfg-actions { white-space: normal; overflow: visible; }
 .cwui-clientcfg-actions-wrap { display: flex; flex-wrap: wrap; align-items: center; gap: 2px; }
 .cwui-clientcfg-actions-wrap .cwui-btn { height: 22px; padding: 0 6px; font-size: 11px; }
@@ -386,7 +389,7 @@
 .cwui-auth-grid tbody tr.is-selected { background: #d8e8f2; }
 .cwui-auth-empty { height: 125px !important; }
 
-.cwui-gpgw-tunnel-grid { min-width: 1000px; }
+.cwui-gpgw-tunnel-grid { min-width: 1250px; }
 .cwui-gpgw-tunnel-grid td .cwui-input { height: 20px; width: 100%; }
 .cwui-icon-btn { display: inline-flex; align-items: center; justify-content: center; width: 22px; height: 22px; padding: 0; border: 0; background: transparent; color: #8a9299; cursor: pointer; }
 .cwui-icon-btn:hover { color: #b23b34; }
