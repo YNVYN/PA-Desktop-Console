@@ -222,6 +222,8 @@ export interface ConfigSchemaPageProps {
   showRootLeaves?: boolean
   /** Render boolean leaves as checkboxes instead of tri-state selects. */
   checkboxBooleans?: boolean
+  /** Put direct root leaf labels beside their controls. */
+  inlineRootLabels?: boolean
 }
 
 function sameSteps(left: PathStep[], right: PathStep[] | undefined): boolean {
@@ -254,7 +256,8 @@ export function ConfigSchemaPage({
   onDirtyChange,
   excludeRootChildren,
   showRootLeaves = false,
-  checkboxBooleans = false
+  checkboxBooleans = false,
+  inlineRootLabels = false
 }: ConfigSchemaPageProps = {}): JSX.Element {
   const { session, notify, confirm, offline } = useApp()
   const vsys = (session.vsys ?? '').trim() || 'vsys1'
@@ -1014,11 +1017,12 @@ export function ConfigSchemaPage({
     const hint = [help, constraintHintText(attr)].filter(Boolean).join(' · ') || undefined
     const id = safeDomId(path)
     const checkboxLeaf = checkboxBooleans && attrString(attr, 'type') === 'bool'
+    const inlineLeaf = inlineRootLabels && depth === 0 && !checkboxLeaf
     const value = leafValue(path)
     return (
       <Field
         key={pathId(path)}
-        className={`schema-field ${checkboxLeaf ? 'schema-bool-field ' : ''}schema-depth-${Math.min(depth, 3)}`}
+        className={`schema-field ${checkboxLeaf ? 'schema-bool-field ' : ''}${inlineLeaf ? 'schema-inline-field ' : ''}schema-depth-${Math.min(depth, 3)}`}
         label={label}
         hint={hint}
         required={required}
