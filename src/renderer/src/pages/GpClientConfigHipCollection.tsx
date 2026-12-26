@@ -1,6 +1,6 @@
 import type { JSX } from 'react'
 import { Plus, Trash2 } from 'lucide-react'
-import type { GpClientConfigHipPlistRow, GpClientConfigHipRegistryKeyRow } from './gpShared'
+import type { GpClientConfigHipExclusionCategoryRow, GpClientConfigHipPlistRow, GpClientConfigHipRegistryKeyRow } from './gpShared'
 import './GpClientConfigGateways.css'
 
 export interface GpClientConfigHipCollectionPatch {
@@ -12,6 +12,7 @@ export interface GpClientConfigHipCollectionPatch {
   hipWinProcesses?: string
   hipMacProcesses?: string
   hipLinuxProcesses?: string
+  hipExclusionCategories?: GpClientConfigHipExclusionCategoryRow[]
 }
 
 interface GpClientConfigHipCollectionProps extends GpClientConfigHipCollectionPatch {
@@ -21,7 +22,7 @@ interface GpClientConfigHipCollectionProps extends GpClientConfigHipCollectionPa
 }
 
 export function GpClientConfigHipCollection(props: GpClientConfigHipCollectionProps): JSX.Element {
-  const { hipCollectData = true, hipMaxWaitTime = '20', hipCertProfile = '', hipWinRegistryKeys = [], hipMacPlists = [], hipWinProcesses = '', hipMacProcesses = '', hipLinuxProcesses = '', isEnglish, onChange, onClose } = props
+  const { hipCollectData = true, hipMaxWaitTime = '20', hipCertProfile = '', hipWinRegistryKeys = [], hipMacPlists = [], hipWinProcesses = '', hipMacProcesses = '', hipLinuxProcesses = '', hipExclusionCategories = [], isEnglish, onChange, onClose } = props
   const t = (label: string): string => (isEnglish ? label : ({
     'HIP Collection': 'HIP 数据收集',
     'Collect HIP Data': '收集 HIP 数据',
@@ -44,14 +45,28 @@ export function GpClientConfigHipCollection(props: GpClientConfigHipCollectionPr
     'Linux Processes': 'Linux 进程',
     'Optional; comma-separated values.': '可选；多个值用逗号分隔。',
     'Optional; comma-separated process names.': '可选；多个进程名用逗号分隔。',
+    'Other HIP fields are preserved.': 'HIP 的其他字段会保留原值。',
     'Add': '添加',
-    'Remove': '移除'
+    'Remove': '移除',
+    'Exclusion Categories': '排除类别',
+    'Add Category': '添加类别',
+    'Category Name': '类别名称',
+    'Add Vendor': '添加厂商',
+    'Vendor Name': '厂商名称',
+    'Products': '产品',
+    'Optional; comma-separated product names.': '可选；多个产品名用逗号分隔。'
   } as Record<string, string>)[label] ?? label)
   const updateRegistryKey = (index: number, patch: Partial<GpClientConfigHipRegistryKeyRow>): void => {
     onChange({ hipWinRegistryKeys: hipWinRegistryKeys.map((row, i) => i === index ? { ...row, ...patch } : row) })
   }
   const updatePlist = (index: number, patch: Partial<GpClientConfigHipPlistRow>): void => {
     onChange({ hipMacPlists: hipMacPlists.map((row, i) => i === index ? { ...row, ...patch } : row) })
+  }
+  const updateExclusionCategory = (index: number, patch: Partial<GpClientConfigHipExclusionCategoryRow>): void => {
+    onChange({ hipExclusionCategories: hipExclusionCategories.map((row, i) => i === index ? { ...row, ...patch } : row) })
+  }
+  const updateExclusionVendor = (categoryIndex: number, vendorIndex: number, patch: Partial<GpClientConfigHipExclusionCategoryRow['vendors'][number]>): void => {
+    onChange({ hipExclusionCategories: hipExclusionCategories.map((row, i) => i === categoryIndex ? { ...row, vendors: row.vendors.map((vendor, vIndex) => vIndex === vendorIndex ? { ...vendor, ...patch } : vendor) } : row) })
   }
 
   return (
@@ -122,7 +137,40 @@ export function GpClientConfigHipCollection(props: GpClientConfigHipCollectionPr
         </div>
         <div className="gpcfg-hint">{t('Optional; comma-separated process names.')}</div>
       </div>
-      <div className="gpcfg-hint">{t('Exclusion categories are preserved.')}</div>
+      <div className="gpcfg-section">
+        <div className="gpcfg-section-head">
+          <span>{t('Exclusion Categories')}</span>
+          <button type="button" className="gpcfg-btn" aria-label="Add HIP exclusion category" onClick={() => onChange({ hipExclusionCategories: [...hipExclusionCategories, { key: `hip-exclusion-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`, name: '', vendors: [] }] })}><Plus size={12} />{t('Add Category')}</button>
+        </div>
+        {hipExclusionCategories.length === 0 ? null : hipExclusionCategories.map((category, categoryIndex) => (
+          <div className="gpcc-card" key={category.key}>
+            <div className="gpcc-card-head">
+              <strong>{category.name.trim() || `${t('Category Name')} ${categoryIndex + 1}`}</strong>
+              <button type="button" className="gpcc-icon-btn" aria-label={`Remove HIP exclusion category ${categoryIndex + 1}`} onClick={() => onChange({ hipExclusionCategories: hipExclusionCategories.filter((_, index) => index !== categoryIndex) })}><Trash2 size={13} /></button>
+            </div>
+            <div className="gpcc-grid">
+              <label>{t('Category Name')}<input className="gpcfg-input" value={category.name} spellCheck={false} aria-label={`HIP exclusion category name ${categoryIndex + 1}`} onChange={(event) => updateExclusionCategory(categoryIndex, { name: event.target.value })} /></label>
+              <button type="button" className="gpcfg-btn" aria-label={`Add HIP exclusion vendor ${categoryIndex + 1}`} onClick={() => updateExclusionCategory(categoryIndex, { vendors: [...category.vendors, { key: `hip-exclusion-vendor-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`, name: '', products: '' }] })}><Plus size={12} />{t('Add Vendor')}</button>
+            </div>
+            {category.vendors.length === 0 ? null : (
+              <table className="gpcfg-table" style={{ marginTop: 6 }}>
+                <thead><tr><th>{t('Vendor Name')}</th><th>{t('Products')}</th><th /></tr></thead>
+                <tbody>
+                  {category.vendors.map((vendor, vendorIndex) => (
+                    <tr key={vendor.key}>
+                      <td><input className="gpcfg-input" value={vendor.name} spellCheck={false} aria-label={`HIP exclusion vendor name ${categoryIndex + 1}-${vendorIndex + 1}`} onChange={(event) => updateExclusionVendor(categoryIndex, vendorIndex, { name: event.target.value })} /></td>
+                      <td><input className="gpcfg-input" value={vendor.products} spellCheck={false} aria-label={`HIP exclusion products ${categoryIndex + 1}-${vendorIndex + 1}`} onChange={(event) => updateExclusionVendor(categoryIndex, vendorIndex, { products: event.target.value })} /></td>
+                      <td><button type="button" className="gpcc-icon-btn" aria-label={`Remove HIP exclusion vendor ${categoryIndex + 1}-${vendorIndex + 1}`} onClick={() => updateExclusionCategory(categoryIndex, { vendors: category.vendors.filter((_, index) => index !== vendorIndex) })}><Trash2 size={13} /></button></td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            )}
+            <div className="gpcfg-hint">{t('Optional; comma-separated product names.')}</div>
+          </div>
+        ))}
+      </div>
+      <div className="gpcfg-hint">{t('Other HIP fields are preserved.')}</div>
     </div>
   )
 }

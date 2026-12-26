@@ -66,6 +66,20 @@ export interface GpClientConfigPlistRow {
   original?: XmlElement
 }
 
+export interface GpClientConfigHipExclusionVendorRow {
+  key: string
+  name: string
+  products: string
+  original?: XmlElement
+}
+
+export interface GpClientConfigHipExclusionCategoryRow {
+  key: string
+  name: string
+  vendors: GpClientConfigHipExclusionVendorRow[]
+  original?: XmlElement
+}
+
 export interface GpClientConfigHipRegistryKeyRow {
   key: string
   name: string

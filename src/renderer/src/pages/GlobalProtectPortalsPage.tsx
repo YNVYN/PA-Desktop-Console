@@ -58,7 +58,8 @@ import {
   type GpClientConfigRegistryKeyRow,
   type GpClientConfigPlistRow,
   type GpClientConfigHipRegistryKeyRow,
-  type GpClientConfigHipPlistRow
+  type GpClientConfigHipPlistRow,
+  type GpClientConfigHipExclusionCategoryRow
 } from './gpShared'
 import { GpClientConfigGateways } from './GpClientConfigGateways'
 import { GpClientConfigAuthOverride } from './GpClientConfigAuthOverride'
@@ -120,6 +121,7 @@ export interface PortalClientConfigRow {
   hipWinProcesses: string
   hipMacProcesses: string
   hipLinuxProcesses: string
+  hipExclusionCategories: GpClientConfigHipExclusionCategoryRow[]
   saveUserCredentials: '0' | '1' | '2' | '3'
   portal2fa: boolean
   internalGateway2fa: boolean
@@ -388,6 +390,7 @@ function readClientConfig(entry: XmlElement): Pick<PortalEditor, 'clientConfigRo
           hipWinProcesses: gpJoinMembers(gpChild(gpChild(gpChild(child, 'hip-collection'), 'custom-checks'), 'windows'), 'process-list'),
           hipMacProcesses: gpJoinMembers(gpChild(gpChild(gpChild(child, 'hip-collection'), 'custom-checks'), 'mac-os'), 'process-list'),
           hipLinuxProcesses: gpJoinMembers(gpChild(gpChild(gpChild(child, 'hip-collection'), 'custom-checks'), 'linux'), 'process-list'),
+          hipExclusionCategories: (gpChild(gpChild(gpChild(child, 'hip-collection'), 'exclusion'), 'category')?.children ?? []).filter((entry) => entry.tag === 'entry' && Boolean(entry.attributes.name)).map((entry) => ({ key: nextPortalRowKey('hip-exclusion-category'), name: entry.attributes.name ?? '', vendors: (gpChild(entry, 'vendor')?.children ?? []).filter((vendor) => vendor.tag === 'entry' && Boolean(vendor.attributes.name)).map((vendor) => ({ key: nextPortalRowKey('hip-exclusion-vendor'), name: vendor.attributes.name ?? '', products: gpJoinMembers(vendor, 'product'), original: cloneElement(vendor) })), original: cloneElement(entry) })),
           saveUserCredentials: (['0', '1', '2', '3'].includes(gpReadText(child, 'save-user-credentials')) ? gpReadText(child, 'save-user-credentials') : '1') as PortalClientConfigRow['saveUserCredentials'],
           portal2fa: gpReadBool(child, 'portal-2fa'),
           internalGateway2fa: gpReadBool(child, 'internal-gateway-2fa'),
@@ -463,6 +466,12 @@ export function validatePortalClientConfig(editor: PortalEditor, isEnglish: bool
     if (maxOverrides && (!/^\d+$/.test(maxOverrides) || Number(maxOverrides) < 0)) return isEnglish ? 'Maximum agent user overrides must be a non-negative integer.' : 'Agent 最大用户覆盖次数必须是非负整数。'
     if (row.agentUiWelcomePage.trim().length > 63) return isEnglish ? 'Agent welcome page can be up to 63 characters.' : 'Agent 欢迎页路径最多 63 个字符。'
     if (row.agentUiWelcomePage.trim() && !welcomePages.includes(row.agentUiWelcomePage.trim())) return isEnglish ? 'Agent welcome page must be an existing GlobalProtect custom welcome response page.' : 'Agent 欢迎页必须是已存在的 GlobalProtect 自定义欢迎响应页面。'
+    for (const category of row.hipExclusionCategories) {
+      if (!category.name.trim()) return isEnglish ? 'Every HIP exclusion category needs a name.' : '每个 HIP 排除类别都需要填写名称。'
+      for (const vendor of category.vendors) {
+        if (!vendor.name.trim()) return isEnglish ? `HIP exclusion category “${category.name.trim()}” has a vendor without a name.` : `HIP 排除类别“${category.name.trim()}”存在未填写名称的厂商。`
+      }
+    }
     for (const registryKey of row.hipWinRegistryKeys) {
       if (!registryKey.name.trim()) return isEnglish ? 'Every HIP registry key check needs a name.' : '每个 HIP 注册表键检查都需要填写名称。'
     }
@@ -643,7 +652,8 @@ function applyClientConfig(entry: XmlElement, editor: PortalEditor): void {
       applyClientConfigCustomChecks(item, row)
       const existingHip = gpChild(item, 'hip-collection')
       const hipCustomPresent = Boolean(gpChild(existingHip, 'custom-checks')) || row.hipWinRegistryKeys.length > 0 || row.hipMacPlists.length > 0 || Boolean(row.hipWinProcesses.trim()) || Boolean(row.hipMacProcesses.trim()) || Boolean(row.hipLinuxProcesses.trim())
-      const hipChanged = Boolean(existingHip) || !row.hipCollectData || row.hipMaxWaitTime.trim() !== '20' || Boolean(row.hipCertProfile.trim()) || hipCustomPresent
+      const hipExclusionPresent = Boolean(gpChild(existingHip, 'exclusion')) || row.hipExclusionCategories.length > 0
+      const hipChanged = Boolean(existingHip) || !row.hipCollectData || row.hipMaxWaitTime.trim() !== '20' || Boolean(row.hipCertProfile.trim()) || hipCustomPresent || hipExclusionPresent
       if (hipChanged) {
         const hip = existingHip ? cloneElement(existingHip) : emptyElement('hip-collection')
         gpSetBool(hip, 'collect-hip-data', row.hipCollectData)
@@ -695,6 +705,35 @@ function applyClientConfig(entry: XmlElement, editor: PortalEditor): void {
           if (linux.children.length > 0) custom.children.push(linux)
           gpRemoveChildren(hip, 'custom-checks')
           if (custom.children.length > 0) hip.children.push(custom)
+        }
+        if (hipExclusionPresent) {
+          const existingExclusion = gpChild(hip, 'exclusion')
+          const exclusion = existingExclusion ? cloneElement(existingExclusion) : emptyElement('exclusion')
+          gpRemoveChildren(exclusion, 'category')
+          if (row.hipExclusionCategories.length > 0) {
+            const category = emptyElement('category')
+            for (const categoryRow of row.hipExclusionCategories) {
+              if (!categoryRow.name.trim()) continue
+              const entry = categoryRow.original ? cloneElement(categoryRow.original) : emptyElement('entry', { name: categoryRow.name.trim() })
+              entry.attributes.name = categoryRow.name.trim()
+              gpRemoveChildren(entry, 'vendor')
+              if (categoryRow.vendors.length > 0) {
+                const vendors = emptyElement('vendor')
+                for (const vendorRow of categoryRow.vendors) {
+                  if (!vendorRow.name.trim()) continue
+                  const vendor = vendorRow.original ? cloneElement(vendorRow.original) : emptyElement('entry', { name: vendorRow.name.trim() })
+                  vendor.attributes.name = vendorRow.name.trim()
+                  gpSetMemberArray(vendor, 'product', gpSplitList(vendorRow.products))
+                  vendors.children.push(vendor)
+                }
+                if (vendors.children.length > 0) entry.children.push(vendors)
+              }
+              category.children.push(entry)
+            }
+            if (category.children.length > 0) exclusion.children.push(category)
+          }
+          gpRemoveChildren(hip, 'exclusion')
+          if (exclusion.children.length > 0) hip.children.push(exclusion)
         }
         gpRemoveChildren(item, 'hip-collection')
         if (hip.children.length > 0) item.children.push(hip)
@@ -1453,7 +1492,7 @@ export function GlobalProtectPortalsPage(): JSX.Element {
 
   const addClientConfigRow = (): void => {
     if (!editor) return
-    updateEditor({ clientConfigRows: [...editor.clientConfigRows, { key: `client-config-${nextPortalRowKey('client-config')}`, name: '', os: 'Any', refreshConfig: true, internalHostIp: '', internalHostHostname: '', internalHostV6Ip: '', internalHostV6Hostname: '', mdmAddress: '', mdmPort: '443', thirdPartyVpnClients: '', externalCutoffTime: '5', internalGateways: [], externalGateways: [], authOverrideGenerateCookie: false, authOverrideAcceptCookie: false, authOverrideLifetimeUnit: 'hours', authOverrideLifetimeValue: '', authOverrideCert: '', agentUiPasscodeSet: false, agentUiPasscode: '', agentUiPasscodeClear: false, agentUiUninstallPasswordSet: false, agentUiUninstallPassword: '', agentUiUninstallPasswordClear: false, agentUiOverrideTimeout: '', agentUiMaxOverrides: '', agentUiWelcomePage: '', customRegistryKeys: [], customPlists: [], hipCollectData: true, hipMaxWaitTime: '20', hipCertProfile: '', hipWinRegistryKeys: [], hipMacPlists: [], hipWinProcesses: '', hipMacProcesses: '', hipLinuxProcesses: '', clientCertificateMode: '', clientCertificate: '', saveUserCredentials: '1', portal2fa: false, internalGateway2fa: false, autoDiscoveryExternalGateway2fa: false, manualOnlyGateway2fa: false, sourceUser: '', certificateProfile: '' }] })
+    updateEditor({ clientConfigRows: [...editor.clientConfigRows, { key: `client-config-${nextPortalRowKey('client-config')}`, name: '', os: 'Any', refreshConfig: true, internalHostIp: '', internalHostHostname: '', internalHostV6Ip: '', internalHostV6Hostname: '', mdmAddress: '', mdmPort: '443', thirdPartyVpnClients: '', externalCutoffTime: '5', internalGateways: [], externalGateways: [], authOverrideGenerateCookie: false, authOverrideAcceptCookie: false, authOverrideLifetimeUnit: 'hours', authOverrideLifetimeValue: '', authOverrideCert: '', agentUiPasscodeSet: false, agentUiPasscode: '', agentUiPasscodeClear: false, agentUiUninstallPasswordSet: false, agentUiUninstallPassword: '', agentUiUninstallPasswordClear: false, agentUiOverrideTimeout: '', agentUiMaxOverrides: '', agentUiWelcomePage: '', customRegistryKeys: [], customPlists: [], hipCollectData: true, hipMaxWaitTime: '20', hipCertProfile: '', hipWinRegistryKeys: [], hipMacPlists: [], hipWinProcesses: '', hipMacProcesses: '', hipLinuxProcesses: '', hipExclusionCategories: [], clientCertificateMode: '', clientCertificate: '', saveUserCredentials: '1', portal2fa: false, internalGateway2fa: false, autoDiscoveryExternalGateway2fa: false, manualOnlyGateway2fa: false, sourceUser: '', certificateProfile: '' }] })
   }
 
   const updateClientConfigRow = (key: string, patch: Partial<PortalClientConfigRow>): void => {
@@ -2046,6 +2085,7 @@ export function GlobalProtectPortalsPage(): JSX.Element {
                   hipWinProcesses={hipCollectionRow.hipWinProcesses}
                   hipMacProcesses={hipCollectionRow.hipMacProcesses}
                   hipLinuxProcesses={hipCollectionRow.hipLinuxProcesses}
+                  hipExclusionCategories={hipCollectionRow.hipExclusionCategories}
                   isEnglish={isEnglish}
                   onChange={(patch) => updateClientConfigRow(hipCollectionRow.key, patch)}
                   onClose={() => setHipCollectionKey(null)}
