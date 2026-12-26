@@ -24,6 +24,7 @@ import {
   parseConfigResponse,
   serializeElement
 } from '../lib/configSchema'
+import { DEFAULT_RULE_AUDIT_REQUIREMENTS, parseRuleAuditRequirements, validateRuleAuditComment, type RuleAuditRequirements } from '../lib/ruleAuditSettings'
 import { useApp } from '../lib/app-context'
 import { panosSupportsFeature } from '../lib/panosVersion'
 import { messageOf, unwrap } from '../lib/api'
@@ -354,6 +355,7 @@ export function ClassicNatPolicyPage(): JSX.Element {
   const isEnglish = language === 'en'
   const vsysName = (session.vsys ?? '').trim() || 'vsys1'
   const [entries, setEntries] = useState<NatRow[]>([])
+  const [auditRequirements, setAuditRequirements] = useState<RuleAuditRequirements>(DEFAULT_RULE_AUDIT_REQUIREMENTS)
   const usageFilter = usePolicyUsageFilter('nat')
   const tagFilter = usePolicyTagFilter('nat')
   const [filteredRuleNames, setFilteredRuleNames] = useState<Set<string> | null>(null)
@@ -392,6 +394,31 @@ export function ClassicNatPolicyPage(): JSX.Element {
     [vsysName]
   )
   const reload = useCallback((): void => setReloadKey((value) => value + 1), [])
+  useEffect(() => {
+    if (offline) {
+      setAuditRequirements(DEFAULT_RULE_AUDIT_REQUIREMENTS)
+      return
+    }
+    let cancelled = false
+    void (async () => {
+      try {
+        const result = await unwrap(window.pa.executeRawApi({ action: 'get', xpath: `/config/devices/entry[@name='${DEVICE_NAME}']/deviceconfig/setting/management` }))
+        if (cancelled) return
+        const management = parseConfigResponse(result.raw, [
+          { key: 'devices' },
+          { key: 'entry', name: DEVICE_NAME },
+          { key: 'deviceconfig' },
+          { key: 'setting' },
+          { key: 'management' }
+        ])
+        setAuditRequirements(parseRuleAuditRequirements(management))
+      } catch {
+        if (!cancelled) setAuditRequirements(DEFAULT_RULE_AUDIT_REQUIREMENTS)
+      }
+    })()
+    return () => { cancelled = true }
+  }, [offline, reloadKey])
+
   useEffect(() => {
     let cancelled = false
     setLoading(true)
@@ -578,6 +605,11 @@ export function ClassicNatPolicyPage(): JSX.Element {
     }
     if (editor.isNew && entries.some((row) => row.name.toLowerCase() === name.toLowerCase())) {
       setFormError(isEnglish ? 'A NAT policy with this name already exists.' : '已存在同名 NAT 策略。')
+      return
+    }
+    const auditError = validateRuleAuditComment(editor.auditComment, auditRequirements, isEnglish)
+    if (auditError) {
+      setFormError(auditError)
       return
     }
     if (!editor.to) {

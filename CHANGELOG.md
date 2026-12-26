@@ -6,6 +6,7 @@
 - Classic mode gains dedicated IKE Crypto and IPSec Crypto pages using the real WebUI list columns and dialog structure: ordered multi-value lists with Add/Delete/Move Up/Move Down, Timer fields, ESP/AH mode switching, and the real names/layout for the profile lists.
 
 ### Changed
+- Classic Security and NAT policy dialogs now enforce the device audit comment requirement and regular expression.
 - Classic DHCP Server Options now use a two-column layout with standard options on the left and custom options on the right.
 - Classic DNS Proxy inheritance source is now an interface selector.
 - GP portal Client Configurations and satellite configs now use token inputs for third-party VPN clients and satellite device serials.

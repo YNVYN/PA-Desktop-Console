@@ -25,6 +25,7 @@ import {
   parseConfigResponse,
   serializeElement
 } from '../lib/configSchema'
+import { DEFAULT_RULE_AUDIT_REQUIREMENTS, parseRuleAuditRequirements, validateRuleAuditComment, type RuleAuditRequirements } from '../lib/ruleAuditSettings'
 import { useApp } from '../lib/app-context'
 import { messageOf, unwrap } from '../lib/api'
 import { uniqueCopyName } from '../lib/copyName'
@@ -358,6 +359,7 @@ export function ClassicSecurityPolicyPage(): JSX.Element {
   const isEnglish = language === 'en'
   const vsysName = (session.vsys ?? '').trim() || 'vsys1'
   const [entries, setEntries] = useState<RuleRow[]>([])
+  const [auditRequirements, setAuditRequirements] = useState<RuleAuditRequirements>(DEFAULT_RULE_AUDIT_REQUIREMENTS)
   const usageFilter = usePolicyUsageFilter('security')
   const tagFilter = usePolicyTagFilter('security')
   const [filteredRuleNames, setFilteredRuleNames] = useState<Set<string> | null>(null)
@@ -403,6 +405,31 @@ export function ClassicSecurityPolicyPage(): JSX.Element {
   )
 
   const reload = useCallback((): void => setReloadKey((value) => value + 1), [])
+  useEffect(() => {
+    if (offline) {
+      setAuditRequirements(DEFAULT_RULE_AUDIT_REQUIREMENTS)
+      return
+    }
+    let cancelled = false
+    void (async () => {
+      try {
+        const result = await unwrap(window.pa.executeRawApi({ action: 'get', xpath: `/config/devices/entry[@name='${DEVICE_NAME}']/deviceconfig/setting/management` }))
+        if (cancelled) return
+        const management = parseConfigResponse(result.raw, [
+          { key: 'devices' },
+          { key: 'entry', name: DEVICE_NAME },
+          { key: 'deviceconfig' },
+          { key: 'setting' },
+          { key: 'management' }
+        ])
+        setAuditRequirements(parseRuleAuditRequirements(management))
+      } catch {
+        if (!cancelled) setAuditRequirements(DEFAULT_RULE_AUDIT_REQUIREMENTS)
+      }
+    })()
+    return () => { cancelled = true }
+  }, [offline, reloadKey])
+
   useEffect(() => {
     let cancelled = false
     setLoading(true)
@@ -629,6 +656,11 @@ export function ClassicSecurityPolicyPage(): JSX.Element {
     }
     if (editor.isNew && entries.some((row) => row.name.toLowerCase() === name.toLowerCase())) {
       setFormError(isEnglish ? 'A security policy with this name already exists.' : '已存在同名安全策略。')
+      return
+    }
+    const auditError = validateRuleAuditComment(editor.auditComment, auditRequirements, isEnglish)
+    if (auditError) {
+      setFormError(auditError)
       return
     }
     for (const [label, values] of [['Source Zone', editor.from], ['Destination Zone', editor.to], ['Source Address', editor.source], ['Destination Address', editor.destination], ['Application', editor.application], ['Service', editor.service]] as const) {
