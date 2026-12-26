@@ -359,6 +359,7 @@ export function ClassicSecurityPolicyPage(): JSX.Element {
   const isEnglish = language === 'en'
   const vsysName = (session.vsys ?? '').trim() || 'vsys1'
   const [entries, setEntries] = useState<RuleRow[]>([])
+  const [logForwardingProfiles, setLogForwardingProfiles] = useState<string[]>([])
   const [auditRequirements, setAuditRequirements] = useState<RuleAuditRequirements>(DEFAULT_RULE_AUDIT_REQUIREMENTS)
   const usageFilter = usePolicyUsageFilter('security')
   const tagFilter = usePolicyTagFilter('security')
@@ -449,9 +450,10 @@ export function ClassicSecurityPolicyPage(): JSX.Element {
           { key: 'tag', path: `${base}/tag`, prefix: [] },
           { key: 'schedule', path: `${base}/schedule`, prefix: [] }
         ]
-        const [customResult, defaultResult, ...optionResults] = await Promise.all([
+        const [customResult, defaultResult, logForwardingResult, ...optionResults] = await Promise.all([
           unwrap(window.pa.executeRawApi({ action: 'get', xpath: ruleBase })).catch(emptyIfMissing),
           unwrap(window.pa.executeRawApi({ action: 'get', xpath: defaultBase })).catch(emptyIfMissing),
+          unwrap(window.pa.executeRawApi({ action: 'get', xpath: '/config/shared/log-settings/profiles' })).catch(emptyIfMissing),
           ...optionSpecs.map((spec) => unwrap(window.pa.executeRawApi({ action: 'get', xpath: spec.path })).catch(emptyIfMissing))
         ])
         if (cancelled) return
@@ -491,6 +493,12 @@ export function ClassicSecurityPolicyPage(): JSX.Element {
           else if (spec.key === 'schedule') nextOptions.schedule = names
         })
         setOptions(nextOptions)
+        const logForwardingNode = parseConfigResponse(logForwardingResult.raw, [{ key: 'shared' }, { key: 'log-settings' }, { key: 'profiles' }])
+        setLogForwardingProfiles((logForwardingNode?.children ?? [])
+          .filter((child): child is XmlElement => child.tag === 'entry' && Boolean(child.attributes.name))
+          .map((child) => child.attributes.name ?? '')
+          .filter(Boolean)
+          .sort((left, right) => left.localeCompare(right, undefined, { numeric: true })))
       } catch (loadError) {
         if (cancelled) return
         if (isMissingNodeError(loadError)) setEntries([])
@@ -1128,8 +1136,13 @@ export function ClassicSecurityPolicyPage(): JSX.Element {
                     <label className="cwui-check"><input id="cw-sp-log-end" type="checkbox" checked={editor.logEnd} onChange={(event) => updateEditor({ logEnd: event.target.checked })} /><span>{isEnglish ? 'Log at Session End' : '会话结束时记录日志'}</span></label>
                   </div>
                 </CwFormRow>
-                <CwFormRow label={isEnglish ? 'Log Setting' : '日志转发配置文件'}>
-                  <input id="cw-sp-log-setting" className="cwui-input" value={editor.logSetting} spellCheck={false} placeholder={isEnglish ? 'Optional' : '可选'} onChange={(event) => updateEditor({ logSetting: event.target.value })} />
+                <CwFormRow label={isEnglish ? 'Log Forwarding' : '日志转发'}>
+                  <select id="cw-sp-log-setting" className="cwui-select" value={editor.logSetting} onChange={(event) => updateEditor({ logSetting: event.target.value })}>
+                    <option value="">{isEnglish ? 'None' : '无'}</option>
+                    {[...new Set([...(editor.logSetting ? [editor.logSetting] : []), ...logForwardingProfiles])]
+                      .sort((left, right) => left.localeCompare(right, undefined, { numeric: true }))
+                      .map((name) => <option key={name} value={name}>{name}</option>)}
+                  </select>
                 </CwFormRow>
               </fieldset>
               <fieldset className="cwui-fieldset">

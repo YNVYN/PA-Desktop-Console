@@ -6,6 +6,7 @@
 - Classic mode gains dedicated IKE Crypto and IPSec Crypto pages using the real WebUI list columns and dialog structure: ordered multi-value lists with Add/Delete/Move Up/Move Down, Timer fields, ESP/AH mode switching, and the real names/layout for the profile lists.
 
 ### Changed
+- Security policy Log Forwarding now selects from shared log forwarding profiles.
 - Device Operations now includes Revert to Last Saved Configuration.
 - Device Setup now renders boolean fields as checkboxes across all scopes.
 - Device Setup now exposes all root-level leaf fields and uses left-label/right-control layout across its scopes.
