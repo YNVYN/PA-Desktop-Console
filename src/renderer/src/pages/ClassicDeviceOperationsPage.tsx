@@ -12,6 +12,7 @@ export function ClassicDeviceOperationsPage(): JSX.Element {
   const { offline, language, snapshot, pendingEdits, navigate, confirm, notify, refresh, revertCandidateConfig } = useApp()
   const isEnglish = language === 'en'
   const [reverting, setReverting] = useState(false)
+  const [revertingLastSaved, setRevertingLastSaved] = useState(false)
   const [saving, setSaving] = useState(false)
   const [exporting, setExporting] = useState<'candidate' | 'running' | null>(null)
   const [namedDialogOpen, setNamedDialogOpen] = useState(false)
@@ -138,6 +139,29 @@ export function ClassicDeviceOperationsPage(): JSX.Element {
     }
   }
 
+  const revertToLastSaved = async (): Promise<void> => {
+    if (offline || revertingLastSaved) return
+    const ok = await confirm({
+      title: isEnglish ? 'Revert to Last Saved Configuration' : '回退到最后保存的配置',
+      message: isEnglish ? 'Load the last saved configuration into the candidate configuration?' : '确定将最后保存的配置加载到候选配置吗？',
+      details: isEnglish
+        ? ['Only the candidate configuration is loaded; the running configuration is not changed until commit.', 'Review the candidate and commit explicitly after reverting.']
+        : ['仅加载候选配置；提交前不会修改运行配置。', '回退后请检查候选配置并显式提交。'],
+      confirmLabel: isEnglish ? 'Revert' : '回退',
+      danger: true
+    })
+    if (!ok) return
+    setRevertingLastSaved(true)
+    try {
+      await unwrap(window.pa.executeRawApi({ action: 'op', command: '<load><config><last-saved/></config></load>' }))
+      notify(isEnglish ? 'Candidate configuration loaded from the last saved configuration (not committed).' : '已从最后保存的配置加载候选配置（尚未提交）。', 'success')
+    } catch (revertError) {
+      notify(`${isEnglish ? 'Revert to last saved failed: ' : '回退到最后保存配置失败：'}${messageOf(revertError)}`, 'error')
+    } finally {
+      setRevertingLastSaved(false)
+    }
+  }
+
   const revertToRunning = async (): Promise<void> => {
     if (offline || reverting) return
     const ok = await confirm({
@@ -184,6 +208,10 @@ export function ClassicDeviceOperationsPage(): JSX.Element {
           <button type="button" className="cwui-btn" onClick={() => void importConfiguration()} disabled={offline || importing}>
             <Upload size={14} />
             {isEnglish ? 'Import Configuration' : '导入配置'}
+          </button>
+          <button type="button" className="cwui-btn" onClick={() => void revertToLastSaved()} disabled={offline || revertingLastSaved}>
+            <RotateCcw size={14} />
+            {isEnglish ? 'Revert to Last Saved Configuration' : '回退到最后保存的配置'}
           </button>
           <button type="button" className="cwui-btn" onClick={() => void revertToRunning()} disabled={offline || reverting}>
             <RotateCcw size={14} />
