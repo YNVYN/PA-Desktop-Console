@@ -582,7 +582,7 @@ export function GpTunnelConfigEditor({ rows, onChange, isEnglish, regionOptions 
                 <MultiSelect value={gpSplitList(row.sourceUser)} onChange={(values) => updateRow(index, { sourceUser: values.join(', ') })} options={[]} allowCustom exclusiveAny placeholder="any" ariaLabel={isEnglish ? `Tunnel config source user ${index + 1}` : `隧道配置源用户 ${index + 1}`} />
               </Field>
               <Field label={isEnglish ? 'Client OS' : '客户端系统'} hint={isEnglish ? 'Comma-separated, for example Any or Windows, macOS.' : '多个用逗号分隔，例如 Any 或 Windows, macOS。'}>
-                <TextInput value={row.os} spellCheck={false} placeholder="Any" aria-label={isEnglish ? `Tunnel config OS ${index + 1}` : `隧道配置客户端系统 ${index + 1}`} onChange={(event) => updateRow(index, { os: event.target.value })} />
+                <MultiSelect value={gpSplitList(row.os)} onChange={(values) => updateRow(index, { os: values.join(', ') })} options={GP_OS_OPTIONS} allowCustom exclusiveAny placeholder="Any" ariaLabel={isEnglish ? `Tunnel config OS ${index + 1}` : `隧道配置客户端系统 ${index + 1}`} />
               </Field>
               <Field label={isEnglish ? 'DNS Servers' : 'DNS 服务器'} hint={isEnglish ? 'Comma-separated IPv4/IPv6 addresses.' : '多个 DNS 地址用逗号分隔。'}>
                 <TextInput value={row.dnsServer} spellCheck={false} placeholder="8.8.8.8" aria-label={isEnglish ? `Tunnel config DNS server ${index + 1}` : `隧道配置 DNS 服务器 ${index + 1}`} onChange={(event) => updateRow(index, { dnsServer: event.target.value })} />

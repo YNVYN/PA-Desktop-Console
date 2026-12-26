@@ -38,6 +38,7 @@ import {
 } from '../components/ui'
 import {
   GpClientAuthEditor,
+  GP_OS_OPTIONS,
   applyGpLocalAddress,
   buildGpClientAuthNode,
   collectGpInterfaceNames,
@@ -2024,7 +2025,7 @@ export function GlobalProtectPortalsPage(): JSX.Element {
                     {editor.clientConfigRows.map((row, index) => (
                       <tr key={row.key}>
                         <td><TextInput value={row.name} spellCheck={false} maxLength={31} aria-label={isEnglish ? `Client configuration name ${index + 1}` : `客户端配置名称 ${index + 1}`} onChange={(event) => updateClientConfigRow(row.key, { name: event.target.value })} /></td>
-                        <td><TextInput value={row.os} spellCheck={false} aria-label={isEnglish ? `Client configuration OS ${index + 1}` : `客户端配置 OS ${index + 1}`} onChange={(event) => updateClientConfigRow(row.key, { os: event.target.value })} /></td>
+                        <td><MultiSelect value={row.os.split(/[,\n]/).map((item) => item.trim()).filter(Boolean)} onChange={(values) => updateClientConfigRow(row.key, { os: values.join(', ') })} options={GP_OS_OPTIONS} allowCustom exclusiveAny placeholder="Any" ariaLabel={isEnglish ? `Client configuration OS ${index + 1}` : `客户端配置 OS ${index + 1}`} /></td>
                         <td><Checkbox checked={row.refreshConfig} label="" onChange={(event) => updateClientConfigRow(row.key, { refreshConfig: event.target.checked })} /></td>
                         <td><TextInput value={row.internalHostIp} spellCheck={false} aria-label={isEnglish ? `Internal host IP ${index + 1}` : `内部主机 IP ${index + 1}`} onChange={(event) => updateClientConfigRow(row.key, { internalHostIp: event.target.value })} /></td>
                         <td><TextInput value={row.internalHostHostname} spellCheck={false} aria-label={isEnglish ? `Internal host hostname ${index + 1}` : `内部主机 Hostname ${index + 1}`} onChange={(event) => updateClientConfigRow(row.key, { internalHostHostname: event.target.value })} /></td>

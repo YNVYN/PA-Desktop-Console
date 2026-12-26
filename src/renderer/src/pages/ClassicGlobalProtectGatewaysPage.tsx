@@ -43,6 +43,7 @@ import {
 import {
   collectGpInterfaceNames,
   collectTunnelNames,
+  GP_OS_OPTIONS,
   gpChild,
   gpEntryNames,
   gpReadText,
@@ -56,7 +57,8 @@ import {
   CwFormRow,
   CwGrid,
   CwSearchBar,
-  CwTagInput
+  CwTagInput,
+  CwTagSelect
 } from './classic/CwKit'
 import './classic/cwui.css'
 
@@ -740,8 +742,8 @@ export function ClassicGlobalProtectGatewaysPage(): JSX.Element {
             <tr>
               <th className="cwui-check-head" />
               <th>{isEnglish ? 'CONFIG NAME' : '配置名称'}</th>
-              <th>{isEnglish ? 'SOURCE USER' : '源用户'}</th>
-              <th>OS</th>
+              <th className="cwui-col-source-user">{isEnglish ? 'SOURCE USER' : '源用户'}</th>
+              <th className="cwui-col-os">OS</th>
               <th>{isEnglish ? 'DNS SERVERS' : 'DNS 服务器'}</th>
               <th>{isEnglish ? 'DNS SUFFIXES' : 'DNS 后缀'}</th>
               <th>{isEnglish ? 'IP POOLS' : 'IP 地址池'}</th>
@@ -757,8 +759,8 @@ export function ClassicGlobalProtectGatewaysPage(): JSX.Element {
               <tr key={`${row.originalName}-${index}`} className={tunnelSelection.includes(index) ? 'is-selected' : undefined}>
                 <td className="cwui-check-cell"><input type="checkbox" className="cwui-row-check" checked={tunnelSelection.includes(index)} onChange={(event) => setTunnelSelection((current) => event.target.checked ? [...new Set([...current, index])] : current.filter((item) => item !== index))} /></td>
                 <td><input className="cwui-input" value={row.name} spellCheck={false} aria-label={isEnglish ? 'Tunnel config name' : '隧道配置名称'} onChange={(event) => updateTunnelRow(index, { name: event.target.value })} /></td>
-                <td><CwTagInput value={row.sourceUser.split(/[,\n]/).map((item) => item.trim()).filter(Boolean)} onChange={(items) => updateTunnelRow(index, { sourceUser: items.join(', ') })} isEnglish={isEnglish} inputId={`cw-gpgw-clientcfg-source-${index}`} placeholder="any" /></td>
-                <td><input className="cwui-input" value={row.os} spellCheck={false} aria-label={isEnglish ? 'Tunnel config OS' : '隧道配置客户端系统'} onChange={(event) => updateTunnelRow(index, { os: event.target.value })} /></td>
+                <td className="cwui-col-source-user"><CwTagInput value={row.sourceUser.split(/[,\n]/).map((item) => item.trim()).filter(Boolean)} onChange={(items) => updateTunnelRow(index, { sourceUser: items.join(', ') })} isEnglish={isEnglish} inputId={`cw-gpgw-clientcfg-source-${index}`} placeholder="any" /></td>
+                <td className="cwui-col-os"><CwTagSelect value={row.os.split(/[,\n]/).map((item) => item.trim()).filter(Boolean)} onChange={(items) => updateTunnelRow(index, { os: items.join(', ') })} options={GP_OS_OPTIONS} isEnglish={isEnglish} exclusiveAny inputId={`cw-gpgw-clientcfg-os-${index}`} /></td>
                 <td><input className="cwui-input" value={row.dnsServer} spellCheck={false} aria-label={isEnglish ? 'Tunnel config DNS server' : '隧道配置 DNS 服务器'} onChange={(event) => updateTunnelRow(index, { dnsServer: event.target.value })} /></td>
                 <td><input className="cwui-input" value={row.dnsSuffix} spellCheck={false} aria-label={isEnglish ? 'Tunnel config DNS suffix' : '隧道配置 DNS 后缀'} onChange={(event) => updateTunnelRow(index, { dnsSuffix: event.target.value })} /></td>
                 <td><input className="cwui-input" value={row.ipPool} spellCheck={false} aria-label={isEnglish ? 'Tunnel config IP pool' : '隧道配置 IP 地址池'} onChange={(event) => updateTunnelRow(index, { ipPool: event.target.value })} /></td>

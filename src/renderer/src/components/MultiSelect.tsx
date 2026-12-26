@@ -59,12 +59,13 @@ export function MultiSelect({
   const add = (raw: string): void => {
     const item = raw.trim()
     if (!item) return
-    if (exclusiveAny && item === 'any') {
-      onChange(['any'])
+    const anyValue = (one: string) => one.toLowerCase() === 'any'
+    if (exclusiveAny && anyValue(item)) {
+      onChange([item])
     } else if (value.includes(item)) {
       onChange(value)
     } else {
-      const next = exclusiveAny && item !== 'any' ? value.filter((one) => one !== 'any') : [...value]
+      const next = exclusiveAny ? value.filter((one) => !anyValue(one)) : [...value]
       next.push(item)
       onChange(next)
     }

@@ -124,12 +124,13 @@ export function CwTagInput({ value, onChange, suggestions = [], placeholder, isE
   )
 }
 
-export function CwTagSelect({ value, onChange, options, isEnglish, inputId }: {
+export function CwTagSelect({ value, onChange, options, isEnglish, inputId, exclusiveAny = false }: {
   value: string[]
   onChange: (value: string[]) => void
   options: string[]
   isEnglish: boolean
   inputId?: string
+  exclusiveAny?: boolean
 }): JSX.Element {
   const [open, setOpen] = useState(false)
   const [query, setQuery] = useState('')
@@ -148,7 +149,16 @@ export function CwTagSelect({ value, onChange, options, isEnglish, inputId }: {
   const custom = query.trim()
   const canAdd = Boolean(custom) && !options.includes(custom) && !selected.has(custom)
   const toggle = (tag: string, checked: boolean): void => {
-    onChange(checked ? [...new Set([...value, tag])] : value.filter((item) => item !== tag))
+    if (!checked) {
+      onChange(value.filter((item) => item !== tag))
+      return
+    }
+    if (exclusiveAny && tag.toLowerCase() === 'any') {
+      onChange([tag])
+      return
+    }
+    const base = exclusiveAny ? value.filter((item) => item.toLowerCase() !== 'any') : value
+    onChange([...new Set([...base, tag])])
   }
   const addCustom = (): void => {
     if (!canAdd) return

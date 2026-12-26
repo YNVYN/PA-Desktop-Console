@@ -6,6 +6,7 @@
 - Classic mode gains dedicated IKE Crypto and IPSec Crypto pages using the real WebUI list columns and dialog structure: ordered multi-value lists with Add/Delete/Move Up/Move Down, Timer fields, ESP/AH mode switching, and the real names/layout for the profile lists.
 
 ### Changed
+- GP portal Client Configurations and GP gateway remote-user tunnel configs now use multi-value selectors for client OS, with Any exclusivity.
 - GP portal Client Configurations and satellite configs, plus GP gateway remote-user tunnel configs, now use token inputs for source users.
 - Classic Security rules now edit log at session start/end, ICMP unreachable, and server response inspection options.
 - Classic Security and NAT rule editors now read and write the entry `audit-comment` attribute.

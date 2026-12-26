@@ -372,7 +372,11 @@
 .cwui-gpportal-dialog .cwui-section-title { margin: 6px 0 3px 6px; }
 .cwui-vtab-placeholder { padding: 20px 6px; color: #6d757b; font-size: 11px; line-height: 1.6; }
 .cwui-auth-grid-wrap { border: 1px solid #d5d9dd; background: #fff; overflow: auto; max-height: 190px; }
-.cwui-clientcfg-grid { min-width: 2400px; }
+.cwui-clientcfg-grid { min-width: 2500px; }
+.cwui-clientcfg-grid .cwui-col-os { width: 120px; }
+.cwui-clientcfg-grid .cwui-col-source-user { width: 160px; }
+.cwui-gpgw-tunnel-grid .cwui-col-os { width: 110px; }
+.cwui-gpgw-tunnel-grid .cwui-col-source-user { width: 150px; }
 .cwui-clientcfg-grid td.cwui-clientcfg-actions { white-space: normal; overflow: visible; }
 .cwui-clientcfg-actions-wrap { display: flex; flex-wrap: wrap; align-items: center; gap: 2px; }
 .cwui-clientcfg-actions-wrap .cwui-btn { height: 22px; padding: 0 6px; font-size: 11px; }
