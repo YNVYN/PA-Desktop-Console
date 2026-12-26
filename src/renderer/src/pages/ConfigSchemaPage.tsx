@@ -75,6 +75,7 @@ import { messageOf, unwrap } from '../lib/api'
 import {
   Badge,
   Button,
+  Checkbox,
   Field,
   IconButton,
   Notice,
@@ -219,6 +220,8 @@ export interface ConfigSchemaPageProps {
   excludeRootChildren?: string[]
   /** Show optional direct leaf fields at the root even when unset. */
   showRootLeaves?: boolean
+  /** Render boolean leaves as checkboxes instead of tri-state selects. */
+  checkboxBooleans?: boolean
 }
 
 function sameSteps(left: PathStep[], right: PathStep[] | undefined): boolean {
@@ -250,7 +253,8 @@ export function ConfigSchemaPage({
   onSaved,
   onDirtyChange,
   excludeRootChildren,
-  showRootLeaves = false
+  showRootLeaves = false,
+  checkboxBooleans = false
 }: ConfigSchemaPageProps = {}): JSX.Element {
   const { session, notify, confirm, offline } = useApp()
   const vsys = (session.vsys ?? '').trim() || 'vsys1'
@@ -928,6 +932,17 @@ export function ConfigSchemaPage({
     }
 
     if (type === 'bool') {
+      if (checkboxBooleans) {
+        const checked = value === 'yes' || (value === '' && attr.default === 'yes')
+        return (
+          <Checkbox
+            className="schema-bool-checkbox"
+            checked={checked}
+            aria-label={localizedFieldLabel(node, key)}
+            onChange={(event) => handleChange(event.target.checked ? 'yes' : 'no')}
+          />
+        )
+      }
       const known = value === 'yes' || value === 'no' || value === ''
       return (
         <SelectInput id={id} value={value} onChange={(event) => handleChange(event.target.value)}>

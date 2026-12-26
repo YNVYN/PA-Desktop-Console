@@ -6,6 +6,7 @@
 - Classic mode gains dedicated IKE Crypto and IPSec Crypto pages using the real WebUI list columns and dialog structure: ordered multi-value lists with Add/Delete/Move Up/Move Down, Timer fields, ESP/AH mode switching, and the real names/layout for the profile lists.
 
 ### Changed
+- General Settings boolean fields now render as checkboxes with schema defaults.
 - Device Setup no longer duplicates child scopes inside General Settings and removes separately scoped children from the system/general forms.
 - Device Setup Management section titles now follow the real WebUI portlet names.
 - Classic Security and NAT policy dialogs now enforce the device audit comment requirement and regular expression.

@@ -38,6 +38,7 @@ export function ClassicDeviceSetupPage(): JSX.Element {
         steps,
         excludeRootChildren: SETUP_ROUTE_EXCLUSIONS[scope.schema] ?? [],
         showRootLeaves: scope.schema === 'devices.entry.deviceconfig.setting',
+        checkboxBooleans: scope.schema === 'devices.entry.deviceconfig.setting',
         groupKey: setupGroupKey(scope.label)
       }]
     })
@@ -108,6 +109,7 @@ export function ClassicDeviceSetupPage(): JSX.Element {
                 steps={scope.steps}
                 excludeRootChildren={scope.excludeRootChildren}
                 showRootLeaves={scope.showRootLeaves}
+                checkboxBooleans={scope.checkboxBooleans}
                 classic
               />
             </section>
@@ -149,6 +151,7 @@ export function ClassicDeviceSetupPage(): JSX.Element {
           steps={active.steps}
           excludeRootChildren={active.excludeRootChildren}
           showRootLeaves={active.showRootLeaves}
+          checkboxBooleans={active.checkboxBooleans}
           classic
         />
       ) : null}

@@ -77,6 +77,8 @@ interface WebUiScopeEditorProps {
   excludeRootChildren?: string[]
   /** Show optional direct leaf fields at the root even when unset. */
   showRootLeaves?: boolean
+  /** Render boolean leaves as checkboxes instead of tri-state selects. */
+  checkboxBooleans?: boolean
 }
 
 type ArrayView =
@@ -148,7 +150,8 @@ export function WebUiScopeEditor({
   steps,
   classic = false,
   excludeRootChildren,
-  showRootLeaves = false
+  showRootLeaves = false,
+  checkboxBooleans = false
 }: WebUiScopeEditorProps): JSX.Element {
   const { offline, notify, confirm, language } = useApp()
   const isEnglish = language === 'en'
@@ -658,7 +661,7 @@ export function WebUiScopeEditor({
       return <div className="cwui-banner cwui-banner-error">{label('加载配置 schema 失败：', 'Failed to load configuration schema: ')}{view.message}</div>
     }
     if (view.kind === 'fallback') {
-      return <ConfigSchemaPage key={`${pageId}:${stepsKey}`} initialSteps={steps} rootLabel={scopeLabel} embedded excludeRootChildren={excludeRootChildren} showRootLeaves={showRootLeaves} />
+      return <ConfigSchemaPage key={`${pageId}:${stepsKey}`} initialSteps={steps} rootLabel={scopeLabel} embedded excludeRootChildren={excludeRootChildren} showRootLeaves={showRootLeaves} checkboxBooleans={checkboxBooleans} />
     }
     const singleSelected = selectedNames.size === 1 ? entries.find((entry) => selectedNames.has(entry.attributes.name ?? '')) : undefined
     const leafFields = entrySchema
