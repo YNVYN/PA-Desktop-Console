@@ -106,9 +106,14 @@ interface ClientSettingsDialogValue {
   splitExcludeDomains: string
 }
 
-function validateClientSettingsDialog(value: ClientSettingsDialogValue, isEnglish: boolean): string | null {
+function validateClientSettingsDialog(value: ClientSettingsDialogValue, isEnglish: boolean, regionOptions: string[] = []): string | null {
   const authError = validateGpAuthOverride(value.authOverride, isEnglish)
   if (authError) return authError
+  if (regionOptions.length > 0) {
+    for (const region of value.sourceRegion.split(/[,\n]/).map((item) => item.trim()).filter(Boolean)) {
+      if (!regionOptions.includes(region)) return isEnglish ? `Source region “${region}” is not a valid region object.` : `源区域“${region}”不是有效的区域对象。`
+    }
+  }
   const lists: Array<{ labelEn: string; labelZh: string; value: string }> = [
     { labelEn: 'Source IP address', labelZh: '源 IP 地址', value: value.sourceIpAddress },
     { labelEn: 'Authentication server IP pool', labelZh: '认证服务器 IP 地址池', value: value.authenticationServerIpPool },
@@ -177,6 +182,7 @@ export function ClassicGlobalProtectGatewaysPage(): JSX.Element {
   const [ipsecCryptoProfiles, setIpsecCryptoProfiles] = useState<string[]>([])
   const [gpIpsecCryptoProfiles, setGpIpsecCryptoProfiles] = useState<string[]>([])
   const [tunnelMonitorProfiles, setTunnelMonitorProfiles] = useState<string[]>([])
+  const [regionOptions, setRegionOptions] = useState<string[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
   const [reloadKey, setReloadKey] = useState(0)
@@ -207,7 +213,7 @@ export function ClassicGlobalProtectGatewaysPage(): JSX.Element {
           if (isMissingNodeError(failure)) return { raw: '' } as { raw: string }
           throw failure
         }
-        const [result, ifaceResult, tunnelResult, bindingResult, site2siteResult, sslResult, authResult, hipResult, cryptoResult, monitorProfileResult, gpCryptoResult] = await Promise.all([
+        const [result, ifaceResult, tunnelResult, bindingResult, site2siteResult, sslResult, authResult, hipResult, cryptoResult, monitorProfileResult, gpCryptoResult, predefinedRegionResult, vsysRegionResult] = await Promise.all([
           unwrap(window.pa.executeRawApi({ action: 'get', xpath: baseXPath })),
           unwrap(window.pa.executeRawApi({ action: 'get', xpath: `${base}/network/interface` })).catch(emptyIfMissing),
           unwrap(window.pa.executeRawApi({ action: 'get', xpath: `${base}/network/interface/tunnel/units` })).catch(emptyIfMissing),
@@ -218,7 +224,9 @@ export function ClassicGlobalProtectGatewaysPage(): JSX.Element {
           unwrap(window.pa.executeRawApi({ action: 'get', xpath: `${base}/vsys/entry[@name='${vsysName}']/profiles/hip-profiles` })).catch(emptyIfMissing),
           unwrap(window.pa.executeRawApi({ action: 'get', xpath: `${base}/network/ike/crypto-profiles/ipsec-crypto-profiles` })).catch(emptyIfMissing),
           unwrap(window.pa.executeRawApi({ action: 'get', xpath: `${base}/network/profiles/tunnel-monitor` })).catch(emptyIfMissing),
-          unwrap(window.pa.executeRawApi({ action: 'get', xpath: `${base}/network/ike/crypto-profiles/global-protect-app-crypto-profiles` })).catch(emptyIfMissing)
+          unwrap(window.pa.executeRawApi({ action: 'get', xpath: `${base}/network/ike/crypto-profiles/global-protect-app-crypto-profiles` })).catch(emptyIfMissing),
+          unwrap(window.pa.executeRawApi({ action: 'get', xpath: '/config/predefined/region' })).catch(emptyIfMissing),
+          unwrap(window.pa.executeRawApi({ action: 'get', xpath: `${base}/vsys/entry[@name='${vsysName}']/region` })).catch(emptyIfMissing)
         ])
         if (cancelled) return
         const node = parseConfigResponse(result.raw, steps)
@@ -238,6 +246,11 @@ export function ClassicGlobalProtectGatewaysPage(): JSX.Element {
         setIpsecCryptoProfiles(gpEntryNames(parseConfigResponse(cryptoResult.raw, [{ key: 'devices' }, { key: 'entry', name: DEVICE_NAME }, { key: 'network' }, { key: 'ike' }, { key: 'crypto-profiles' }, { key: 'ipsec-crypto-profiles' }])))
         setTunnelMonitorProfiles(gpEntryNames(parseConfigResponse(monitorProfileResult.raw, [{ key: 'devices' }, { key: 'entry', name: DEVICE_NAME }, { key: 'network' }, { key: 'profiles' }, { key: 'tunnel-monitor' }])))
         setGpIpsecCryptoProfiles(gpEntryNames(parseConfigResponse(gpCryptoResult.raw, [{ key: 'devices' }, { key: 'entry', name: DEVICE_NAME }, { key: 'network' }, { key: 'ike' }, { key: 'crypto-profiles' }, { key: 'global-protect-app-crypto-profiles' }])))
+        const regionSteps: PathStep[] = [{ key: 'devices' }, { key: 'entry', name: DEVICE_NAME }, { key: 'vsys' }, { key: 'entry', name: vsysName }, { key: 'region' }]
+        setRegionOptions([...new Set([
+          ...gpEntryNames(parseConfigResponse(predefinedRegionResult.raw, [{ key: 'predefined' }, { key: 'region' }])),
+          ...gpEntryNames(parseConfigResponse(vsysRegionResult.raw, regionSteps))
+        ])].sort((left, right) => left.localeCompare(right, undefined, { numeric: true })))
       } catch (loadError) {
         if (cancelled) return
         if (isMissingNodeError(loadError)) setEntries([])
@@ -406,7 +419,7 @@ export function ClassicGlobalProtectGatewaysPage(): JSX.Element {
         splitExcludeApplications: row.splitExcludeApplications,
         splitIncludeDomains: row.splitIncludeDomains,
         splitExcludeDomains: row.splitExcludeDomains
-      }, isEnglish)
+      }, isEnglish, regionOptions)
       if (clientSettingsError) {
         setFormError(`${row.name.trim()}: ${clientSettingsError}`)
         return
@@ -1095,7 +1108,7 @@ export function ClassicGlobalProtectGatewaysPage(): JSX.Element {
           width={560}
           onCancel={() => { setClientEditor(null); setClientError('') }}
           onConfirm={() => {
-            const error = validateClientSettingsDialog(clientEditor.value, isEnglish)
+            const error = validateClientSettingsDialog(clientEditor.value, isEnglish, regionOptions)
             if (error) { setClientError(error); return }
             updateTunnelRow(clientEditor.index, {
               authOverride: clientEditor.value.authOverride,
@@ -1137,7 +1150,7 @@ export function ClassicGlobalProtectGatewaysPage(): JSX.Element {
             </CwFormRow>
             <div className="cwui-section-title">{isEnglish ? 'Source Address' : '源地址'}</div>
             <CwFormRow label={isEnglish ? 'Regions' : '区域'}>
-              <CwTagInput value={clientEditor.value.sourceRegion.split(/[,\n]/).map((item) => item.trim()).filter(Boolean)} onChange={(items) => setClientEditor({ ...clientEditor, value: { ...clientEditor.value, sourceRegion: items.join(", ") } })} isEnglish={isEnglish} inputId="cw-gpgw-client-source-region" placeholder={isEnglish ? "Add a region and press Enter..." : "输入区域后按 Enter..."} />
+              <CwTagInput value={clientEditor.value.sourceRegion.split(/[,\n]/).map((item) => item.trim()).filter(Boolean)} onChange={(items) => setClientEditor({ ...clientEditor, value: { ...clientEditor.value, sourceRegion: items.join(", ") } })} suggestions={regionOptions} isEnglish={isEnglish} inputId="cw-gpgw-client-source-region" placeholder={isEnglish ? "Add a region and press Enter..." : "输入区域后按 Enter..."} />
             </CwFormRow>
             <CwFormRow label={isEnglish ? 'IP Addresses' : 'IP 地址'}>
               <CwTagInput value={clientEditor.value.sourceIpAddress.split(/[,\n]/).map((item) => item.trim()).filter(Boolean)} onChange={(items) => setClientEditor({ ...clientEditor, value: { ...clientEditor.value, sourceIpAddress: items.join(", ") } })} isEnglish={isEnglish} inputId="cw-gpgw-client-source-ip" placeholder="10.20.0.0/24" />

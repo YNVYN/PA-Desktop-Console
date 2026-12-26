@@ -39,6 +39,7 @@ import {
 import {
   GpClientAuthEditor,
   GpTunnelConfigEditor,
+  validateGpTunnelSourceRegions,
   GP_OS_OPTIONS,
   applyGpLocalAddress,
   buildGpClientAuthNode,
@@ -1107,6 +1108,7 @@ export function GlobalProtectGatewaysPage(): JSX.Element {
   const [ipsecCryptoProfiles, setIpsecCryptoProfiles] = useState<string[]>([])
   const [gpIpsecCryptoProfiles, setGpIpsecCryptoProfiles] = useState<string[]>([])
   const [tunnelMonitorProfiles, setTunnelMonitorProfiles] = useState<string[]>([])
+  const [regionOptions, setRegionOptions] = useState<string[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
   const [reloadKey, setReloadKey] = useState(0)
@@ -1129,7 +1131,7 @@ export function GlobalProtectGatewaysPage(): JSX.Element {
           if (isMissingNodeError(failure)) return { raw: '' } as { raw: string }
           throw failure
         }
-        const [result, ifaceResult, tunnelResult, bindingResult, site2siteResult, sslResult, authResult, hipResult, cryptoResult, monitorProfileResult, gpCryptoResult] = await Promise.all([
+        const [result, ifaceResult, tunnelResult, bindingResult, site2siteResult, sslResult, authResult, hipResult, cryptoResult, monitorProfileResult, gpCryptoResult, predefinedRegionResult, vsysRegionResult] = await Promise.all([
           unwrap(window.pa.executeRawApi({ action: 'get', xpath: baseXPath })),
           unwrap(window.pa.executeRawApi({ action: 'get', xpath: `${base}/network/interface` })).catch(emptyIfMissing),
           unwrap(window.pa.executeRawApi({ action: 'get', xpath: `${base}/network/interface/tunnel/units` })).catch(emptyIfMissing),
@@ -1140,7 +1142,9 @@ export function GlobalProtectGatewaysPage(): JSX.Element {
           unwrap(window.pa.executeRawApi({ action: 'get', xpath: `${base}/vsys/entry[@name='${vsysName}']/profiles/hip-profiles` })).catch(emptyIfMissing),
           unwrap(window.pa.executeRawApi({ action: 'get', xpath: `${base}/network/ike/crypto-profiles/ipsec-crypto-profiles` })).catch(emptyIfMissing),
           unwrap(window.pa.executeRawApi({ action: 'get', xpath: `${base}/network/profiles/tunnel-monitor` })).catch(emptyIfMissing),
-          unwrap(window.pa.executeRawApi({ action: 'get', xpath: `${base}/network/ike/crypto-profiles/global-protect-app-crypto-profiles` })).catch(emptyIfMissing)
+          unwrap(window.pa.executeRawApi({ action: 'get', xpath: `${base}/network/ike/crypto-profiles/global-protect-app-crypto-profiles` })).catch(emptyIfMissing),
+          unwrap(window.pa.executeRawApi({ action: 'get', xpath: '/config/predefined/region' })).catch(emptyIfMissing),
+          unwrap(window.pa.executeRawApi({ action: 'get', xpath: `${base}/vsys/entry[@name='${vsysName}']/region` })).catch(emptyIfMissing)
         ])
         if (cancelled) return
         const node = parseConfigResponse(result.raw, steps)
@@ -1170,6 +1174,11 @@ export function GlobalProtectGatewaysPage(): JSX.Element {
         const monitorSteps: PathStep[] = [{ key: 'devices' }, { key: 'entry', name: DEVICE_NAME }, { key: 'network' }, { key: 'profiles' }, { key: 'tunnel-monitor' }]
         setTunnelMonitorProfiles(gpEntryNames(parseConfigResponse(monitorProfileResult.raw, monitorSteps)))
         setGpIpsecCryptoProfiles(gpEntryNames(parseConfigResponse(gpCryptoResult.raw, [{ key: 'devices' }, { key: 'entry', name: DEVICE_NAME }, { key: 'network' }, { key: 'ike' }, { key: 'crypto-profiles' }, { key: 'global-protect-app-crypto-profiles' }])))
+        const regionSteps: PathStep[] = [{ key: 'devices' }, { key: 'entry', name: DEVICE_NAME }, { key: 'vsys' }, { key: 'entry', name: vsysName }, { key: 'region' }]
+        setRegionOptions([...new Set([
+          ...gpEntryNames(parseConfigResponse(predefinedRegionResult.raw, [{ key: 'predefined' }, { key: 'region' }])),
+          ...gpEntryNames(parseConfigResponse(vsysRegionResult.raw, regionSteps))
+        ])].sort((left, right) => left.localeCompare(right, undefined, { numeric: true })))
       } catch (loadError) {
         if (cancelled) return
         if (isMissingNodeError(loadError)) setEntries([])
@@ -1393,6 +1402,11 @@ export function GlobalProtectGatewaysPage(): JSX.Element {
     const siteClientError = validateSiteClient(editor, isEnglish, interfaces, ipsecCryptoProfiles, tunnelMonitorProfiles)
     if (siteClientError) {
       setFormError(siteClientError)
+      return
+    }
+    const sourceRegionError = validateGpTunnelSourceRegions(editor.tunnelConfigRows, regionOptions, isEnglish)
+    if (sourceRegionError) {
+      setFormError(sourceRegionError)
       return
     }
     const advancedError = validateGatewayAdvanced(editor, isEnglish)
@@ -1709,7 +1723,7 @@ export function GlobalProtectGatewaysPage(): JSX.Element {
                   <p>{isEnglish ? 'Define source-user/OS matching, IP pools, DNS servers and DNS suffixes for GlobalProtect clients.' : '为 GlobalProtect 客户端配置源用户/系统匹配、IP 地址池、DNS 服务器与 DNS 后缀。'}</p>
                 </div>
               </div>
-              <GpTunnelConfigEditor rows={editor.tunnelConfigRows} onChange={(rows) => updateEditor({ tunnelConfigRows: rows })} isEnglish={isEnglish} />
+              <GpTunnelConfigEditor rows={editor.tunnelConfigRows} onChange={(rows) => updateEditor({ tunnelConfigRows: rows })} isEnglish={isEnglish} regionOptions={regionOptions} />
             </section>
 
             {editor.tunnelMode && editor.remoteUserTunnel ? (

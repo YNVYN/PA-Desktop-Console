@@ -506,13 +506,26 @@ export function GpClientAuthEditor({ rows, onChange, authProfiles, isEnglish, al
   )
 }
 
+export function validateGpTunnelSourceRegions(rows: GpTunnelConfigRow[], regionOptions: string[], isEnglish: boolean): string | null {
+  if (regionOptions.length === 0) return null
+  for (const row of rows) {
+    for (const region of gpSplitList(row.sourceRegion)) {
+      if (!regionOptions.includes(region)) {
+        return isEnglish ? `Source region “${region}” is not a valid region object.` : `源区域“${region}”不是有效的区域对象。`
+      }
+    }
+  }
+  return null
+}
+
 interface GpTunnelConfigEditorProps {
   rows: GpTunnelConfigRow[]
   onChange: (rows: GpTunnelConfigRow[]) => void
   isEnglish: boolean
+  regionOptions: string[]
 }
 
-export function GpTunnelConfigEditor({ rows, onChange, isEnglish }: GpTunnelConfigEditorProps): JSX.Element {
+export function GpTunnelConfigEditor({ rows, onChange, isEnglish, regionOptions }: GpTunnelConfigEditorProps): JSX.Element {
   const addRow = (): void => {
     onChange([
       ...rows,
@@ -607,7 +620,7 @@ export function GpTunnelConfigEditor({ rows, onChange, isEnglish }: GpTunnelConf
             <div className="gp-sub-section-title">{isEnglish ? 'Source Address' : '源地址'}</div>
             <div className="gp-tunnel-grid">
               <Field label={isEnglish ? 'Regions' : '区域'} hint={isEnglish ? 'Comma-separated regions.' : '多个区域用逗号分隔。'}>
-                <MultiSelect value={gpSplitList(row.sourceRegion)} onChange={(values) => updateRow(index, { sourceRegion: values.join(', ') })} options={[]} allowCustom exclusiveAny={false} placeholder={isEnglish ? 'Add a region and press Enter...' : '输入区域后按 Enter...'} />
+                <MultiSelect value={gpSplitList(row.sourceRegion)} onChange={(values) => updateRow(index, { sourceRegion: values.join(', ') })} options={[...new Set([...regionOptions, ...gpSplitList(row.sourceRegion)])]} allowCustom={false} exclusiveAny={false} placeholder={isEnglish ? 'Select a region...' : '选择区域...'} />
               </Field>
               <Field label={isEnglish ? 'IP Addresses' : 'IP 地址'} hint={isEnglish ? 'Comma-separated IP addresses, CIDRs, or ranges.' : '多个 IP 地址、CIDR 或范围用逗号分隔。'}>
                 <MultiSelect value={gpSplitList(row.sourceIpAddress)} onChange={(values) => updateRow(index, { sourceIpAddress: values.join(', ') })} options={[]} allowCustom exclusiveAny={false} placeholder={isEnglish ? '10.20.0.0/24 (press Enter)' : '10.20.0.0/24（按 Enter）'} />

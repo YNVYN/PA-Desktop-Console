@@ -6,6 +6,7 @@
 - Classic mode gains dedicated IKE Crypto and IPSec Crypto pages using the real WebUI list columns and dialog structure: ordered multi-value lists with Add/Delete/Move Up/Move Down, Timer fields, ESP/AH mode switching, and the real names/layout for the profile lists.
 
 ### Changed
+- GP gateway Client Settings Source Address now loads valid region candidates and validates them before save.
 - GP gateway Client Settings Source Address now uses multi-value tag inputs for regions and IP addresses in both native and classic views.
 - Classic Security and NAT Policies now support Move All Rules in Group before/after a selected target rule.
 - Classic Security and NAT Policies now support Clone All Rules in Group, generating unique copy names and a target group.
