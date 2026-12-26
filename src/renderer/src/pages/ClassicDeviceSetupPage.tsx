@@ -38,7 +38,7 @@ export function ClassicDeviceSetupPage(): JSX.Element {
         steps,
         excludeRootChildren: SETUP_ROUTE_EXCLUSIONS[scope.schema] ?? [],
         showRootLeaves: true,
-        checkboxBooleans: scope.schema === 'devices.entry.deviceconfig.setting',
+        checkboxBooleans: true,
         inlineRootLabels: true,
         groupKey: setupGroupKey(scope.label)
       }]
