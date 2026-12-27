@@ -79,6 +79,8 @@ interface WebUiScopeEditorProps {
   showRootLeaves?: boolean
   /** Render boolean leaves as checkboxes instead of tri-state selects. */
   checkboxBooleans?: boolean
+  /** Hide the root scope title when a parent section already displays it. */
+  hideRootTitle?: boolean
   /** Put leaf labels beside their controls. */
   inlineRootLabels?: boolean
 }
@@ -154,6 +156,7 @@ export function WebUiScopeEditor({
   excludeRootChildren,
   showRootLeaves = false,
   checkboxBooleans = false,
+  hideRootTitle = false,
   inlineRootLabels = false
 }: WebUiScopeEditorProps): JSX.Element {
   const { offline, notify, confirm, language } = useApp()
@@ -664,7 +667,7 @@ export function WebUiScopeEditor({
       return <div className="cwui-banner cwui-banner-error">{label('加载配置 schema 失败：', 'Failed to load configuration schema: ')}{view.message}</div>
     }
     if (view.kind === 'fallback') {
-      return <ConfigSchemaPage key={`${pageId}:${stepsKey}`} initialSteps={steps} rootLabel={scopeLabel} embedded excludeRootChildren={excludeRootChildren} showRootLeaves={showRootLeaves} checkboxBooleans={checkboxBooleans} inlineRootLabels={inlineRootLabels} />
+      return <ConfigSchemaPage key={`${pageId}:${stepsKey}`} initialSteps={steps} rootLabel={scopeLabel} embedded excludeRootChildren={excludeRootChildren} showRootLeaves={showRootLeaves} checkboxBooleans={checkboxBooleans} hideRootTitle={hideRootTitle} inlineRootLabels={inlineRootLabels} />
     }
     const singleSelected = selectedNames.size === 1 ? entries.find((entry) => selectedNames.has(entry.attributes.name ?? '')) : undefined
     const leafFields = entrySchema

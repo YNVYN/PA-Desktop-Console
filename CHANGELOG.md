@@ -6,6 +6,7 @@
 - Classic mode gains dedicated IKE Crypto and IPSec Crypto pages using the real WebUI list columns and dialog structure: ordered multi-value lists with Add/Delete/Move Up/Move Down, Timer fields, ESP/AH mode switching, and the real names/layout for the profile lists.
 
 ### Changed
+- Setup's all-sections view now hides the duplicate inner scope title.
 - Device Operations now includes Reboot Device and Shutdown Device actions with explicit confirmation.
 - Device Setup leaf fields now use inline labels at every nesting depth.
 - GlobalProtect portal and gateway Log Forwarding now select from shared log forwarding profiles.

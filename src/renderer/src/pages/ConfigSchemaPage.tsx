@@ -222,6 +222,8 @@ export interface ConfigSchemaPageProps {
   showRootLeaves?: boolean
   /** Render boolean leaves as checkboxes instead of tri-state selects. */
   checkboxBooleans?: boolean
+  /** Hide the root scope title when a parent section already displays it. */
+  hideRootTitle?: boolean
   /** Put leaf labels beside their controls. */
   inlineRootLabels?: boolean
 }
@@ -257,6 +259,7 @@ export function ConfigSchemaPage({
   excludeRootChildren,
   showRootLeaves = false,
   checkboxBooleans = false,
+  hideRootTitle = false,
   inlineRootLabels = false
 }: ConfigSchemaPageProps = {}): JSX.Element {
   const { session, notify, confirm, offline } = useApp()
@@ -1645,7 +1648,7 @@ export function ConfigSchemaPage({
         <div className="schema-main-head">
           <div className="schema-main-titles">
             <div className="schema-main-title-row">
-              <h2>{sameSteps(steps, initialSteps) && rootLabel ? rootLabel : currentTitle(currentSchema, steps)}</h2>
+              {hideRootTitle ? null : <h2>{sameSteps(steps, initialSteps) && rootLabel ? rootLabel : currentTitle(currentSchema, steps)}</h2>}
             </div>
           </div>
           <div className="schema-main-actions">

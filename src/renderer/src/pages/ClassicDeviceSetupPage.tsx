@@ -111,6 +111,7 @@ export function ClassicDeviceSetupPage(): JSX.Element {
                 excludeRootChildren={scope.excludeRootChildren}
                 showRootLeaves={scope.showRootLeaves}
                 checkboxBooleans={scope.checkboxBooleans}
+                hideRootTitle
                 inlineRootLabels={scope.inlineRootLabels}
                 classic
               />
