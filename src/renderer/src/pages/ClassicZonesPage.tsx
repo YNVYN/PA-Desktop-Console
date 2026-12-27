@@ -44,6 +44,7 @@ type ZoneExtras = {
   preNatDeviceId: boolean
   preNatSourceLookup: boolean
   preNatOriginalIdDownstream: boolean
+  preservePreNatUserInfo: boolean
   userAclInclude: string[]
   userAclExclude: string[]
   deviceAclInclude: string[]
@@ -78,6 +79,7 @@ function readExtras(entry: XmlElement | null): ZoneExtras {
     preNatDeviceId: readBool(prenat, 'enable-prenat-device-identification'),
     preNatSourceLookup: readBool(prenat, 'enable-prenat-source-policy-lookup'),
     preNatOriginalIdDownstream: readBool(prenat, 'enable-prenat-source-ip-downstream'),
+    preservePreNatUserInfo: readBool(network, 'enable-preserve-prenat-user-info'),
     userAclInclude: readMembersList(childOf(entry, 'user-acl'), 'include-list'),
     userAclExclude: readMembersList(childOf(entry, 'user-acl'), 'exclude-list'),
     deviceAclInclude: readMembersList(childOf(entry, 'device-acl'), 'include-list'),
@@ -136,6 +138,7 @@ function applyExtras(entry: XmlElement, extras: ZoneExtras): void {
   setText(network, 'zone-protection-profile', extras.zoneProtectionProfile.trim())
   setExplicitBool(network, 'enable-packet-buffer-protection', extras.packetBufferProtection)
   setBool(network, 'net-inspection', extras.headerInspection)
+  setBool(network, 'enable-preserve-prenat-user-info', extras.preservePreNatUserInfo)
   setText(network, 'log-setting', extras.logSetting.trim())
   removeTag(network, 'prenat-identification')
   if (extras.preNatUserId || extras.preNatDeviceId || extras.preNatSourceLookup || extras.preNatOriginalIdDownstream) {
@@ -284,7 +287,7 @@ export function ClassicZonesPage(): JSX.Element {
     setEditor({
       isNew: true, originalName: '', name: '', type: 'layer3', members: [], userId: false, deviceId: false, entry: null, allMembers: allNames,
       zoneProtectionProfile: '', packetBufferProtection: true, headerInspection: false, logSetting: '',
-      preNatUserId: false, preNatDeviceId: false, preNatSourceLookup: false, preNatOriginalIdDownstream: false,
+      preNatUserId: false, preNatDeviceId: false, preNatSourceLookup: false, preNatOriginalIdDownstream: false, preservePreNatUserInfo: false,
       userAclInclude: [], userAclExclude: [], deviceAclInclude: [], deviceAclExclude: []
     })
     setNewMember('')
@@ -552,6 +555,7 @@ export function ClassicZonesPage(): JSX.Element {
                     <label className="cwui-check"><input id="cw-zone-prenat-device" type="checkbox" checked={editor.preNatDeviceId} onChange={(event) => updateEditor({ preNatDeviceId: event.target.checked })} /><span>Device-ID</span></label>
                     <label className="cwui-check"><input id="cw-zone-prenat-source" type="checkbox" checked={editor.preNatSourceLookup} onChange={(event) => updateEditor({ preNatSourceLookup: event.target.checked })} /><span>{isEnglish ? 'Source Lookup' : '源查找'}</span></label>
                     <label className="cwui-check"><input id="cw-zone-prenat-original" type="checkbox" checked={editor.preNatOriginalIdDownstream} onChange={(event) => updateEditor({ preNatOriginalIdDownstream: event.target.checked })} /><span>{isEnglish ? 'Enable Original ID Downstream' : '启用原始 ID 下游'}</span></label>
+                    <label className="cwui-check"><input id="cw-zone-preserve-prenat-user-info" type="checkbox" checked={editor.preservePreNatUserInfo} onChange={(event) => updateEditor({ preservePreNatUserInfo: event.target.checked })} /><span>{isEnglish ? 'Enable Preserve Prenat User Info' : '启用保留 Prenat 用户信息'}</span></label>
                   </div>
                   <div className="cwui-acl-help">{isEnglish ? 'Select these options to apply policies based on identification and source established on upstream Security Processing Nodes.' : '选择这些选项可基于上游安全处理节点建立的识别与源信息应用策略。'}</div>
                 </fieldset>

@@ -6,6 +6,7 @@
 - Classic mode gains dedicated IKE Crypto and IPSec Crypto pages using the real WebUI list columns and dialog structure: ordered multi-value lists with Add/Delete/Move Up/Move Down, Timer fields, ESP/AH mode switching, and the real names/layout for the profile lists.
 
 ### Changed
+- Zones now preserve and edit the Pre-NAT user-info setting.
 - Zone Protection Profile now selects from device-level zone-protection profiles.
 - Zone Log Forwarding now uses the shared-profile selector.
 - Authentication, Decryption and DoS policy Log Forwarding now use shared-profile selects.

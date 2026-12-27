@@ -177,7 +177,7 @@
   - 弹窗：800px 无页签双栏；左列 Name、Log Forwarding（shared profile 下拉）、Type、Interfaces 成员（只显示符合当前类型的候选接口）、Zone Protection（Zone Protection Profile 下拉、Packet Buffer、L3/L4 Header Inspection）、Pre-NAT Identification；右列 User Identification ACL / Device-ID ACL（Enable + INCLUDE/EXCLUDE 列表）；
   - 数据层新增网络/ACL/Pre-NAT 字段读写；`applyZoneEditor` 仍负责 type/member/User-ID/Device-ID，额外字段在 v2 页面补齐；旧的 v1 页面编辑时不会删除已有未知字段；
   - `.94` 验证 `zone-v2-v06`（ethernet1/8、User-ID+Device-ID、双向 ACL、Pre-NAT User-ID/Source Lookup、Packet Buffer、Header Inspection）创建、编辑回显、删除与清理；
-  - 已知差异：ACL 列表为了逐项删除采用行内 × + 输入框 Add，而非真实的小网格 Add/Delete；未实现 `enable-preserve-prenat-user-info` 等附加字段。
+  - 已知差异：ACL 列表为了逐项删除采用行内 × + 输入框 Add，而非真实的小网格 Add/Delete；`enable-preserve-prenat-user-info` 已实现；其余附加字段未实现。
 - 第八个 v2 页面：`network/routing/logical-routers`（`ClassicLogicalRoutersPage.tsx`）：
   - 列表：NAME / VRF / INTERFACES、搜索、选择框、底部 `Add / Delete / Clone / PDF-CSV`；
   - 弹窗：600px、`General / Interfaces` 两个页签，General 为 Name + 固定的 default VRF，Interfaces 为成员接口勾选和手工添加接口名；
