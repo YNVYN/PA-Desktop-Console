@@ -524,34 +524,42 @@ export function ClassicSecurityPolicyPage(): JSX.Element {
     }
     let cancelled = false
     void (async () => {
-      const base = `/config/devices/entry[@name='${DEVICE_NAME}']/vsys/entry[@name='${vsysName}']`
-      const readNames = async (relative: string, steps: PathStep[]): Promise<string[]> => {
+      const vsysBase = `/config/devices/entry[@name='${DEVICE_NAME}']/vsys/entry[@name='${vsysName}']`
+      const sharedBase = '/config/shared'
+      const readNames = async (xpath: string, steps: PathStep[]): Promise<string[]> => {
         try {
-          const result = await unwrap(window.pa.executeRawApi({ action: 'get', xpath: `${base}${relative}` }))
+          const result = await unwrap(window.pa.executeRawApi({ action: 'get', xpath }))
           const node = parseConfigResponse(result.raw, steps)
           return (node?.children ?? [])
             .filter((child): child is XmlElement => child.tag === 'entry' && Boolean(child.attributes.name))
             .map((child) => child.attributes.name ?? '')
             .filter(Boolean)
-            .sort((left, right) => left.localeCompare(right, undefined, { numeric: true }))
         } catch {
           return []
         }
       }
-      const baseSteps: PathStep[] = [
+      const vsysSteps: PathStep[] = [
         { key: 'devices' },
         { key: 'entry', name: DEVICE_NAME },
         { key: 'vsys' },
         { key: 'entry', name: vsysName }
       ]
-      const [groups, ...profileLists] = await Promise.all([
-        readNames('/profile-group', [...baseSteps, { key: 'profile-group' }]),
-        ...PROFILE_TYPES.map(([key]) => readNames(`/profiles/${key}`, [...baseSteps, { key: 'profiles' }, { key }]))
+      const sharedSteps: PathStep[] = [{ key: 'shared' }]
+      const [vsysGroups, sharedGroups, ...profileLists] = await Promise.all([
+        readNames(`${vsysBase}/profile-group`, [...vsysSteps, { key: 'profile-group' }]),
+        readNames(`${sharedBase}/profile-group`, [...sharedSteps, { key: 'profile-group' }]),
+        ...PROFILE_TYPES.flatMap(([key]) => [
+          readNames(`${vsysBase}/profiles/${key}`, [...vsysSteps, { key: 'profiles' }, { key }]),
+          readNames(`${sharedBase}/profiles/${key}`, [...sharedSteps, { key: 'profiles' }, { key }])
+        ])
       ])
       if (cancelled) return
+      const uniqueSorted = (values: string[]): string[] => [...new Set(values)].sort((left, right) => left.localeCompare(right, undefined, { numeric: true }))
       const profiles = emptyProfileOptions().profiles
-      PROFILE_TYPES.forEach(([key], index) => { profiles[key] = profileLists[index] ?? [] })
-      setProfileOptions({ groups, profiles })
+      PROFILE_TYPES.forEach(([key], index) => {
+        profiles[key] = uniqueSorted([...(profileLists[index * 2] ?? []), ...(profileLists[index * 2 + 1] ?? [])])
+      })
+      setProfileOptions({ groups: uniqueSorted([...vsysGroups, ...sharedGroups]), profiles })
     })()
     return () => { cancelled = true }
   }, [offline, reloadKey, vsysName])
