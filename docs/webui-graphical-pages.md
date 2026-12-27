@@ -307,9 +307,9 @@
   - 已知差异：`BUILT-IN ACTIONS` 只读保留，不提供 actions 编辑；配置的 `enhanced-application-logging` 不在表单中；`action-desc` 未编辑；SNMP/Email/Syslog/HTTP 只是自由文本标签输入，没有从服务器配置文件下拉选择；未显示/合成真实页面的预定义 `IoT Security Default Profile` 行；Real 的 Forward Method 复杂编辑器未还原；列表 LOCATION 固定 `shared`。
 - 页面专属升级：`policies/authentication-rulebase`（`ClassicAuthenticationPolicyPage.tsx`）：
   - 列表：分组表头 `# / NAME / TAGS / Source(ZONE, ADDRESS, USER, DEVICE) / Destination(ZONE, ADDRESS, DEVICE) / SERVICE / AUTHENTICATION ENFORCEMENT / BYPASS WEB PROXY AUTHENTICATION / LOG SETTINGS`；底部 `Add / Delete / Clone / Enable / Disable / Move Up / Move Down / PDF-CSV`；
-  - 弹窗 800px，5 个页签：常规、源、目的、服务/URL 类别、操作；常规含 Bypass Web Proxy Authentication；操作含 Authentication Enforcement、Timeout (min)、Log Settings（datalist）、Log Authentication Timeouts、Disabled；服务默认 `service-http`；
+  - 弹窗 800px，5 个页签：常规、源、目的、服务/URL 类别、操作；常规含 Bypass Web Proxy Authentication；操作含 Authentication Enforcement、Timeout (min)、Log Forwarding（shared `log-settings/profiles` 下拉）、Log Authentication Timeouts、Disabled；服务默认 `service-http`；
   - `.94` 验证 `authpol-v2-v06`（tag-v2-v06、Bypass、Log Authentication Timeouts、Timeout 60、Service service-http）创建、编辑回显、删除与清理；
-  - 已知差异：Rule Usage、Default View、Test Policy Match、Reset、Group 未实现；Move 使用上移/下移按钮；`Audit Comment`/`Group Rules By Tag` 未在表单；真实 Actions 的 `Log Forwarding` 控件未还原（仅 Log Settings）；Authentication Enforcement 下拉只含 vsys 的 authentication-object，未合并 shared；服务建议为自定义 service；源/目的用户/设备建议只有 any；URL 类别建议只有 any。
+  - 已知差异：Rule Usage、Default View、Test Policy Match、Reset、Group 未实现；Move 使用上移/下移按钮；`Audit Comment`/`Group Rules By Tag` 未在表单；Authentication Enforcement 下拉只含 vsys 的 authentication-object，未合并 shared；服务建议为自定义 service；源/目的用户/设备建议只有 any；URL 类别建议只有 any。
 - 页面专属升级：`policies/tunnel-inspect-rulebase`（`ClassicTunnelInspectionPage.tsx`）：
   - 列表：分组表头 `# / NAME / TAGS / Source(ZONE, ADDRESS, USER) / Destination(ZONE, ADDRESS) / PROTOCOLS / TUNNEL ID / INSPECTION OPTIONS / SECURITY OPTIONS / MONITOR OPTIONS`；底部 `Add / Delete / Clone / Enable / Disable / Move Up / Move Down / PDF-CSV`；
   - 弹窗 700px，5 个页签：常规、源、目的、检查、Tunnel ID；检查含真实允许协议（`gre`/`gtp`/`ipsec`/`vxlan`，显示为 GRE / GTP-U / Non-encrypted IPSec / VXLAN）、最大层级 1/2、4 个丢弃/返回选项；Tunnel ID 支持 VNI 名称 + 0–16777215 的范围/列表；
@@ -332,12 +332,12 @@
   - 已知差异：规则使用嵌套编辑弹窗与行内 Edit/Clone/Delete，真实页面是 Add/Delete 表格；rule 名称不显示，用户不编辑，内部自动生成 `rule-N`；Data Pattern 下拉只读取 vsys 的 `profiles/data-objects`；Applications/File Types 仍为自由标签 + datalist；未合成真实页面的预定义行；列表 LOCATION 固定 vsys1。
 - 页面专属升级：`policies/ssl-decryption-rulebase`（`ClassicDecryptionPolicyPage.tsx`）：
   - 列表：分组表头 `# / NAME / TAGS / Source(ZONE, ADDRESS, USER, DEVICE) / Destination(ZONE, ADDRESS, DEVICE) / URL CATEGORY / SERVICE / Decrypt Options(ACTION, TYPE, DECRYPTION PROFILE, LOG SETTINGS, LOG SUCCESSFUL SSL HANDSHAKE, LOG UNSUCCESSFUL SSL HANDSHAKE)`；底部 `Add / Delete / Clone / Enable / Disable / Move Up / Move Down / PDF-CSV`；
-  - 弹窗 800px，5 个页签：常规、源、目的、服务/URL 类别、选项；选项含 Action（No Decrypt/Decrypt）、Type（SSL Forward Proxy/SSH Proxy/SSL Inbound Inspection）、Decryption Profile、Log Settings、Log Successful/Unsuccessful SSL Handshake；服务默认 any；
+  - 弹窗 800px，5 个页签：常规、源、目的、服务/URL 类别、选项；选项含 Action（No Decrypt/Decrypt）、Type（SSL Forward Proxy/SSH Proxy/SSL Inbound Inspection）、Decryption Profile、Log Forwarding（shared `log-settings/profiles` 下拉）、Log Successful/Unsuccessful SSL Handshake；服务默认 any；
   - `.94` 验证 `dec-v2-v06`（action decrypt、type ssl-forward-proxy、profile decprof-v2-v06、log-success yes）创建、编辑回显、删除与清理；临时 seed 并清理 decryption profile 与 tag；
-  - 已知差异：SSL Inbound Inspection 需要证书选择，本页未实现并在保存时明确阻止；真实 Options 的 `Log Forwarding` 控件未实现（仅 Log Settings）；Rule Usage、Default View、Test Policy Match、Reset、Group 未实现；Move 使用上移/下移按钮；`Audit Comment`/`Group Rules By Tag` 未在表单；源/目的用户、设备建议只有 any；URL 类别建议只有 any；服务建议为自定义 service；Decryption Profile 只读 vsys 的 profiles/decryption 名称。
+  - 已知差异：SSL Inbound Inspection 需要证书选择，本页未实现并在保存时明确阻止；Rule Usage、Default View、Test Policy Match、Reset、Group 未实现；Move 使用上移/下移按钮；`Audit Comment`/`Group Rules By Tag` 未在表单；源/目的用户、设备建议只有 any；URL 类别建议只有 any；服务建议为自定义 service；Decryption Profile 只读 vsys 的 profiles/decryption 名称。
 - 页面专属升级：`policies/dos-rulebase`（`ClassicDosProtectionPage.tsx`）：
   - 列表：分组表头 `# / NAME / TAGS / Source(ZONE/INTERFACE, ADDRESS, USER) / Destination(ZONE/INTERFACE, ADDRESS) / SERVICE / Protection(ACTION, AGGREGATE, CLASSIFIED, SCHEDULE, LOG FORWARDING)`；底部 `Add / Delete / Clone / Enable / Disable / Move Up / Move Down / PDF-CSV`；
-  - 弹窗 600px，4 个页签：常规、源、目的、选项/保护；源/目的含 Type（ZONE/INTERFACE）、列表、地址、用户、取反；选项/保护含 Service、Action（Deny/Allow/Protect）、Schedule、Log Forwarding、Aggregate、Classified Profile、Address（source-ip-only/destination-ip-only/src-dest-ip-both）；
+  - 弹窗 600px，4 个页签：常规、源、目的、选项/保护；源/目的含 Type（ZONE/INTERFACE）、列表、地址、用户、取反；选项/保护含 Service、Action（Deny/Allow/Protect）、Schedule、Log Forwarding（shared `log-settings/profiles` 下拉）、Aggregate、Classified Profile、Address（source-ip-only/destination-ip-only/src-dest-ip-both）；
   - `.94` 验证 `dos-v2-v06`（zone-dos-v2、action allow、address/service any）创建、编辑回显、删除与清理；额外验证 API 拒绝 `from/to zone any`，需要配置真实 zone（临时 seed 并清理 ethernet1/8 + zone-dos-v2）；
   - 已知差异：INTERFACE 类型可切换但接口列表未从网络配置读取（自由输入，未验证）；`Protect` 要求选择已有的 DoS Profile（只读 vsys `profiles/dos-protection`），本页不创建 DoS Profile；源/目的用户建议只有 any；地址/服务建议只含自定义对象；Rule Usage、Default View、Test Policy Match、Reset、Group 未实现；Move 使用上移/下移按钮；`Audit Comment`/`Group Rules By Tag` 未在表单。
 - 页面专属升级：`objects/authentication`（`ClassicAuthenticationEnforcementPage.tsx`）：

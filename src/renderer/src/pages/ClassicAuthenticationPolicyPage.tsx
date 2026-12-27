@@ -444,7 +444,14 @@ export function ClassicAuthenticationPolicyPage(): JSX.Element {
                 </select>
               </CwFormRow>
               <CwFormRow label={isEnglish ? 'Timeout (min)' : '超时（分钟）'}><input id="cw-authpol-timeout" className={`cwui-input ${!/^\d+$/.test(editor.timeout) || Number(editor.timeout) < 1 || Number(editor.timeout) > 1440 ? 'is-invalid' : ''}`} value={editor.timeout} spellCheck={false} onChange={(event) => updateEditor({ timeout: event.target.value })} /></CwFormRow>
-              <CwFormRow label={isEnglish ? 'Log Settings' : '日志设置'}><input id="cw-authpol-logsetting" className="cwui-input" value={editor.logSetting} list="cw-authpol-log-list" spellCheck={false} onChange={(event) => updateEditor({ logSetting: event.target.value })} /><datalist id="cw-authpol-log-list">{options.logSetting.map((name) => <option key={name} value={name} />)}</datalist></CwFormRow>
+              <CwFormRow label={isEnglish ? 'Log Forwarding' : '日志转发'}>
+                <select id="cw-authpol-logsetting" className="cwui-select" value={editor.logSetting} onChange={(event) => updateEditor({ logSetting: event.target.value })}>
+                  <option value="">{isEnglish ? 'None' : '无'}</option>
+                  {[...new Set([...(editor.logSetting ? [editor.logSetting] : []), ...options.logSetting])]
+                    .sort((left, right) => left.localeCompare(right, undefined, { numeric: true }))
+                    .map((name) => <option key={name} value={name}>{name}</option>)}
+                </select>
+              </CwFormRow>
               <CwFormRow label=""><label className="cwui-check"><input id="cw-authpol-logtimeout" type="checkbox" checked={editor.logTimeout} onChange={(event) => updateEditor({ logTimeout: event.target.checked })} /><span>{isEnglish ? 'Log Authentication Timeouts' : '记录认证超时'}</span></label></CwFormRow>
               <CwFormRow label=""><label className="cwui-check"><input id="cw-authpol-disabled" type="checkbox" checked={editor.disabled} onChange={(event) => updateEditor({ disabled: event.target.checked })} /><span>{isEnglish ? 'Disable this rule' : '停用此策略'}</span></label></CwFormRow>
             </div>

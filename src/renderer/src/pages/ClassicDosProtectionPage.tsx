@@ -419,7 +419,14 @@ export function ClassicDosProtectionPage(): JSX.Element {
                 </select>
               </CwFormRow>
               <CwFormRow label={isEnglish ? 'Schedule' : '计划'}><input id="cw-dos-schedule" className="cwui-input" value={editor.schedule} list="cw-dos-schedule-list" spellCheck={false} onChange={(event) => updateEditor({ schedule: event.target.value })} /><datalist id="cw-dos-schedule-list">{options.schedule.map((name) => <option key={name} value={name} />)}</datalist></CwFormRow>
-              <CwFormRow label={isEnglish ? 'Log Forwarding' : '日志转发'}><input id="cw-dos-logsetting" className="cwui-input" value={editor.logSetting} list="cw-dos-log-list" spellCheck={false} onChange={(event) => updateEditor({ logSetting: event.target.value })} /><datalist id="cw-dos-log-list">{options.logSetting.map((name) => <option key={name} value={name} />)}</datalist></CwFormRow>
+              <CwFormRow label={isEnglish ? 'Log Forwarding' : '日志转发'}>
+                <select id="cw-dos-logsetting" className="cwui-select" value={editor.logSetting} onChange={(event) => updateEditor({ logSetting: event.target.value })}>
+                  <option value="">{isEnglish ? 'None' : '无'}</option>
+                  {[...new Set([...(editor.logSetting ? [editor.logSetting] : []), ...options.logSetting])]
+                    .sort((left, right) => left.localeCompare(right, undefined, { numeric: true }))
+                    .map((name) => <option key={name} value={name}>{name}</option>)}
+                </select>
+              </CwFormRow>
               <CwFormRow label={isEnglish ? 'Aggregate' : '聚合'}><select id="cw-dos-aggregate" className="cwui-select" value={editor.aggregateProfile} onChange={(event) => updateEditor({ aggregateProfile: event.target.value })}><option value="" />{[...new Set([...(editor.aggregateProfile ? [editor.aggregateProfile] : []), ...options.aggregateProfiles])].map((name) => <option key={name} value={name}>{name}</option>)}</select></CwFormRow>
               <CwFormRow label={isEnglish ? 'Classified Profile' : '分类配置文件'}><select id="cw-dos-classified" className="cwui-select" value={editor.classifiedProfile} onChange={(event) => updateEditor({ classifiedProfile: event.target.value })}><option value="" />{[...new Set([...(editor.classifiedProfile ? [editor.classifiedProfile] : []), ...options.classifiedProfiles])].map((name) => <option key={name} value={name}>{name}</option>)}</select></CwFormRow>
               <CwFormRow label={isEnglish ? 'Address' : '地址'}><select id="cw-dos-class-address" className="cwui-select" value={editor.classificationAddress} onChange={(event) => updateEditor({ classificationAddress: event.target.value })}><option value="source-ip-only">source-ip-only</option><option value="destination-ip-only">destination-ip-only</option><option value="src-dest-ip-both">src-dest-ip-both</option></select></CwFormRow>

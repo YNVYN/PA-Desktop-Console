@@ -463,7 +463,14 @@ export function ClassicDecryptionPolicyPage(): JSX.Element {
                   {[...new Set([...(editor.profile ? [editor.profile] : []), ...options.decryptionProfile])].map((name) => <option key={name} value={name}>{name}</option>)}
                 </select>
               </CwFormRow>
-              <CwFormRow label={isEnglish ? 'Log Settings' : '日志设置'}><input id="cw-dec-logsetting" className="cwui-input" value={editor.logSetting} list="cw-dec-log-list" spellCheck={false} onChange={(event) => updateEditor({ logSetting: event.target.value })} /><datalist id="cw-dec-log-list">{options.logSetting.map((name) => <option key={name} value={name} />)}</datalist></CwFormRow>
+              <CwFormRow label={isEnglish ? 'Log Forwarding' : '日志转发'}>
+                <select id="cw-dec-logsetting" className="cwui-select" value={editor.logSetting} onChange={(event) => updateEditor({ logSetting: event.target.value })}>
+                  <option value="">{isEnglish ? 'None' : '无'}</option>
+                  {[...new Set([...(editor.logSetting ? [editor.logSetting] : []), ...options.logSetting])]
+                    .sort((left, right) => left.localeCompare(right, undefined, { numeric: true }))
+                    .map((name) => <option key={name} value={name}>{name}</option>)}
+                </select>
+              </CwFormRow>
               <CwFormRow label=""><div className="cwui-check-column">
                 <label className="cwui-check"><input id="cw-dec-log-success" type="checkbox" checked={editor.logSuccess} onChange={(event) => updateEditor({ logSuccess: event.target.checked })} /><span>{isEnglish ? 'Log Successful SSL Handshake' : '记录成功的 SSL 握手'}</span></label>
                 <label className="cwui-check"><input id="cw-dec-log-fail" type="checkbox" checked={editor.logFail} onChange={(event) => updateEditor({ logFail: event.target.checked })} /><span>{isEnglish ? 'Log Unsuccessful SSL Handshake' : '记录失败的 SSL 握手'}</span></label>
