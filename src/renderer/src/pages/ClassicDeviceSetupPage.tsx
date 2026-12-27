@@ -12,7 +12,7 @@ import './classic/cwui.css'
 
 const SETUP_ROUTE_EXCLUSIONS: Record<string, string[]> = {
   'devices.entry.deviceconfig.system': ['panorama', 'route', 'snmp-setting', 'ssh', 'device-telemetry', 'motd-and-banner', 'hsm-settings', 'ip-address', 'netmask', 'default-gateway', 'ipv6-address', 'ipv6-default-gateway', 'speed-duplex', 'mtu', 'permitted-ip', 'service', 'authentication-profile', 'non-ui-authentication-profile', 'certificate-profile'],
-  'devices.entry.deviceconfig.setting.management': ['secure-conn-server', 'secure-conn-client', 'rule-require-tag', 'rule-require-description', 'rule-require-audit-comment', 'rule-fail-commit', 'rule-audit-comment-regex', 'rule-hit-count', 'appusage-policy', 'wildcard-topdown-match-mode', 'admin-lockout', 'admin-session', 'idle-timeout', 'api'],
+  'devices.entry.deviceconfig.setting.management': ['secure-conn-server', 'secure-conn-client', 'rule-require-tag', 'rule-require-description', 'rule-require-audit-comment', 'rule-fail-commit', 'rule-audit-comment-regex', 'rule-hit-count', 'appusage-policy', 'wildcard-topdown-match-mode', 'admin-lockout', 'admin-session', 'idle-timeout', 'api', 'quota-settings', 'max-rows-in-pdf-report', 'max-rows-in-csv-export', 'max-audit-versions', 'traffic-stop-on-logdb-full', 'enable-log-high-dp-load', 'support-utf8-for-log-output', 'audit-tracking', 'hostname-type-in-syslog', 'log-revert-operations', 'threat-vault-access', 'report-run-time', 'report-expiration-period', 'disable-predefined-reports'],
   'devices.entry.deviceconfig.setting': [
     'nat', 'jumbo-frame', 'icmpv6-rate-limit', 'nat64', 'packet', 'util', 'pan-url-db', 'hawkeye',
     'global-protect', 'l3-service', 'captive-portal', 'application', 'autofocus', 'wildfire', 'ctd',
@@ -21,6 +21,8 @@ const SETUP_ROUTE_EXCLUSIONS: Record<string, string[]> = {
     'custom-logo', 'iot', 'cloudapp', 'cloud-userid', 'dhcp-syslog-server'
   ]
 }
+
+const SETUP_LOGGING_FIELDS = ['quota-settings', 'max-rows-in-pdf-report', 'max-rows-in-csv-export', 'max-audit-versions', 'traffic-stop-on-logdb-full', 'enable-log-high-dp-load', 'support-utf8-for-log-output', 'audit-tracking', 'hostname-type-in-syslog', 'log-revert-operations', 'threat-vault-access', 'report-run-time', 'report-expiration-period', 'disable-predefined-reports']
 
 const SETUP_POLICY_RULEBASE_FIELDS = ['rule-require-tag', 'rule-require-description', 'rule-require-audit-comment', 'rule-fail-commit', 'rule-audit-comment-regex', 'rule-hit-count', 'appusage-policy', 'wildcard-topdown-match-mode']
 
@@ -90,6 +92,16 @@ export function ClassicDeviceSetupPage(): JSX.Element {
         portletKey: 'authentication-settings',
         portletLabel: authLabel,
         includeRootChildren: SETUP_AUTH_MANAGEMENT_FIELDS,
+        excludeRootChildren: []
+      })
+      const loggingLabel = isEnglish ? 'Logging Settings' : '日志设置'
+      base.splice(base.indexOf(management) + 1, 0, {
+        ...management,
+        label: loggingLabel,
+        displayLabel: loggingLabel,
+        portletKey: 'logging-settings',
+        portletLabel: loggingLabel,
+        includeRootChildren: SETUP_LOGGING_FIELDS,
         excludeRootChildren: []
       })
     }

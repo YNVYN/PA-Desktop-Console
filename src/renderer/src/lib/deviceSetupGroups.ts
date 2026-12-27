@@ -83,15 +83,15 @@ const SETUP_DISPLAY_LABELS: Record<string, SetupDisplayLabel> = {
     zh: '常规设置与管理接口'
   },
   'Authentication / Logging / Panorama (Management) / Rulebase': {
-    en: 'Authentication, Logging and Panorama',
-    zh: '认证、日志与 Panorama'
+    en: 'Other Management Settings',
+    zh: '其他管理设置'
   },
   Panorama: { en: 'Panorama Settings', zh: 'Panorama 设置' },
   'SSH Profile': { en: 'SSH Setup', zh: 'SSH 配置' },
   'Secure Communication': { en: 'Secure Communication Settings', zh: '安全通信设置' },
   'Secure Communication (Client)': { en: 'Secure Communication Settings (Client)', zh: '安全通信设置（客户端）' },
   'Message and Banner': { en: 'Banners and Messages', zh: '横幅与消息' },
-  'Logging Service': { en: 'Logging Settings', zh: '日志设置' }
+  'Logging Service': { en: 'Logging Service', zh: '日志记录服务' }
 }
 
 export function setupDisplayLabel(label: string, isEnglish: boolean, localized = label): string {
