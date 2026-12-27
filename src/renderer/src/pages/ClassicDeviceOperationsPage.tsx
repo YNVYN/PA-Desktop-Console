@@ -1,6 +1,6 @@
 import type { JSX } from 'react'
 import { useState } from 'react'
-import { ArrowRight, Download, History, Power, RotateCcw, Save, Upload } from 'lucide-react'
+import { ArrowRight, Download, History, Network, Power, RotateCcw, Save, Upload } from 'lucide-react'
 import { useApp } from '../lib/app-context'
 import { messageOf, unwrap } from '../lib/api'
 import { downloadTextFile } from '../lib/format'
@@ -300,6 +300,18 @@ export function ClassicDeviceOperationsPage(): JSX.Element {
         </div>
         <div className="cwui-acl-help">
           {isEnglish ? 'These actions affect the entire device. They require explicit confirmation and are not part of config commit.' : '这些操作会影响整个设备；需要显式确认，且不属于配置提交。'}
+        </div>
+      </fieldset>
+      <fieldset className="cwui-fieldset">
+        <legend>{isEnglish ? 'Miscellaneous' : '其他'}</legend>
+        <div className="cwui-operations-actions">
+          <button type="button" className="cwui-btn" onClick={() => navigate('webui:device/setup', { name: 'snmp-setup' })}>
+            <Network size={14} />
+            {isEnglish ? 'SNMP Setup' : 'SNMP 设置'}
+          </button>
+        </div>
+        <div className="cwui-acl-help">
+          {isEnglish ? 'Opens the SNMP Setup section under Device > Setup > Management. Custom Logos is not available in this console.' : '打开 Device > Setup > Management 下的 SNMP 设置；此控制台暂不提供 Custom Logos。'}
         </div>
       </fieldset>
       <fieldset className="cwui-fieldset">

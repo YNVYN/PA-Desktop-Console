@@ -33,7 +33,7 @@ const SETUP_AUTH_MANAGEMENT_FIELDS = ['admin-lockout', 'admin-session', 'idle-ti
 const SETUP_MANAGEMENT_INTERFACE_FIELDS = ['ip-address', 'netmask', 'default-gateway', 'ipv6-address', 'ipv6-default-gateway', 'speed-duplex', 'mtu', 'permitted-ip', 'service']
 
 export function ClassicDeviceSetupPage(): JSX.Element {
-  const { language, session } = useApp()
+  const { language, session, intent } = useApp()
   const isEnglish = language === 'en'
   const vsys = (session.vsys ?? '').trim() || 'vsys1'
   const page = useMemo(() => findWebUiPage('device/setup'), [])
@@ -156,6 +156,14 @@ export function ClassicDeviceSetupPage(): JSX.Element {
   const [selectedGroup, setSelectedGroup] = useState('management')
   const [selected, setSelected] = useState(0)
   const [managementExpanded, setManagementExpanded] = useState(true)
+  useEffect(() => {
+    if (intent?.name !== 'snmp-setup') return
+    const index = scopes.filter((scope) => scope.groupKey === 'management').findIndex((scope) => scope.schema.endsWith('snmp-setting'))
+    if (index < 0) return
+    setSelectedGroup('management')
+    setManagementExpanded(false)
+    setSelected(index)
+  }, [intent, scopes])
 
   useEffect(() => {
     if (groups.length > 0 && !groups.some((group) => group.key === selectedGroup)) {
