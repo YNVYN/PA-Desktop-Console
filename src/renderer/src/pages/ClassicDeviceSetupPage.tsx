@@ -11,8 +11,8 @@ import { CwPageTabs } from './classic/CwKit'
 import './classic/cwui.css'
 
 const SETUP_ROUTE_EXCLUSIONS: Record<string, string[]> = {
-  'devices.entry.deviceconfig.system': ['panorama', 'route', 'snmp-setting', 'ssh', 'device-telemetry', 'motd-and-banner', 'hsm-settings', 'ip-address', 'netmask', 'default-gateway', 'ipv6-address', 'ipv6-default-gateway', 'speed-duplex', 'mtu', 'permitted-ip', 'service'],
-  'devices.entry.deviceconfig.setting.management': ['secure-conn-server', 'secure-conn-client', 'rule-require-tag', 'rule-require-description', 'rule-require-audit-comment', 'rule-fail-commit', 'rule-audit-comment-regex', 'rule-hit-count', 'appusage-policy', 'wildcard-topdown-match-mode'],
+  'devices.entry.deviceconfig.system': ['panorama', 'route', 'snmp-setting', 'ssh', 'device-telemetry', 'motd-and-banner', 'hsm-settings', 'ip-address', 'netmask', 'default-gateway', 'ipv6-address', 'ipv6-default-gateway', 'speed-duplex', 'mtu', 'permitted-ip', 'service', 'authentication-profile', 'non-ui-authentication-profile', 'certificate-profile'],
+  'devices.entry.deviceconfig.setting.management': ['secure-conn-server', 'secure-conn-client', 'rule-require-tag', 'rule-require-description', 'rule-require-audit-comment', 'rule-fail-commit', 'rule-audit-comment-regex', 'rule-hit-count', 'appusage-policy', 'wildcard-topdown-match-mode', 'admin-lockout', 'admin-session', 'idle-timeout', 'api'],
   'devices.entry.deviceconfig.setting': [
     'nat', 'jumbo-frame', 'icmpv6-rate-limit', 'nat64', 'packet', 'util', 'pan-url-db', 'hawkeye',
     'global-protect', 'l3-service', 'captive-portal', 'application', 'autofocus', 'wildfire', 'ctd',
@@ -23,6 +23,9 @@ const SETUP_ROUTE_EXCLUSIONS: Record<string, string[]> = {
 }
 
 const SETUP_POLICY_RULEBASE_FIELDS = ['rule-require-tag', 'rule-require-description', 'rule-require-audit-comment', 'rule-fail-commit', 'rule-audit-comment-regex', 'rule-hit-count', 'appusage-policy', 'wildcard-topdown-match-mode']
+
+const SETUP_AUTH_SYSTEM_FIELDS = ['authentication-profile', 'non-ui-authentication-profile', 'certificate-profile']
+const SETUP_AUTH_MANAGEMENT_FIELDS = ['admin-lockout', 'admin-session', 'idle-timeout', 'api']
 
 const SETUP_MANAGEMENT_INTERFACE_FIELDS = ['ip-address', 'netmask', 'default-gateway', 'ipv6-address', 'ipv6-default-gateway', 'speed-duplex', 'mtu', 'permitted-ip', 'service']
 
@@ -69,6 +72,7 @@ export function ClassicDeviceSetupPage(): JSX.Element {
     }
     const management = base.find((scope) => scope.schema === 'devices.entry.deviceconfig.setting.management')
     if (management) {
+      const authLabel = isEnglish ? 'Authentication Settings' : '身份验证设置'
       const rulebaseLabel = isEnglish ? 'Policy Rulebase Settings' : '策略规则库设置'
       base.splice(base.indexOf(management) + 1, 0, {
         ...management,
@@ -77,6 +81,28 @@ export function ClassicDeviceSetupPage(): JSX.Element {
         portletKey: 'policy-rulebase-settings',
         portletLabel: rulebaseLabel,
         includeRootChildren: SETUP_POLICY_RULEBASE_FIELDS,
+        excludeRootChildren: []
+      })
+      base.splice(base.indexOf(management) + 1, 0, {
+        ...management,
+        label: authLabel,
+        displayLabel: authLabel,
+        portletKey: 'authentication-settings',
+        portletLabel: authLabel,
+        includeRootChildren: SETUP_AUTH_MANAGEMENT_FIELDS,
+        excludeRootChildren: []
+      })
+    }
+    const systemAuth = base.find((scope) => scope.schema === 'devices.entry.deviceconfig.system')
+    if (systemAuth) {
+      const authLabel = isEnglish ? 'Authentication Settings' : '身份验证设置'
+      base.splice(base.indexOf(systemAuth) + 1, 0, {
+        ...systemAuth,
+        label: authLabel,
+        displayLabel: authLabel,
+        portletKey: 'authentication-settings',
+        portletLabel: authLabel,
+        includeRootChildren: SETUP_AUTH_SYSTEM_FIELDS,
         excludeRootChildren: []
       })
     }
