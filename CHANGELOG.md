@@ -6,6 +6,7 @@
 - Classic mode gains dedicated IKE Crypto and IPSec Crypto pages using the real WebUI list columns and dialog structure: ordered multi-value lists with Add/Delete/Move Up/Move Down, Timer fields, ESP/AH mode switching, and the real names/layout for the profile lists.
 
 ### Changed
+- GlobalProtect gateway Client Settings source regions now use a tag-select dropdown.
 - Security and NAT policy object suggestions now include address groups, service groups, application groups, shared objects, local users, HIP objects and custom URL categories where applicable.
 - Setup compact view now groups multiple internal scopes into one card per portlet.
 - Operations now links to SNMP Setup and selects the SNMP scope in Device Setup.

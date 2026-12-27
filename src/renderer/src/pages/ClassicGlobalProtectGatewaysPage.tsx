@@ -1156,7 +1156,7 @@ export function ClassicGlobalProtectGatewaysPage(): JSX.Element {
             </CwFormRow>
             <div className="cwui-section-title">{isEnglish ? 'Source Address' : '源地址'}</div>
             <CwFormRow label={isEnglish ? 'Regions' : '区域'}>
-              <CwTagInput value={clientEditor.value.sourceRegion.split(/[,\n]/).map((item) => item.trim()).filter(Boolean)} onChange={(items) => setClientEditor({ ...clientEditor, value: { ...clientEditor.value, sourceRegion: items.join(", ") } })} suggestions={regionOptions} isEnglish={isEnglish} inputId="cw-gpgw-client-source-region" placeholder={isEnglish ? "Add a region and press Enter..." : "输入区域后按 Enter..."} />
+              <CwTagSelect value={clientEditor.value.sourceRegion.split(/[,\n]/).map((item) => item.trim()).filter(Boolean)} onChange={(items) => setClientEditor({ ...clientEditor, value: { ...clientEditor.value, sourceRegion: items.join(", ") } })} options={regionOptions} isEnglish={isEnglish} inputId="cw-gpgw-client-source-region" placeholder={isEnglish ? "Select regions..." : "选择区域..."} />
             </CwFormRow>
             <CwFormRow label={isEnglish ? 'IP Addresses' : 'IP 地址'}>
               <CwTagInput value={clientEditor.value.sourceIpAddress.split(/[,\n]/).map((item) => item.trim()).filter(Boolean)} onChange={(items) => setClientEditor({ ...clientEditor, value: { ...clientEditor.value, sourceIpAddress: items.join(", ") } })} isEnglish={isEnglish} inputId="cw-gpgw-client-source-ip" placeholder="10.20.0.0/24" />
