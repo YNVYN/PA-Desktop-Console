@@ -6,6 +6,7 @@
 - Classic mode gains dedicated IKE Crypto and IPSec Crypto pages using the real WebUI list columns and dialog structure: ordered multi-value lists with Add/Delete/Move Up/Move Down, Timer fields, ESP/AH mode switching, and the real names/layout for the profile lists.
 
 ### Changed
+- Setup now includes a read-only Device Certificate status portlet.
 - Setup now splits Logging Settings into its own portlet, restores the Logging Service title, and labels leftover management fields as Other Management Settings.
 - DNS Proxy rule and static-entry grids keep their headers when empty.
 - Setup now splits Authentication Settings into separate scopes for system auth profiles and management auth/API settings.

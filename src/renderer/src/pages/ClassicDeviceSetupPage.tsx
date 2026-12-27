@@ -7,6 +7,7 @@ import { findWebUiPage, schemaPathToSteps } from '../lib/webuiConfig'
 import { WebUiScopeEditor } from './WebUiScopeEditor'
 import { ClassicInterfacesPage } from './ClassicInterfacesPage'
 import { ClassicDeviceOperationsPage } from './ClassicDeviceOperationsPage'
+import { ClassicDeviceCertificatePanel } from './ClassicDeviceCertificatePanel'
 import { CwPageTabs } from './classic/CwKit'
 import './classic/cwui.css'
 
@@ -56,6 +57,7 @@ export function ClassicDeviceSetupPage(): JSX.Element {
         showRootLeaves: true,
         checkboxBooleans: true,
         inlineRootLabels: true,
+        custom: undefined as 'device-certificate' | undefined,
         groupKey: setupGroupKey(scope.label)
       }]
     })
@@ -70,6 +72,25 @@ export function ClassicDeviceSetupPage(): JSX.Element {
         portletLabel: interfaceLabel,
         includeRootChildren: SETUP_MANAGEMENT_INTERFACE_FIELDS,
         excludeRootChildren: []
+      })
+    }
+    const managementInterface = base.find((scope) => scope.portletKey === 'management-interface')
+    if (managementInterface) {
+      const certificateLabel = isEnglish ? 'Device Certificate' : '设备证书'
+      base.splice(base.indexOf(managementInterface) + 1, 0, {
+        label: certificateLabel,
+        displayLabel: certificateLabel,
+        portletKey: 'device-certificate',
+        portletLabel: certificateLabel,
+        schema: '__device-certificate',
+        steps: [],
+        excludeRootChildren: [],
+        includeRootChildren: undefined,
+        showRootLeaves: false,
+        checkboxBooleans: false,
+        inlineRootLabels: false,
+        custom: 'device-certificate' as const,
+        groupKey: 'management'
       })
     }
     const management = base.find((scope) => scope.schema === 'devices.entry.deviceconfig.setting.management')
@@ -191,19 +212,23 @@ export function ClassicDeviceSetupPage(): JSX.Element {
             <section className="cwui-setup-sectionscope" key={`${page.id}:${portlet.key}:all`}>
               <div className="cwui-section-title">{portlet.label}</div>
               {portlet.scopes.map((scope) => (
-                <WebUiScopeEditor
-                  key={`${page.id}:${scope.schema}:all`}
-                  pageId={`${page.id}:${scope.schema}:all`}
-                  scopeLabel={scope.displayLabel}
-                  steps={scope.steps}
-                  excludeRootChildren={scope.excludeRootChildren}
-                  includeRootChildren={scope.includeRootChildren}
-                  showRootLeaves={scope.showRootLeaves}
-                  checkboxBooleans={scope.checkboxBooleans}
-                  hideRootTitle
-                  inlineRootLabels={scope.inlineRootLabels}
-                  classic
-                />
+                scope.custom === 'device-certificate' ? (
+                  <ClassicDeviceCertificatePanel key={`${page.id}:${scope.portletKey}:all`} />
+                ) : (
+                  <WebUiScopeEditor
+                    key={`${page.id}:${scope.schema}:all`}
+                    pageId={`${page.id}:${scope.schema}:all`}
+                    scopeLabel={scope.displayLabel}
+                    steps={scope.steps}
+                    excludeRootChildren={scope.excludeRootChildren}
+                    includeRootChildren={scope.includeRootChildren}
+                    showRootLeaves={scope.showRootLeaves}
+                    checkboxBooleans={scope.checkboxBooleans}
+                    hideRootTitle
+                    inlineRootLabels={scope.inlineRootLabels}
+                    classic
+                  />
+                )
               ))}
             </section>
           ))}
@@ -236,6 +261,8 @@ export function ClassicDeviceSetupPage(): JSX.Element {
         <ClassicInterfacesPage />
       ) : isOperations ? (
         <ClassicDeviceOperationsPage />
+      ) : !isAllManagement && active?.custom === 'device-certificate' ? (
+        <ClassicDeviceCertificatePanel key={`${page.id}:${active.portletKey}`} />
       ) : !isAllManagement && active ? (
         <WebUiScopeEditor
           key={`${page.id}:${active.schema}`}
