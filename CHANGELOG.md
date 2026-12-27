@@ -6,6 +6,7 @@
 - Classic mode gains dedicated IKE Crypto and IPSec Crypto pages using the real WebUI list columns and dialog structure: ordered multi-value lists with Add/Delete/Move Up/Move Down, Timer fields, ESP/AH mode switching, and the real names/layout for the profile lists.
 
 ### Changed
+- DNS Proxy rule and static-entry grids keep their headers when empty.
 - Setup now splits Authentication Settings into separate scopes for system auth profiles and management auth/API settings.
 - Setup now splits Policy Rulebase Settings into its own portlet.
 - Device Operations now includes a Device History dialog backed by the device upgrade history.

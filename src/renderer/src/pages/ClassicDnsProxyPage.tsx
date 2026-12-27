@@ -487,7 +487,27 @@ export function ClassicDnsProxyPage(): JSX.Element {
         <fieldset className="cwui-fieldset">
           <legend>{isEnglish ? 'DNS Proxy Rules' : 'DNS 代理规则'}</legend>
           {editor.domainServers.length === 0 ? (
-            <div className="dnsproxy-empty">{isEnglish ? 'No DNS Proxy rules.' : '尚未添加 DNS 代理规则。'}</div>
+            <>
+              <div className="dnsproxy-table-wrap cwui-dnsproxy-tablewrap">
+                <table className="dnsproxy-edit-table dnsproxy-rule-table">
+                  <thead>
+                    <tr>
+                      <th>{isEnglish ? 'Rule Name' : '规则名称'}</th>
+                      <th>{isEnglish ? 'Cache' : '缓存'}</th>
+                      <th>{isEnglish ? 'Domain Names' : '域名'}</th>
+                      {editor.location === 'shared' ? (
+                        <>
+                          <th>{isEnglish ? 'Primary DNS' : '主 DNS'}</th>
+                          <th>{isEnglish ? 'Secondary DNS' : '备用 DNS'}</th>
+                        </>
+                      ) : <th>{isEnglish ? 'Server Profile' : '服务器配置文件'}</th>}
+                      <th />
+                    </tr>
+                  </thead>
+                </table>
+              </div>
+              <div className="dnsproxy-empty">{isEnglish ? 'No DNS Proxy rules.' : '尚未添加 DNS 代理规则。'}</div>
+            </>
           ) : (
             <div className="dnsproxy-table-wrap cwui-dnsproxy-tablewrap">
               <table className="dnsproxy-edit-table dnsproxy-rule-table">
@@ -544,7 +564,21 @@ export function ClassicDnsProxyPage(): JSX.Element {
         <fieldset className="cwui-fieldset">
           <legend>{isEnglish ? 'Static DNS Entries' : '静态 DNS 条目'}</legend>
           {editor.staticEntries.length === 0 ? (
-            <div className="dnsproxy-empty">{isEnglish ? 'No static DNS entries.' : '尚未添加静态 DNS 条目。'}</div>
+            <>
+              <div className="dnsproxy-table-wrap cwui-dnsproxy-tablewrap">
+                <table className="dnsproxy-edit-table dnsproxy-static-table">
+                  <thead>
+                    <tr>
+                      <th>{isEnglish ? 'Entry Name' : '条目名称'}</th>
+                      <th>{isEnglish ? 'Domain' : '域名'}</th>
+                      <th>{isEnglish ? 'IP Addresses' : 'IP 地址'}</th>
+                      <th />
+                    </tr>
+                  </thead>
+                </table>
+              </div>
+              <div className="dnsproxy-empty">{isEnglish ? 'No static DNS entries.' : '尚未添加静态 DNS 条目。'}</div>
+            </>
           ) : (
             <div className="dnsproxy-table-wrap cwui-dnsproxy-tablewrap">
               <table className="dnsproxy-edit-table dnsproxy-static-table">
