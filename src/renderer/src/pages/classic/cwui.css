@@ -673,3 +673,9 @@
   gap: 2px 18px;
   align-items: start;
 }
+
+
+.cwui-device-history { min-height: 80px; }
+.cwui-device-history-table { width: 100%; border-collapse: collapse; font-size: 11px; }
+.cwui-device-history-table th, .cwui-device-history-table td { padding: 5px 6px; border: 1px solid #d5d9dd; text-align: left; }
+.cwui-device-history-table th { background: #ededee; font-weight: 600; }

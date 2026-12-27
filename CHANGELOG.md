@@ -6,6 +6,7 @@
 - Classic mode gains dedicated IKE Crypto and IPSec Crypto pages using the real WebUI list columns and dialog structure: ordered multi-value lists with Add/Delete/Move Up/Move Down, Timer fields, ESP/AH mode switching, and the real names/layout for the profile lists.
 
 ### Changed
+- Device Operations now includes a Device History dialog backed by the device upgrade history.
 - Setup Management now splits Management Interface out of General Settings as its own portlet.
 - DNS Proxy Listening Interfaces now uses a tag-select dropdown.
 - Security profile-setting options now merge vsys and shared profiles/groups.

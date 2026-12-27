@@ -1,6 +1,6 @@
 import type { JSX } from 'react'
 import { useState } from 'react'
-import { ArrowRight, Download, Power, RotateCcw, Save, Upload } from 'lucide-react'
+import { ArrowRight, Download, History, Power, RotateCcw, Save, Upload } from 'lucide-react'
 import { useApp } from '../lib/app-context'
 import { messageOf, unwrap } from '../lib/api'
 import { downloadTextFile } from '../lib/format'
@@ -14,6 +14,10 @@ export function ClassicDeviceOperationsPage(): JSX.Element {
   const [reverting, setReverting] = useState(false)
   const [revertingLastSaved, setRevertingLastSaved] = useState(false)
   const [deviceOperation, setDeviceOperation] = useState<'reboot' | 'shutdown' | null>(null)
+  const [historyOpen, setHistoryOpen] = useState(false)
+  const [historyLoading, setHistoryLoading] = useState(false)
+  const [historyError, setHistoryError] = useState('')
+  const [historyRows, setHistoryRows] = useState<Array<{ timestamp: string; from: string; to: string }>>([])
   const [saving, setSaving] = useState(false)
   const [exporting, setExporting] = useState<'candidate' | 'running' | null>(null)
   const [namedDialogOpen, setNamedDialogOpen] = useState(false)
@@ -137,6 +141,28 @@ export function ClassicDeviceOperationsPage(): JSX.Element {
       notify(`${isEnglish ? 'Export failed: ' : '导出失败：'}${messageOf(exportError)}`, 'error')
     } finally {
       setExporting(null)
+    }
+  }
+
+  const openDeviceHistory = async (): Promise<void> => {
+    if (offline) return
+    setHistoryOpen(true)
+    setHistoryLoading(true)
+    setHistoryError('')
+    try {
+      const result = await unwrap(window.pa.executeRawApi({ action: 'op', command: '<show><upgrade-history/></show>' }))
+      const doc = new DOMParser().parseFromString(result.raw ?? '', 'application/xml')
+      const rows = [...doc.querySelectorAll('change')].map((node) => ({
+        timestamp: node.getAttribute('time_stamp') ?? node.getAttribute('timestamp') ?? '',
+        from: node.getAttribute('from') ?? '',
+        to: node.getAttribute('to') ?? ''
+      }))
+      setHistoryRows(rows)
+    } catch (historyFailure) {
+      setHistoryRows([])
+      setHistoryError(messageOf(historyFailure))
+    } finally {
+      setHistoryLoading(false)
     }
   }
 
@@ -267,6 +293,10 @@ export function ClassicDeviceOperationsPage(): JSX.Element {
             <Power size={14} />
             {isEnglish ? 'Shutdown Device' : '关闭设备'}
           </button>
+          <button type="button" className="cwui-btn" onClick={() => void openDeviceHistory()} disabled={offline || historyLoading}>
+            <History size={14} />
+            {isEnglish ? 'Device History' : '设备历史'}
+          </button>
         </div>
         <div className="cwui-acl-help">
           {isEnglish ? 'These actions affect the entire device. They require explicit confirmation and are not part of config commit.' : '这些操作会影响整个设备；需要显式确认，且不属于配置提交。'}
@@ -331,6 +361,42 @@ export function ClassicDeviceOperationsPage(): JSX.Element {
             </CwFormRow>
             <div className="cwui-acl-help">{namedMode === 'load' ? (isEnglish ? 'Loads the named configuration into the candidate configuration; the running configuration is not changed until commit.' : '将命名配置加载到候选配置；提交前不修改运行配置。') : (isEnglish ? 'Saves a named configuration snapshot. This does not change the candidate or running configuration.' : '保存命名配置快照，不修改候选配置或运行配置。')}</div>
             {namedError ? <div className="cwui-form-error">{namedError}</div> : null}
+          </div>
+        </CwDialog>
+      ) : null}
+      {historyOpen ? (
+        <CwDialog
+          title={isEnglish ? 'Device History' : '设备历史'}
+          isEnglish={isEnglish}
+          width={640}
+          onCancel={() => setHistoryOpen(false)}
+          onConfirm={() => setHistoryOpen(false)}
+          footer={<button type="button" className="cwui-btn cwui-btn-primary" onClick={() => setHistoryOpen(false)}>{isEnglish ? 'Close' : '关闭'}</button>}
+        >
+          <div className="cwui-device-history">
+            {historyLoading ? <div className="cwui-acl-help">{isEnglish ? 'Loading device history…' : '正在读取设备历史…'}</div> : null}
+            {!historyLoading && historyError ? <div className="cwui-form-error">{isEnglish ? `Failed to load device history: ` : '读取设备历史失败：'}{historyError}</div> : null}
+            {!historyLoading && !historyError && historyRows.length === 0 ? <div className="cwui-acl-help">{isEnglish ? 'No upgrade history is available.' : '暂无升级历史。'}</div> : null}
+            {!historyLoading && !historyError && historyRows.length > 0 ? (
+              <table className="cwui-device-history-table">
+                <thead>
+                  <tr>
+                    <th>{isEnglish ? 'Timestamp' : '时间'}</th>
+                    <th>{isEnglish ? 'From Version' : '原版本'}</th>
+                    <th>{isEnglish ? 'To Version' : '目标版本'}</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {historyRows.map((row, index) => (
+                    <tr key={`${row.timestamp}-${index}`}>
+                      <td>{row.timestamp || '—'}</td>
+                      <td>{row.from || '—'}</td>
+                      <td>{row.to || '—'}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            ) : null}
           </div>
         </CwDialog>
       ) : null}
