@@ -6,6 +6,7 @@
 - Classic mode gains dedicated IKE Crypto and IPSec Crypto pages using the real WebUI list columns and dialog structure: ordered multi-value lists with Add/Delete/Move Up/Move Down, Timer fields, ESP/AH mode switching, and the real names/layout for the profile lists.
 
 ### Changed
+- Security rules now expose GTP source IMSI/IMEI/network-slice fields and GTP profile selection only when device GTP is enabled, preserving hidden values on save.
 - Setup now includes a read-only Device Certificate status portlet.
 - Setup now splits Logging Settings into its own portlet, restores the Logging Service title, and labels leftover management fields as Other Management Settings.
 - DNS Proxy rule and static-entry grids keep their headers when empty.

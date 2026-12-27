@@ -85,6 +85,9 @@ type RuleRow = {
   destination: string[]
   sourceUser: string[]
   sourceHip: string[]
+  sourceImsi: string[]
+  sourceImei: string[]
+  sourceNwSlice: string[]
   destinationHip: string[]
   application: string[]
   service: string[]
@@ -122,6 +125,9 @@ type RuleEditor = {
   destination: string[]
   sourceUser: string[]
   sourceHip: string[]
+  sourceImsi: string[]
+  sourceImei: string[]
+  sourceNwSlice: string[]
   destinationHip: string[]
   application: string[]
   service: string[]
@@ -162,6 +168,9 @@ const EMPTY_EDITOR: RuleEditor = {
   destination: ['any'],
   sourceUser: ['any'],
   sourceHip: ['any'],
+  sourceImsi: [],
+  sourceImei: [],
+  sourceNwSlice: [],
   destinationHip: ['any'],
   application: ['any'],
   service: ['application-default'],
@@ -258,6 +267,9 @@ function readRule(entry: XmlElement, isDefault: boolean, index: number): RuleRow
     destination: readMembers(entry, 'destination', ['any']),
     sourceUser: readMembers(entry, 'source-user', ['any']),
     sourceHip: readMembers(entry, 'source-hip', ['any']),
+    sourceImsi: readMembers(entry, 'source-imsi', []),
+    sourceImei: readMembers(entry, 'source-imei', []),
+    sourceNwSlice: readMembers(entry, 'source-nw-slice', []),
     destinationHip: readMembers(entry, 'destination-hip', ['any']),
     application: readMembers(entry, 'application', ['any']),
     service: readMembers(entry, 'service', ['application-default']),
@@ -294,6 +306,9 @@ function toEditor(row: RuleRow): RuleEditor {
     destination: [...row.destination],
     sourceUser: [...row.sourceUser],
     sourceHip: [...row.sourceHip],
+    sourceImsi: [...row.sourceImsi],
+    sourceImei: [...row.sourceImei],
+    sourceNwSlice: [...row.sourceNwSlice],
     destinationHip: [...row.destinationHip],
     application: [...row.application],
     service: [...row.service],
@@ -380,6 +395,9 @@ function applyRule(editor: RuleEditor): XmlElement {
   setMembers(entry, 'destination', editor.destination.length > 0 ? editor.destination : ['any'])
   setMembers(entry, 'source-user', editor.sourceUser.length > 0 ? editor.sourceUser : ['any'])
   setMembers(entry, 'source-hip', editor.sourceHip.length > 0 ? editor.sourceHip : ['any'])
+  setMembers(entry, 'source-imsi', editor.sourceImsi)
+  setMembers(entry, 'source-imei', editor.sourceImei)
+  setMembers(entry, 'source-nw-slice', editor.sourceNwSlice)
   setMembers(entry, 'destination-hip', editor.destinationHip.length > 0 ? editor.destinationHip : ['any'])
   setMembers(entry, 'application', editor.application.length > 0 ? editor.application : ['any'])
   setMembers(entry, 'service', editor.service.length > 0 ? editor.service : ['application-default'])
@@ -446,6 +464,7 @@ export function ClassicSecurityPolicyPage(): JSX.Element {
   const [entries, setEntries] = useState<RuleRow[]>([])
   const [logForwardingProfiles, setLogForwardingProfiles] = useState<string[]>([])
   const [profileOptions, setProfileOptions] = useState<ProfileOptions>(() => emptyProfileOptions())
+  const [gtpEnabled, setGtpEnabled] = useState(false)
   const [auditRequirements, setAuditRequirements] = useState<RuleAuditRequirements>(DEFAULT_RULE_AUDIT_REQUIREMENTS)
   const usageFilter = usePolicyUsageFilter('security')
   const tagFilter = usePolicyTagFilter('security')
@@ -512,6 +531,33 @@ export function ClassicSecurityPolicyPage(): JSX.Element {
         setAuditRequirements(parseRuleAuditRequirements(management))
       } catch {
         if (!cancelled) setAuditRequirements(DEFAULT_RULE_AUDIT_REQUIREMENTS)
+      }
+    })()
+    return () => { cancelled = true }
+  }, [offline, reloadKey])
+
+  useEffect(() => {
+    if (offline) {
+      setGtpEnabled(false)
+      return
+    }
+    let cancelled = false
+    void (async () => {
+      try {
+        const result = await unwrap(window.pa.executeRawApi({
+          action: 'get',
+          xpath: `/config/devices/entry[@name='${DEVICE_NAME}']/deviceconfig/setting/gtp`
+        }))
+        const node = parseConfigResponse(result.raw, [
+          { key: 'devices' },
+          { key: 'entry', name: DEVICE_NAME },
+          { key: 'deviceconfig' },
+          { key: 'setting' },
+          { key: 'gtp' }
+        ])
+        if (!cancelled) setGtpEnabled((node?.text ?? '').trim() === 'yes')
+      } catch {
+        if (!cancelled) setGtpEnabled(false)
       }
     })()
     return () => { cancelled = true }
@@ -1224,6 +1270,14 @@ export function ClassicSecurityPolicyPage(): JSX.Element {
               <CwFormRow label={isEnglish ? 'Address' : '地址'}><CwTagInput value={editor.source} onChange={(source) => updateEditor({ source })} suggestions={options.address} isEnglish={isEnglish} inputId="cw-sp-source-address-input" /></CwFormRow>
               <CwFormRow label={isEnglish ? 'User' : '用户'}><CwTagInput value={editor.sourceUser} onChange={(sourceUser) => updateEditor({ sourceUser })} suggestions={['any']} isEnglish={isEnglish} inputId="cw-sp-source-user-input" /></CwFormRow>
               <CwFormRow label={isEnglish ? 'Device' : '设备'}><CwTagInput value={editor.sourceHip} onChange={(sourceHip) => updateEditor({ sourceHip })} suggestions={['any']} isEnglish={isEnglish} inputId="cw-sp-source-device-input" /></CwFormRow>
+              {gtpEnabled ? (
+                <fieldset className="cwui-fieldset">
+                  <legend>{isEnglish ? 'GTP' : 'GTP'}</legend>
+                  <CwFormRow label={isEnglish ? 'Source IMSI' : '源 IMSI'}><CwTagInput value={editor.sourceImsi} onChange={(sourceImsi) => updateEditor({ sourceImsi })} suggestions={[]} isEnglish={isEnglish} inputId="cw-sp-source-imsi-input" /></CwFormRow>
+                  <CwFormRow label={isEnglish ? 'Source IMEI' : '源 IMEI'}><CwTagInput value={editor.sourceImei} onChange={(sourceImei) => updateEditor({ sourceImei })} suggestions={[]} isEnglish={isEnglish} inputId="cw-sp-source-imei-input" /></CwFormRow>
+                  <CwFormRow label={isEnglish ? 'Source Network Slice' : '源网络切片'}><CwTagInput value={editor.sourceNwSlice} onChange={(sourceNwSlice) => updateEditor({ sourceNwSlice })} suggestions={[]} isEnglish={isEnglish} inputId="cw-sp-source-nw-slice-input" /></CwFormRow>
+                </fieldset>
+              ) : null}
             </div>
           ) : null}
           {dialogTab === 'destination' ? (
@@ -1345,7 +1399,7 @@ export function ClassicSecurityPolicyPage(): JSX.Element {
                 ) : null}
                 {editor.profileSettingMode === 'profiles' ? (
                   <div className="cwui-profile-setting-grid">
-                    {PROFILE_TYPES.map(([key, english, chinese]) => (
+                    {(gtpEnabled ? PROFILE_TYPES : PROFILE_TYPES.filter(([key]) => key !== 'gtp' || Boolean(editor.profileProfiles.gtp))).map(([key, english, chinese]) => (
                       <CwFormRow key={key} label={isEnglish ? english : chinese}>
                         <select
                           id={`cw-sp-profile-${key}`}
