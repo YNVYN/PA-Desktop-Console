@@ -359,7 +359,7 @@
   - 列表：`NAME / LOCATION / ENABLED / INTERFACES / PRIMARY DNS / SECONDARY DNS / DNS SERVER PROFILE / CACHE ENABLED / STATIC DNS COUNT`；底部 `Add DNS Proxy / Delete / Refresh`；
   - 弹窗 800×500：顶部 Name、Location、Enable、Listening Interfaces、Default DNS 或 DNS Server Profile；页签 `DNS Proxy Rules / Static DNS Entries / Advanced`；规则和静态条目使用行内表格，Advanced 为缓存/查询设置；
   - `.94` 应用内验证：DNS Proxy 经典列表、800×500 弹窗、三个页签与 Advanced 内容；本次只打开并取消，未修改配置；
-  - 已知差异：顶部已改为 Enable/Listening Interfaces 首行、Name/Location 次行；Listening Interfaces 使用 CwTagInput 而非真实多选列表框；Inheritance Source 使用现有接口下拉，Check inheritance source status 运行态入口未实现；规则/静态条目为行内表格而非真实网格弹窗。
+  - 已知差异：顶部已改为 Enable/Listening Interfaces 首行、Name/Location 次行；Listening Interfaces 使用 CwTagSelect 多选下拉；Inheritance Source 使用现有接口下拉，Check inheritance source status 运行态入口未实现；规则/静态条目为行内表格而非真实网格弹窗。
 - 页面专属升级：`device/setup`（`ClassicDeviceSetupPage.tsx`）：
   - 复用 `src/renderer/src/lib/deviceSetupGroups.ts` 的分组，按 `Management / Services / Telemetry / Content-ID / WildFire / Session / HSM / ACE` 8 个顶层页签组织；Management 组默认以双列分区展开 15 个 scope 表单（可切换紧凑卡片视图；双列分区视图将 `system` + `setting` 合并为 General Settings、`secure-conn-server` + `secure-conn-client` 合并为 Secure Communication Settings，显示为 13 个 portlet，并隐藏 scope 编辑器内层重复标题与重复子对象），分区标题按真实 Setup portlet 名称映射（General Settings、Panorama Settings、Secure Communication Settings、Banners and Messages、Logging Settings、SSH Setup 等），其余组仍用第二行 `CwPageTabs` 切换；顶层新增 Operations 页签（保存候选配置/保存与加载命名配置/配置导入/回退到最后保存配置/回退到运行配置/候选与运行配置导出/设备操作（重启、关闭）/软件版本摘要/设备信息）与 Interfaces 页签（复用 `ClassicInterfacesPage`）；
   - 内容复用 classic `WebUiScopeEditor`；与原生 `WebUiConfigPage` 共用同一套分组匹配，避免两套规则漂移；

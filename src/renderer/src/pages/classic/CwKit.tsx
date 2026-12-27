@@ -138,13 +138,14 @@ export function CwTagInput({ value, onChange, suggestions = [], placeholder, isE
   )
 }
 
-export function CwTagSelect({ value, onChange, options, isEnglish, inputId, exclusiveAny = false }: {
+export function CwTagSelect({ value, onChange, options, isEnglish, inputId, exclusiveAny = false, placeholder }: {
   value: string[]
   onChange: (value: string[]) => void
   options: string[]
   isEnglish: boolean
   inputId?: string
   exclusiveAny?: boolean
+  placeholder?: string
 }): JSX.Element {
   const [open, setOpen] = useState(false)
   const [query, setQuery] = useState('')
@@ -197,7 +198,7 @@ export function CwTagSelect({ value, onChange, options, isEnglish, inputId, excl
             <span>{tag}</span>
             <button type="button" aria-label={isEnglish ? `Remove ${tag}` : `移除 ${tag}`} onClick={(event) => { event.stopPropagation(); toggle(tag, false) }}>×</button>
           </span>
-        )) : <span className="cwui-tagselect-placeholder">{isEnglish ? 'Select tags...' : '选择标记...'}</span>}
+        )) : <span className="cwui-tagselect-placeholder">{placeholder ?? (isEnglish ? 'Select tags...' : '选择标记...')}</span>}
         <ChevronDown size={12} className="cwui-tagselect-arrow" aria-hidden="true" />
       </div>
       {open ? (

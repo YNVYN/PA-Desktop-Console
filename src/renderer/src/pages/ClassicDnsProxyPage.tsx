@@ -27,7 +27,8 @@ import {
   CwFormRow,
   CwGrid,
   CwSearchBar,
-  CwTagInput
+  CwTagInput,
+  CwTagSelect
 } from './classic/CwKit'
 import './classic/cwui.css'
 import './DnsProxyPage.css'
@@ -404,10 +405,10 @@ export function ClassicDnsProxyPage(): JSX.Element {
             </label>
           </CwFormRow>
           <CwFormRow label={isEnglish ? 'Listening Interfaces' : '监听接口'}>
-            <CwTagInput
+            <CwTagSelect
               value={editor.interfaces}
               onChange={(interfaces) => updateEditor({ interfaces })}
-              suggestions={availableInterfaces.list}
+              options={availableInterfaces.list}
               isEnglish={isEnglish}
               placeholder={isEnglish ? 'Select interfaces...' : '选择接口...'}
               inputId="cw-dnsproxy-interfaces"
