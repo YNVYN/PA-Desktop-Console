@@ -10,6 +10,7 @@ import {
   serializeElement
 } from '../lib/configSchema'
 import { useApp } from '../lib/app-context'
+import { useSharedLogForwardingProfiles } from '../lib/logForwardingProfiles'
 import { messageOf, unwrap } from '../lib/api'
 import {
   ZONE_TYPES,
@@ -186,6 +187,7 @@ function ListEditor({ id, label, values, onChange, isEnglish, help }: {
 
 export function ClassicZonesPage(): JSX.Element {
   const { offline, language, notify, confirm, session } = useApp()
+  const logForwardingProfiles = useSharedLogForwardingProfiles()
   const isEnglish = language === 'en'
   const vsysName = (session.vsys ?? '').trim() || 'vsys1'
   const steps: PathStep[] = useMemo(
@@ -496,8 +498,13 @@ export function ClassicZonesPage(): JSX.Element {
                 <CwFormRow label={isEnglish ? 'Name' : '名称'}>
                   <input id="cw-zone-name" className={`cwui-input ${!editor.name.trim() ? 'is-invalid' : ''}`} value={editor.name} disabled={!editor.isNew} maxLength={31} spellCheck={false} autoComplete="off" onChange={(event) => updateEditor({ name: event.target.value })} />
                 </CwFormRow>
-                <CwFormRow label={isEnglish ? 'Log Setting' : '日志设置'}>
-                  <input id="cw-zone-log" className="cwui-input" value={editor.logSetting} spellCheck={false} onChange={(event) => updateEditor({ logSetting: event.target.value })} />
+                <CwFormRow label={isEnglish ? 'Log Forwarding' : '日志转发'}>
+                  <select id="cw-zone-log" className="cwui-select" value={editor.logSetting} onChange={(event) => updateEditor({ logSetting: event.target.value })}>
+                    <option value="">{isEnglish ? 'None' : '无'}</option>
+                    {[...new Set([...(editor.logSetting ? [editor.logSetting] : []), ...logForwardingProfiles])]
+                      .sort((left, right) => left.localeCompare(right, undefined, { numeric: true }))
+                      .map((name) => <option key={name} value={name}>{name}</option>)}
+                  </select>
                 </CwFormRow>
                 <CwFormRow label={isEnglish ? 'Type' : '类型'}>
                   <select id="cw-zone-type" className="cwui-select" value={editor.type} onChange={(event) => updateEditor({ type: event.target.value as ZoneType })}>

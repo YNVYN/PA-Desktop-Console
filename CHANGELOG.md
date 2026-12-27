@@ -6,6 +6,7 @@
 - Classic mode gains dedicated IKE Crypto and IPSec Crypto pages using the real WebUI list columns and dialog structure: ordered multi-value lists with Add/Delete/Move Up/Move Down, Timer fields, ESP/AH mode switching, and the real names/layout for the profile lists.
 
 ### Changed
+- Zone Log Forwarding now uses the shared-profile selector.
 - Authentication, Decryption and DoS policy Log Forwarding now use shared-profile selects.
 - Setup's all-sections view now merges General Settings and Secure Communication portlets and hides duplicated child objects.
 - Setup's all-sections view now hides the duplicate inner scope title.
