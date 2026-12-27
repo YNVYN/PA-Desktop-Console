@@ -45,6 +45,26 @@ const RULE_TYPES = ['universal', 'intrazone', 'interzone'] as const
 const ACTIONS = ['allow', 'deny', 'drop', 'reset-client', 'reset-server', 'reset-both'] as const
 const QOS_DSCP_VALUES = ['af11', 'af12', 'af13', 'af21', 'af22', 'af23', 'af31', 'af32', 'af33', 'af41', 'af42', 'af43', 'cs0', 'cs1', 'cs2', 'cs3', 'cs4', 'cs5', 'cs6', 'cs7', 'ef']
 const QOS_PRECEDENCE_VALUES = ['000', '001', '010', '011', '100', '101', '110', '111', 'cs0', 'cs1', 'cs2', 'cs3', 'cs4', 'cs5', 'cs6', 'cs7']
+
+const PROFILE_TYPES = [
+  ['virus', 'Antivirus', '防病毒'],
+  ['vulnerability', 'Vulnerability Protection', '漏洞保护'],
+  ['spyware', 'Anti-Spyware', '反间谍软件'],
+  ['url-filtering', 'URL Filtering', 'URL 过滤'],
+  ['file-blocking', 'File Blocking', '文件阻断'],
+  ['data-filtering', 'Data Filtering', '数据过滤'],
+  ['wildfire-analysis', 'WildFire Analysis', 'WildFire 分析'],
+  ['gtp', 'Mobile Network Protection', '移动网络保护'],
+  ['sctp', 'SCTP Protection', 'SCTP 保护']
+] as const
+type ProfileType = (typeof PROFILE_TYPES)[number][0]
+type ProfileSettingMode = 'none' | 'group' | 'profiles'
+const emptyProfileValues = (): Record<ProfileType, string> => ({ virus: '', vulnerability: '', spyware: '', 'url-filtering': '', 'file-blocking': '', 'data-filtering': '', 'wildfire-analysis': '', gtp: '', sctp: '' })
+type ProfileOptions = { groups: string[]; profiles: Record<ProfileType, string[]> }
+const emptyProfileOptions = (): ProfileOptions => ({
+  groups: [],
+  profiles: { virus: [], vulnerability: [], spyware: [], 'url-filtering': [], 'file-blocking': [], 'data-filtering': [], 'wildfire-analysis': [], gtp: [], sctp: [] }
+})
 type QosMarkingType = 'none' | 'ip-dscp' | 'ip-precedence'
 type RuleType = (typeof RULE_TYPES)[number]
 type RuleAction = (typeof ACTIONS)[number]
@@ -84,6 +104,9 @@ type RuleRow = {
   negateSource: boolean
   negateDestination: boolean
   profile: string
+  profileSettingMode: ProfileSettingMode
+  profileGroup: string
+  profileProfiles: Record<ProfileType, string>
   options: string
 }
 type RuleEditor = {
@@ -117,6 +140,10 @@ type RuleEditor = {
   disabled: boolean
   negateSource: boolean
   negateDestination: boolean
+  profileSettingMode: ProfileSettingMode
+  profileGroup: string
+  profileProfiles: Record<ProfileType, string>
+  profileSettingDirty: boolean
   entry: XmlElement | null
 }
 type OptionKey = 'zone' | 'address' | 'service' | 'application' | 'tag' | 'schedule'
@@ -153,6 +180,10 @@ const EMPTY_EDITOR: RuleEditor = {
   disabled: false,
   negateSource: false,
   negateDestination: false,
+  profileSettingMode: 'none',
+  profileGroup: '',
+  profileProfiles: emptyProfileValues(),
+  profileSettingDirty: false,
   entry: null
 }
 
@@ -184,6 +215,23 @@ function profileSummary(entry: XmlElement): string {
   }
   return names.join(', ')
 }
+function readProfileSetting(entry: XmlElement): { profileSettingMode: ProfileSettingMode; profileGroup: string; profileProfiles: Record<ProfileType, string> } {
+  const setting = childOf(entry, 'profile-setting')
+  const profilesNode = childOf(setting, 'profiles')
+  if (profilesNode) {
+    const profiles = emptyProfileValues()
+    for (const [key] of PROFILE_TYPES) {
+      const member = childOf(profilesNode, key)?.children.find((child) => child.tag === 'member')
+      if (member?.text?.trim()) profiles[key] = member.text.trim()
+    }
+    return { profileSettingMode: 'profiles', profileGroup: '', profileProfiles: profiles }
+  }
+  const groupNode = childOf(setting, 'group')
+  const member = groupNode?.children.find((child) => child.tag === 'member')
+  if (member?.text?.trim()) return { profileSettingMode: 'group', profileGroup: member.text.trim(), profileProfiles: emptyProfileValues() }
+  return { profileSettingMode: 'none', profileGroup: '', profileProfiles: emptyProfileValues() }
+}
+
 function readQosMarking(entry: XmlElement): { qosMarkingType: QosMarkingType; qosMarkingValue: string } {
   const marking = childOf(childOf(entry, 'qos'), 'marking')
   const dscp = readText(marking, 'ip-dscp')
@@ -228,6 +276,7 @@ function readRule(entry: XmlElement, isDefault: boolean, index: number): RuleRow
     negateSource: readBool(entry, 'negate-source'),
     negateDestination: readBool(entry, 'negate-destination'),
     profile: profileSummary(entry),
+    ...readProfileSetting(entry),
     options: [readBool(entry, 'disabled') ? 'disabled' : '', readBool(entry, 'negate-source') ? 'negate source' : '', readBool(entry, 'negate-destination') ? 'negate destination' : ''].filter(Boolean).join(', ')
   }
 }
@@ -263,6 +312,10 @@ function toEditor(row: RuleRow): RuleEditor {
     disabled: row.disabled,
     negateSource: row.negateSource,
     negateDestination: row.negateDestination,
+    profileSettingMode: row.profileSettingMode,
+    profileGroup: row.profileGroup,
+    profileProfiles: { ...row.profileProfiles },
+    profileSettingDirty: false,
     entry: cloneElement(row.entry)
   }
 }
@@ -287,6 +340,37 @@ function setLeaf(entry: XmlElement, tag: string, value: string): void {
 function setBool(entry: XmlElement, tag: string, value: boolean): void {
   setLeaf(entry, tag, value ? 'yes' : '')
 }
+function applyProfileSetting(entry: XmlElement, editor: RuleEditor): void {
+  if (!editor.profileSettingDirty) return
+  entry.children = entry.children.filter((child) => child.tag !== 'profile-setting')
+  const mode = editor.profileSettingMode
+  if (mode === 'none') return
+  const setting = emptyElement('profile-setting')
+  if (mode === 'group') {
+    const group = editor.profileGroup.trim()
+    if (!group) return
+    const groupNode = emptyElement('group')
+    const member = emptyElement('member')
+    member.text = group
+    groupNode.children.push(member)
+    setting.children.push(groupNode)
+  } else {
+    const profiles = emptyElement('profiles')
+    for (const [key] of PROFILE_TYPES) {
+      const name = editor.profileProfiles[key]?.trim() ?? ''
+      if (!name) continue
+      const profileNode = emptyElement(key)
+      const member = emptyElement('member')
+      member.text = name
+      profileNode.children.push(member)
+      profiles.children.push(profileNode)
+    }
+    if (profiles.children.length === 0) return
+    setting.children.push(profiles)
+  }
+  entry.children.push(setting)
+}
+
 function applyRule(editor: RuleEditor): XmlElement {
   const entry = editor.entry ? cloneElement(editor.entry) : emptyElement('entry', { name: editor.name.trim() })
   entry.attributes.name = editor.name.trim()
@@ -345,6 +429,7 @@ function applyRule(editor: RuleEditor): XmlElement {
   setBool(entry, 'disabled', editor.disabled)
   setBool(entry, 'negate-source', editor.negateSource)
   setBool(entry, 'negate-destination', editor.negateDestination)
+  applyProfileSetting(entry, editor)
   return entry
 }
 function validName(value: string): boolean {
@@ -360,6 +445,7 @@ export function ClassicSecurityPolicyPage(): JSX.Element {
   const vsysName = (session.vsys ?? '').trim() || 'vsys1'
   const [entries, setEntries] = useState<RuleRow[]>([])
   const [logForwardingProfiles, setLogForwardingProfiles] = useState<string[]>([])
+  const [profileOptions, setProfileOptions] = useState<ProfileOptions>(() => emptyProfileOptions())
   const [auditRequirements, setAuditRequirements] = useState<RuleAuditRequirements>(DEFAULT_RULE_AUDIT_REQUIREMENTS)
   const usageFilter = usePolicyUsageFilter('security')
   const tagFilter = usePolicyTagFilter('security')
@@ -430,6 +516,45 @@ export function ClassicSecurityPolicyPage(): JSX.Element {
     })()
     return () => { cancelled = true }
   }, [offline, reloadKey])
+
+  useEffect(() => {
+    if (offline) {
+      setProfileOptions(emptyProfileOptions())
+      return
+    }
+    let cancelled = false
+    void (async () => {
+      const base = `/config/devices/entry[@name='${DEVICE_NAME}']/vsys/entry[@name='${vsysName}']`
+      const readNames = async (relative: string, steps: PathStep[]): Promise<string[]> => {
+        try {
+          const result = await unwrap(window.pa.executeRawApi({ action: 'get', xpath: `${base}${relative}` }))
+          const node = parseConfigResponse(result.raw, steps)
+          return (node?.children ?? [])
+            .filter((child): child is XmlElement => child.tag === 'entry' && Boolean(child.attributes.name))
+            .map((child) => child.attributes.name ?? '')
+            .filter(Boolean)
+            .sort((left, right) => left.localeCompare(right, undefined, { numeric: true }))
+        } catch {
+          return []
+        }
+      }
+      const baseSteps: PathStep[] = [
+        { key: 'devices' },
+        { key: 'entry', name: DEVICE_NAME },
+        { key: 'vsys' },
+        { key: 'entry', name: vsysName }
+      ]
+      const [groups, ...profileLists] = await Promise.all([
+        readNames('/profile-group', [...baseSteps, { key: 'profile-group' }]),
+        ...PROFILE_TYPES.map(([key]) => readNames(`/profiles/${key}`, [...baseSteps, { key: 'profiles' }, { key }]))
+      ])
+      if (cancelled) return
+      const profiles = emptyProfileOptions().profiles
+      PROFILE_TYPES.forEach(([key], index) => { profiles[key] = profileLists[index] ?? [] })
+      setProfileOptions({ groups, profiles })
+    })()
+    return () => { cancelled = true }
+  }, [offline, reloadKey, vsysName])
 
   useEffect(() => {
     let cancelled = false
@@ -1181,7 +1306,58 @@ export function ClassicSecurityPolicyPage(): JSX.Element {
                   <label className="cwui-check"><input id="cw-sp-negate-destination" type="checkbox" checked={editor.negateDestination} onChange={(event) => updateEditor({ negateDestination: event.target.checked })} /><span>{isEnglish ? 'Negate destination address' : '目的地址取反'}</span></label>
                 </div>
               </CwFormRow>
-              <div className="cwui-form-note">{isEnglish ? 'Existing Security Profile settings are preserved when editing this rule.' : '编辑时会保留已有的安全配置文件设置。'}</div>
+              <fieldset className="cwui-fieldset">
+                <legend>{isEnglish ? 'Profile Setting' : '配置文件设置'}</legend>
+                <CwFormRow label={isEnglish ? 'Profile Setting' : '配置文件设置'}>
+                  <select
+                    id="cw-sp-profile-mode"
+                    className="cwui-select"
+                    value={editor.profileSettingMode}
+                    onChange={(event) => updateEditor({ profileSettingMode: event.target.value as ProfileSettingMode, profileSettingDirty: true })}
+                  >
+                    <option value="none">{isEnglish ? 'None' : '无'}</option>
+                    <option value="group">{isEnglish ? 'Profile Group' : '配置文件组'}</option>
+                    <option value="profiles">{isEnglish ? 'Profiles' : '配置文件'}</option>
+                  </select>
+                </CwFormRow>
+                {editor.profileSettingMode === 'group' ? (
+                  <CwFormRow label={isEnglish ? 'Profile Group' : '配置文件组'}>
+                    <select
+                      id="cw-sp-profile-group"
+                      className="cwui-select"
+                      value={editor.profileGroup}
+                      onChange={(event) => updateEditor({ profileGroup: event.target.value, profileSettingDirty: true })}
+                    >
+                      <option value="">{isEnglish ? 'None' : '无'}</option>
+                      {[...new Set([...(editor.profileGroup ? [editor.profileGroup] : []), ...profileOptions.groups])]
+                        .sort((left, right) => left.localeCompare(right, undefined, { numeric: true }))
+                        .map((name) => <option key={name} value={name}>{name}</option>)}
+                    </select>
+                  </CwFormRow>
+                ) : null}
+                {editor.profileSettingMode === 'profiles' ? (
+                  <div className="cwui-profile-setting-grid">
+                    {PROFILE_TYPES.map(([key, english, chinese]) => (
+                      <CwFormRow key={key} label={isEnglish ? english : chinese}>
+                        <select
+                          id={`cw-sp-profile-${key}`}
+                          className="cwui-select"
+                          value={editor.profileProfiles[key]}
+                          onChange={(event) => updateEditor({
+                            profileProfiles: { ...editor.profileProfiles, [key]: event.target.value },
+                            profileSettingDirty: true
+                          })}
+                        >
+                          <option value="">{isEnglish ? 'None' : '无'}</option>
+                          {[...new Set([...(editor.profileProfiles[key] ? [editor.profileProfiles[key]] : []), ...profileOptions.profiles[key]])]
+                            .sort((left, right) => left.localeCompare(right, undefined, { numeric: true }))
+                            .map((name) => <option key={name} value={name}>{name}</option>)}
+                        </select>
+                      </CwFormRow>
+                    ))}
+                  </div>
+                ) : null}
+              </fieldset>
             </div>
           ) : null}
           {formError ? <div className="cwui-form-error">{formError}</div> : null}

@@ -665,3 +665,11 @@
 .cwui-qos-row { display: flex; align-items: center; gap: 6px; }
 .cwui-qos-row .cwui-select { width: 160px; flex: 0 0 160px; }
 .cwui-qos-row .cwui-input { flex: 1; min-width: 0; }
+
+
+.cwui-profile-setting-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 2px 18px;
+  align-items: start;
+}
