@@ -12,7 +12,7 @@ import './classic/cwui.css'
 
 const SETUP_ROUTE_EXCLUSIONS: Record<string, string[]> = {
   'devices.entry.deviceconfig.system': ['panorama', 'route', 'snmp-setting', 'ssh', 'device-telemetry', 'motd-and-banner', 'hsm-settings', 'ip-address', 'netmask', 'default-gateway', 'ipv6-address', 'ipv6-default-gateway', 'speed-duplex', 'mtu', 'permitted-ip', 'service'],
-  'devices.entry.deviceconfig.setting.management': ['secure-conn-server', 'secure-conn-client'],
+  'devices.entry.deviceconfig.setting.management': ['secure-conn-server', 'secure-conn-client', 'rule-require-tag', 'rule-require-description', 'rule-require-audit-comment', 'rule-fail-commit', 'rule-audit-comment-regex', 'rule-hit-count', 'appusage-policy', 'wildcard-topdown-match-mode'],
   'devices.entry.deviceconfig.setting': [
     'nat', 'jumbo-frame', 'icmpv6-rate-limit', 'nat64', 'packet', 'util', 'pan-url-db', 'hawkeye',
     'global-protect', 'l3-service', 'captive-portal', 'application', 'autofocus', 'wildfire', 'ctd',
@@ -21,6 +21,8 @@ const SETUP_ROUTE_EXCLUSIONS: Record<string, string[]> = {
     'custom-logo', 'iot', 'cloudapp', 'cloud-userid', 'dhcp-syslog-server'
   ]
 }
+
+const SETUP_POLICY_RULEBASE_FIELDS = ['rule-require-tag', 'rule-require-description', 'rule-require-audit-comment', 'rule-fail-commit', 'rule-audit-comment-regex', 'rule-hit-count', 'appusage-policy', 'wildcard-topdown-match-mode']
 
 const SETUP_MANAGEMENT_INTERFACE_FIELDS = ['ip-address', 'netmask', 'default-gateway', 'ipv6-address', 'ipv6-default-gateway', 'speed-duplex', 'mtu', 'permitted-ip', 'service']
 
@@ -62,6 +64,19 @@ export function ClassicDeviceSetupPage(): JSX.Element {
         portletKey: 'management-interface',
         portletLabel: interfaceLabel,
         includeRootChildren: SETUP_MANAGEMENT_INTERFACE_FIELDS,
+        excludeRootChildren: []
+      })
+    }
+    const management = base.find((scope) => scope.schema === 'devices.entry.deviceconfig.setting.management')
+    if (management) {
+      const rulebaseLabel = isEnglish ? 'Policy Rulebase Settings' : '策略规则库设置'
+      base.splice(base.indexOf(management) + 1, 0, {
+        ...management,
+        label: rulebaseLabel,
+        displayLabel: rulebaseLabel,
+        portletKey: 'policy-rulebase-settings',
+        portletLabel: rulebaseLabel,
+        includeRootChildren: SETUP_POLICY_RULEBASE_FIELDS,
         excludeRootChildren: []
       })
     }

@@ -83,8 +83,8 @@ const SETUP_DISPLAY_LABELS: Record<string, SetupDisplayLabel> = {
     zh: '常规设置与管理接口'
   },
   'Authentication / Logging / Panorama (Management) / Rulebase': {
-    en: 'Authentication, Logging, Panorama and Rulebase',
-    zh: '认证、日志、Panorama 与规则基础'
+    en: 'Authentication, Logging and Panorama',
+    zh: '认证、日志与 Panorama'
   },
   Panorama: { en: 'Panorama Settings', zh: 'Panorama 设置' },
   'SSH Profile': { en: 'SSH Setup', zh: 'SSH 配置' },
