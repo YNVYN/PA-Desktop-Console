@@ -218,6 +218,8 @@ export interface ConfigSchemaPageProps {
   onDirtyChange?: (dirty: boolean) => void
   /** Direct child keys to omit from the fixed scope root only. */
   excludeRootChildren?: string[]
+  /** Only show these direct child keys at the fixed scope root. */
+  includeRootChildren?: string[]
   /** Show optional direct leaf fields at the root even when unset. */
   showRootLeaves?: boolean
   /** Render boolean leaves as checkboxes instead of tri-state selects. */
@@ -257,6 +259,7 @@ export function ConfigSchemaPage({
   onSaved,
   onDirtyChange,
   excludeRootChildren,
+  includeRootChildren,
   showRootLeaves = false,
   checkboxBooleans = false,
   hideRootTitle = false,
@@ -1293,6 +1296,7 @@ export function ConfigSchemaPage({
     const hiddenLeaves: HiddenLeaf[] = []
     for (const { key, node } of schemaChildNodes(containerNode)) {
       if (containerNode === currentSchema && excludeRootChildren?.includes(key)) continue
+      if (containerNode === currentSchema && includeRootChildren && !includeRootChildren.includes(key)) continue
       if (isAttributeField(key)) continue
       if (containerNode === currentSchema && key === 'disabled' && isLeafSchema(node) && attrString(attrOf(node), 'type') === 'bool') {
         continue

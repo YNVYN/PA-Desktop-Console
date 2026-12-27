@@ -11,7 +11,7 @@ import { CwPageTabs } from './classic/CwKit'
 import './classic/cwui.css'
 
 const SETUP_ROUTE_EXCLUSIONS: Record<string, string[]> = {
-  'devices.entry.deviceconfig.system': ['panorama', 'route', 'snmp-setting', 'ssh', 'device-telemetry', 'motd-and-banner', 'hsm-settings'],
+  'devices.entry.deviceconfig.system': ['panorama', 'route', 'snmp-setting', 'ssh', 'device-telemetry', 'motd-and-banner', 'hsm-settings', 'ip-address', 'netmask', 'default-gateway', 'ipv6-address', 'ipv6-default-gateway', 'speed-duplex', 'mtu', 'permitted-ip', 'service'],
   'devices.entry.deviceconfig.setting.management': ['secure-conn-server', 'secure-conn-client'],
   'devices.entry.deviceconfig.setting': [
     'nat', 'jumbo-frame', 'icmpv6-rate-limit', 'nat64', 'packet', 'util', 'pan-url-db', 'hawkeye',
@@ -22,6 +22,8 @@ const SETUP_ROUTE_EXCLUSIONS: Record<string, string[]> = {
   ]
 }
 
+const SETUP_MANAGEMENT_INTERFACE_FIELDS = ['ip-address', 'netmask', 'default-gateway', 'ipv6-address', 'ipv6-default-gateway', 'speed-duplex', 'mtu', 'permitted-ip', 'service']
+
 export function ClassicDeviceSetupPage(): JSX.Element {
   const { language, session } = useApp()
   const isEnglish = language === 'en'
@@ -29,7 +31,7 @@ export function ClassicDeviceSetupPage(): JSX.Element {
   const page = useMemo(() => findWebUiPage('device/setup'), [])
   const scopes = useMemo(() => {
     if (!page) return []
-    return (page.scopes ?? []).flatMap((scope) => {
+    const base = (page.scopes ?? []).flatMap((scope) => {
       const steps = schemaPathToSteps(scope.schema, vsys)
       if (!steps) return []
       const localizedLabel = isEnglish ? scope.label : scope.labelZh || scope.label
@@ -43,12 +45,27 @@ export function ClassicDeviceSetupPage(): JSX.Element {
         schema: scope.schema,
         steps,
         excludeRootChildren: SETUP_ROUTE_EXCLUSIONS[scope.schema] ?? [],
+        includeRootChildren: undefined as string[] | undefined,
         showRootLeaves: true,
         checkboxBooleans: true,
         inlineRootLabels: true,
         groupKey: setupGroupKey(scope.label)
       }]
     })
+    const system = base.find((scope) => scope.schema === 'devices.entry.deviceconfig.system')
+    if (system) {
+      const interfaceLabel = isEnglish ? 'Management Interface' : '管理接口'
+      base.splice(base.indexOf(system) + 1, 0, {
+        ...system,
+        label: interfaceLabel,
+        displayLabel: interfaceLabel,
+        portletKey: 'management-interface',
+        portletLabel: interfaceLabel,
+        includeRootChildren: SETUP_MANAGEMENT_INTERFACE_FIELDS,
+        excludeRootChildren: []
+      })
+    }
+    return base
   }, [isEnglish, page, vsys])
   const groups = useMemo(() => {
     const base = SETUP_TAB_GROUPS
@@ -127,6 +144,7 @@ export function ClassicDeviceSetupPage(): JSX.Element {
                   scopeLabel={scope.displayLabel}
                   steps={scope.steps}
                   excludeRootChildren={scope.excludeRootChildren}
+                  includeRootChildren={scope.includeRootChildren}
                   showRootLeaves={scope.showRootLeaves}
                   checkboxBooleans={scope.checkboxBooleans}
                   hideRootTitle
@@ -172,6 +190,7 @@ export function ClassicDeviceSetupPage(): JSX.Element {
           scopeLabel={active.displayLabel}
           steps={active.steps}
           excludeRootChildren={active.excludeRootChildren}
+          includeRootChildren={active.includeRootChildren}
           showRootLeaves={active.showRootLeaves}
           checkboxBooleans={active.checkboxBooleans}
           inlineRootLabels={active.inlineRootLabels}
