@@ -2,7 +2,7 @@ import type { JSX } from 'react'
 import { useEffect, useMemo, useState } from 'react'
 import { Pencil } from 'lucide-react'
 import { useApp } from '../lib/app-context'
-import { SETUP_TAB_GROUPS, setupDisplayLabel, setupGroupKey } from '../lib/deviceSetupGroups'
+import { SETUP_TAB_GROUPS, setupDisplayLabel, setupGroupKey, setupPortlet } from '../lib/deviceSetupGroups'
 import { findWebUiPage, schemaPathToSteps } from '../lib/webuiConfig'
 import { WebUiScopeEditor } from './WebUiScopeEditor'
 import { ClassicInterfacesPage } from './ClassicInterfacesPage'
@@ -12,6 +12,7 @@ import './classic/cwui.css'
 
 const SETUP_ROUTE_EXCLUSIONS: Record<string, string[]> = {
   'devices.entry.deviceconfig.system': ['panorama', 'route', 'snmp-setting', 'ssh', 'device-telemetry', 'motd-and-banner', 'hsm-settings'],
+  'devices.entry.deviceconfig.setting.management': ['secure-conn-server', 'secure-conn-client'],
   'devices.entry.deviceconfig.setting': [
     'nat', 'jumbo-frame', 'icmpv6-rate-limit', 'nat64', 'packet', 'util', 'pan-url-db', 'hawkeye',
     'global-protect', 'l3-service', 'captive-portal', 'application', 'autofocus', 'wildfire', 'ctd',
@@ -31,9 +32,14 @@ export function ClassicDeviceSetupPage(): JSX.Element {
     return (page.scopes ?? []).flatMap((scope) => {
       const steps = schemaPathToSteps(scope.schema, vsys)
       if (!steps) return []
+      const localizedLabel = isEnglish ? scope.label : scope.labelZh || scope.label
+      const displayLabel = setupDisplayLabel(scope.label, isEnglish, localizedLabel)
+      const portlet = setupPortlet(scope.schema, isEnglish, displayLabel)
       return [{
-        label: isEnglish ? scope.label : scope.labelZh || scope.label,
-        displayLabel: setupDisplayLabel(scope.label, isEnglish, isEnglish ? scope.label : scope.labelZh || scope.label),
+        label: localizedLabel,
+        displayLabel,
+        portletKey: portlet.key,
+        portletLabel: portlet.label,
         schema: scope.schema,
         steps,
         excludeRootChildren: SETUP_ROUTE_EXCLUSIONS[scope.schema] ?? [],
@@ -72,6 +78,17 @@ export function ClassicDeviceSetupPage(): JSX.Element {
   const active = visibleScopes[Math.min(selected, Math.max(visibleScopes.length - 1, 0))]
   const isManagement = activeGroup?.key === 'management'
   const isAllManagement = isManagement && visibleScopes.length > 1 && managementExpanded
+  const managementPortlets = useMemo(() => {
+    const portlets = new Map<string, { key: string; label: string; scopes: typeof visibleScopes }>()
+    for (const scope of visibleScopes) {
+      const key = scope.portletKey ?? scope.schema
+      const label = scope.portletLabel ?? scope.displayLabel
+      const existing = portlets.get(key)
+      if (existing) existing.scopes.push(scope)
+      else portlets.set(key, { key, label, scopes: [scope] })
+    }
+    return [...portlets.values()]
+  }, [visibleScopes])
   const isInterfaces = activeGroup?.key === 'interfaces'
   const isOperations = activeGroup?.key === 'operations'
   if (!page || (!active && !isInterfaces && !isOperations)) {
@@ -100,21 +117,23 @@ export function ClassicDeviceSetupPage(): JSX.Element {
       ) : null}
       {isAllManagement ? (
         <div className="cwui-setup-allgrid">
-          {visibleScopes.map((scope) => (
-            <section className="cwui-setup-sectionscope" key={`${page.id}:${scope.schema}:all`}>
-              <div className="cwui-section-title">{scope.displayLabel}</div>
-              <WebUiScopeEditor
-                key={`${page.id}:${scope.schema}:all`}
-                pageId={`${page.id}:${scope.schema}:all`}
-                scopeLabel={scope.displayLabel}
-                steps={scope.steps}
-                excludeRootChildren={scope.excludeRootChildren}
-                showRootLeaves={scope.showRootLeaves}
-                checkboxBooleans={scope.checkboxBooleans}
-                hideRootTitle
-                inlineRootLabels={scope.inlineRootLabels}
-                classic
-              />
+          {managementPortlets.map((portlet) => (
+            <section className="cwui-setup-sectionscope" key={`${page.id}:${portlet.key}:all`}>
+              <div className="cwui-section-title">{portlet.label}</div>
+              {portlet.scopes.map((scope) => (
+                <WebUiScopeEditor
+                  key={`${page.id}:${scope.schema}:all`}
+                  pageId={`${page.id}:${scope.schema}:all`}
+                  scopeLabel={scope.displayLabel}
+                  steps={scope.steps}
+                  excludeRootChildren={scope.excludeRootChildren}
+                  showRootLeaves={scope.showRootLeaves}
+                  checkboxBooleans={scope.checkboxBooleans}
+                  hideRootTitle
+                  inlineRootLabels={scope.inlineRootLabels}
+                  classic
+                />
+              ))}
             </section>
           ))}
         </div>

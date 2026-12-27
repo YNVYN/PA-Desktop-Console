@@ -99,3 +99,16 @@ export function setupDisplayLabel(label: string, isEnglish: boolean, localized =
   if (!mapped) return localized
   return isEnglish ? mapped.en : mapped.zh
 }
+
+const SETUP_PORTLET_GROUPS: Record<string, { key: string; en: string; zh: string }> = {
+  'devices.entry.deviceconfig.system': { key: 'general-settings', en: 'General Settings', zh: '常规设置' },
+  'devices.entry.deviceconfig.setting': { key: 'general-settings', en: 'General Settings', zh: '常规设置' },
+  'devices.entry.deviceconfig.setting.management.secure-conn-server': { key: 'secure-communication', en: 'Secure Communication Settings', zh: '安全通信设置' },
+  'devices.entry.deviceconfig.setting.management.secure-conn-client': { key: 'secure-communication', en: 'Secure Communication Settings', zh: '安全通信设置' }
+}
+
+export function setupPortlet(schema: string, isEnglish: boolean, fallbackLabel: string): { key: string; label: string } {
+  const mapped = SETUP_PORTLET_GROUPS[schema]
+  if (!mapped) return { key: schema, label: fallbackLabel }
+  return { key: mapped.key, label: isEnglish ? mapped.en : mapped.zh }
+}
