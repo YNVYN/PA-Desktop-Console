@@ -430,12 +430,25 @@ export function ClassicNatPolicyPage(): JSX.Element {
           if (isMissingNodeError(failure)) return { raw: '' } as { raw: string }
           throw failure
         }
+        const sharedBase = '/config/shared'
+        const vsysSteps: PathStep[] = [
+          { key: 'devices' }, { key: 'entry', name: DEVICE_NAME },
+          { key: 'vsys' }, { key: 'entry', name: vsysName }
+        ]
+        const sharedSteps: PathStep[] = [{ key: 'shared' }]
         const optionSpecs: Array<{ key: OptionKey; path: string; steps: PathStep[] }> = [
-          { key: 'zone', path: `${base}/zone`, steps: [{ key: 'devices' }, { key: 'entry', name: DEVICE_NAME }, { key: 'vsys' }, { key: 'entry', name: vsysName }, { key: 'zone' }] },
+          { key: 'zone', path: `${base}/zone`, steps: [...vsysSteps, { key: 'zone' }] },
           { key: 'interface', path: `/config/devices/entry[@name='${DEVICE_NAME}']/network/interface/ethernet`, steps: [{ key: 'devices' }, { key: 'entry', name: DEVICE_NAME }, { key: 'network' }, { key: 'interface' }, { key: 'ethernet' }] },
-          { key: 'address', path: `${base}/address`, steps: [{ key: 'devices' }, { key: 'entry', name: DEVICE_NAME }, { key: 'vsys' }, { key: 'entry', name: vsysName }, { key: 'address' }] },
-          { key: 'service', path: `${base}/service`, steps: [{ key: 'devices' }, { key: 'entry', name: DEVICE_NAME }, { key: 'vsys' }, { key: 'entry', name: vsysName }, { key: 'service' }] },
-          { key: 'tag', path: `${base}/tag`, steps: [{ key: 'devices' }, { key: 'entry', name: DEVICE_NAME }, { key: 'vsys' }, { key: 'entry', name: vsysName }, { key: 'tag' }] }
+          { key: 'address', path: `${base}/address`, steps: [...vsysSteps, { key: 'address' }] },
+          { key: 'address', path: `${base}/address-group`, steps: [...vsysSteps, { key: 'address-group' }] },
+          { key: 'address', path: `${sharedBase}/address`, steps: [...sharedSteps, { key: 'address' }] },
+          { key: 'address', path: `${sharedBase}/address-group`, steps: [...sharedSteps, { key: 'address-group' }] },
+          { key: 'service', path: `${base}/service`, steps: [...vsysSteps, { key: 'service' }] },
+          { key: 'service', path: `${base}/service-group`, steps: [...vsysSteps, { key: 'service-group' }] },
+          { key: 'service', path: `${sharedBase}/service`, steps: [...sharedSteps, { key: 'service' }] },
+          { key: 'service', path: `${sharedBase}/service-group`, steps: [...sharedSteps, { key: 'service-group' }] },
+          { key: 'tag', path: `${base}/tag`, steps: [...vsysSteps, { key: 'tag' }] },
+          { key: 'tag', path: `${sharedBase}/tag`, steps: [...sharedSteps, { key: 'tag' }] }
         ]
         const [result, ...optionResults] = await Promise.all([
           unwrap(window.pa.executeRawApi({ action: 'get', xpath: rulesBase })),
@@ -449,9 +462,7 @@ export function ClassicNatPolicyPage(): JSX.Element {
         optionSpecs.forEach((spec, optionIndex) => {
           const tree = parseConfigResponse(optionResults[optionIndex].raw, spec.steps)
           const names = (tree?.children ?? []).filter((child) => child.tag === 'entry' && Boolean(child.attributes.name)).map((child) => child.attributes.name ?? '').sort((left, right) => left.localeCompare(right, undefined, { numeric: true }))
-          if (spec.key === 'address') nextOptions.address = [...new Set([...nextOptions.address, ...names])]
-          else if (spec.key === 'service') nextOptions.service = [...new Set([...nextOptions.service, ...names])]
-          else nextOptions[spec.key] = names
+          nextOptions[spec.key] = [...new Set([...nextOptions[spec.key], ...names])]
         })
         setOptions(nextOptions)
       } catch (loadError) {

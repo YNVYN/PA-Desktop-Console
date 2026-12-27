@@ -152,9 +152,9 @@ type RuleEditor = {
   profileSettingDirty: boolean
   entry: XmlElement | null
 }
-type OptionKey = 'zone' | 'address' | 'service' | 'application' | 'tag' | 'schedule'
+type OptionKey = 'zone' | 'address' | 'service' | 'application' | 'user' | 'hip' | 'category' | 'tag' | 'schedule'
 type Options = Record<OptionKey, string[]>
-const EMPTY_OPTIONS: Options = { zone: ['any'], address: ['any'], service: ['any', 'application-default'], application: ['any'], tag: [], schedule: [] }
+const EMPTY_OPTIONS: Options = { zone: ['any'], address: ['any'], service: ['any', 'application-default'], application: ['any'], user: ['any', 'pre-logon', 'known-user', 'unknown'], hip: ['any', 'no-hip'], category: ['any'], tag: [], schedule: [] }
 const EMPTY_EDITOR: RuleEditor = {
   isNew: true,
   originalName: '',
@@ -621,13 +621,41 @@ export function ClassicSecurityPolicyPage(): JSX.Element {
           if (isMissingNodeError(failure)) return { raw: '' } as { raw: string }
           throw failure
         }
-        const optionSpecs: Array<{ key: OptionKey; path: string; prefix: string[] }> = [
-          { key: 'zone', path: `${base}/zone`, prefix: [] },
-          { key: 'address', path: `${base}/address`, prefix: [] },
-          { key: 'service', path: `${base}/service`, prefix: [] },
-          { key: 'application', path: `${base}/application`, prefix: [] },
-          { key: 'tag', path: `${base}/tag`, prefix: [] },
-          { key: 'schedule', path: `${base}/schedule`, prefix: [] }
+        const sharedBase = '/config/shared'
+        const vsysSteps: PathStep[] = [
+          { key: 'devices' }, { key: 'entry', name: DEVICE_NAME },
+          { key: 'vsys' }, { key: 'entry', name: vsysName }
+        ]
+        const sharedSteps: PathStep[] = [{ key: 'shared' }]
+        const optionSpecs: Array<{ key: OptionKey; path: string; steps: PathStep[] }> = [
+          { key: 'zone', path: `${base}/zone`, steps: [...vsysSteps, { key: 'zone' }] },
+          { key: 'address', path: `${base}/address`, steps: [...vsysSteps, { key: 'address' }] },
+          { key: 'address', path: `${base}/address-group`, steps: [...vsysSteps, { key: 'address-group' }] },
+          { key: 'address', path: `${sharedBase}/address`, steps: [...sharedSteps, { key: 'address' }] },
+          { key: 'address', path: `${sharedBase}/address-group`, steps: [...sharedSteps, { key: 'address-group' }] },
+          { key: 'service', path: `${base}/service`, steps: [...vsysSteps, { key: 'service' }] },
+          { key: 'service', path: `${base}/service-group`, steps: [...vsysSteps, { key: 'service-group' }] },
+          { key: 'service', path: `${sharedBase}/service`, steps: [...sharedSteps, { key: 'service' }] },
+          { key: 'service', path: `${sharedBase}/service-group`, steps: [...sharedSteps, { key: 'service-group' }] },
+          { key: 'application', path: `${base}/application`, steps: [...vsysSteps, { key: 'application' }] },
+          { key: 'application', path: `${base}/application-group`, steps: [...vsysSteps, { key: 'application-group' }] },
+          { key: 'application', path: `${sharedBase}/application`, steps: [...sharedSteps, { key: 'application' }] },
+          { key: 'application', path: `${sharedBase}/application-group`, steps: [...sharedSteps, { key: 'application-group' }] },
+          { key: 'user', path: `${base}/local-user-database/user`, steps: [...vsysSteps, { key: 'local-user-database' }, { key: 'user' }] },
+          { key: 'user', path: `${base}/local-user-database/user-group`, steps: [...vsysSteps, { key: 'local-user-database' }, { key: 'user-group' }] },
+          { key: 'user', path: `${base}/dynamic-user-group`, steps: [...vsysSteps, { key: 'dynamic-user-group' }] },
+          { key: 'user', path: `${sharedBase}/local-user-database/user`, steps: [...sharedSteps, { key: 'local-user-database' }, { key: 'user' }] },
+          { key: 'user', path: `${sharedBase}/local-user-database/user-group`, steps: [...sharedSteps, { key: 'local-user-database' }, { key: 'user-group' }] },
+          { key: 'user', path: `${sharedBase}/dynamic-user-group`, steps: [...sharedSteps, { key: 'dynamic-user-group' }] },
+          { key: 'hip', path: `${base}/device-object`, steps: [...vsysSteps, { key: 'device-object' }] },
+          { key: 'hip', path: `${base}/profiles/hip-profiles`, steps: [...vsysSteps, { key: 'profiles' }, { key: 'hip-profiles' }] },
+          { key: 'hip', path: `${sharedBase}/device-object`, steps: [...sharedSteps, { key: 'device-object' }] },
+          { key: 'hip', path: `${sharedBase}/profiles/hip-profiles`, steps: [...sharedSteps, { key: 'profiles' }, { key: 'hip-profiles' }] },
+          { key: 'category', path: `${base}/profiles/custom-url-category`, steps: [...vsysSteps, { key: 'profiles' }, { key: 'custom-url-category' }] },
+          { key: 'category', path: `${sharedBase}/profiles/custom-url-category`, steps: [...sharedSteps, { key: 'profiles' }, { key: 'custom-url-category' }] },
+          { key: 'tag', path: `${base}/tag`, steps: [...vsysSteps, { key: 'tag' }] },
+          { key: 'tag', path: `${sharedBase}/tag`, steps: [...sharedSteps, { key: 'tag' }] },
+          { key: 'schedule', path: `${base}/schedule`, steps: [...vsysSteps, { key: 'schedule' }] }
         ]
         const [customResult, defaultResult, logForwardingResult, ...optionResults] = await Promise.all([
           unwrap(window.pa.executeRawApi({ action: 'get', xpath: ruleBase })).catch(emptyIfMissing),
@@ -658,18 +686,11 @@ export function ClassicSecurityPolicyPage(): JSX.Element {
         for (const entry of customEntries) all.push(readRule(entry, false, ++index))
         for (const entry of defaultEntries) all.push(readRule(entry, true, ++index))
         setEntries(all)
-        const nextOptions: Options = { zone: ['any'], address: ['any'], service: ['any', 'application-default'], application: ['any'], tag: [], schedule: [] }
+        const nextOptions: Options = { ...EMPTY_OPTIONS }
         optionSpecs.forEach((spec, optionIndex) => {
-          const tree = parseConfigResponse(optionResults[optionIndex].raw, [
-            { key: 'devices' }, { key: 'entry', name: DEVICE_NAME }, { key: 'vsys' }, { key: 'entry', name: vsysName }, { key: spec.path.split('/').pop() ?? spec.key }
-          ])
+          const tree = parseConfigResponse(optionResults[optionIndex].raw, spec.steps)
           const names = (tree?.children ?? []).filter((child) => child.tag === 'entry' && Boolean(child.attributes.name)).map((child) => child.attributes.name ?? '').sort((left, right) => left.localeCompare(right, undefined, { numeric: true }))
-          if (spec.key === 'zone') nextOptions.zone = [...new Set([...nextOptions.zone, ...names])]
-          else if (spec.key === 'address') nextOptions.address = [...new Set([...nextOptions.address, ...names])]
-          else if (spec.key === 'service') nextOptions.service = [...new Set([...nextOptions.service, ...names])]
-          else if (spec.key === 'application') nextOptions.application = [...new Set([...nextOptions.application, ...names])]
-          else if (spec.key === 'tag') nextOptions.tag = names
-          else if (spec.key === 'schedule') nextOptions.schedule = names
+          nextOptions[spec.key] = [...new Set([...nextOptions[spec.key], ...names])]
         })
         setOptions(nextOptions)
         const logForwardingNode = parseConfigResponse(logForwardingResult.raw, [{ key: 'shared' }, { key: 'log-settings' }, { key: 'profiles' }])
@@ -1268,8 +1289,8 @@ export function ClassicSecurityPolicyPage(): JSX.Element {
             <div className="cwui-form">
               <CwFormRow label={isEnglish ? 'Zone' : '区域'}><CwTagInput value={editor.from} onChange={(from) => updateEditor({ from })} suggestions={options.zone} isEnglish={isEnglish} inputId="cw-sp-source-zone-input" /></CwFormRow>
               <CwFormRow label={isEnglish ? 'Address' : '地址'}><CwTagInput value={editor.source} onChange={(source) => updateEditor({ source })} suggestions={options.address} isEnglish={isEnglish} inputId="cw-sp-source-address-input" /></CwFormRow>
-              <CwFormRow label={isEnglish ? 'User' : '用户'}><CwTagInput value={editor.sourceUser} onChange={(sourceUser) => updateEditor({ sourceUser })} suggestions={['any']} isEnglish={isEnglish} inputId="cw-sp-source-user-input" /></CwFormRow>
-              <CwFormRow label={isEnglish ? 'Device' : '设备'}><CwTagInput value={editor.sourceHip} onChange={(sourceHip) => updateEditor({ sourceHip })} suggestions={['any']} isEnglish={isEnglish} inputId="cw-sp-source-device-input" /></CwFormRow>
+              <CwFormRow label={isEnglish ? 'User' : '用户'}><CwTagInput value={editor.sourceUser} onChange={(sourceUser) => updateEditor({ sourceUser })} suggestions={options.user} isEnglish={isEnglish} inputId="cw-sp-source-user-input" /></CwFormRow>
+              <CwFormRow label={isEnglish ? 'Device' : '设备'}><CwTagInput value={editor.sourceHip} onChange={(sourceHip) => updateEditor({ sourceHip })} suggestions={options.hip} isEnglish={isEnglish} inputId="cw-sp-source-device-input" /></CwFormRow>
               {gtpEnabled ? (
                 <fieldset className="cwui-fieldset">
                   <legend>{isEnglish ? 'GTP' : 'GTP'}</legend>
@@ -1284,7 +1305,7 @@ export function ClassicSecurityPolicyPage(): JSX.Element {
             <div className="cwui-form">
               <CwFormRow label={isEnglish ? 'Zone' : '区域'}><CwTagInput value={editor.to} onChange={(to) => updateEditor({ to })} suggestions={options.zone} isEnglish={isEnglish} inputId="cw-sp-destination-zone-input" /></CwFormRow>
               <CwFormRow label={isEnglish ? 'Address' : '地址'}><CwTagInput value={editor.destination} onChange={(destination) => updateEditor({ destination })} suggestions={options.address} isEnglish={isEnglish} inputId="cw-sp-destination-address-input" /></CwFormRow>
-              <CwFormRow label={isEnglish ? 'Device' : '设备'}><CwTagInput value={editor.destinationHip} onChange={(destinationHip) => updateEditor({ destinationHip })} suggestions={['any']} isEnglish={isEnglish} inputId="cw-sp-destination-device-input" /></CwFormRow>
+              <CwFormRow label={isEnglish ? 'Device' : '设备'}><CwTagInput value={editor.destinationHip} onChange={(destinationHip) => updateEditor({ destinationHip })} suggestions={options.hip} isEnglish={isEnglish} inputId="cw-sp-destination-device-input" /></CwFormRow>
             </div>
           ) : null}
           {dialogTab === 'application' ? (
@@ -1296,7 +1317,7 @@ export function ClassicSecurityPolicyPage(): JSX.Element {
           {dialogTab === 'service' ? (
             <div className="cwui-form">
               <CwFormRow label={isEnglish ? 'Service' : '服务'}><CwTagInput value={editor.service} onChange={(service) => updateEditor({ service })} suggestions={options.service} isEnglish={isEnglish} inputId="cw-sp-service-input" /></CwFormRow>
-              <CwFormRow label={isEnglish ? 'URL Category' : 'URL 类别'}><CwTagInput value={editor.category} onChange={(category) => updateEditor({ category })} suggestions={['any']} isEnglish={isEnglish} inputId="cw-sp-category-input" /></CwFormRow>
+              <CwFormRow label={isEnglish ? 'URL Category' : 'URL 类别'}><CwTagInput value={editor.category} onChange={(category) => updateEditor({ category })} suggestions={options.category} isEnglish={isEnglish} inputId="cw-sp-category-input" /></CwFormRow>
             </div>
           ) : null}
           {dialogTab === 'actions' ? (
