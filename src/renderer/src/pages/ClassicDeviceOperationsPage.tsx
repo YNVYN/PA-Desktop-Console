@@ -1,6 +1,6 @@
 import type { JSX } from 'react'
 import { useState } from 'react'
-import { ArrowRight, Download, RotateCcw, Save, Upload } from 'lucide-react'
+import { ArrowRight, Download, Power, RotateCcw, Save, Upload } from 'lucide-react'
 import { useApp } from '../lib/app-context'
 import { messageOf, unwrap } from '../lib/api'
 import { downloadTextFile } from '../lib/format'
@@ -13,6 +13,7 @@ export function ClassicDeviceOperationsPage(): JSX.Element {
   const isEnglish = language === 'en'
   const [reverting, setReverting] = useState(false)
   const [revertingLastSaved, setRevertingLastSaved] = useState(false)
+  const [deviceOperation, setDeviceOperation] = useState<'reboot' | 'shutdown' | null>(null)
   const [saving, setSaving] = useState(false)
   const [exporting, setExporting] = useState<'candidate' | 'running' | null>(null)
   const [namedDialogOpen, setNamedDialogOpen] = useState(false)
@@ -139,6 +140,37 @@ export function ClassicDeviceOperationsPage(): JSX.Element {
     }
   }
 
+  const runDeviceOperation = async (kind: 'reboot' | 'shutdown'): Promise<void> => {
+    if (offline || deviceOperation) return
+    const reboot = kind === 'reboot'
+    const ok = await confirm({
+      title: reboot ? (isEnglish ? 'Reboot Device' : '重启设备') : (isEnglish ? 'Shutdown Device' : '关闭设备'),
+      message: reboot
+        ? (isEnglish ? 'Reboot the firewall now?' : '确定立即重启防火墙吗？')
+        : (isEnglish ? 'Shut down the firewall now?' : '确定立即关闭防火墙吗？'),
+      details: reboot
+        ? (isEnglish ? ['Active sessions and management access will be interrupted.', 'The device will restart after shutdown completes.'] : ['活动会话和管理访问将中断。', '关机完成后设备将重新启动。'])
+        : (isEnglish ? ['All traffic and management access will stop until the device is powered on again.', 'This operation cannot be undone from the console.'] : ['所有流量和管理访问将停止，直到设备重新上电。', '此操作无法从控制台撤销。']),
+      confirmLabel: reboot ? (isEnglish ? 'Reboot' : '重启') : (isEnglish ? 'Shutdown' : '关闭'),
+      danger: true
+    })
+    if (!ok) return
+    setDeviceOperation(kind)
+    try {
+      await unwrap(window.pa.executeRawApi({
+        action: 'op',
+        command: reboot ? '<request><restart><system/></restart></request>' : '<request><shutdown><system/></shutdown></request>'
+      }))
+      notify(reboot
+        ? (isEnglish ? 'Reboot request accepted. The device is restarting.' : '重启请求已接受，设备正在重启。')
+        : (isEnglish ? 'Shutdown request accepted. The device is shutting down.' : '关机请求已接受，设备正在关机。'), 'success')
+    } catch (operationError) {
+      notify(`${reboot ? (isEnglish ? 'Reboot failed: ' : '重启失败：') : (isEnglish ? 'Shutdown failed: ' : '关机失败：')}${messageOf(operationError)}`, 'error')
+    } finally {
+      setDeviceOperation(null)
+    }
+  }
+
   const revertToLastSaved = async (): Promise<void> => {
     if (offline || revertingLastSaved) return
     const ok = await confirm({
@@ -222,6 +254,22 @@ export function ClassicDeviceOperationsPage(): JSX.Element {
           {isEnglish
             ? `${pendingEdits.length} local pending edit(s). Revert discards candidate configuration changes; it does not change the running configuration.`
             : `本地待处理编辑 ${pendingEdits.length} 条。回退会丢弃候选配置更改，不会修改运行配置。`}
+        </div>
+      </fieldset>
+      <fieldset className="cwui-fieldset">
+        <legend>{isEnglish ? 'Device Operations' : '设备操作'}</legend>
+        <div className="cwui-operations-actions">
+          <button type="button" className="cwui-btn" onClick={() => void runDeviceOperation('reboot')} disabled={offline || deviceOperation !== null}>
+            <RotateCcw size={14} />
+            {isEnglish ? 'Reboot Device' : '重启设备'}
+          </button>
+          <button type="button" className="cwui-btn" onClick={() => void runDeviceOperation('shutdown')} disabled={offline || deviceOperation !== null}>
+            <Power size={14} />
+            {isEnglish ? 'Shutdown Device' : '关闭设备'}
+          </button>
+        </div>
+        <div className="cwui-acl-help">
+          {isEnglish ? 'These actions affect the entire device. They require explicit confirmation and are not part of config commit.' : '这些操作会影响整个设备；需要显式确认，且不属于配置提交。'}
         </div>
       </fieldset>
       <fieldset className="cwui-fieldset">
