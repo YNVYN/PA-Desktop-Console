@@ -158,7 +158,12 @@ export function ClassicDeviceSetupPage(): JSX.Element {
   const [managementExpanded, setManagementExpanded] = useState(true)
   useEffect(() => {
     if (intent?.name !== 'snmp-setup') return
-    const index = scopes.filter((scope) => scope.groupKey === 'management').findIndex((scope) => scope.schema.endsWith('snmp-setting'))
+    const managementScopes = scopes.filter((scope) => scope.groupKey === 'management')
+    const target = managementScopes.find((scope) => scope.schema.endsWith('snmp-setting'))
+    if (!target) return
+    const portletKey = target.portletKey ?? target.schema
+    const portletKeys = [...new Set(managementScopes.map((scope) => scope.portletKey ?? scope.schema))]
+    const index = portletKeys.indexOf(portletKey)
     if (index < 0) return
     setSelectedGroup('management')
     setManagementExpanded(false)
@@ -188,6 +193,9 @@ export function ClassicDeviceSetupPage(): JSX.Element {
     }
     return [...portlets.values()]
   }, [visibleScopes])
+  const activePortlet = isManagement && !isAllManagement
+    ? managementPortlets[Math.min(selected, Math.max(managementPortlets.length - 1, 0))]
+    : null
   const isInterfaces = activeGroup?.key === 'interfaces'
   const isOperations = activeGroup?.key === 'operations'
   if (!page || (!active && !isInterfaces && !isOperations)) {
@@ -244,16 +252,16 @@ export function ClassicDeviceSetupPage(): JSX.Element {
       ) : null}
       {!isAllManagement && visibleScopes.length > 1 && activeGroup?.key === 'management' ? (
         <div className="cwui-setup-portal" role="tablist" aria-label={isEnglish ? 'Management sections' : '管理分区'}>
-          {visibleScopes.map((scope, index) => (
+          {managementPortlets.map((portlet, index) => (
             <button
-              key={scope.schema}
+              key={portlet.key}
               type="button"
               role="tab"
               aria-selected={selected === index}
               className={`cwui-setup-card ${selected === index ? 'is-active' : ''}`}
               onClick={() => setSelected(index)}
             >
-              <span className="cwui-setup-card-title">{scope.displayLabel}</span>
+              <span className="cwui-setup-card-title">{portlet.label}</span>
               <span className="cwui-setup-card-action"><Pencil size={11} aria-hidden="true" />{isEnglish ? 'Edit' : '编辑'}</span>
             </button>
           ))}
@@ -269,8 +277,28 @@ export function ClassicDeviceSetupPage(): JSX.Element {
         <ClassicInterfacesPage />
       ) : isOperations ? (
         <ClassicDeviceOperationsPage />
-      ) : !isAllManagement && active?.custom === 'device-certificate' ? (
-        <ClassicDeviceCertificatePanel key={`${page.id}:${active.portletKey}`} />
+      ) : !isAllManagement && activePortlet ? (
+        <>
+          {activePortlet.scopes.map((scope) => (
+            scope.custom === 'device-certificate' ? (
+              <ClassicDeviceCertificatePanel key={`${page.id}:${scope.portletKey}:compact`} />
+            ) : (
+              <WebUiScopeEditor
+                key={`${page.id}:${scope.schema}:compact`}
+                pageId={`${page.id}:${scope.schema}:compact`}
+                scopeLabel={scope.displayLabel}
+                steps={scope.steps}
+                excludeRootChildren={scope.excludeRootChildren}
+                includeRootChildren={scope.includeRootChildren}
+                showRootLeaves={scope.showRootLeaves}
+                checkboxBooleans={scope.checkboxBooleans}
+                hideRootTitle
+                inlineRootLabels={scope.inlineRootLabels}
+                classic
+              />
+            )
+          ))}
+        </>
       ) : !isAllManagement && active ? (
         <WebUiScopeEditor
           key={`${page.id}:${active.schema}`}
