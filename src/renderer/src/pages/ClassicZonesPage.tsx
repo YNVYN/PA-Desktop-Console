@@ -11,6 +11,7 @@ import {
 } from '../lib/configSchema'
 import { useApp } from '../lib/app-context'
 import { useSharedLogForwardingProfiles } from '../lib/logForwardingProfiles'
+import { useZoneProtectionProfiles } from '../lib/zoneProtectionProfiles'
 import { messageOf, unwrap } from '../lib/api'
 import {
   ZONE_TYPES,
@@ -188,6 +189,7 @@ function ListEditor({ id, label, values, onChange, isEnglish, help }: {
 export function ClassicZonesPage(): JSX.Element {
   const { offline, language, notify, confirm, session } = useApp()
   const logForwardingProfiles = useSharedLogForwardingProfiles()
+  const zoneProtectionProfiles = useZoneProtectionProfiles()
   const isEnglish = language === 'en'
   const vsysName = (session.vsys ?? '').trim() || 'vsys1'
   const steps: PathStep[] = useMemo(
@@ -529,7 +531,12 @@ export function ClassicZonesPage(): JSX.Element {
                 <fieldset className="cwui-fieldset">
                   <legend>{isEnglish ? 'Zone Protection' : '区域保护'}</legend>
                   <CwFormRow label={isEnglish ? 'Zone Protection Profile' : '区域保护配置'}>
-                    <input id="cw-zone-protection-profile" className="cwui-input" value={editor.zoneProtectionProfile} spellCheck={false} onChange={(event) => updateEditor({ zoneProtectionProfile: event.target.value })} />
+                    <select id="cw-zone-protection-profile" className="cwui-select" value={editor.zoneProtectionProfile} onChange={(event) => updateEditor({ zoneProtectionProfile: event.target.value })}>
+                      <option value="">{isEnglish ? 'None' : '无'}</option>
+                      {[...new Set([...(editor.zoneProtectionProfile ? [editor.zoneProtectionProfile] : []), ...zoneProtectionProfiles])]
+                        .sort((left, right) => left.localeCompare(right, undefined, { numeric: true }))
+                        .map((name) => <option key={name} value={name}>{name}</option>)}
+                    </select>
                   </CwFormRow>
                   <CwFormRow label="">
                     <label className="cwui-check"><input id="cw-zone-packet-buffer" type="checkbox" checked={editor.packetBufferProtection} onChange={(event) => updateEditor({ packetBufferProtection: event.target.checked })} /><span>{isEnglish ? 'Enable Packet Buffer Protection' : '启用数据包缓冲保护'}</span></label>
