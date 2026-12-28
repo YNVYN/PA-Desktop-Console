@@ -1242,7 +1242,7 @@ export function ClassicSecurityPolicyPage(): JSX.Element {
           <button type="button" className="cwui-btn" onClick={() => clearPolicyUsageFilter()}>{isEnglish ? 'Clear' : '清除'}</button>
         </div>
       ) : null}
-      <CwGrid groups={groups} rows={rows} rowKey={(row) => row.key} selectedKeys={selectedKeys} onSelectKeys={setSelectedKeys} loading={loading} isEnglish={isEnglish} showCheckboxes={false} canSelect={(row) => !row.isDefault} rowClassName={(row) => [row.isDefault ? 'is-default-rule' : '', highlightUnused && unusedRuleNames.has(row.name) ? 'is-unused-rule' : ''].filter(Boolean).join(' ')} groupBy={viewMode === 'default' ? undefined : (row) => viewMode === 'tags' ? (row.tags[0] ?? 'none') : (row.groupTag || 'none')} />
+      <CwGrid groups={groups} rows={rows} rowKey={(row) => row.key} selectedKeys={selectedKeys} onSelectKeys={setSelectedKeys} loading={loading} isEnglish={isEnglish} canSelect={(row) => !row.isDefault} rowClassName={(row) => [row.isDefault ? 'is-default-rule' : '', highlightUnused && unusedRuleNames.has(row.name) ? 'is-unused-rule' : ''].filter(Boolean).join(' ')} groupBy={viewMode === 'default' ? undefined : (row) => viewMode === 'tags' ? (row.tags[0] ?? 'none') : (row.groupTag || 'none')} />
       <CwActionBar actions={actions} />
       {editor ? (
         <CwDialog

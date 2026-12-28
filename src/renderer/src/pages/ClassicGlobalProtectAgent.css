@@ -1,0 +1,252 @@
+/* Detail-level alignment for GlobalProtect Portal/Gateway Agent configuration. */
+
+.cwui-agent-panel {
+  margin: 0;
+}
+
+.cwui-agent-config-grid .cwui-grid-scroll,
+.cwui-agent-rootca-grid .cwui-grid-scroll {
+  overflow: auto;
+}
+
+.cwui-agent-config-grid .cwui-grid-scroll {
+  min-height: 180px;
+  max-height: 220px;
+}
+
+.cwui-agent-rootca-grid .cwui-grid-scroll {
+  min-height: 118px;
+  max-height: 150px;
+}
+
+.cwui-agent-config-grid .cwui-grid-empty {
+  height: 170px !important;
+}
+
+.cwui-agent-rootca-grid .cwui-grid-empty {
+  height: 94px !important;
+}
+
+.cwui-agent-config-grid .cwui-grid-wrap,
+.cwui-agent-rootca-grid .cwui-grid-wrap {
+  flex: 0 0 auto;
+}
+
+.cwui-agent-config-grid .cwui-grid,
+.cwui-agent-rootca-grid .cwui-grid {
+  min-width: 0;
+}
+
+.cwui-agent-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  min-height: 26px;
+  padding: 3px 4px;
+  border-top: 0;
+  background: #f5f6f7;
+}
+
+.cwui-agent-toolbar + .cwui-agent-toolbar {
+  border-top: 0;
+}
+
+.cwui-agent-toolbar .cwui-agent-tbtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 21px;
+  padding: 0 6px;
+  border: 0;
+  border-radius: 2px;
+  background: transparent;
+  color: #3f4b54;
+  font: 400 11px/20px Lato, "Segoe UI", "Microsoft YaHei", Arial, sans-serif;
+  cursor: pointer;
+}
+
+.cwui-agent-toolbar .cwui-agent-tbtn:hover:not(:disabled) {
+  background: #e1e8ee;
+}
+
+.cwui-agent-toolbar .cwui-agent-tbtn:disabled {
+  color: #a7afb6;
+  cursor: default;
+}
+
+.cwui-agent-toolbar .cwui-agent-tbtn svg {
+  color: #0f7fb5;
+  flex: 0 0 auto;
+}
+
+.cwui-agent-toolbar .cwui-agent-tbtn:disabled svg {
+  color: #b7bec4;
+}
+
+.cwui-agent-lower {
+  display: flex;
+  align-items: flex-start;
+  gap: 16px;
+  margin-top: 8px;
+}
+
+.cwui-agent-rootca {
+  flex: 0 0 350px;
+  min-width: 0;
+}
+
+.cwui-agent-rootca .cwui-auth-grid-wrap {
+  max-height: none;
+}
+
+.cwui-agent-override {
+  flex: 1;
+  min-width: 0;
+  padding-top: 6px;
+}
+
+.cwui-gpportal-dialog .cwui-agent-override .cwui-form-label {
+  flex: 0 0 166px;
+  width: 166px;
+  white-space: normal;
+  line-height: 14px;
+}
+
+.cwui-agent-override .cwui-form-row {
+  margin-bottom: 2px;
+}
+
+.cwui-agent-check-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 4px 18px;
+  padding-top: 2px;
+}
+
+.cwui-agent-help {
+  margin: 2px 0 4px;
+  color: #7a858e;
+  font-size: 10.5px;
+  line-height: 14px;
+}
+
+/* Detail dialog ("Configs") */
+
+.cwui-agent-detail.cwui-dialog {
+  max-height: calc(100vh - 100px);
+}
+
+.cwui-agent-detail .cwui-dialog-body {
+  min-height: 0;
+}
+
+.cwui-agent-detail .cwui-dialog-tabs {
+  margin-bottom: 8px;
+}
+
+.cwui-agent-detail-body {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding-bottom: 4px;
+}
+
+.cwui-agent-detail .cwui-form-label,
+.cwui-agent-detail .cwui-fieldset .cwui-form-label {
+  flex: 0 0 178px;
+  width: 178px;
+  white-space: normal;
+  line-height: 14px;
+}
+
+.cwui-agent-detail .cwui-fieldset {
+  margin: 4px 0;
+}
+
+.cwui-agent-detail .gpcfg-editor {
+  margin-top: 6px;
+}
+
+.cwui-agent-detail .cwui-combo-pair {
+  align-items: flex-start;
+}
+
+.cwui-agent-detail .cwui-combo-pair .cwui-select {
+  flex: 0 0 140px;
+}
+
+/* Gateway list editor used inside the detail tabs. */
+
+.gpcc-gateway-editor {
+  margin: 4px 0 6px;
+  border: 1px solid #d5d9dd;
+  background: #fff;
+}
+
+.gpcc-subhead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 26px;
+  padding: 3px 6px;
+  background: #f0f2f4;
+  border-bottom: 1px solid #d5d9dd;
+  font-size: 11px;
+}
+
+.gpcc-subhead .gpcc-add {
+  height: 21px;
+  padding: 0 6px;
+  font-size: 10.5px;
+}
+
+.gpcc-gateway-table {
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: fixed;
+  font-size: 11px;
+}
+
+.gpcc-gateway-table th {
+  height: 25px;
+  padding: 3px 4px;
+  border-right: 1px solid #d5d9dd;
+  border-bottom: 1px solid #c8cdd2;
+  background: #ededee;
+  color: #32393f;
+  font-size: 9.5px;
+  font-weight: 600;
+  text-align: left;
+  text-transform: uppercase;
+}
+
+.gpcc-gateway-table td {
+  padding: 3px 4px;
+  border-bottom: 1px solid #e6eaed;
+  vertical-align: middle;
+}
+
+.gpcc-gateway-table th:last-child,
+.gpcc-gateway-table td:last-child {
+  width: 58px;
+  border-right: 0;
+}
+
+.gpcc-gateway-table .cwui-input,
+.gpcc-gateway-table .cwui-select {
+  height: 20px;
+  font-size: 11px;
+}
+
+.gpcc-gateway-table .cwui-btn {
+  height: 20px;
+  padding: 0 6px;
+  font-size: 10px;
+}
+
+.gpcc-empty {
+  height: 34px;
+  color: #8a9299;
+  text-align: center;
+}

@@ -12,6 +12,11 @@
 - Device > Dynamic Updates now presents the WebUI-style grouped content grid with Check Now, Upload and Install From File actions; Update Schedule opens from each group.
 - Wide classic tables such as the GlobalProtect Agent client-configuration grid now preserve a readable minimum width and scroll horizontally instead of squeezing columns.
 - Classic Virtual Routers list now matches the WebUI columns (interfaces, configuration, RIP/OSPF/OSPFv3/BGP/Multicast, runtime stats) and action bar; removed the stray toolbar refresh button.
+- Classic schema-backed forms now flow as a single column instead of squeezing four field columns into one row; Device Setup Management defaults to the compact two-column card view.
+- Classic Interfaces edit now uses the WebUI tab structure (Config, IPv4, IPv6, SD-WAN, Advanced) and exposes Netflow, Link State, interface management profile, LLDP, TCP MSS and SD-WAN link fields.
+- Classic GlobalProtect portal Agent tab now uses the WebUI Configs / Trusted Root CA grids, Accept/Delete/Clone/Move toolbar, override-key confirmation, and a six-tab Configs detail dialog; gateway Agent keeps the seven WebUI sub-tabs.
+- Classic Certificates now reads predefined device certificates, has Device Certificates / Default Trusted Certificate Authorities tabs, WebUI columns and actions, certificate details, and Generate/Import/Revoke/Renew detail flows.
+- Classic Security Policy list restores the WebUI selection checkbox column while keeping default rules non-selectable.
 
 ## [0.0.9] - 2026-12-27
 

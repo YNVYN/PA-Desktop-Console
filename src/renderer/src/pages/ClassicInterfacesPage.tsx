@@ -104,7 +104,7 @@ type InterfaceRow = {
   unused: boolean
 }
 type CreateState = { kind: KindId; number: string; mode: string }
-type IfaceTab = 'config' | 'advanced'
+type IfaceTab = 'config' | 'ipv4' | 'ipv6' | 'sdwan' | 'advanced'
 
 function interfaceBranch(entry: XmlElement, def: KindDef, mode: string): XmlElement | null {
   if (!def.supportsMode) return entry
@@ -627,7 +627,7 @@ export function ClassicInterfacesPage(): JSX.Element {
     : []
   const editorVrOptions = virtualRouters.slice().sort((left, right) => left.name.localeCompare(right.name, undefined, { numeric: true }))
   const createDef = creating ? KIND_BY_ID[creating.kind] : null
-  const dialogTitle = editor ? (isEnglish ? `${kindLabel(editor.kind)} Interface` : `${kindLabel(editor.kind)} 接口`) : ''
+  const dialogTitle = editor ? (isEnglish ? `${kindLabel(editor.kind)} Interface` : `${kindLabel(editor.kind)}接口`) : ''
 
   return (
     <div className="cwui-page cwui-iface-page">
@@ -683,6 +683,15 @@ export function ClassicInterfacesPage(): JSX.Element {
         >
           <div className="cwui-dialog-tabs" role="tablist">
             <button type="button" role="tab" aria-selected={dialogTab === 'config'} className={`cwui-dialog-tab ${dialogTab === 'config' ? 'is-active' : ''}`} onClick={() => setDialogTab('config')}>{isEnglish ? 'Config' : '配置'}</button>
+            {allowsIps ? (
+              <>
+                <button type="button" role="tab" aria-selected={dialogTab === 'ipv4'} className={`cwui-dialog-tab ${dialogTab === 'ipv4' ? 'is-active' : ''}`} onClick={() => setDialogTab('ipv4')}>IPv4</button>
+                <button type="button" role="tab" aria-selected={dialogTab === 'ipv6'} className={`cwui-dialog-tab ${dialogTab === 'ipv6' ? 'is-active' : ''}`} onClick={() => setDialogTab('ipv6')}>IPv6</button>
+              </>
+            ) : null}
+            {allowsIps || editor.kind === 'sdwan' ? (
+              <button type="button" role="tab" aria-selected={dialogTab === 'sdwan'} className={`cwui-dialog-tab ${dialogTab === 'sdwan' ? 'is-active' : ''}`} onClick={() => setDialogTab('sdwan')}>SD-WAN</button>
+            ) : null}
             <button type="button" role="tab" aria-selected={dialogTab === 'advanced'} className={`cwui-dialog-tab ${dialogTab === 'advanced' ? 'is-active' : ''}`} onClick={() => setDialogTab('advanced')}>{isEnglish ? 'Advanced' : '高级'}</button>
           </div>
           {dialogTab === 'config' ? (
@@ -700,17 +709,13 @@ export function ClassicInterfacesPage(): JSX.Element {
                   </select>
                 </CwFormRow>
               ) : null}
-              {editorDef.supportsMode ? <div className="cwui-form-note">{isEnglish ? 'Interface mode cannot be changed here after creation.' : '接口模式创建后不可在此修改。'}</div> : null}
-              {editorZoneKind ? (
-                <CwFormRow label={isEnglish ? 'Security Zone' : '安全域'}>
-                  <select id="cw-iface-zone" className="cwui-select" value={editor.zone ?? ''} onChange={(event) => updateEditor({ zone: event.target.value })}>
-                    <option value="">{isEnglish ? 'Unassigned' : '未分配'}</option>
-                    {editor.zone && !editorZoneOptions.some((zone) => zone.name === editor.zone) ? <option value={editor.zone}>{editor.zone}</option> : null}
-                    {editorZoneOptions.map((zone) => <option key={zone.name} value={zone.name}>{zone.name} ({zone.type === 'virtual-wire' ? (isEnglish ? 'Virtual Wire' : '虚拟线') : zone.type})</option>)}
-                  </select>
+              {editor.kind !== 'sdwan' ? (
+                <CwFormRow label={isEnglish ? 'Netflow Profile' : 'Netflow 配置文件'}>
+                  <input id="cw-iface-netflow" className="cwui-input" value={editor.netflowProfile ?? ''} maxLength={63} spellCheck={false} onChange={(event) => updateEditor({ netflowProfile: event.target.value })} />
                 </CwFormRow>
               ) : null}
-              {editorZoneKind && editorZoneOptions.length === 0 ? <div className="cwui-form-note">{isEnglish ? 'No matching security zones exist yet. Create one in Network > Zones first.' : '尚无匹配类型的安全域；请先在「网络 > 安全域」中创建。'}</div> : null}
+              {editorDef.supportsMode ? <div className="cwui-form-note">{isEnglish ? 'Interface mode cannot be changed here after creation.' : '接口模式创建后不可在此修改。'}</div> : null}
+              <div className="cwui-section-title">{isEnglish ? 'Assign Interface To' : '分配接口到'}</div>
               {editorAllowsVr ? (
                 <CwFormRow label={isEnglish ? 'Virtual Router' : '虚拟路由器'}>
                   <select id="cw-iface-vr" className="cwui-select" value={editor.virtualRouter ?? ''} onChange={(event) => updateEditor({ virtualRouter: event.target.value })}>
@@ -721,13 +726,22 @@ export function ClassicInterfacesPage(): JSX.Element {
                 </CwFormRow>
               ) : null}
               {editorAllowsVr && editorVrOptions.length === 0 ? <div className="cwui-form-note">{isEnglish ? 'No virtual routers exist yet. Create one in Network > Virtual Routers first.' : '尚无虚拟路由器；请先在「网络 > 虚拟路由器」中创建。'}</div> : null}
-              {formError ? <div className="cwui-form-error">{formError}</div> : null}
+              {editorZoneKind ? (
+                <CwFormRow label={isEnglish ? 'Security Zone' : '安全域'}>
+                  <select id="cw-iface-zone" className="cwui-select" value={editor.zone ?? ''} onChange={(event) => updateEditor({ zone: event.target.value })}>
+                    <option value="">{isEnglish ? 'Unassigned' : '未分配'}</option>
+                    {editor.zone && !editorZoneOptions.some((zone) => zone.name === editor.zone) ? <option value={editor.zone}>{editor.zone}</option> : null}
+                    {editorZoneOptions.map((zone) => <option key={zone.name} value={zone.name}>{zone.name} ({zone.type === 'virtual-wire' ? (isEnglish ? 'Virtual Wire' : '虚拟线') : zone.type})</option>)}
+                  </select>
+                </CwFormRow>
+              ) : null}
+              {editorZoneKind && editorZoneOptions.length === 0 ? <div className="cwui-form-note">{isEnglish ? 'No matching security zones exist yet. Create one in Network > Zones first.' : '尚无匹配类型的安全域；请先在「网络 > 安全域」中创建。'}</div> : null}
             </div>
           ) : null}
-          {dialogTab === 'advanced' ? (
+          {dialogTab === 'ipv4' ? (
             <div className="cwui-form">
               {!allowsIps ? (
-                <div className="cwui-form-note">{isEnglish ? 'IPv4/IPv6 addresses are only available in Layer3 mode or on logical interfaces.' : '仅 Layer3 模式或逻辑接口支持配置 IPv4/IPv6 地址。'}</div>
+                <div className="cwui-form-note">{isEnglish ? 'IPv4 addresses are only available in Layer3 mode or on logical interfaces.' : '仅 Layer3 模式或逻辑接口支持配置 IPv4 地址。'}</div>
               ) : (
                 <>
                   <div className="cwui-section-title">{isEnglish ? 'IPv4 Configuration' : 'IPv4 配置'}</div>
@@ -801,57 +815,152 @@ export function ClassicInterfacesPage(): JSX.Element {
                       <button type="button" className="cwui-btn" id="cw-iface-add-ip" onClick={() => updateEditor({ ipEntries: [...editor.ipEntries, emptyElement('entry', { name: '' })] })}><CirclePlus size={12} />{isEnglish ? 'Add IPv4 Address' : '添加 IPv4 地址'}</button>
                     </>
                   )}
+                </>
+              )}
+            </div>
+          ) : null}
+          {dialogTab === 'ipv6' ? (
+            <div className="cwui-form">
+              {!allowsIps ? (
+                <div className="cwui-form-note">{isEnglish ? 'IPv6 addresses are only available in Layer3 mode or on logical interfaces.' : '仅 Layer3 模式或逻辑接口支持配置 IPv6 地址。'}</div>
+              ) : editor.ipv6Mode === 'pppoe' || editor.ipv6Mode === 'inherited' ? (
+                <div className="cwui-form-note">{editor.ipv6Mode === 'pppoe' ? (isEnglish ? 'IPv6 uses PPPoEv6. The existing configuration is preserved and is not edited here.' : '当前 IPv6 使用 PPPoEv6 模式；保留现有配置，暂不在此编辑。') : (isEnglish ? 'IPv6 is inherited. The existing configuration is preserved and is not edited here.' : '当前 IPv6 使用继承模式；保留现有配置，暂不在此编辑。')}</div>
+              ) : (
+                <>
+                  <div className="cwui-section-title">{isEnglish ? 'IPv6 Configuration' : 'IPv6 配置'}</div>
+                  <CwFormRow label={isEnglish ? 'IPv6 Mode' : 'IPv6 模式'}>
+                    <select id="cw-iface-ipv6-mode" className="cwui-select" value={editor.ipv6Mode ?? 'disabled'} onChange={(event) => updateEditor({ ipv6Mode: event.target.value as Ipv6Mode })}>
+                      <option value="disabled">{isEnglish ? 'Disabled' : '停用'}</option>
+                      <option value="static">{isEnglish ? 'Static IPv6' : '静态 IPv6'}</option>
+                      <option value="dhcp">{isEnglish ? 'DHCPv6 Client' : 'DHCPv6 客户端'}</option>
+                    </select>
+                  </CwFormRow>
+                  {editor.ipv6Mode === 'static' ? (
+                    <>
+                      <div className="cwui-auth-grid-wrap">
+                        <table className="cwui-auth-grid cwui-iface-ip-grid">
+                          <thead><tr><th>{isEnglish ? 'IPV6 ADDRESS / ADDRESS OBJECT' : 'IPv6 地址 / 地址对象'}</th><th /></tr></thead>
+                          <tbody>
+                            {(editor.ipv6Entries ?? []).length === 0 ? <tr><td colSpan={2} className="cwui-auth-empty" /></tr> : (editor.ipv6Entries ?? []).map((item, index) => (
+                              <tr key={`v6-${index}`}>
+                                <td><input className="cwui-input" value={item.attributes.name ?? ''} aria-label={isEnglish ? `IPv6 address ${index + 1}` : `IPv6 地址 ${index + 1}`} placeholder="2001:db8::1/64" spellCheck={false} onChange={(event) => { const next = (editor.ipv6Entries ?? []).map((ip, ipIndex) => ipIndex === index ? { ...ip, attributes: { ...ip.attributes, name: event.target.value } } : ip); updateEditor({ ipv6Entries: next }) }} /></td>
+                                <td><button type="button" className="cwui-icon-btn" title={isEnglish ? 'Remove' : '移除'} onClick={() => updateEditor({ ipv6Entries: (editor.ipv6Entries ?? []).filter((_, ipIndex) => ipIndex !== index) })}><Trash2 size={13} /></button></td>
+                              </tr>
+                            ))}
+                          </tbody>
+                        </table>
+                      </div>
+                      <button type="button" className="cwui-btn" id="cw-iface-add-ipv6" onClick={() => updateEditor({ ipv6Entries: [...(editor.ipv6Entries ?? []), emptyElement('entry', { name: '' })] })}><CirclePlus size={12} />{isEnglish ? 'Add IPv6 Address' : '添加 IPv6 地址'}</button>
+                    </>
+                  ) : null}
+                  {editor.ipv6Mode === 'dhcp' ? (
+                    <>
+                      <CwFormRow label={isEnglish ? 'Accept Router Advertised Route' : '接受路由器通告路由'}>
+                        <label className="cwui-check"><input type="checkbox" checked={editor.ipv6DhcpAcceptRaRoute ?? true} onChange={(event) => updateEditor({ ipv6DhcpAcceptRaRoute: event.target.checked })} /><span>{isEnglish ? 'Accept RA Route' : '接受 RA 路由'}</span></label>
+                      </CwFormRow>
+                      <CwFormRow label={isEnglish ? 'Default Route Metric' : '默认路由度量'}>
+                        <input id="cw-iface-ipv6-metric" className="cwui-input" value={editor.ipv6DhcpDefaultRouteMetric ?? '10'} inputMode="numeric" placeholder="10" onChange={(event) => updateEditor({ ipv6DhcpDefaultRouteMetric: event.target.value.replace(/[^\d]/g, '') })} />
+                      </CwFormRow>
+                    </>
+                  ) : null}
+                </>
+              )}
+            </div>
+          ) : null}
+          {dialogTab === 'sdwan' ? (
+            <div className="cwui-form">
+              {editor.kind === 'sdwan' ? (
+                <>
+                  <CwFormRow label={isEnglish ? 'Protocol' : '协议'}>
+                    <select id="cw-iface-sdwan-protocol" className="cwui-select" value={editor.sdwanProtocol ?? 'none'} onChange={(event) => updateEditor({ sdwanProtocol: event.target.value as EditorState['sdwanProtocol'] })}>
+                      <option value="none">{isEnglish ? 'None' : '无'}</option>
+                      <option value="ipv4">IPv4</option>
+                      <option value="ipv6">IPv6</option>
+                    </select>
+                  </CwFormRow>
+                  <CwFormRow label={isEnglish ? 'Interfaces' : '接口'}>
+                    <input id="cw-iface-sdwan-members" className="cwui-input" value={(editor.sdwanInterfaces ?? []).join(', ')} spellCheck={false} placeholder="ethernet1/1, ethernet1/2" onChange={(event) => updateEditor({ sdwanInterfaces: event.target.value.split(/[,\n]/).map((item) => item.trim()).filter(Boolean) })} />
+                  </CwFormRow>
+                  <CwFormRow label={isEnglish ? 'Link Tag' : '链路标记'}>
+                    <input id="cw-iface-sdwan-link-tag" className="cwui-input" value={editor.sdwanLinkTag ?? ''} maxLength={127} spellCheck={false} onChange={(event) => updateEditor({ sdwanLinkTag: event.target.value })} />
+                  </CwFormRow>
+                  <CwFormRow label={isEnglish ? 'Cluster Name' : '集群名称'}>
+                    <input id="cw-iface-sdwan-cluster" className="cwui-input" value={editor.sdwanClusterName ?? ''} maxLength={64} spellCheck={false} onChange={(event) => updateEditor({ sdwanClusterName: event.target.value })} />
+                  </CwFormRow>
+                </>
+              ) : allowsIps && (editor.kind === 'ethernet' || editor.kind === 'aggregate-ethernet') ? (
+                <>
+                  <CwFormRow label={isEnglish ? 'SD-WAN Link Settings' : 'SD-WAN 链路设置'}>
+                    <label className="cwui-check"><input id="cw-iface-sdwan-link-enable" type="checkbox" checked={editor.sdwanLinkEnabled ?? false} onChange={(event) => updateEditor({ sdwanLinkEnabled: event.target.checked })} /><span>{isEnglish ? 'Enable SD-WAN' : '启用 SD-WAN'}</span></label>
+                    <label className="cwui-check"><input id="cw-iface-sdwan-link-ipv6" type="checkbox" checked={editor.sdwanLinkIpv6 ?? false} onChange={(event) => updateEditor({ sdwanLinkIpv6: event.target.checked })} /><span>IPv6</span></label>
+                  </CwFormRow>
+                  <CwFormRow label={isEnglish ? 'SD-WAN Interface Profile' : 'SD-WAN 接口配置文件'}>
+                    <input id="cw-iface-sdwan-link-profile" className="cwui-input" value={editor.sdwanLinkProfile ?? ''} maxLength={31} spellCheck={false} onChange={(event) => updateEditor({ sdwanLinkProfile: event.target.value })} />
+                  </CwFormRow>
+                  <div className="cwui-form-note">{isEnglish ? 'SD-WAN link settings apply to Layer3 Ethernet and aggregate interfaces.' : 'SD-WAN 链路设置适用于 Layer3 以太网和聚合接口。'}</div>
+                </>
+              ) : (
+                <div className="cwui-form-note">{isEnglish ? 'SD-WAN settings are not available for this interface type.' : '当前接口类型不提供 SD-WAN 设置。'}</div>
+              )}
+            </div>
+          ) : null}
+          {dialogTab === 'advanced' ? (
+            <div className="cwui-form">
+              {allowsIps ? (
+                <>
                   <CwFormRow label="MTU">
                     <input id="cw-iface-mtu" className="cwui-input" value={editor.mtu} inputMode="numeric" placeholder="1500" onChange={(event) => updateEditor({ mtu: event.target.value.replace(/[^\d]/g, '') })} />
                   </CwFormRow>
                   <div className="cwui-form-note">{isEnglish ? 'Optional, 576–9216.' : '可选，576–9216。'}</div>
-                  <div className="cwui-section-title">{isEnglish ? 'IPv6 Configuration' : 'IPv6 配置'}</div>
-                  {editor.ipv6Mode === 'pppoe' || editor.ipv6Mode === 'inherited' ? (
-                    <div className="cwui-form-note">{editor.ipv6Mode === 'pppoe' ? (isEnglish ? 'IPv6 uses PPPoEv6. The existing configuration is preserved and is not edited here.' : '当前 IPv6 使用 PPPoEv6 模式；保留现有配置，暂不在此编辑。') : (isEnglish ? 'IPv6 is inherited. The existing configuration is preserved and is not edited here.' : '当前 IPv6 使用继承模式；保留现有配置，暂不在此编辑。')}</div>
-                  ) : (
+                  <CwFormRow label={isEnglish ? 'Interface Mgmt Profile' : '接口管理配置文件'}>
+                    <input id="cw-iface-mgmt-profile" className="cwui-input" value={editor.interfaceMgmtProfile ?? ''} maxLength={31} spellCheck={false} onChange={(event) => updateEditor({ interfaceMgmtProfile: event.target.value })} />
+                  </CwFormRow>
+                  {editor.kind === 'ethernet' || editor.kind === 'aggregate-ethernet' ? (
                     <>
-                      <CwFormRow label={isEnglish ? 'IPv6 Mode' : 'IPv6 模式'}>
-                        <select id="cw-iface-ipv6-mode" className="cwui-select" value={editor.ipv6Mode ?? 'disabled'} onChange={(event) => updateEditor({ ipv6Mode: event.target.value as Ipv6Mode })}>
-                          <option value="disabled">{isEnglish ? 'Disabled' : '停用'}</option>
-                          <option value="static">{isEnglish ? 'Static IPv6' : '静态 IPv6'}</option>
-                          <option value="dhcp">{isEnglish ? 'DHCPv6 Client' : 'DHCPv6 客户端'}</option>
-                        </select>
+                      <CwFormRow label="LLDP">
+                        <label className="cwui-check"><input id="cw-iface-lldp-enable" type="checkbox" checked={editor.lldpEnabled ?? false} onChange={(event) => updateEditor({ lldpEnabled: event.target.checked })} /><span>{isEnglish ? 'Enable LLDP' : '启用 LLDP'}</span></label>
                       </CwFormRow>
-                      {editor.ipv6Mode === 'static' ? (
-                        <>
-                          <div className="cwui-auth-grid-wrap">
-                            <table className="cwui-auth-grid cwui-iface-ip-grid">
-                              <thead><tr><th>{isEnglish ? 'IPV6 ADDRESS / ADDRESS OBJECT' : 'IPv6 地址 / 地址对象'}</th><th /></tr></thead>
-                              <tbody>
-                                {(editor.ipv6Entries ?? []).length === 0 ? <tr><td colSpan={2} className="cwui-auth-empty" /></tr> : (editor.ipv6Entries ?? []).map((item, index) => (
-                                  <tr key={`v6-${index}`}>
-                                    <td><input className="cwui-input" value={item.attributes.name ?? ''} aria-label={isEnglish ? `IPv6 address ${index + 1}` : `IPv6 地址 ${index + 1}`} placeholder="2001:db8::1/64" spellCheck={false} onChange={(event) => { const next = (editor.ipv6Entries ?? []).map((ip, ipIndex) => ipIndex === index ? { ...ip, attributes: { ...ip.attributes, name: event.target.value } } : ip); updateEditor({ ipv6Entries: next }) }} /></td>
-                                    <td><button type="button" className="cwui-icon-btn" title={isEnglish ? 'Remove' : '移除'} onClick={() => updateEditor({ ipv6Entries: (editor.ipv6Entries ?? []).filter((_, ipIndex) => ipIndex !== index) })}><Trash2 size={13} /></button></td>
-                                  </tr>
-                                ))}
-                              </tbody>
-                            </table>
-                          </div>
-                          <button type="button" className="cwui-btn" id="cw-iface-add-ipv6" onClick={() => updateEditor({ ipv6Entries: [...(editor.ipv6Entries ?? []), emptyElement('entry', { name: '' })] })}><CirclePlus size={12} />{isEnglish ? 'Add IPv6 Address' : '添加 IPv6 地址'}</button>
-                        </>
-                      ) : null}
-                      {editor.ipv6Mode === 'dhcp' ? (
-                        <>
-                          <CwFormRow label={isEnglish ? 'Accept Router Advertised Route' : '接受路由器通告路由'}>
-                            <label className="cwui-check"><input type="checkbox" checked={editor.ipv6DhcpAcceptRaRoute ?? true} onChange={(event) => updateEditor({ ipv6DhcpAcceptRaRoute: event.target.checked })} /><span>{isEnglish ? 'Accept RA Route' : '接受 RA 路由'}</span></label>
-                          </CwFormRow>
-                          <CwFormRow label={isEnglish ? 'Default Route Metric' : '默认路由度量'}>
-                            <input id="cw-iface-ipv6-metric" className="cwui-input" value={editor.ipv6DhcpDefaultRouteMetric ?? '10'} inputMode="numeric" placeholder="10" onChange={(event) => updateEditor({ ipv6DhcpDefaultRouteMetric: event.target.value.replace(/[^\d]/g, '') })} />
-                          </CwFormRow>
-                        </>
+                      {editor.lldpEnabled ? (
+                        <CwFormRow label={isEnglish ? 'LLDP Profile' : 'LLDP 配置文件'}>
+                          <input id="cw-iface-lldp-profile" className="cwui-input" value={editor.lldpProfile ?? ''} maxLength={63} spellCheck={false} onChange={(event) => updateEditor({ lldpProfile: event.target.value })} />
+                        </CwFormRow>
                       ) : null}
                     </>
-                  )}
+                  ) : null}
+                  {['ethernet', 'aggregate-ethernet', 'vlan', 'loopback'].includes(editor.kind) && editor.ipMode !== 'pppoe' ? (
+                    <>
+                      <CwFormRow label={isEnglish ? 'Adjust TCP MSS' : '调整 TCP MSS'}>
+                        <label className="cwui-check"><input id="cw-iface-mss-enable" type="checkbox" checked={editor.mssAdjustEnabled ?? false} onChange={(event) => updateEditor({ mssAdjustEnabled: event.target.checked })} /><span>{isEnglish ? 'Adjust TCP MSS' : '调整 TCP MSS'}</span></label>
+                      </CwFormRow>
+                      {editor.mssAdjustEnabled ? (
+                        <CwFormRow label={isEnglish ? 'IPv4 / IPv6 MSS' : 'IPv4 / IPv6 MSS'}>
+                          <input id="cw-iface-mss-ipv4" className="cwui-input" value={editor.mssIpv4 ?? '40'} inputMode="numeric" placeholder="40" onChange={(event) => updateEditor({ mssIpv4: event.target.value.replace(/[^\d]/g, '') })} />
+                          <input id="cw-iface-mss-ipv6" className="cwui-input" value={editor.mssIpv6 ?? '60'} inputMode="numeric" placeholder="60" onChange={(event) => updateEditor({ mssIpv6: event.target.value.replace(/[^\d]/g, '') })} />
+                        </CwFormRow>
+                      ) : null}
+                    </>
+                  ) : null}
+                  {editor.kind === 'ethernet' ? (
+                    <CwFormRow label={isEnglish ? 'Link State' : '链路状态'}>
+                      <select id="cw-iface-link-state" className="cwui-select" value={editor.linkState ?? 'auto'} onChange={(event) => updateEditor({ linkState: event.target.value as EditorState['linkState'] })}>
+                        <option value="auto">{isEnglish ? 'Auto' : '自动'}</option>
+                        <option value="up">Up</option>
+                        <option value="down">Down</option>
+                      </select>
+                    </CwFormRow>
+                  ) : null}
                 </>
+              ) : (
+                <div className="cwui-form-note">{isEnglish ? 'This interface mode has no Layer3 address or MTU options.' : '当前接口模式没有 Layer3 地址或 MTU 选项。'}</div>
               )}
-              {formError ? <div className="cwui-form-error">{formError}</div> : null}
+              {!allowsIps && editor.kind !== 'sdwan' ? (
+                <CwFormRow label={isEnglish ? 'LLDP' : 'LLDP'}>
+                  <label className="cwui-check"><input id="cw-iface-lldp-enable" type="checkbox" checked={editor.lldpEnabled ?? false} onChange={(event) => updateEditor({ lldpEnabled: event.target.checked })} /><span>{isEnglish ? 'Enable LLDP' : '启用 LLDP'}</span></label>
+                </CwFormRow>
+              ) : null}
             </div>
           ) : null}
+          {formError ? <div className="cwui-form-error">{formError}</div> : null}
         </CwDialog>
       ) : null}
     </div>

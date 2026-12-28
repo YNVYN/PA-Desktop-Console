@@ -155,7 +155,7 @@ export function ClassicDeviceSetupPage(): JSX.Element {
   }, [scopes])
   const [selectedGroup, setSelectedGroup] = useState('management')
   const [selected, setSelected] = useState(0)
-  const [managementExpanded, setManagementExpanded] = useState(true)
+  const [managementExpanded, setManagementExpanded] = useState(false)
   useEffect(() => {
     if (intent?.name !== 'snmp-setup') return
     const managementScopes = scopes.filter((scope) => scope.groupKey === 'management')

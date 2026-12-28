@@ -18,12 +18,6 @@ import {
   parseConfigResponse,
   serializeElement
 } from '../lib/configSchema'
-import { GpClientConfigGateways } from './GpClientConfigGateways'
-import { GpClientConfigAuthOverride } from './GpClientConfigAuthOverride'
-import { GpClientConfigAgentUi } from './GpClientConfigAgentUi'
-import { GpClientConfigCustomChecks } from './GpClientConfigCustomChecks'
-import { GpClientConfigHipCollection } from './GpClientConfigHipCollection'
-import { GpClientConfigAppConfig } from './GpClientConfigAppConfig'
 import { useApp } from '../lib/app-context'
 import { useSharedLogForwardingProfiles } from '../lib/logForwardingProfiles'
 import { messageOf, unwrap } from '../lib/api'
@@ -53,16 +47,17 @@ import {
   gpEntryNames,
   type GpClientAuthRow
 } from './gpShared'
+import { GpClientConfigDetailDialog } from './classic/GpClientConfigDialogs'
 import {
   CwActionBar,
   CwDialog,
   CwFormRow,
   CwGrid,
   CwSearchBar,
-  CwTagInput,
-  CwTagSelect
+  CwTagInput
 } from './classic/CwKit'
 import './classic/cwui.css'
+import './ClassicGlobalProtectAgent.css'
 
 const DEVICE_NAME = 'localhost.localdomain'
 type PortalTab = 'general' | 'authentication' | 'data' | 'agent' | 'clientless' | 'satellite'
@@ -141,12 +136,10 @@ export function ClassicGlobalProtectPortalsPage(): JSX.Element {
   const [query, setQuery] = useState('')
   const [selectedKeys, setSelectedKeys] = useState<string[]>([])
   const [editor, setEditor] = useState<PortalEditor | null>(null)
-  const [gatewaysKey, setGatewaysKey] = useState<string | null>(null)
-  const [authKey, setAuthKey] = useState<string | null>(null)
-  const [agentUiKey, setAgentUiKey] = useState<string | null>(null)
-  const [customChecksKey, setCustomChecksKey] = useState<string | null>(null)
-  const [hipCollectionKey, setHipCollectionKey] = useState<string | null>(null)
-  const [appConfigKey, setAppConfigKey] = useState<string | null>(null)
+  const [clientConfigDetail, setClientConfigDetail] = useState<{ row: PortalClientConfigRow; isNew: boolean } | null>(null)
+  const [agentConfigSelection, setAgentConfigSelection] = useState<string[]>([])
+  const [agentRootCaSelection, setAgentRootCaSelection] = useState<string[]>([])
+  const [agentOverrideConfirm, setAgentOverrideConfirm] = useState('')
   const [activeTab, setActiveTab] = useState<PortalTab>('general')
   const [dataCheckTab, setDataCheckTab] = useState<'mac' | 'windows'>('mac')
   const [authSelection, setAuthSelection] = useState<number[]>([])
@@ -239,6 +232,10 @@ export function ClassicGlobalProtectPortalsPage(): JSX.Element {
     setActiveTab('general')
     setAuthSelection([])
     setAuthEditor(null)
+    setClientConfigDetail(null)
+    setAgentConfigSelection([])
+    setAgentRootCaSelection([])
+    setAgentOverrideConfirm('')
     setFormError('')
     setDirty(false)
   }
@@ -249,6 +246,10 @@ export function ClassicGlobalProtectPortalsPage(): JSX.Element {
     setActiveTab('general')
     setAuthSelection([])
     setAuthEditor(null)
+    setClientConfigDetail(null)
+    setAgentConfigSelection([])
+    setAgentRootCaSelection([])
+    setAgentOverrideConfirm('')
     setFormError('')
     setDirty(false)
   }
@@ -303,6 +304,7 @@ export function ClassicGlobalProtectPortalsPage(): JSX.Element {
       if (!ok) return
     }
     setEditor(null)
+    setClientConfigDetail(null)
     setDirty(false)
     setFormError('')
   }
@@ -387,10 +389,16 @@ export function ClassicGlobalProtectPortalsPage(): JSX.Element {
   }
 
   const requiredMissing = (candidate: PortalEditor): boolean => !candidate.name.trim() || !candidate.localInterface
-  const okDisabled = !editor || saving || requiredMissing(editor)
+  const overrideMismatch = Boolean(editor && !editor.clientAgentOverrideKeyClear && editor.clientAgentOverrideKey.trim() && editor.clientAgentOverrideKey.trim() !== agentOverrideConfirm.trim())
+  const okDisabled = !editor || saving || requiredMissing(editor) || overrideMismatch
 
   const save = async (): Promise<void> => {
     if (!editor || saving || offline) return
+    if (overrideMismatch) {
+      setActiveTab('agent')
+      setFormError(isEnglish ? 'The Agent User Override Key confirmation does not match.' : 'Agent 用户覆盖密钥的两次输入不一致。')
+      return
+    }
     const name = editor.name.trim()
     if (!name) {
       setFormError(isEnglish ? 'Enter a portal name.' : '请输入门户名称。')
@@ -476,6 +484,7 @@ export function ClassicGlobalProtectPortalsPage(): JSX.Element {
         ? isEnglish ? `GlobalProtect portal “${name}” created (not yet committed).` : `已创建 GlobalProtect 门户“${name}”（尚未提交）。`
         : isEnglish ? `GlobalProtect portal “${name}” saved (not yet committed).` : `已保存 GlobalProtect 门户“${name}”（尚未提交）。`, 'success')
       setEditor(null)
+      setClientConfigDetail(null)
       setDirty(false)
       setSelectedKeys([])
       reload()
@@ -870,7 +879,9 @@ export function ClassicGlobalProtectPortalsPage(): JSX.Element {
 
   const addClientRootCa = (): void => {
     if (!editor) return
+    const nextIndex = editor.clientConfigRootCas.length
     updateEditor({ clientConfigRootCas: [...editor.clientConfigRootCas, { name: '', installInCertStore: false }] })
+    setAgentRootCaSelection([String(nextIndex)])
   }
 
   const updateClientRootCa = (index: number, patch: { name?: string; installInCertStore?: boolean }): void => {
@@ -878,195 +889,293 @@ export function ClassicGlobalProtectPortalsPage(): JSX.Element {
     updateEditor({ clientConfigRootCas: editor.clientConfigRootCas.map((row, rowIndex) => (rowIndex === index ? { ...row, ...patch } : row)) })
   }
 
-  const removeClientRootCa = (index: number): void => {
-    if (!editor) return
-    updateEditor({ clientConfigRootCas: editor.clientConfigRootCas.filter((_, rowIndex) => rowIndex !== index) })
+  const removeSelectedRootCas = (): void => {
+    if (!editor || agentRootCaSelection.length === 0) return
+    const removed = new Set(agentRootCaSelection.map(Number).filter((index) => Number.isInteger(index) && index >= 0))
+    updateEditor({ clientConfigRootCas: editor.clientConfigRootCas.filter((_, index) => !removed.has(index)) })
+    setAgentRootCaSelection([])
   }
 
-  const addClientConfigRow = (): void => {
-    if (!editor) return
-    updateEditor({ clientConfigRows: [...editor.clientConfigRows, { key: `client-config-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`, name: '', os: 'Any', refreshConfig: true, internalHostIp: '', internalHostHostname: '', internalHostV6Ip: '', internalHostV6Hostname: '', mdmAddress: '', mdmPort: '443', thirdPartyVpnClients: '', externalCutoffTime: '5', internalGateways: [], externalGateways: [], authOverrideGenerateCookie: false, authOverrideAcceptCookie: false, authOverrideLifetimeUnit: 'hours', authOverrideLifetimeValue: '', authOverrideCert: '', agentUiPasscodeSet: false, agentUiPasscode: '', agentUiPasscodeClear: false, agentUiUninstallPasswordSet: false, agentUiUninstallPassword: '', agentUiUninstallPasswordClear: false, agentUiOverrideTimeout: '', agentUiMaxOverrides: '', agentUiWelcomePage: '', customRegistryKeys: [], customPlists: [], hipCollectData: true, hipMaxWaitTime: '20', hipCertProfile: '', hipWinRegistryKeys: [], hipMacPlists: [], hipWinProcesses: '', hipMacProcesses: '', hipLinuxProcesses: '', hipExclusionCategories: [], gpAppConfigs: [], machineAccountWithSerial: '', clientCertificateMode: '', clientCertificate: '', saveUserCredentials: '1', portal2fa: false, internalGateway2fa: false, autoDiscoveryExternalGateway2fa: false, manualOnlyGateway2fa: false, sourceUser: '', certificateProfile: '' }] })
+  const createClientConfigRow = (): PortalClientConfigRow => ({
+    key: nextPortalRowKey('client-config'),
+    name: '',
+    os: 'Any',
+    refreshConfig: true,
+    internalHostIp: '',
+    internalHostHostname: '',
+    internalHostV6Ip: '',
+    internalHostV6Hostname: '',
+    mdmAddress: '',
+    mdmPort: '443',
+    thirdPartyVpnClients: '',
+    externalCutoffTime: '5',
+    internalGateways: [],
+    externalGateways: [],
+    authOverrideGenerateCookie: false,
+    authOverrideAcceptCookie: false,
+    authOverrideLifetimeUnit: 'hours',
+    authOverrideLifetimeValue: '',
+    authOverrideCert: '',
+    agentUiPasscodeSet: false,
+    agentUiPasscode: '',
+    agentUiPasscodeClear: false,
+    agentUiUninstallPasswordSet: false,
+    agentUiUninstallPassword: '',
+    agentUiUninstallPasswordClear: false,
+    agentUiOverrideTimeout: '',
+    agentUiMaxOverrides: '',
+    agentUiWelcomePage: '',
+    customRegistryKeys: [],
+    customPlists: [],
+    hipCollectData: true,
+    hipMaxWaitTime: '20',
+    hipCertProfile: '',
+    hipWinRegistryKeys: [],
+    hipMacPlists: [],
+    hipWinProcesses: '',
+    hipMacProcesses: '',
+    hipLinuxProcesses: '',
+    hipExclusionCategories: [],
+    gpAppConfigs: [],
+    machineAccountWithSerial: '',
+    clientCertificateMode: '',
+    clientCertificate: '',
+    saveUserCredentials: '1',
+    portal2fa: false,
+    internalGateway2fa: false,
+    autoDiscoveryExternalGateway2fa: false,
+    manualOnlyGateway2fa: false,
+    sourceUser: '',
+    certificateProfile: ''
+  })
+
+  const afterConfigSelectionSet = (keys: string[]): void => {
+    setAgentConfigSelection(keys)
   }
 
-  const updateClientConfigRow = (key: string, patch: Partial<PortalClientConfigRow>): void => {
-    if (!editor) return
-    updateEditor({ clientConfigRows: editor.clientConfigRows.map((row) => (row.key === key ? { ...row, ...patch } : row)) })
+  const openClientConfigDetail = (row: PortalClientConfigRow, isNew: boolean): void => {
+    setClientConfigDetail({ row, isNew })
   }
 
-  const removeClientConfigRow = (key: string): void => {
-    if (!editor) return
-    updateEditor({ clientConfigRows: editor.clientConfigRows.filter((row) => row.key !== key) })
+  const startAddClientConfig = (): void => {
+    openClientConfigDetail(createClientConfigRow(), true)
   }
 
-  const gatewaysRow = editor ? editor.clientConfigRows.find((row) => row.key === gatewaysKey) ?? null : null
-  const authRow = editor ? editor.clientConfigRows.find((row) => row.key === authKey) ?? null : null
-  const agentUiRow = editor ? editor.clientConfigRows.find((row) => row.key === agentUiKey) ?? null : null
-  const customChecksRow = editor ? editor.clientConfigRows.find((row) => row.key === customChecksKey) ?? null : null
-  const hipCollectionRow = editor ? editor.clientConfigRows.find((row) => row.key === hipCollectionKey) ?? null : null
-  const appConfigRow = editor ? editor.clientConfigRows.find((row) => row.key === appConfigKey) ?? null : null
+  const saveClientConfigDetail = (row: PortalClientConfigRow): void => {
+    if (!editor || !clientConfigDetail) return
+    if (clientConfigDetail.isNew) {
+      updateEditor({ clientConfigRows: [...editor.clientConfigRows, row] })
+    } else {
+      updateEditor({ clientConfigRows: editor.clientConfigRows.map((item) => (item.key === row.key ? row : item)) })
+    }
+    setAgentConfigSelection([row.key])
+    setClientConfigDetail(null)
+  }
+
+  const cloneSelectedClientConfig = (): void => {
+    if (!editor || agentConfigSelection.length !== 1) return
+    const source = editor.clientConfigRows.find((row) => row.key === agentConfigSelection[0])
+    if (!source) return
+    const clone: PortalClientConfigRow = {
+      ...source,
+      key: nextPortalRowKey('client-config'),
+      name: uniqueCopyName(source.name, editor.clientConfigRows.map((row) => row.name).filter(Boolean), 31)
+    }
+    openClientConfigDetail(clone, true)
+  }
+
+  const removeSelectedClientConfigs = async (): Promise<void> => {
+    if (!editor || agentConfigSelection.length === 0) return
+    const removed = new Set(agentConfigSelection)
+    const labels = editor.clientConfigRows.filter((row) => removed.has(row.key)).map((row) => row.name.trim()).filter(Boolean)
+    const ok = await confirm({
+      title: isEnglish ? 'Delete Client Configuration' : '删除客户端配置',
+      message: labels.length === 1
+        ? isEnglish ? `Delete client configuration “${labels[0]}”?` : `确定删除客户端配置“${labels[0]}”吗？`
+        : isEnglish ? `Delete ${labels.length} selected client configurations?` : `确定删除选中的 ${labels.length} 条客户端配置吗？`,
+      confirmLabel: isEnglish ? 'Delete' : '删除',
+      details: isEnglish ? ['The change is written to the candidate configuration when the portal is saved.'] : ['保存门户时会写入候选配置。'],
+      danger: true
+    })
+    if (!ok) return
+    updateEditor({ clientConfigRows: editor.clientConfigRows.filter((row) => !removed.has(row.key)) })
+    setAgentConfigSelection([])
+  }
+
+  const selectedConfigIndex = editor ? editor.clientConfigRows.findIndex((row) => row.key === agentConfigSelection[0]) : -1
+  const singleConfigSelected = agentConfigSelection.length === 1 && selectedConfigIndex >= 0
+
+  const moveSelectedClientConfig = (delta: -1 | 1): void => {
+    if (!editor || !singleConfigSelected) return
+    const target = selectedConfigIndex + delta
+    if (target < 0 || target >= editor.clientConfigRows.length) return
+    const next = [...editor.clientConfigRows]
+    const [item] = next.splice(selectedConfigIndex, 1)
+    next.splice(target, 0, item)
+    updateEditor({ clientConfigRows: next })
+    setAgentConfigSelection([item.key])
+  }
+
+  const openClientDetailFromRow = (row: PortalClientConfigRow): void => {
+    openClientConfigDetail(row, false)
+  }
+
+  const clientConfigColumns = [
+    {
+      key: 'name',
+      label: isEnglish ? 'CONFIGS' : '配置',
+      width: 120,
+      render: (row: PortalClientConfigRow) => (
+        <button type="button" className="cwui-link" onClick={(event) => { event.stopPropagation(); openClientDetailFromRow(row) }}>{row.name || '—'}</button>
+      )
+    },
+    {
+      key: 'sourceUser',
+      label: isEnglish ? 'USER/USER GROUP' : '用户/用户组',
+      width: 130,
+      render: (row: PortalClientConfigRow) => row.sourceUser || 'any'
+    },
+    { key: 'os', label: 'OS', width: 80, render: (row: PortalClientConfigRow) => row.os || '—' },
+    {
+      key: 'externalGateways',
+      label: isEnglish ? 'EXTERNAL GATEWAYS' : '外部网关',
+      width: 160,
+      render: (row: PortalClientConfigRow) => row.externalGateways.map((gateway) => gateway.name).filter(Boolean).join(', ') || '—'
+    },
+    {
+      key: 'clientCertificate',
+      label: isEnglish ? 'CLIENT CERTIFICATE' : '客户端证书',
+      width: 110,
+      render: (row: PortalClientConfigRow) => {
+        if (row.clientCertificateMode === 'local') return row.clientCertificate || (isEnglish ? 'Local' : '本地')
+        if (row.clientCertificateMode === 'scep') return 'SCEP'
+        return isEnglish ? 'None' : '无'
+      }
+    }
+  ]
+
+  const rootCaRows = editor ? editor.clientConfigRootCas.map((row, index) => ({ key: String(index), ...row })) : []
+  const rootCaColumns = [
+    {
+      key: 'name',
+      label: isEnglish ? 'TRUSTED ROOT CA' : '受信任根 CA',
+      width: 150,
+      render: (row: { key: string; name: string; installInCertStore: boolean }) => (
+        <select
+          id={`cw-gp-portal-agent-rootca-name-${row.key}`}
+          className="cwui-select"
+          value={row.name}
+          onChange={(event) => updateClientRootCa(Number(row.key), { name: event.target.value })}
+        >
+          <option value="">{isEnglish ? 'Select a certificate...' : '请选择证书...'}</option>
+          {certificates.map((name) => <option key={name} value={name}>{name}</option>)}
+          {row.name && !certificates.includes(row.name) ? <option value={row.name}>{row.name}</option> : null}
+        </select>
+      )
+    },
+    {
+      key: 'installInCertStore',
+      label: isEnglish ? 'INSTALL IN LOCAL ROOT CERTIFICATE STORE' : '安装到本地根证书存储',
+      width: 150,
+      render: (row: { key: string; name: string; installInCertStore: boolean }) => (
+        <input
+          id={`cw-gp-portal-agent-rootca-install-${row.key}`}
+          type="checkbox"
+          checked={row.installInCertStore}
+          onChange={(event) => updateClientRootCa(Number(row.key), { installInCertStore: event.target.checked })}
+        />
+      )
+    }
+  ]
 
   const agentTab = editor ? (
     <>
-      <fieldset className="cwui-fieldset">
-        <legend>{isEnglish ? 'Agent Configuration' : 'Agent 配置'}</legend>
-        <div className="cwui-acl-help">{isEnglish ? 'Optional. Select trusted root CAs and set an agent user override key. Client configuration entries are preserved.' : '可选。选择受信任根 CA 并设置 Agent 用户覆盖密钥；客户端配置条目会原样保留。'}</div>
-        <CwFormRow label={isEnglish ? 'Agent User Override Key' : 'Agent 用户覆盖密钥'}>
-          <input id="cw-gp-portal-agent-override-key" className="cwui-input" type="password" maxLength={4} value={editor.clientAgentOverrideKey} spellCheck={false} autoComplete="off" disabled={editor.clientAgentOverrideKeyClear} placeholder={editor.clientAgentOverrideKeySet ? (isEnglish ? 'Set (encrypted); leave blank to keep' : '已设置（加密）；留空保持不变') : (isEnglish ? 'Optional; 1–4 characters' : '可选；1–4 个字符')} onChange={(event) => updateEditor({ clientAgentOverrideKey: event.target.value })} />
-        </CwFormRow>
-        {editor.clientAgentOverrideKeySet ? (
-          <CwFormRow label="">
-            <label className="cwui-check"><input id="cw-gp-portal-agent-override-clear" type="checkbox" checked={editor.clientAgentOverrideKeyClear} onChange={(event) => updateEditor({ clientAgentOverrideKeyClear: event.target.checked })} /><span>{isEnglish ? 'Clear Existing Override Key' : '清除现有覆盖密钥'}</span></label>
-          </CwFormRow>
-        ) : null}
-        <CwFormRow label={isEnglish ? 'Trusted Root CAs' : '受信任根 CA'}>
-          <div className="cwui-check-column">
-            {editor.clientConfigRootCas.length === 0 ? (
-              <div className="cwui-acl-help">{isEnglish ? 'No trusted root CAs configured for agents.' : '尚未为 Agent 配置受信任根 CA。'}</div>
-            ) : editor.clientConfigRootCas.map((row, index) => (
-              <div key={`cw-client-root-ca-${index}`} className="cwui-check-row">
-                <select id={`cw-gp-portal-agent-rootca-name-${index}`} className="cwui-select" value={row.name} onChange={(event) => updateClientRootCa(index, { name: event.target.value })}>
-                  <option value="">{isEnglish ? 'Select a certificate...' : '请选择证书...'}</option>
-                  {certificates.map((name) => <option key={name} value={name}>{name}</option>)}
-                  {row.name && !certificates.includes(row.name) ? <option value={row.name}>{row.name}</option> : null}
-                </select>
-                <label className="cwui-check">
-                  <input id={`cw-gp-portal-agent-rootca-install-${index}`} type="checkbox" checked={row.installInCertStore} onChange={(event) => updateClientRootCa(index, { installInCertStore: event.target.checked })} />
-                  <span>{isEnglish ? 'Install in Local Root Certificate Store' : '安装到本地根证书存储'}</span>
-                </label>
-                <button type="button" className="cwui-btn" onClick={() => removeClientRootCa(index)}>{isEnglish ? 'Remove' : '移除'}</button>
-              </div>
-            ))}
-            <div>
-              <button type="button" className="cwui-btn" onClick={addClientRootCa}>{isEnglish ? 'Add Root CA' : '添加根 CA'}</button>
+      <fieldset className="cwui-fieldset cwui-agent-panel">
+        <legend>Agent</legend>
+        <div className="cwui-agent-config-grid">
+          <CwGrid
+            groups={[{ columns: clientConfigColumns }]}
+            rows={editor.clientConfigRows}
+            rowKey={(row) => row.key}
+            selectedKeys={agentConfigSelection}
+            onSelectKeys={afterConfigSelectionSet}
+            loading={loading}
+            isEnglish={isEnglish}
+          />
+          <div className="cwui-agent-toolbar" role="toolbar" aria-label={isEnglish ? 'Client configuration actions' : '客户端配置操作'}>
+            <button type="button" className="cwui-agent-tbtn" onClick={startAddClientConfig}><CirclePlus size={13} aria-hidden="true" />{isEnglish ? 'Add' : '添加'}</button>
+            <button type="button" className="cwui-agent-tbtn" onClick={() => void removeSelectedClientConfigs()} disabled={agentConfigSelection.length === 0}><CircleMinus size={13} aria-hidden="true" />{isEnglish ? 'Delete' : '删除'}</button>
+            <button type="button" className="cwui-agent-tbtn" onClick={cloneSelectedClientConfig} disabled={!singleConfigSelected}><Copy size={13} aria-hidden="true" />{isEnglish ? 'Clone' : '克隆'}</button>
+            <button type="button" className="cwui-agent-tbtn" onClick={() => moveSelectedClientConfig(-1)} disabled={!singleConfigSelected || selectedConfigIndex === 0}><ArrowUp size={13} aria-hidden="true" />{isEnglish ? 'Move Up' : '上移'}</button>
+            <button type="button" className="cwui-agent-tbtn" onClick={() => moveSelectedClientConfig(1)} disabled={!singleConfigSelected || selectedConfigIndex >= editor.clientConfigRows.length - 1}><ArrowDown size={13} aria-hidden="true" />{isEnglish ? 'Move Down' : '下移'}</button>
+          </div>
+        </div>
+        <div className="cwui-agent-lower">
+          <div className="cwui-agent-rootca">
+            <div className="cwui-agent-rootca-grid">
+              <CwGrid
+                groups={[{ columns: rootCaColumns }]}
+                rows={rootCaRows}
+                rowKey={(row) => row.key}
+                selectedKeys={agentRootCaSelection}
+                onSelectKeys={setAgentRootCaSelection}
+                isEnglish={isEnglish}
+                wrapHeaders
+              />
+            </div>
+            <div className="cwui-agent-toolbar" role="toolbar" aria-label={isEnglish ? 'Trusted root CA actions' : '受信任根 CA 操作'}>
+              <button type="button" className="cwui-agent-tbtn" onClick={addClientRootCa}><CirclePlus size={13} aria-hidden="true" />{isEnglish ? 'Add' : '添加'}</button>
+              <button type="button" className="cwui-agent-tbtn" onClick={removeSelectedRootCas} disabled={agentRootCaSelection.length === 0}><CircleMinus size={13} aria-hidden="true" />{isEnglish ? 'Delete' : '删除'}</button>
             </div>
           </div>
-        </CwFormRow>
-        <CwFormRow label={isEnglish ? 'Client Configurations' : '客户端配置'}>
-          <div className="cwui-check-column">
-            {editor.clientConfigRows.length === 0 ? (
-              <div className="cwui-acl-help">{isEnglish ? 'No client configurations configured.' : '尚未配置客户端配置。'}</div>
-            ) : (
-              <div className="cwui-auth-grid-wrap">
-                <table className="cwui-auth-grid cwui-vr-rip-grid cwui-clientcfg-grid">
-                  <thead><tr><th>{isEnglish ? 'Name' : '名称'}</th><th className="cwui-col-os">OS</th><th>{isEnglish ? 'Refresh Config' : '刷新配置'}</th><th>{isEnglish ? 'Internal Host IP' : '内部主机 IP'}</th><th>{isEnglish ? 'Internal Host Hostname' : '内部主机 Hostname'}</th><th>{isEnglish ? 'Internal Host IPv6' : '内部主机 IPv6'}</th><th>{isEnglish ? 'Internal Host Hostname IPv6' : '内部主机 Hostname IPv6'}</th><th>{isEnglish ? 'MDM Address' : 'MDM 地址'}</th><th>{isEnglish ? 'MDM Port' : 'MDM 端口'}</th><th className="cwui-col-thirdparty">{isEnglish ? 'Third-Party VPN Clients' : '第三方 VPN 客户端'}</th><th>{isEnglish ? 'Client Certificate Type' : '客户端证书类型'}</th><th>{isEnglish ? 'Client Certificate' : '客户端证书'}</th><th>{isEnglish ? 'Save Credentials' : '凭据保存'}</th><th>{isEnglish ? 'Portal 2FA' : '门户 2FA'}</th><th>{isEnglish ? 'Internal Gateway 2FA' : '内部网关 2FA'}</th><th>{isEnglish ? 'Auto Discovery 2FA' : '自动发现 2FA'}</th><th>{isEnglish ? 'Manual Only 2FA' : '仅手动 2FA'}</th><th className="cwui-col-source-user">{isEnglish ? 'Source User' : '源用户'}</th><th>{isEnglish ? 'Certificate Profile' : '证书配置文件'}</th><th>{isEnglish ? 'Machine Account w/ Serial' : '按序列号检查机器账户'}</th><th /></tr></thead>
-                  <tbody>
-                    {editor.clientConfigRows.map((row, index) => (
-                      <tr key={row.key}>
-                        <td><input id={`cw-gp-portal-clientcfg-name-${index}`} className="cwui-input" value={row.name} spellCheck={false} maxLength={31} onChange={(event) => updateClientConfigRow(row.key, { name: event.target.value })} /></td>
-                        <td className="cwui-col-os"><CwTagSelect value={row.os.split(/[,\n]/).map((item) => item.trim()).filter(Boolean)} onChange={(items) => updateClientConfigRow(row.key, { os: items.join(', ') })} options={GP_OS_OPTIONS} isEnglish={isEnglish} exclusiveAny inputId={`cw-gp-portal-clientcfg-os-${index}`} /></td>
-                        <td><input id={`cw-gp-portal-clientcfg-refresh-${index}`} type="checkbox" checked={row.refreshConfig} onChange={(event) => updateClientConfigRow(row.key, { refreshConfig: event.target.checked })} /></td>
-                        <td><input id={`cw-gp-portal-clientcfg-ihd-ip-${index}`} className="cwui-input" value={row.internalHostIp} spellCheck={false} onChange={(event) => updateClientConfigRow(row.key, { internalHostIp: event.target.value })} /></td>
-                        <td><input id={`cw-gp-portal-clientcfg-ihd-host-${index}`} className="cwui-input" value={row.internalHostHostname} spellCheck={false} onChange={(event) => updateClientConfigRow(row.key, { internalHostHostname: event.target.value })} /></td>
-                        <td><input id={`cw-gp-portal-clientcfg-ihd6-ip-${index}`} className="cwui-input" value={row.internalHostV6Ip} spellCheck={false} onChange={(event) => updateClientConfigRow(row.key, { internalHostV6Ip: event.target.value })} /></td>
-                        <td><input id={`cw-gp-portal-clientcfg-ihd6-host-${index}`} className="cwui-input" value={row.internalHostV6Hostname} spellCheck={false} onChange={(event) => updateClientConfigRow(row.key, { internalHostV6Hostname: event.target.value })} /></td>
-                        <td><input id={`cw-gp-portal-clientcfg-mdm-address-${index}`} className="cwui-input" value={row.mdmAddress} spellCheck={false} onChange={(event) => updateClientConfigRow(row.key, { mdmAddress: event.target.value })} /></td>
-                        <td><select id={`cw-gp-portal-clientcfg-mdm-port-${index}`} className="cwui-select" value={row.mdmPort} onChange={(event) => updateClientConfigRow(row.key, { mdmPort: event.target.value as PortalClientConfigRow['mdmPort'] })}>
-                          <option value="443">443</option>
-                          <option value="7443">7443</option>
-                          <option value="8443">8443</option>
-                        </select></td>
-                        <td className="cwui-col-thirdparty"><CwTagInput value={row.thirdPartyVpnClients.split(/[,\n]/).map((item) => item.trim()).filter(Boolean)} onChange={(items) => updateClientConfigRow(row.key, { thirdPartyVpnClients: items.join(', ') })} isEnglish={isEnglish} inputId={`cw-gp-portal-clientcfg-vpnclients-${index}`} placeholder="AnyConnect" /></td>
-                        <td><select id={`cw-gp-portal-clientcfg-certmode-${index}`} className="cwui-select" value={row.clientCertificateMode} onChange={(event) => updateClientConfigRow(row.key, { clientCertificateMode: event.target.value as PortalClientConfigRow['clientCertificateMode'] })}>
-                          <option value="">{isEnglish ? 'None' : '无'}</option>
-                          <option value="local">{isEnglish ? 'Local' : '本地'}</option>
-                          <option value="scep">SCEP</option>
-                        </select></td>
-                        <td><input id={`cw-gp-portal-clientcfg-cert-${index}`} className="cwui-input" value={row.clientCertificate} spellCheck={false} onChange={(event) => updateClientConfigRow(row.key, { clientCertificate: event.target.value })} /></td>
-                        <td><select id={`cw-gp-portal-clientcfg-save-${index}`} className="cwui-select" value={row.saveUserCredentials} onChange={(event) => updateClientConfigRow(row.key, { saveUserCredentials: event.target.value as PortalClientConfigRow['saveUserCredentials'] })}>
-                          <option value="0">{isEnglish ? 'No' : '否'}</option>
-                          <option value="1">{isEnglish ? 'Yes' : '是'}</option>
-                          <option value="2">{isEnglish ? 'Username Only' : '仅用户名'}</option>
-                          <option value="3">{isEnglish ? 'Only with Fingerprint' : '仅指纹'}</option>
-                        </select></td>
-                        <td><input id={`cw-gp-portal-clientcfg-portal2fa-${index}`} type="checkbox" checked={row.portal2fa} onChange={(event) => updateClientConfigRow(row.key, { portal2fa: event.target.checked })} /></td>
-                        <td><input id={`cw-gp-portal-clientcfg-internal2fa-${index}`} type="checkbox" checked={row.internalGateway2fa} onChange={(event) => updateClientConfigRow(row.key, { internalGateway2fa: event.target.checked })} /></td>
-                        <td><input id={`cw-gp-portal-clientcfg-auto2fa-${index}`} type="checkbox" checked={row.autoDiscoveryExternalGateway2fa} onChange={(event) => updateClientConfigRow(row.key, { autoDiscoveryExternalGateway2fa: event.target.checked })} /></td>
-                        <td><input id={`cw-gp-portal-clientcfg-manual2fa-${index}`} type="checkbox" checked={row.manualOnlyGateway2fa} onChange={(event) => updateClientConfigRow(row.key, { manualOnlyGateway2fa: event.target.checked })} /></td>
-                        <td className="cwui-col-source-user"><CwTagInput value={row.sourceUser.split(/[,\n]/).map((item) => item.trim()).filter(Boolean)} onChange={(items) => updateClientConfigRow(row.key, { sourceUser: items.join(', ') })} isEnglish={isEnglish} inputId={`cw-gp-portal-clientcfg-source-${index}`} placeholder="any" exclusiveAny /></td>
-                        <td><input id={`cw-gp-portal-clientcfg-certprofile-${index}`} className="cwui-input" value={row.certificateProfile} spellCheck={false} onChange={(event) => updateClientConfigRow(row.key, { certificateProfile: event.target.value })} /></td>
-                        <td><select id={`cw-gp-portal-clientcfg-serial-${index}`} className="cwui-select" value={row.machineAccountWithSerial} onChange={(event) => updateClientConfigRow(row.key, { machineAccountWithSerial: event.target.value as PortalClientConfigRow['machineAccountWithSerial'] })}><option value="">{isEnglish ? "None" : "无"}</option><option value="no">{isEnglish ? "No" : "否"}</option><option value="yes">{isEnglish ? "Yes" : "是"}</option></select></td>
-                        <td className="cwui-clientcfg-actions"><div className="cwui-clientcfg-actions-wrap"><button type="button" className="cwui-btn" onClick={() => { setAgentUiKey((current) => (current === row.key ? null : row.key)); setGatewaysKey(null); setAuthKey(null); setCustomChecksKey(null); setHipCollectionKey(null); setAppConfigKey(null) }}>{isEnglish ? 'Agent UI' : 'Agent 界面'}</button> <button type="button" className="cwui-btn" onClick={() => { setAuthKey((current) => (current === row.key ? null : row.key)); setGatewaysKey(null); setAgentUiKey(null); setCustomChecksKey(null); setHipCollectionKey(null); setAppConfigKey(null) }}>{isEnglish ? 'Auth Override' : '认证覆盖'}</button> <button type="button" className="cwui-btn" onClick={() => { setGatewaysKey((current) => (current === row.key ? null : row.key)); setAuthKey(null); setAgentUiKey(null); setCustomChecksKey(null); setHipCollectionKey(null); setAppConfigKey(null) }}>{isEnglish ? 'Gateways' : '网关'}</button> <button type="button" className="cwui-btn" onClick={() => { setCustomChecksKey((current) => (current === row.key ? null : row.key)); setGatewaysKey(null); setAuthKey(null); setAgentUiKey(null); setHipCollectionKey(null); setAppConfigKey(null) }}>{isEnglish ? 'Custom Checks' : '自定义检查'}</button> <button type="button" className="cwui-btn" onClick={() => { setHipCollectionKey((current) => (current === row.key ? null : row.key)); setGatewaysKey(null); setAuthKey(null); setAgentUiKey(null); setCustomChecksKey(null); setAppConfigKey(null) }}>{isEnglish ? 'HIP Collection' : 'HIP 数据收集'}</button> <button type="button" className="cwui-btn" onClick={() => { setAppConfigKey((current) => (current === row.key ? null : row.key)); setGatewaysKey(null); setAuthKey(null); setAgentUiKey(null); setCustomChecksKey(null); setHipCollectionKey(null) }}>{isEnglish ? 'GP App Config' : 'GP 应用配置'}</button> <button type="button" className="cwui-btn" onClick={() => removeClientConfigRow(row.key)}>{isEnglish ? 'Remove' : '移除'}</button></div></td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            )}
-            {gatewaysRow ? (
-              <GpClientConfigGateways
-                internalGateways={gatewaysRow.internalGateways}
-                externalGateways={gatewaysRow.externalGateways}
-                externalCutoffTime={gatewaysRow.externalCutoffTime}
-                isEnglish={isEnglish}
-                onChange={(patch) => updateClientConfigRow(gatewaysRow.key, patch)}
-                onClose={() => setGatewaysKey(null)}
+          <div className="cwui-agent-override">
+            <CwFormRow label={isEnglish ? 'Agent User Override Key' : 'Agent 用户覆盖密钥'}>
+              <input
+                id="cw-gp-portal-agent-override-key"
+                className="cwui-input"
+                type="password"
+                maxLength={4}
+                value={editor.clientAgentOverrideKey}
+                spellCheck={false}
+                autoComplete="off"
+                disabled={editor.clientAgentOverrideKeyClear}
+                placeholder={editor.clientAgentOverrideKeySet ? (isEnglish ? 'Set (encrypted); leave blank to keep' : '已设置（加密）；留空保持不变') : (isEnglish ? 'Optional; 1–4 characters' : '可选；1–4 个字符')}
+                onChange={(event) => { updateEditor({ clientAgentOverrideKey: event.target.value }); setAgentOverrideConfirm('') }}
               />
-            ) : null}
-            {authRow ? (
-              <GpClientConfigAuthOverride
-                authOverrideGenerateCookie={authRow.authOverrideGenerateCookie}
-                authOverrideAcceptCookie={authRow.authOverrideAcceptCookie}
-                authOverrideLifetimeUnit={authRow.authOverrideLifetimeUnit}
-                authOverrideLifetimeValue={authRow.authOverrideLifetimeValue}
-                authOverrideCert={authRow.authOverrideCert}
-                isEnglish={isEnglish}
-                onChange={(patch) => updateClientConfigRow(authRow.key, patch)}
-                onClose={() => setAuthKey(null)}
+            </CwFormRow>
+            <CwFormRow label={isEnglish ? 'Confirm Agent User Override Key' : '确认 Agent 用户覆盖密钥'}>
+              <input
+                id="cw-gp-portal-agent-override-confirm"
+                className="cwui-input"
+                type="password"
+                maxLength={4}
+                value={agentOverrideConfirm}
+                spellCheck={false}
+                autoComplete="off"
+                disabled={editor.clientAgentOverrideKeyClear || !editor.clientAgentOverrideKey.trim()}
+                placeholder={isEnglish ? 'Re-enter the key' : '再次输入密钥'}
+                onChange={(event) => setAgentOverrideConfirm(event.target.value)}
               />
+            </CwFormRow>
+            {editor.clientAgentOverrideKeySet ? (
+              <CwFormRow label="">
+                <label className="cwui-check">
+                  <input
+                    id="cw-gp-portal-agent-override-clear"
+                    type="checkbox"
+                    checked={editor.clientAgentOverrideKeyClear}
+                    onChange={(event) => {
+                      const checked = event.target.checked
+                      updateEditor(checked ? { clientAgentOverrideKeyClear: true, clientAgentOverrideKey: '' } : { clientAgentOverrideKeyClear: false })
+                      if (checked) setAgentOverrideConfirm('')
+                    }}
+                  />
+                  <span>{isEnglish ? 'Clear Existing Override Key' : '清除现有覆盖密钥'}</span>
+                </label>
+              </CwFormRow>
             ) : null}
-            {agentUiRow ? (
-              <GpClientConfigAgentUi
-                agentUiPasscodeSet={agentUiRow.agentUiPasscodeSet}
-                agentUiPasscode={agentUiRow.agentUiPasscode}
-                agentUiPasscodeClear={agentUiRow.agentUiPasscodeClear}
-                agentUiUninstallPasswordSet={agentUiRow.agentUiUninstallPasswordSet}
-                agentUiUninstallPassword={agentUiRow.agentUiUninstallPassword}
-                agentUiUninstallPasswordClear={agentUiRow.agentUiUninstallPasswordClear}
-                agentUiOverrideTimeout={agentUiRow.agentUiOverrideTimeout}
-                agentUiMaxOverrides={agentUiRow.agentUiMaxOverrides}
-                agentUiWelcomePage={agentUiRow.agentUiWelcomePage}
-                welcomePageOptions={welcomePages}
-                isEnglish={isEnglish}
-                onChange={(patch) => updateClientConfigRow(agentUiRow.key, patch)}
-                onClose={() => setAgentUiKey(null)}
-              />
-            ) : null}
-            {customChecksRow ? (
-              <GpClientConfigCustomChecks
-                customRegistryKeys={customChecksRow.customRegistryKeys}
-                customPlists={customChecksRow.customPlists}
-                isEnglish={isEnglish}
-                onChange={(patch) => updateClientConfigRow(customChecksRow.key, patch)}
-                onClose={() => setCustomChecksKey(null)}
-              />
-            ) : null}
-            {hipCollectionRow ? (
-              <GpClientConfigHipCollection
-                hipCollectData={hipCollectionRow.hipCollectData}
-                hipMaxWaitTime={hipCollectionRow.hipMaxWaitTime}
-                hipCertProfile={hipCollectionRow.hipCertProfile}
-                hipWinRegistryKeys={hipCollectionRow.hipWinRegistryKeys}
-                hipMacPlists={hipCollectionRow.hipMacPlists}
-                hipWinProcesses={hipCollectionRow.hipWinProcesses}
-                hipMacProcesses={hipCollectionRow.hipMacProcesses}
-                hipLinuxProcesses={hipCollectionRow.hipLinuxProcesses}
-                hipExclusionCategories={hipCollectionRow.hipExclusionCategories}
-                isEnglish={isEnglish}
-                onChange={(patch) => updateClientConfigRow(hipCollectionRow.key, patch)}
-                onClose={() => setHipCollectionKey(null)}
-              />
-            ) : null}
-            {appConfigRow ? (
-              <GpClientConfigAppConfig
-                gpAppConfigs={appConfigRow.gpAppConfigs}
-                isEnglish={isEnglish}
-                onChange={(patch) => updateClientConfigRow(appConfigRow.key, patch)}
-                onClose={() => setAppConfigKey(null)}
-              />
-            ) : null}
-            <div><button type="button" className="cwui-btn" onClick={addClientConfigRow}>{isEnglish ? 'Add Client Configuration' : '添加客户端配置'}</button></div>
           </div>
-        </CwFormRow>
+        </div>
       </fieldset>
     </>
   ) : null
@@ -1174,6 +1283,18 @@ export function ClassicGlobalProtectPortalsPage(): JSX.Element {
             </div>
           </div>
         </CwDialog>
+      ) : null}
+      {editor && clientConfigDetail ? (
+        <GpClientConfigDetailDialog
+          key={`${clientConfigDetail.isNew ? 'new' : 'edit'}:${clientConfigDetail.row.key}`}
+          row={clientConfigDetail.row}
+          isEnglish={isEnglish}
+          certificates={certificates}
+          certificateProfiles={certificateProfiles}
+          welcomePages={welcomePages}
+          onSave={saveClientConfigDetail}
+          onCancel={() => setClientConfigDetail(null)}
+        />
       ) : null}
       {ticket ? (
         <CwDialog

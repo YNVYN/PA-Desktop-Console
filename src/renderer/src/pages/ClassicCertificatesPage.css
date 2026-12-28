@@ -1,0 +1,29 @@
+/* Device > Certificate Management > Certificates (classic mode) */
+.cwui-cert-page .cwui-cert-status-valid { color: #2e7d32; }
+.cwui-cert-page .cwui-cert-status-revoked,
+.cwui-cert-page .cwui-cert-status-r { color: #b91c1c; }
+.cwui-cert-page .cwui-cert-status-disabled,
+.cwui-cert-page .cwui-cert-status-d,
+.cwui-cert-page .cwui-cert-status-expired { color: #a15c00; }
+
+.cwui-cert-generate-dialog .cwui-form-label { flex: 0 0 140px; width: 140px; }
+.cwui-cert-generate-dialog .cwui-fieldset .cwui-form-label { flex-basis: 140px; width: 140px; }
+.cwui-cert-generate-dialog .cwui-cert-attr-grid .cwui-input,
+.cwui-cert-generate-dialog .cwui-cert-attr-grid .cwui-select { width: 100%; min-width: 0; height: 23px; }
+.cwui-cert-generate-dialog .cwui-cert-attr-grid .cwui-btn { height: 22px; padding: 0 6px; font-size: 11px; }
+.cwui-cert-generate-dialog .cwui-fieldset > .cwui-btn,
+.cwui-cert-generate-dialog .cwui-fieldset > div > .cwui-btn { margin-top: 4px; }
+
+.cwui-cert-transfer-dialog .cwui-form-label { flex: 0 0 124px; width: 124px; }
+
+.cwui-cert-info-dialog .cwui-form-label { flex: 0 0 160px; width: 160px; }
+.cwui-cert-info-text { height: 42px; min-height: 42px; resize: none; line-height: 15px; }
+.cwui-cert-info-usage { display: flex; flex-direction: column; gap: 5px; margin: 4px 0 2px 160px; }
+
+.cwui-cert-attr-grid { width: 100%; border-collapse: collapse; table-layout: fixed; margin: 3px 0 2px; font-size: 11px; }
+.cwui-cert-attr-grid th { height: 24px; padding: 3px 4px; border: 1px solid #d5d9dd; background: #ededee; color: #32393f; font-size: 10px; font-weight: 600; text-align: left; }
+.cwui-cert-attr-grid td { padding: 3px 4px; border: 1px solid #e1e5e8; vertical-align: middle; }
+.cwui-cert-attr-grid th:first-child, .cwui-cert-attr-grid td:first-child { width: 42%; }
+.cwui-cert-attr-grid th:last-child, .cwui-cert-attr-grid td:last-child { width: 60px; }
+.cwui-cert-attr-remove { text-align: center; }
+.cwui-cert-attr-empty { padding: 10px 4px !important; color: #8a9299; text-align: center; }

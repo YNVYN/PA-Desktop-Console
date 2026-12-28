@@ -32,22 +32,50 @@ const STEPS: PathStep[] = [{ key: 'shared' }, { key: 'certificate' }]
 const SSL_DECRYPT_XPATH = '/config/shared/ssl-decrypt'
 const SSL_STEPS: PathStep[] = [{ key: 'shared' }, { key: 'ssl-decrypt' }]
 
+export type CertificateAttributeKind = 'C' | 'ST' | 'L' | 'O' | 'OU' | 'EMAIL' | 'ALT_EMAIL' | 'DNS' | 'IP'
+
+export interface CertificateAttribute {
+  kind: CertificateAttributeKind
+  value: string
+}
+
 export interface CertificateRow {
   name: string
   commonName: string
   ca: boolean
   status: string
+  notBefore: string
   notAfter: string
   algorithm: string
+  subject: string
+  issuer: string
+  hasKey: boolean
+  cloudSecretName: string
+  /** True for predefined (device-owned) certificates that cannot be edited. */
+  readonly?: boolean
+}
+
+export interface TrustedCaRow {
+  name: string
+  subject: string
+  issuer: string
+  notBefore: string
+  notAfter: string
+  status: string
 }
 
 export interface CertificateGenerateForm {
   name: string
   commonName: string
-  bits: '2048' | '3072' | '4096'
+  bits: '2048' | '3072' | '4096' | '256' | '384' | '521'
   digest: 'sha256' | 'sha384' | 'sha512'
+  algorithm: 'RSA' | 'ECDSA'
   ca: boolean
   days: string
+  blockPrivateKey: boolean
+  ocspResponder: string
+  signedBy: string
+  attributes: CertificateAttribute[]
 }
 
 function childOf(parent: XmlElement | null | undefined, tag: string): XmlElement | null {
@@ -58,27 +86,113 @@ function readText(parent: XmlElement | null | undefined, tag: string): string {
   return childOf(parent, tag)?.text?.trim() ?? ''
 }
 
-export function readCertificate(entry: XmlElement): CertificateRow {
+export function readCertificate(entry: XmlElement, options: { readonly?: boolean } = {}): CertificateRow {
+  const name = entry.attributes.name ?? ''
+  const commonName = readText(entry, 'common-name')
+  const subjectInt = readText(entry, 'subject-int')
+  const subject = subjectInt || readText(entry, 'subject') || commonName
+  const issuerInt = readText(entry, 'issuer-int')
+  const issuer = issuerInt || readText(entry, 'issuer') || ''
+  const keyRaw = readText(entry, 'private-key').toLowerCase()
+  const keyOnHsm = readText(entry, 'private-key-on-hsm') === 'yes'
+  const rawAlgorithm = readText(entry, 'algorithm')
   return {
-    name: entry.attributes.name ?? '',
-    commonName: readText(entry, 'common-name'),
+    name,
+    commonName,
     ca: readText(entry, 'ca') === 'yes',
     status: readText(entry, 'status') || 'valid',
+    notBefore: readText(entry, 'not-valid-before'),
     notAfter: readText(entry, 'not-valid-after'),
-    algorithm: readText(entry, 'algorithm')
+    algorithm: rawAlgorithm.trim().toUpperCase() === 'EC' ? 'Elliptic Curve DSA' : rawAlgorithm,
+    subject,
+    issuer,
+    hasKey: keyOnHsm || keyRaw === 'yes' || keyRaw === 'true' || keyRaw === 'dummy',
+    cloudSecretName: readText(entry, 'cloud-secret-name'),
+    readonly: options.readonly === true
+  }
+}
+
+export function readTrustedCaCertificate(entry: XmlElement, excluded: Set<string>): TrustedCaRow {
+  const name = entry.attributes.name ?? ''
+  const stripLabel = (value: string, label: string): string => value.replace(new RegExp(`^${label}\\s*=\\s*`, 'i'), '')
+  return {
+    name,
+    subject: stripLabel(readText(entry, 'subject') || readText(entry, 'subject-int'), 'subject'),
+    issuer: stripLabel(readText(entry, 'issuer') || readText(entry, 'issuer-int'), 'issuer'),
+    notBefore: readText(entry, 'not-valid-before'),
+    notAfter: readText(entry, 'not-valid-after'),
+    status: excluded.has(name) ? 'disabled' : 'valid'
   }
 }
 
 export function defaultCertificateGenerate(): CertificateGenerateForm {
-  return { name: '', commonName: '', bits: '2048', digest: 'sha256', ca: false, days: '30' }
+  return {
+    name: '',
+    commonName: '',
+    bits: '2048',
+    digest: 'sha256',
+    algorithm: 'RSA',
+    ca: false,
+    days: '30',
+    blockPrivateKey: false,
+    ocspResponder: '',
+    signedBy: '',
+    attributes: []
+  }
 }
 
 function escapeXml(value: string): string {
   return value.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&apos;')
 }
 
+function attributeValues(form: CertificateGenerateForm, kind: CertificateAttributeKind): string[] {
+  return form.attributes
+    .filter((attribute) => attribute.kind === kind)
+    .map((attribute) => attribute.value.trim())
+    .filter(Boolean)
+}
+
 export function buildCertificateGenerateCommand(form: CertificateGenerateForm): string {
-  return `<request><certificate><generate><certificate-name>${escapeXml(form.name.trim())}</certificate-name><name>${escapeXml(form.commonName.trim())}</name><algorithm><RSA><rsa-nbits>${form.bits}</rsa-nbits></RSA></algorithm><digest>${form.digest}</digest><ca>${form.ca ? 'yes' : 'no'}</ca><days-till-expiry>${form.days.trim()}</days-till-expiry></generate></certificate></request>`
+  const attrs = (kind: CertificateAttributeKind): string[] => attributeValues(form, kind)
+  const first = (kind: CertificateAttributeKind): string => attrs(kind)[0] ?? ''
+  const members = (tag: string, values: string[]): string => values.length > 0
+    ? `<${tag}>${values.map((value) => `<member>${escapeXml(value)}</member>`).join('')}</${tag}>`
+    : ''
+  const optional = [
+    `<algorithm><${form.algorithm}><${form.algorithm.toLowerCase()}-nbits>${escapeXml(form.bits)}</${form.algorithm.toLowerCase()}-nbits></${form.algorithm}></algorithm>`,
+    `<digest>${escapeXml(form.digest)}</digest>`,
+    first('C') ? `<country-code>${escapeXml(first('C'))}</country-code>` : '',
+    first('ST') ? `<state>${escapeXml(first('ST'))}</state>` : '',
+    first('L') ? `<locality>${escapeXml(first('L'))}</locality>` : '',
+    first('O') ? `<organization>${escapeXml(first('O'))}</organization>` : '',
+    members('organization-unit', attrs('OU')),
+    first('EMAIL') ? `<email>${escapeXml(first('EMAIL'))}</email>` : '',
+    `<ca>${form.ca ? 'yes' : 'no'}</ca>`,
+    members('hostname', attrs('DNS')),
+    members('ip', attrs('IP')),
+    members('alt-email', attrs('ALT_EMAIL')),
+    form.signedBy.trim() ? `<signed-by>${escapeXml(form.signedBy.trim())}</signed-by>` : '',
+    form.days.trim() ? `<days-till-expiry>${escapeXml(form.days.trim())}</days-till-expiry>` : '',
+    form.ocspResponder.trim() ? `<ocsp-responder-url>${escapeXml(form.ocspResponder.trim())}</ocsp-responder-url>` : '',
+    form.blockPrivateKey ? '<block-private-key>yes</block-private-key>' : ''
+  ].join('')
+  return `<request><certificate><generate><certificate-name>${escapeXml(form.name.trim())}</certificate-name><name>${escapeXml(form.commonName.trim())}</name>${optional}</generate></certificate></request>`
+}
+
+export function buildCertificateRenewCommand(name: string, days: string): string {
+  return `<request><certificate><renew><certificate-name>${escapeXml(name)}</certificate-name><days-till-expiry>${escapeXml(days.trim())}</days-till-expiry></renew></certificate></request>`
+}
+
+export function buildCertificateRevokeCommand(name: string): string {
+  return `<request><certificate><revoke><certificate-name>${escapeXml(name)}</certificate-name></revoke></certificate></request>`
+}
+
+export function validateCertificateRenewDays(days: string, isEnglish: boolean): string | null {
+  const daysValue = days.trim()
+  if (!/^\d+$/.test(daysValue) || Number(daysValue) < 1 || Number(daysValue) > 7300) {
+    return isEnglish ? 'New expiration interval must be a whole number from 1 to 7300 days.' : '新有效期必须是 1–7300 天之间的整数。'
+  }
+  return null
 }
 
 export function validateCertificateImport(name: string, isEnglish: boolean, existingNames: string[]): string | null {
@@ -105,8 +219,14 @@ export function validateCertificateGenerate(form: CertificateGenerateForm, isEng
   const commonName = form.commonName.trim()
   if (!commonName) return isEnglish ? 'Enter a common name for the certificate.' : '请输入证书的通用名称。'
   if (commonName.length > 255) return isEnglish ? 'Common name can be up to 255 characters.' : '通用名称最多 255 个字符。'
-  if (!/^\d+$/.test(form.days.trim()) || Number(form.days) < 1 || Number(form.days) > 3650) {
-    return isEnglish ? 'Certificate validity must be a whole number from 1 to 3650 days.' : '证书有效期必须是 1–3650 天之间的整数。'
+  if (!/^\d+$/.test(form.days.trim()) || Number(form.days) < 1 || Number(form.days) > 7300) {
+    return isEnglish ? 'Certificate validity must be a whole number from 1 to 7300 days.' : '证书有效期必须是 1–7300 天之间的整数。'
+  }
+  if (form.algorithm === 'RSA' && !['2048', '3072', '4096'].includes(form.bits)) {
+    return isEnglish ? 'RSA key size must be 2048, 3072 or 4096 bits.' : 'RSA 密钥长度必须是 2048、3072 或 4096 位。'
+  }
+  if (form.algorithm === 'ECDSA' && !['256', '384', '521'].includes(form.bits)) {
+    return isEnglish ? 'ECDSA key size must be 256, 384 or 521 bits.' : 'ECDSA 密钥长度必须是 256、384 或 521 位。'
   }
   return null
 }
@@ -126,7 +246,8 @@ function usageNode(sslDecrypt: XmlElement | null, tag: string): XmlElement | nul
 }
 
 function usageAlgorithm(row: CertificateRow): 'rsa' | 'ecdsa' {
-  return row.algorithm.trim().toLowerCase() === 'ecdsa' ? 'ecdsa' : 'rsa'
+  const algorithm = row.algorithm.trim().toLowerCase()
+  return algorithm === 'ecdsa' || algorithm === 'ec' || algorithm.includes('elliptic') ? 'ecdsa' : 'rsa'
 }
 
 export function readCertificateUsage(sslDecrypt: XmlElement | null, row: CertificateRow): CertificateUsageState {
