@@ -569,20 +569,20 @@ export function App(): JSX.Element {
   const enterWebUi = useCallback(async (): Promise<void> => {
     if (!session) return
     try {
-      if (window.localStorage.getItem('pa.webui.notice') !== '1') {
+      if (window.localStorage.getItem('pa.webui.notice') !== '2') {
         const ok = await confirm({
           title: '切换到原版 Web UI',
           message: "内嵌设备 Web UI，与设备版本一致。",
           details: [
             "覆盖设备当前版本的全部 Web UI 页面。",
-            "首次使用或会话过期时，请在页面内用管理员账号登录。",
-            "Web UI 会话仅保存在内存中。",
+            "会话过期时，请在页面内用管理员账号登录；已保存的账号密码会自动填充。",
+            "Web UI 会话与缓存按设备保存在本机，后续打开会更快。",
             "性能受原 Web UI 影响；慢链路建议使用原生界面。"
           ],
           confirmLabel: '切换并打开 Web UI'
         })
         if (!ok) return
-        window.localStorage.setItem('pa.webui.notice', '1')
+        window.localStorage.setItem('pa.webui.notice', '2')
       }
       setWebUiStatus({ state: 'loading' })
       await unwrap(window.pa.showWebUi())

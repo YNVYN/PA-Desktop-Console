@@ -88,7 +88,7 @@ import {
   vsysPath,
   type PanosApiResponse
 } from './panosClient'
-import { DataStore, type StoredProfile } from './store'
+import { DataStore, type StoredProfile, type WebUiCredential } from './store'
 import {
   createExtraItem,
   deleteExtraItem,
@@ -491,6 +491,11 @@ export class PaService extends EventEmitter {
       keyStored = await this.store.saveSecret(profile.id, client.getApiKey() ?? '')
     } else {
       await this.store.forgetSecret(profile.id)
+    }
+    if (request.saveWebUiCredentials !== false) {
+      await this.store.saveWebUiCredential(profile.id, username, request.password)
+    } else {
+      await this.store.clearWebUiCredential(profile.id)
     }
 
     this.profile = profile
@@ -1031,6 +1036,18 @@ export class PaService extends EventEmitter {
       tlsVerify: this.profile.tlsVerify,
       proxy: this.store.getProxyRuntime('webui')
     }
+  }
+
+  /** Main-process only: decrypts the saved Web UI login credential for autofill. */
+  getWebUiCredential(): WebUiCredential | null {
+    if (!this.profile) return null
+    return this.store.getWebUiCredential(this.profile.id)
+  }
+
+  async clearWebUiCredentials(): Promise<SessionProfile> {
+    if (!this.profile) throw new PaError('OFFLINE', '尚未连接设备')
+    await this.store.clearWebUiCredential(this.profile.id)
+    return this.sessionProfile(this.profile)
   }
 
   async executeRawApi(request: RawApiRequest): Promise<RawApiResult> {

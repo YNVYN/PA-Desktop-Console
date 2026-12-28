@@ -12,6 +12,14 @@
   line-height: 1.3;
 }
 
+.cwui-classic-scope {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+  min-width: 0;
+}
+
 .cwui-page-tabs {
   display: flex;
   flex-shrink: 0;

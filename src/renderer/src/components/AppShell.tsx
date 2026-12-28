@@ -11,6 +11,7 @@ import {
   ChevronLeft,
   ChevronRight,
   ChevronUp,
+  ChevronsUp,
   CloudUpload,
   ExternalLink,
   FileSearch,
@@ -298,6 +299,29 @@ export function AppShell({ children }: { children: ReactNode }): JSX.Element {
     })
   }
 
+  const collapseAllGroups = (): void => {
+    const ids = new Set<string>()
+    const collect = (entries: NavEntry[]): void => {
+      for (const entry of entries) {
+        if (!isNavSubgroup(entry)) continue
+        ids.add(entry.id)
+        collect(entry.entries)
+      }
+    }
+    for (const group of groups) {
+      ids.add(group.id)
+      collect(group.entries)
+    }
+    const next: Record<string, boolean> = {}
+    for (const id of ids) next[id] = true
+    setCollapsedGroups(next)
+    try {
+      window.localStorage.setItem('pa.nav.collapsed.v3', JSON.stringify(next))
+    } catch {
+      // Navigation still works when storage is unavailable.
+    }
+  }
+
   useEffect(() => {
     const webUiPage = findWebUiPageByRoute(route)
     const title = webUiPage
@@ -471,6 +495,16 @@ export function AppShell({ children }: { children: ReactNode }): JSX.Element {
             <div className="brand-name">PDC</div>
             <div className="brand-sub">PA Desktop Console</div>
           </div>
+          <button
+            type="button"
+            className="sidebar-collapse-all"
+            title="一键收起全部菜单"
+            aria-label="一键收起全部菜单"
+            onClick={collapseAllGroups}
+          >
+            <ChevronsUp size={13} />
+            <span>收起</span>
+          </button>
         </div>
 
         <nav className="nav" aria-label="主导航">

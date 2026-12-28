@@ -62,6 +62,22 @@ export interface SshCredential {
   encrypted: boolean
 }
 
+interface StoredWebUiCredential {
+  /** Base64 safeStorage ciphertext of { username, password }, or dev-mode base64. */
+  payload: string
+  encrypted: boolean
+}
+
+interface StoredWebUiCredentialFile {
+  [profileId: string]: StoredWebUiCredential
+}
+
+export interface WebUiCredential {
+  username: string
+  password: string
+  encrypted: boolean
+}
+
 interface StoredProxy {
   enabled: boolean
   protocol: ProxyProtocol
@@ -95,6 +111,7 @@ export class DataStore {
   private sshCommands: SshCommandSnippet[] = []
   private sshKnownHosts: Record<string, string> = {}
   private sshCredentials: StoredSshCredentialFile = {}
+  private webUiCredentials: StoredWebUiCredentialFile = {}
   private proxy: StoredProxy = {
     enabled: false,
     protocol: 'http',
@@ -189,6 +206,20 @@ export class DataStore {
     }
     this.sshCredentials = credentials
 
+    const webUiCredentialFile = await this.readJson<Record<string, Partial<StoredWebUiCredential>>>(
+      this.webUiCredentialsPath,
+      {}
+    )
+    const webUiCredentials: StoredWebUiCredentialFile = {}
+    if (webUiCredentialFile && typeof webUiCredentialFile === 'object' && !Array.isArray(webUiCredentialFile)) {
+      for (const [profileId, item] of Object.entries(webUiCredentialFile)) {
+        if (item && typeof item.payload === 'string' && item.payload && typeof item.encrypted === 'boolean') {
+          webUiCredentials[profileId] = { payload: item.payload, encrypted: item.encrypted }
+        }
+      }
+    }
+    this.webUiCredentials = webUiCredentials
+
     const storedProxy = await this.readJson<Partial<StoredProxy>>(this.proxyPath, {})
     if (storedProxy && typeof storedProxy === 'object' && !Array.isArray(storedProxy)) {
       const protocol: ProxyProtocol = ['http', 'https', 'socks5'].includes(String(storedProxy.protocol))
@@ -247,6 +278,10 @@ export class DataStore {
     return path.join(this.baseDir, 'ssh-credentials.json')
   }
 
+  private get webUiCredentialsPath(): string {
+    return path.join(this.baseDir, 'webui-credentials.json')
+  }
+
   private get proxyPath(): string {
     return path.join(this.baseDir, 'proxy.json')
   }
@@ -285,12 +320,17 @@ export class DataStore {
   profileSummaries(): ProfileSummary[] {
     return this.listProfiles().map((profile) => ({
       ...profile,
-      hasSavedKey: Boolean(this.secrets[profile.id])
+      hasSavedKey: Boolean(this.secrets[profile.id]),
+      hasSavedWebUiCredential: Boolean(this.webUiCredentials[profile.id])
     }))
   }
 
   sessionProfile(profile: StoredProfile): SessionProfile {
-    return { ...profile, hasSavedKey: Boolean(this.secrets[profile.id]) }
+    return {
+      ...profile,
+      hasSavedKey: Boolean(this.secrets[profile.id]),
+      hasSavedWebUiCredential: Boolean(this.webUiCredentials[profile.id])
+    }
   }
 
   getProfile(id: string): StoredProfile | undefined {
@@ -336,10 +376,12 @@ export class DataStore {
     if (this.profiles.activeProfileId === id) this.profiles.activeProfileId = null
     delete this.secrets[id]
     delete this.sshCredentials[id]
+    delete this.webUiCredentials[id]
     await Promise.all([
       this.writeJson(this.profilesPath, this.profiles),
       this.writeJson(this.secretsPath, this.secrets),
       this.writeJson(this.sshCredentialsPath, this.sshCredentials),
+      this.writeJson(this.webUiCredentialsPath, this.webUiCredentials),
       fs.rm(this.cachePath(id), { force: true })
     ])
   }
@@ -550,6 +592,62 @@ export class DataStore {
     if (!this.sshCredentials[profileId]) return
     delete this.sshCredentials[profileId]
     await this.writeJson(this.sshCredentialsPath, this.sshCredentials)
+  }
+
+  /**
+   * Saves the Web UI username and password only inside a safeStorage-protected
+   * payload. The password is never stored as plaintext in profiles.json and is
+   * never returned to the renderer.
+   */
+  async saveWebUiCredential(profileId: string, username: string, password: string): Promise<boolean> {
+    const name = username.trim()
+    if (!name || !password) return false
+    const serialized = JSON.stringify({ username: name, password })
+    let payload: string
+    let encrypted = true
+    try {
+      if (safeStorage.isEncryptionAvailable()) {
+        payload = safeStorage.encryptString(serialized).toString('base64')
+      } else if (process.env.PA_CONSOLE_ALLOW_PLAINTEXT_SECRETS === '1') {
+        payload = Buffer.from(serialized, 'utf8').toString('base64')
+        encrypted = false
+      } else {
+        return false
+      }
+    } catch {
+      return false
+    }
+    this.webUiCredentials[profileId] = { payload, encrypted }
+    await this.writeJson(this.webUiCredentialsPath, this.webUiCredentials)
+    return encrypted
+  }
+
+  getWebUiCredential(profileId: string): WebUiCredential | null {
+    const item = this.webUiCredentials[profileId]
+    if (!item) return null
+    try {
+      let serialized: string
+      if (item.encrypted) {
+        if (!safeStorage.isEncryptionAvailable()) return null
+        serialized = safeStorage.decryptString(Buffer.from(item.payload, 'base64'))
+      } else {
+        if (process.env.PA_CONSOLE_ALLOW_PLAINTEXT_SECRETS !== '1') return null
+        serialized = Buffer.from(item.payload, 'base64').toString('utf8')
+      }
+      const parsed = JSON.parse(serialized) as { username?: unknown; password?: unknown }
+      if (typeof parsed.username !== 'string' || !parsed.username || typeof parsed.password !== 'string' || !parsed.password) {
+        return null
+      }
+      return { username: parsed.username, password: parsed.password, encrypted: item.encrypted }
+    } catch {
+      return null
+    }
+  }
+
+  async clearWebUiCredential(profileId: string): Promise<void> {
+    if (!this.webUiCredentials[profileId]) return
+    delete this.webUiCredentials[profileId]
+    await this.writeJson(this.webUiCredentialsPath, this.webUiCredentials)
   }
 
   getKnownSshHost(host: string, port: number): string | undefined {

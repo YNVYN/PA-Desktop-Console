@@ -18,6 +18,7 @@ import {
 } from 'lucide-react'
 import type { DatasetName } from '@shared/types'
 import { useApp } from '../lib/app-context'
+import { messageOf, unwrap } from '../lib/api'
 import { API_DOCS_URL, DATASET_LABELS } from '../lib/constants'
 import { formatDateTime, timeAgo } from '../lib/format'
 import { Badge, Button, Checkbox, Field, Modal, Notice, PageHeader, SearchInput, TextInput } from '../components/ui'
@@ -72,6 +73,7 @@ export function SettingsPage(): JSX.Element {
     confirm,
     updateProfileSettings,
     forgetKey,
+    updateSessionProfile,
     removeCurrentDevice,
     clearLocalCache,
     lastSync
@@ -86,6 +88,7 @@ export function SettingsPage(): JSX.Element {
   const [saving, setSaving] = useState(false)
   const [shortcutPickerOpen, setShortcutPickerOpen] = useState(false)
   const [shortcutQuery, setShortcutQuery] = useState('')
+  const [clearingWebUiCredential, setClearingWebUiCredential] = useState(false)
   const shortcutCatalog = useMemo(() => getHomeShortcutCatalog(), [])
 
   const saveProfile = async (): Promise<void> => {
@@ -153,6 +156,27 @@ export function SettingsPage(): JSX.Element {
       notify('已忘记保存的 API 密钥', 'success')
     } catch (err) {
       notify(err instanceof Error ? err.message : '操作失败', 'error')
+    }
+  }
+
+  const clearSavedWebUiCredential = async (): Promise<void> => {
+    const ok = await confirm({
+      title: '清除 Web UI 登录凭据',
+      message: '确定删除本地保存的原版 Web UI 账号密码吗？',
+      details: ['清除后，原版 Web UI 登录页不再自动填充账号密码。', '当前已打开的 Web UI 会话仍可继续使用。'],
+      confirmLabel: '清除凭据',
+      danger: true
+    })
+    if (!ok) return
+    setClearingWebUiCredential(true)
+    try {
+      const profile = await unwrap(window.pa.clearWebUiCredentials())
+      updateSessionProfile(profile)
+      notify('已清除保存的 Web UI 登录凭据', 'success')
+    } catch (err) {
+      notify(messageOf(err), 'error')
+    } finally {
+      setClearingWebUiCredential(false)
     }
   }
 
@@ -449,7 +473,7 @@ export function SettingsPage(): JSX.Element {
           <div className="card-heading">
             <div>
               <h3>API 密钥与安全</h3>
-              <p>用户名和密码仅用于获取 API 密钥；应用不保存管理员密码。</p>
+              <p>用户名和密码仅用于获取 API 密钥；管理员密码默认不保存，除非在登录时勾选保存加密 Web UI 凭据。</p>
             </div>
             <KeyRound size={20} />
           </div>
@@ -482,6 +506,41 @@ export function SettingsPage(): JSX.Element {
             <ShieldCheck size={16} />
             API 密钥直达防火墙 /api/，不经过云端。同一管理员可同时持有多把有效 API 密钥；
             再次用密码登录并获取新密钥，不会使本应用已保存的密钥失效。</div>
+        </section>
+
+        <section className="card settings-card">
+          <div className="card-heading">
+            <div>
+              <h3>原版 Web UI 登录凭据</h3>
+              <p>用于原版 Web UI 登录页的账号密码自动填充，使用系统加密存储。</p>
+            </div>
+            <PanelsTopLeft size={20} />
+          </div>
+          <div className="security-status">
+            {session.hasSavedWebUiCredential ? <CheckCircle2 size={20} /> : <Info size={20} />}
+            <div>
+              <strong>{session.hasSavedWebUiCredential ? '已保存 Web UI 账号密码' : '未保存 Web UI 账号密码'}</strong>
+              <p>
+                {session.hasSavedWebUiCredential
+                  ? '使用 Windows DPAPI（Electron safeStorage）加密保存，仅在主进程解密用于登录页填充。'
+                  : '登录时勾选“保存加密 Web UI 账号密码”即可启用自动填充。'}
+              </p>
+            </div>
+          </div>
+          <div className="settings-actions">
+            <Button
+              variant="secondary"
+              icon={<Trash2 size={16} />}
+              onClick={() => void clearSavedWebUiCredential()}
+              disabled={!session.hasSavedWebUiCredential || clearingWebUiCredential}
+            >
+              清除 Web UI 凭据
+            </Button>
+          </div>
+          <div className="security-tip">
+            <ShieldCheck size={16} />
+            凭据不会发送到渲染进程、不会写入日志；清除后可在下次登录时重新保存。
+          </div>
         </section>
 
         <ProxySettingsCard />

@@ -500,6 +500,7 @@ export function registerIpc(
       }
     })
   )
+  ipcMain.handle('webui:credentials:clear', () => runIpc(() => service.clearWebUiCredentials()))
 
 
   ipcMain.handle('ssh:connect', (event, request: unknown) =>

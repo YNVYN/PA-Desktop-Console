@@ -1,4 +1,4 @@
-import { app, BrowserWindow, WebContentsView, session, shell } from 'electron'
+import { app, BrowserWindow, WebContentsView, session, shell, type WebContents } from 'electron'
 import type { WebUiStatus } from '../shared/types'
 import { PaError } from './errors'
 import type { PaService } from './service'
@@ -27,9 +27,11 @@ interface WebUiEntry {
  * every device-version-specific page) can switch without giving up the fast
  * native API client.
  *
- * The Web UI session is kept in an in-memory partition so cookies do not
- * survive an app exit. Switching between native and Web UI modes during a
- * session preserves the embedded page and its login.
+ * Each device gets a persistent Chromium partition so the Web UI's static
+ * assets, HTTP cache and login session can be reused across app restarts.
+ * Switching between native and Web UI modes during a session preserves the
+ * embedded page and its login. Saved login credentials are filled into the
+ * device login form from encrypted storage and are never sent to the renderer.
  */
 export class WebUiController {
   private entries = new Map<number, WebUiEntry>()
@@ -63,6 +65,42 @@ export class WebUiController {
     }
   }
 
+  private webUiPartition(profileId: string): string {
+    return `persist:pa-webui-${profileId}`
+  }
+
+  private fillLogin(contents: WebContents): void {
+    if (contents.isDestroyed()) return
+    const credential = this.service.getWebUiCredential()
+    if (!credential) return
+    const payload = JSON.stringify({ username: credential.username, password: credential.password })
+    const script = `(() => {
+      const credential = ${payload};
+      const apply = () => {
+        const user = document.getElementById('user');
+        const pass = document.getElementById('passwd');
+        if (!(user instanceof HTMLInputElement) || !(pass instanceof HTMLInputElement)) return false;
+        const setValue = (input, value) => {
+          if (input.value) return;
+          const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set;
+          if (setter) setter.call(input, value); else input.value = value;
+          input.dispatchEvent(new Event('input', { bubbles: true }));
+          input.dispatchEvent(new Event('change', { bubbles: true }));
+        };
+        setValue(user, credential.username);
+        setValue(pass, credential.password);
+        return true;
+      };
+      if (!apply()) {
+        let attempts = 0;
+        const timer = setInterval(() => {
+          if (apply() || ++attempts >= 40) clearInterval(timer);
+        }, 250);
+      }
+    })()`
+    void contents.executeJavaScript(script, false).catch(() => undefined)
+  }
+
   private async configureSessionProxy(
     webSession: Electron.Session,
     target: WebUiTarget
@@ -86,7 +124,7 @@ export class WebUiController {
   }
 
   private createEntry(win: BrowserWindow, target: WebUiTarget): WebUiEntry {
-    const partition = `pa-webui-${target.profileId}`
+    const partition = this.webUiPartition(target.profileId)
     const view = new WebContentsView({
       webPreferences: {
         partition,
@@ -139,6 +177,9 @@ export class WebUiController {
         url: validatedURL,
         message: `${errorDescription}（${errorCode}）`
       })
+    })
+    contents.on('dom-ready', () => {
+      this.fillLogin(contents)
     })
     contents.on('login', (event, _details, authInfo, callback) => {
       if (authInfo.isProxy && target.proxy?.username) {
@@ -208,6 +249,7 @@ export class WebUiController {
     this.layout(win, entry)
     entry.view.setVisible(true)
     entry.view.webContents.focus()
+    this.fillLogin(entry.view.webContents)
   }
 
   hide(win: BrowserWindow): void {
@@ -262,9 +304,11 @@ export class WebUiController {
       if (win) this.disposeEntry(win, entry)
     }
     try {
-      await session.fromPartition(`pa-webui-${profileId}`).clearStorageData()
+      const webSession = session.fromPartition(this.webUiPartition(profileId))
+      await webSession.clearStorageData()
+      await webSession.clearCache()
     } catch {
-      // Clearing an unused in-memory partition is a no-op.
+      // Clearing an unused partition is a no-op.
     }
   }
 }

@@ -45,6 +45,7 @@ export function LoginScreen({
   const [password, setPassword] = useState('')
   const [tlsVerify, setTlsVerify] = useState(initial?.tlsVerify ?? false)
   const [rememberKey, setRememberKey] = useState(true)
+  const [saveWebUiCredentials, setSaveWebUiCredentials] = useState(true)
   const [showPassword, setShowPassword] = useState(false)
   const [authMode, setAuthMode] = useState<'password' | 'apiKey'>('password')
   const [apiKey, setApiKey] = useState('')
@@ -113,6 +114,7 @@ export function LoginScreen({
         password,
         tlsVerify,
         rememberKey,
+        saveWebUiCredentials,
         profileId: selectedProfile?.id,
         label: selectedProfile?.label
       })
@@ -333,6 +335,17 @@ export function LoginScreen({
                 <span className="login-check-box" />
                 <span>保存加密 API 密钥</span>
               </label>
+              {authMode === 'password' ? (
+                <label className="login-check" title="仅用于原版 Web UI 登录页自动填充；使用系统加密存储。">
+                  <input
+                    type="checkbox"
+                    checked={saveWebUiCredentials}
+                    onChange={(event) => setSaveWebUiCredentials(event.target.checked)}
+                  />
+                  <span className="login-check-box" />
+                  <span>保存加密 Web UI 账号密码</span>
+                </label>
+              ) : null}
             </div>
 
             {!tlsVerify ? (

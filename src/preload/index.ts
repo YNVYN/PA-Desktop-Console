@@ -136,6 +136,7 @@ const api: PaBridge = {
   hideWebUi: () => invoke<void>('webui:hide'),
   reloadWebUi: () => invoke<void>('webui:reload'),
   clearWebUiSession: () => invoke<void>('webui:clear-session'),
+  clearWebUiCredentials: () => invoke<SessionProfile>('webui:credentials:clear'),
   onPendingEditsUpdated: (callback: (edits: PendingEdit[]) => void) => {
     const listener = (_event: Electron.IpcRendererEvent, payload: PendingEdit[]): void => {
       callback(payload)

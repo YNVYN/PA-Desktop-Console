@@ -2,6 +2,13 @@
 
 ## [Unreleased]
 
+### Added
+- Original Web UI now reuses a persistent per-device Chromium cache and can auto-fill saved Web UI usernames and passwords on the device login page. Saved Web UI credentials are encrypted with Electron safeStorage (DPAPI on Windows) and can be cleared from Settings or the login option.
+
+### Changed
+- Native mode sidebar has a one-click Collapse All control for all expanded navigation groups and subgroups.
+- Classic list pages keep their bottom action bar pinned to the bottom while preserving each page's own action set.
+
 ## [0.0.9] - 2026-12-27
 
 ### Added

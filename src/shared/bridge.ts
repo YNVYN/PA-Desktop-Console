@@ -106,6 +106,7 @@ export interface PaBridge {
   hideWebUi(): Promise<IpcResult<void>>
   reloadWebUi(): Promise<IpcResult<void>>
   clearWebUiSession(): Promise<IpcResult<void>>
+  clearWebUiCredentials(): Promise<IpcResult<SessionProfile>>
   onDataUpdated(callback: (event: DatasetUpdatedEvent) => void): void
   onPendingEditsUpdated(callback: (edits: PendingEdit[]) => void): void
   onCommitProgress(callback: (event: CommitProgressEvent) => void): void

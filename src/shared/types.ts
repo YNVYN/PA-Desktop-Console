@@ -226,6 +226,7 @@ export interface ProfileSummary {
   timeoutMs: number
   retries: number
   hasSavedKey: boolean
+  hasSavedWebUiCredential: boolean
   lastConnectedAt?: string
 }
 
@@ -269,6 +270,8 @@ export interface LoginRequest {
   vsys?: string
   label?: string
   rememberKey?: boolean
+  /** Store the Web UI username/password encrypted for login-page autofill. */
+  saveWebUiCredentials?: boolean
   profileId?: string
 }
 
