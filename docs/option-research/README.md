@@ -136,6 +136,6 @@
 2. **P0 数据风险**：修复 Security/NAT/PBF 复制时重建 entry 导致未知字段丢失；补接口删除的 Zone/VR/VLAN/VWire/VSYS 引用清理；修复 Zone `external`/`tunnel` 类型保存的破坏性降级。
 3. **P0 高频专用页**：补齐原生/经典接口的 IPv6、DHCP/PPPoE、管理 Profile、Netflow、LLDP、LACP、高级字段；补齐 GlobalProtect Gateway、IPSec Tunnel、Virtual Router、Zones、Applications/Application Filters、HIP 等。
 4. **P1 全量页面**：按四份报告的逐页建议，依次实现经典模式剩余 61 页与原生模式剩余的专用交互，以及预/后规则位置、批量操作、Rule Usage 等运营视图。
-5. **回归与验证**：每一批修改必须通过类型检查、单测、`prepare-msi`/MSI 构建、i18n 0/0、密钥扫描，并对涉及配置写入的页面使用测试设备做最小化 E2E 与清理。
+5. **回归与验证**：每一批修改必须通过类型检查、单测、构建、i18n 0/0、密钥扫描，并对涉及配置写入的页面使用测试设备做最小化 E2E 与清理。
 
 > 注：以上“已完成”是本轮工作树状态，尚未提交/发布；研究报告中标记的未确认点仍需在设备上逐项验证，不能作为已验证结论。

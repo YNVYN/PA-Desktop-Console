@@ -94,7 +94,7 @@ export function UpdateCenter(): JSX.Element | null {
         <div className="update-center-row">
           <span>
             {state.manualOnly
-              ? '当前为 MSI/便携手动安装版，请前往下载页面获取新版本。'
+              ? '当前为便携手动安装版，请前往下载页面获取新版本。'
               : '新版本已发布，可在设置中或此处下载更新。'}
           </span>
         </div>

@@ -2,7 +2,7 @@
 
 本文件记录已从“通用 XPath / 新条目名表单”改为对象专属图形化交互的页面，以及其余页面的统一改进与后续边界。
 
-> 0.0.7 新增或进一步完善的字段级行为、默认值、依赖与版本差异，以 `docs/option-research/` 的分域报告和 `docs/panos-version-compatibility.md` 为准；本文件保留早期图形化页面清单与视觉对齐记录。0.0.8 变更 Windows 安装/更新方式：NSIS 自动更新、MSI 手动安装和原生文件夹选择器。
+> 0.0.7 新增或进一步完善的字段级行为、默认值、依赖与版本差异，以 `docs/option-research/` 的分域报告和 `docs/panos-version-compatibility.md` 为准；本文件保留早期图形化页面清单与视觉对齐记录。0.0.8 变更 Windows 安装/更新方式为 NSIS 自动更新；后续版本不再提供 MSI。
 
 ## 已完成的对象专属页面
 
@@ -63,8 +63,7 @@
 
 ## 更新与安装相关
 
-- 应用更新：NSIS 安装版使用 `electron-updater` 检查、下载、校验、安装并重启；MSI 与便携版只检查新版本并手动下载。MSI 仍把 `APPLICATIONFOLDER` 标记为安全属性（支持企业静默安装/升级参数）。
-- MSI“浏览”：使用原生 Windows `IFileOpenDialog` 文件夹选择器（`PdcFolderPicker.dll`），不再使用 WiX `BrowseDlg`；所有自定义 `Publish` 事件都写入显式条件，避免 Windows 对空 `ControlEvent.Condition` 不触发导致的 2819。`prepare-msi.mjs` 可重复执行；`scripts/verify-msi-ui.ps1` 在 Windows CI 中校验原生动作、ControlEvent 和 `SecureCustomProperties`。
+- 应用更新：NSIS 安装版使用 `electron-updater` 检查、下载、校验、安装并重启；便携版只检查新版本并手动下载。后续版本不再提供 MSI。
 
 ## 通用页禁用交互
 - 条目级 `disabled` 不再放在编辑表单中：IKE 网关、IPSec 隧道以及通用 schema 表单（规则、对象、GRE 隧道等）的编辑页已隐藏该字段。
@@ -132,7 +131,7 @@
 
 ## 按真实 WebUI 重建（进行中）
 
-- 参考来源：直接登录 `.94` 真实 PAN-OS 11.1.4 WebUI，用 Playwright 抓取页面 DOM、分组表头、底部操作条、弹窗字段与计算样式；参考快照在 `preview-v0.0.6/webui-reference/`。
+- 参考来源：直接登录 `.94` 真实 PAN-OS 11.1.4 WebUI，用 Playwright 抓取页面 DOM、分组表头、底部操作条、弹窗字段与计算样式；参考截图仅本地保留，不提交到仓库（`preview-v*/` 已加入 `.gitignore`）。
 - 真实页面骨架：没有自创的页面标题 tab / 顶部 Add 工具条 / 行内复制编辑删除图标；实际是“左侧图标导航 + 顶部全局搜索 + 分组表头网格（选择框、斑马纹）+ 底部操作条”，弹窗为居中 800px、灰标题栏、胶囊按钮。
 - 新增公共组件 `classic/CwKit.tsx` 与 `classic/cwui.css`：`CwSearchBar`、`CwGrid`（两行分组表头/选择/斑马纹）、`CwActionBar`、`CwDialog`、表单/弹窗页签/子网格等，尺寸和颜色按真实 WebUI 提取值。
 - 已按新框架重建 `network/ipsec-tunnels`（`ClassicIpsecTunnelsPage.tsx`）：

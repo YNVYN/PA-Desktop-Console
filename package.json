@@ -13,10 +13,9 @@
     "typecheck": "tsc -p tsconfig.node.json --noEmit && tsc -p tsconfig.web.json --noEmit",
     "test": "node scripts/run-tests.mjs",
     "test:integration": "tsx scripts/integration.ts",
-    "build:win": "npm run build && node scripts/prepare-msi.mjs && electron-builder --win --x64",
+    "build:win": "npm run build && electron-builder --win --x64",
     "pack:win": "npm run build && electron-builder --win dir --x64",
     "check": "npm run typecheck && npm test",
-    "prepare:msi": "node scripts/prepare-msi.mjs",
     "check:secrets": "node scripts/check-secrets.mjs",
     "merge:webui": "python3 scripts/merge-webui-pages.py"
   },
@@ -70,12 +69,6 @@
           "arch": [
             "x64"
           ]
-        },
-        {
-          "target": "msi",
-          "arch": [
-            "x64"
-          ]
         }
       ],
       "artifactName": "PA-Desktop-Console-${version}-win-${arch}.${ext}",
@@ -90,17 +83,6 @@
         "to": "LICENSE"
       }
     ],
-    "msi": {
-      "oneClick": false,
-      "perMachine": true,
-      "createDesktopShortcut": true,
-      "createStartMenuShortcut": true,
-      "runAfterFinish": true,
-      "shortcutName": "PA Desktop Console",
-      "additionalLightArgs": [
-        "-cultures:zh-cn"
-      ]
-    },
     "compression": "maximum",
     "nsis": {
       "oneClick": false,

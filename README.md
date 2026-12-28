@@ -18,9 +18,9 @@ PA Desktop Console（PDC）是面向 Windows 的 Palo Alto Networks PAN-OS 防�
 | **经典风格** | 同样由 XML API 驱动，复刻 PAN-OS Web UI 的顶部导航、侧栏、工具栏和配色 | 习惯原版 Web UI 布局的用户 |
 | **原版 Web UI** | 在应用窗口内嵌设备自带的 Web UI | 需要设备版本的全部页面与表单 |
 
-- 原生界面支持“管理员账号 + 密码”和 **API Key** 两种登录方式；账号密码仅用于换取 API Key，后续 API 请求均使用 API Key，应用不保存管理员密码。
-- 原生侧栏底部可切换经典风格、刷新与设备；“原版 Web UI”入口位于原生侧栏 `工具 → 终端` 下方。
-- 原版 Web UI 由设备页面处理登录，API Key 不直接作为 Web UI 会话；首次使用或会话过期时在页面内登录即可。Web UI 会话仅保存在内存中。
+- 原生界面支持“管理员账号 + 密码”和 **API Key** 两种登录方式；账号密码用于换取 API Key，应用默认不保存管理员密码。若在登录时勾选“保存加密 Web UI 账号密码”，该凭据将使用系统安全存储加密保存，仅用于原版 Web UI 登录页自动填充。
+- 原生侧栏底部可切换经典风格、刷新与设备；“原版 Web UI”入口位于原生侧栏 `工具 → 原版 Web UI`。侧栏顶部提供“收起”按钮，可一键收起全部已展开的导航分组与子分组。
+- 原版 Web UI 由设备页面处理登录；保存的账号密码会自动填充。Web UI 按设备使用持久缓存与会话，后续打开更快。
 - 原生界面的顶栏已融入左侧栏：左侧栏通栏显示，底部集中放置风格切换、刷新、连接状态与设备切换；经典风格底部、PA Desktop Console 设置页和登录页均提供语言切换。
 
 ## 语言支持
@@ -50,7 +50,7 @@ PA Desktop Console（PDC）是面向 Windows 的 Palo Alto Networks PAN-OS 防�
 - **设备概览**：型号、PAN-OS 版本、运行时间、管理地址、CPU/内存、应用与威胁库版本、待提交变更；概览卡片与快捷入口可在设置中自由选择；快捷入口覆盖全部 120 个可导航配置页面，支持搜索和多选。
 - **对象与策略管理**：地址、地址组、服务组、服务、标签、安全策略、NAT、接口、安全域、虚拟路由器、计划及安全配置文件等高频对象提供专用图形化页面；所有可新增条目均支持复制，数组配置页统一提供搜索、分页、批量删除与编辑抽屉。
 - **策略与路由**：10 个策略页面各自独立，安全策略与默认规则分标签页；虚拟路由器支持接口成员、IPv4 静态路由快速添加与批量导入。
-- **图形化配置**：核心高频对象使用专属图形化表单，其余页面使用清理后的 schema 表单；字段与新增名称均带本地化与格式校验。经典模式当前有 70 个专属页面（含 3 个既有路由拦截），其余 50 个 config 页面仍使用 schema 通用表单；详细适配清单见 [docs/webui-graphical-pages.md](docs/webui-graphical-pages.md)，当前覆盖范围与已知差异见 [docs/classic-webui-status.md](docs/classic-webui-status.md)。
+- **图形化配置**：核心高频对象使用专属图形化表单，其余页面使用清理后的 schema 表单；字段与新增名称均带本地化与格式校验。经典模式当前有 70 个专属页面（含 3 个既有路由拦截），其余 50 个 config 页面仍使用 schema 通用表单；经典列表页的底部操作栏固定在页面底部，各页面保留自己的操作项。详细适配清单见 [docs/webui-graphical-pages.md](docs/webui-graphical-pages.md)，当前覆盖范围与已知差异见 [docs/classic-webui-status.md](docs/classic-webui-status.md)。
 - **多设备管理**：支持保存多个防火墙、快速切换设备与独立缓存，添加设备不会覆盖当前设备配置。
 - **日志查询**：系统、流量、威胁、配置、URL、WildFire、HIP Match、GlobalProtect、数据过滤、关联事件（含详情/类别）、User-ID、认证、GTP、外部、IP 标签、解密日志；支持查询条件、条数、`skip` 与 `dir`。
 - **提交**：完整提交、强制提交（`force`）与部分提交（`action=partial`，支持排除共享对象、排除设备与网络配置及按管理员提交）；提交页支持“恢复到运行配置”，确认后调用 `type=op` 的 `<revert><config/></revert>` 丢弃候选配置中未提交的更改，不改变运行配置。
@@ -88,8 +88,8 @@ PA Desktop Console（PDC）是面向 Windows 的 Palo Alto Networks PAN-OS 防�
 - 通过 **GitHub Releases** 检查最新稳定版（[PA-Desktop-Console](https://github.com/YNVYN/PA-Desktop-Console)）。
 - 默认开启自动检查更新：启动后检查，并每 6 小时检查一次；可在设置中关闭自动检查，仍可手动检查。
 - **自动更新版（NSIS 安装包）** 使用 `electron-updater`：发现新版本后由用户点击“下载更新”，显示进度并支持取消；下载完成后按 `latest.yml` 的 SHA-512 校验，再确认“安装并重启”。安装流程沿用 NSIS 安装器及当前安装目录，按所有用户安装。
-- **MSI 与便携版是手动安装版**：可以检查新版本，但不提供应用内下载和安装；界面会引导到对应下载页面。MSI 安装器使用 Windows 原生文件夹选择器，按所有用户安装。
-- **0.0.6 / 0.0.7 的旧更新器无法远程修复**：必须手动安装一次 0.0.8；从 0.0.8 起，自动更新只对 NSIS 安装版生效。
+- **便携版是手动安装版**：可以检查新版本，但不提供应用内下载和安装；界面会引导到对应下载页面。
+- **0.0.6 / 0.0.7 的旧更新器无法远程修复**：必须手动安装一次 0.0.8；从 0.0.8 起，自动更新只对 NSIS 安装版生效。后续版本不再提供 MSI 安装包。
 - 更新检查与下载会使用“代理 → 应用更新”的代理设置。
 
 ### API 工作台与 API 工具
@@ -123,23 +123,19 @@ PA Desktop Console（PDC）是面向 Windows 的 Palo Alto Networks PAN-OS 防�
   - 简体中文 assisted 安装流程；可选择安装目录，按所有用户安装，创建桌面与开始菜单快捷方式。
   - 支持应用内检查、下载、校验、安装并重启；后续更新沿用当前安装目录。
   - 同时提供 `latest.yml` 与 `.blockmap`，由 `electron-updater` 使用。
-- **MSI 手动安装包**：`PA-Desktop-Console-<version>-win-x64.msi`
-  - 单独发布在 `manual-v<version>` pre-release 中，避免 0.0.6/0.0.7 的旧更新器误选 MSI。
-  - 简体中文单页安装流程；按所有用户安装；目录选择使用 Windows 原生 `IFileOpenDialog` 文件夹选择器，不再使用会长时间枚举磁盘的 WiX `BrowseDlg`。
-  - 手动安装版，不参与应用内自动更新。
 - **免安装版**：`PA-Desktop-Console-<version>-win-x64-portable.zip`，解压后运行 `PA Desktop Console.exe`；手动更新。
 - 每个产物均提供同名 `.sha256` 文件。
 
-> **0.0.8 更新方案变更**：0.0.6 / 0.0.7 的 MSI 自动更新器在 Windows 等待 UAC 时会提前退出，导致安装程序没有出现。0.0.8 起自动更新改用 **NSIS + electron-updater**，MSI 保留为手动安装包。**0.0.6 / 0.0.7 用户需要手动安装一次 0.0.8**；安装 NSIS 版后，后续更新会自动沿用当前目录和安装版流程。
+> **0.0.8 更新方案变更**：0.0.6 / 0.0.7 的旧更新器无法可靠启动安装程序。0.0.8 起自动更新改用 **NSIS + electron-updater**。**0.0.6 / 0.0.7 用户需要手动安装一次 0.0.8**；安装 NSIS 版后，后续更新会自动沿用当前目录和安装版流程。
 >
-> **0.0.6 重发说明（历史）**：修复 MSI 安装页“浏览...”按钮问题。0.0.8 已改用原生文件夹选择器，替代 WiX `BrowseDlg`。
+> **后续版本不再提供 MSI**：请使用 NSIS 自动更新安装包或免安装便携版。
 
 体积优化：发布包仅保留 Electron 的 `zh-CN` 与 `en-US` 语言资源，Windows 便携包使用最高压缩级别重新打包；相较早期版本可减少语言资源占用（完整安装仍需 Electron 运行时）。
 
 说明：
 
 - 发布包未做代码签名，Windows SmartScreen 可能提示“未知发布者”。
-- NSIS 自动更新版支持应用内检查、下载、安装并重启；MSI 与便携版为手动安装包（见“应用更新”）。
+- NSIS 自动更新版支持应用内检查、下载、安装并重启；便携版为手动安装包（见“应用更新”）。
 - 设置页提供“默认启动风格”（原生 / 经典，下次启动生效）与“首页展示”自定义；快捷入口可从全部 120 个配置页面中搜索选择，数据概览卡片可单独开关；卡片布局使用双列瀑布流，避免不同高度卡片留出空白。
 - 首次连接默认不校验自签名证书；生产环境应为设备安装受信任证书后开启证书校验。
 - 详情与校验值见对应 Release Notes。
@@ -148,9 +144,9 @@ PA Desktop Console（PDC）是面向 Windows 的 Palo Alto Networks PAN-OS 防�
 
 - 渲染进程启用 `nodeIntegration: false`、`contextIsolation: true`、`sandbox: true`，仅通过预加载脚本暴露受控 IPC。
 - 生产渲染页启用严格 CSP，渲染进程不直接访问网络；API 请求均在主进程完成。
-- 管理员登录密码不写入磁盘；API Key、可选 SSH 凭据与可选代理密码使用 Electron `safeStorage` 加密后保存在当前用户目录。
+- 管理员登录密码默认不写入磁盘；API Key、可选 SSH 凭据、可选 Web UI 账号密码与可选代理密码使用 Electron `safeStorage` 加密后保存在当前用户目录。Web UI 账号密码仅在主进程中解密用于登录页填充。
 - 常用命令以明文保存，界面中提示不要写入敏感信息。
-- 原版 Web UI 使用独立内存会话，仅允许导航到当前设备地址，并按配置进入代理。
+- 原版 Web UI 使用按设备持久化的会话与缓存，仅允许导航到当前设备地址，并按配置进入代理。
 - 更新仅从 GitHub Releases 获取，由 `electron-updater` 按 `latest.yml` 中的 SHA-512 校验；CI 与发布工作流在打包前运行敏感信息扫描。
 - API 工作台会原样发送 XML，可能绕过原生表单校验；写入后需单独 Commit。
 - 不包含遥测、广告或第三方统计。
@@ -166,13 +162,13 @@ npm test
 npm run dev          # 开发模式
 npm run build        # 构建 main / preload / renderer 到 out/
 npm run pack:win     # 生成 release/win-unpacked
-npm run build:win    # 生成 Windows NSIS 与 MSI 安装包（MSI 自动应用中文模板）
-npm run prepare:msi  # 仅准备简体中文 MSI 模板
+npm run build:win    # 生成 Windows NSIS 安装包
 npm run check:secrets # 上传前敏感信息扫描
 ```
 
-- 持续集成：`.github/workflows/ci.yml`，执行敏感信息扫描、类型检查、单元测试与构建，并在 Windows 上验证 NSIS 与简体中文 MSI 可成功生成。
-- 发布：同时推送 `v<version>` 与 `manual-v<version>` 标签；前者触发 `.github/workflows/release.yml`，在该工作流中审计敏感信息、测试、构建 NSIS / MSI 与免安装 zip，并发布主 NSIS Release 与预先打好标签的手动 MSI pre-release。
+- 持续集成：`.github/workflows/ci.yml`，执行敏感信息扫描、类型检查、单元测试与构建，并在 Windows 上验证 NSIS 安装包可成功生成。
+- 发布：推送 `v<version>` 标签触发 `.github/workflows/release.yml`；工作流审计敏感信息、运行测试、构建 NSIS 与免安装 zip，并发布 Release。不再生成 MSI 或 `manual-v<version>` pre-release。
+- 每个版本发布前必须同步更新 README 的功能、下载方式、当前版本与安全模型说明。
 - 本地构建 Windows 安装包建议在 Windows 上进行；Linux 可完成类型检查、测试和 Web 资源构建。
 
 ### 目录结构
@@ -202,7 +198,7 @@ npm run check:secrets # 上传前敏感信息扫描
 │  │  └─ lib/locales/en.json 英文本地化目录
 │  └─ shared/                共享类型、IPC 桥接、配置区块元数据
 ├─ tests/                    单元测试
-├─ scripts/                  测试入口、敏感信息扫描、MSI 模板准备与集成脚本
+├─ scripts/                  测试入口、敏感信息扫描、发布说明与集成脚本
 ├─ build/                    应用图标（PNG / ICO）
 ├─ docs/                     功能覆盖矩阵与 WebUI 逐页映射清单（docs/webui-pages）
 └─ .github/workflows/        CI 与 Release 工作流
@@ -210,6 +206,6 @@ npm run check:secrets # 上传前敏感信息扫描
 
 ## 版本与许可
 
-- 当前版本：`0.0.8`。
+- 当前版本：`0.0.9`。
 - 采用 [GPL-3.0-only](LICENSE) 许可。
 - 变更记录见 [CHANGELOG.md](CHANGELOG.md)，安全问题报告方式见 [SECURITY.md](SECURITY.md)。

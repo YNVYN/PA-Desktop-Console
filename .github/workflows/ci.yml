@@ -46,17 +46,9 @@ jobs:
         run: npm test
       - name: Build
         run: npm run build
-      - name: Prepare Simplified Chinese MSI template
-        if: runner.os == 'Windows'
-        run: node scripts/prepare-msi.mjs
       - name: Validate NSIS auto-update build
         if: runner.os == 'Windows'
         run: npx electron-builder --win nsis --x64 --publish never
-        env:
-          CSC_IDENTITY_AUTO_DISCOVERY: 'false'
-      - name: Validate Simplified Chinese MSI build
-        if: runner.os == 'Windows'
-        run: npx electron-builder --win msi --x64 --publish never --config.directories.output=release-msi
         env:
           CSC_IDENTITY_AUTO_DISCOVERY: 'false'
       - name: Verify NSIS auto-update artifacts
@@ -69,9 +61,3 @@ jobs:
           foreach ($item in @("release/$nsisName", "release/$nsisName.blockmap", "release/latest.yml", "release/win-unpacked/resources/app-update.yml", "release/win-unpacked/resources/elevate.exe")) {
             if (-not (Test-Path -LiteralPath $item)) { throw "Missing NSIS artifact: $item" }
           }
-      - name: Verify MSI native folder picker
-        if: runner.os == 'Windows'
-        shell: pwsh
-        run: |
-          $msi = Get-ChildItem release-msi/*.msi | Select-Object -First 1
-          ./scripts/verify-msi-ui.ps1 -MsiPath $msi.FullName

@@ -1,7 +1,7 @@
 # 经典模式（真实 PAN-OS WebUI 风格）迁移状态
 
 - 状态：已完成 70 个专属 v2 页面（67 个 config 页 + 3 个 existing 原生路由拦截），其中 14 个优先页、10 个策略页、19 个对象/既有路由页、18 个设备页、9 个网络页；仍有 50 个 config 页在经典通用页内使用 schema 通用表单。
-- 发布版本：0.0.8（2026-12-24）；0.0.8 将自动更新改为 NSIS + electron-updater、MSI 改原生文件夹选择器；0.0.7 为页面与版本兼容版本；0.0.6 曾修复 MSI“浏览...”按钮问题（2819）。
+- 发布版本：0.0.9（2026-12-27）；0.0.8 将自动更新改为 NSIS + electron-updater；0.0.9 增加原生菜单一键收起、Web UI 账号密码自动填充与持久缓存；0.0.7 为页面与版本兼容版本。
 
 ## 覆盖范围
 
@@ -21,7 +21,7 @@
 
 - `src/renderer/src/pages/classic/CwKit.tsx` + `cwui.css`
   - CwPageTabs、CwSearchBar、CwGrid（分组表头、可选隐藏选择框、逐行可选、行样式、多行列、行高 26px）、CwTagSelect（下拉多选 Tags）、CwActionBar、CwDialog（居中、标题栏、OK/Cancel 或自定义底部）、CwFormRow，以及字段/字段集/子表/垂直页签等样式。
-- 真实 WebUI 参考流程与截图：`preview-v0.0.6/webui-reference/` 与 `README.md`。
+- 真实 WebUI 参考流程与截图：本地保留，不提交到仓库（`preview-v*/` 已加入 `.gitignore`）。
 - 逐页细节：`docs/webui-graphical-pages.md`。
 
 ## 专属 v2 页面（70）
@@ -136,7 +136,7 @@
   - PAN-OS 版本门控：10.1（模拟）与 11.1.4（真机）E2E 通过
   - `node scripts/check-secrets.mjs`
   - `git diff --check`
-- 截图：`preview-v0.0.6/`（共 188 张编号截图 + 真实参考）；真实参考：`preview-v0.0.6/webui-reference/`。
+- 截图：历史编号截图与真实参考已从仓库移除，仅在本地保留。
 
 ## 解除剩余阻塞
 

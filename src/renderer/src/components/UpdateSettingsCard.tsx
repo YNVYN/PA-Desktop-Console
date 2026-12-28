@@ -161,7 +161,7 @@ export function UpdateSettingsCard(): JSX.Element {
 
       {manualOnly ? (
         <Notice tone="info">
-          当前为 MSI 或便携手动安装版，不支持应用内下载和安装。请使用“下载页面”手动获取新版本。
+          当前为便携手动安装版，不支持应用内下载和安装。请使用“下载页面”手动获取新版本。
         </Notice>
       ) : null}
 

@@ -40,8 +40,8 @@ function hasNsisUninstaller(): boolean {
  *
  * NSIS installs (created by electron-builder) use electron-updater's
  * quitAndInstall flow, which exits the app and starts the installer elevated
- * when required. MSI and portable builds are manual-download editions and do
- * not expose in-app download/install; they can still check for a newer release.
+ * when required. Portable builds are manual-download editions and do not expose
+ * in-app download/install; they can still check for a newer release.
  */
 export class UpdateManager extends EventEmitter {
   private state: UpdateState
@@ -184,7 +184,7 @@ export class UpdateManager extends EventEmitter {
   }
 
   private releaseUrl(version: string): string {
-    return this.manualOnly ? `${RELEASES_URL}/manual-v${version}` : `${RELEASES_URL}/v${version}`
+    return `${RELEASES_URL}/v${version}`
   }
 
   private availableState(info: UpdateInfo): Partial<UpdateState> {
@@ -247,7 +247,7 @@ export class UpdateManager extends EventEmitter {
 
   startDownload(): UpdateState {
     if (this.manualOnly) {
-      throw new PaError('VALIDATION', '当前为 MSI/便携手动安装版，请从 Release 页面手动下载新版本')
+      throw new PaError('VALIDATION', '当前为便携手动安装版，请从 Release 页面手动下载新版本')
     }
     if (this.downloadInFlight) return this.getState()
     if (this.state.status !== 'available') {
@@ -290,7 +290,7 @@ export class UpdateManager extends EventEmitter {
 
   async install(): Promise<void> {
     if (this.manualOnly) {
-      throw new PaError('VALIDATION', '当前为 MSI/便携手动安装版，请从 Release 页面手动下载新版本')
+      throw new PaError('VALIDATION', '当前为便携手动安装版，请从 Release 页面手动下载新版本')
     }
     if (this.state.status !== 'ready') {
       throw new PaError('VALIDATION', '更新尚未准备完成')

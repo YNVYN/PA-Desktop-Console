@@ -45,20 +45,6 @@ jobs:
       - name: Build application
         run: npm run build
 
-      - name: Prepare Simplified Chinese MSI template
-        run: node scripts/prepare-msi.mjs
-
-      - name: Build MSI installer (manual edition)
-        run: npx electron-builder --win msi --x64 --publish never --config.directories.output=release-msi
-        env:
-          CSC_IDENTITY_AUTO_DISCOVERY: 'false'
-
-      - name: Verify MSI native folder picker
-        shell: pwsh
-        run: |
-          $msi = Get-ChildItem release-msi/*.msi | Select-Object -First 1
-          ./scripts/verify-msi-ui.ps1 -MsiPath $msi.FullName
-
       - name: Build NSIS installer (auto-update edition)
         run: npx electron-builder --win nsis --x64 --publish never
         env:
@@ -95,7 +81,6 @@ jobs:
           $version = (Get-Content package.json -Raw | ConvertFrom-Json).version
           $nsisName = "PA-Desktop-Console-${version}-win-x64.exe"
           $blockmapName = "${nsisName}.blockmap"
-          $msiName = "PA-Desktop-Console-${version}-win-x64.msi"
           $zipName = "PA-Desktop-Console-${version}-win-x64-portable.zip"
 
           $stage = "release/portable/PA-Desktop-Console-${version}-win-x64"
@@ -115,16 +100,12 @@ jobs:
           }
 
           $nsisPath = "release/$nsisName"
-          $msiPath = "release-msi/$msiName"
           if (!(Test-Path -LiteralPath $nsisPath)) { throw "Missing NSIS installer: $nsisPath" }
           if (!(Test-Path -LiteralPath "release/$blockmapName")) { throw "Missing NSIS blockmap: release/$blockmapName" }
-          if (!(Test-Path -LiteralPath $msiPath)) { throw "Missing MSI installer: $msiPath" }
 
           $nsisHash = (Get-FileHash -Algorithm SHA256 $nsisPath).Hash.ToLower()
-          $msiHash = (Get-FileHash -Algorithm SHA256 $msiPath).Hash.ToLower()
           $zipHash = (Get-FileHash -Algorithm SHA256 $zipPath).Hash.ToLower()
           "$nsisHash  $nsisName" | Set-Content -Encoding ascii "release/${nsisName}.sha256"
-          "$msiHash  $msiName" | Set-Content -Encoding ascii "release-msi/${msiName}.sha256"
           "$zipHash  $zipName" | Set-Content -Encoding ascii "release/${zipName}.sha256"
 
           "NSIS_NAME=$nsisName" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
@@ -132,39 +113,9 @@ jobs:
           "BLOCKMAP_NAME=$blockmapName" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
           "PORTABLE_ZIP=$zipName" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
           "PORTABLE_ZIP_SHA=$zipHash" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
-          "MSI_NAME=$msiName" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
-          "MSI_SHA=$msiHash" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
 
       - name: Build release notes
         run: npx tsx scripts/generate-release-notes.ts
-
-      - name: Publish manual MSI pre-release
-        shell: pwsh
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
-          $PSNativeCommandUseErrorActionPreference = $false
-          $ErrorActionPreference = 'Stop'
-          $version = (Get-Content package.json -Raw | ConvertFrom-Json).version
-          $tag = $env:GITHUB_REF_NAME
-          $msiTag = "manual-${tag}"
-          $title = "PA Desktop Console $version MSI (Manual)"
-          $notes = 'release/MSI_RELEASE_NOTES.md'
-          $assets = @(
-            "release-msi/$env:MSI_NAME",
-            "release-msi/${env:MSI_NAME}.sha256"
-          )
-
-          gh release view $msiTag *> $null
-          if ($LASTEXITCODE -eq 0) {
-            gh release edit $msiTag --title $title --notes-file $notes
-            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-            gh release upload $msiTag $assets --clobber
-            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          } else {
-            gh release create $msiTag $assets --verify-tag --title $title --notes-file $notes --prerelease
-            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          }
 
       - name: Publish NSIS auto-update release
         shell: pwsh
