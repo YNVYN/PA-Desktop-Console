@@ -8,6 +8,9 @@
 ### Changed
 - Native mode sidebar has a one-click Collapse All control for all expanded navigation groups and subgroups.
 - Classic list pages keep their bottom action bar pinned to the bottom while preserving each page's own action set.
+- Device > Setup > Interfaces now shows the read-only management interface status grid instead of reusing Network > Interfaces.
+- Device > Dynamic Updates now presents the WebUI-style grouped content grid with Check Now, Upload and Install From File actions; Update Schedule opens from each group.
+- Wide classic tables such as the GlobalProtect Agent client-configuration grid now preserve a readable minimum width and scroll horizontally instead of squeezing columns.
 
 ## [0.0.9] - 2026-12-27
 

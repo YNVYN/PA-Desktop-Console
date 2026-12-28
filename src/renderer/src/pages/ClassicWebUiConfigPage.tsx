@@ -64,6 +64,7 @@ import { ClassicOcspRespondersPage } from './ClassicOcspRespondersPage'
 import { ClassicSslTlsProfilesPage } from './ClassicSslTlsProfilesPage'
 import { ClassicCertificatesPage } from './ClassicCertificatesPage'
 import { ClassicDnsProxyPage } from './ClassicDnsProxyPage'
+import { ClassicDynamicUpdatesPage } from './ClassicDynamicUpdatesPage'
 
 const CLASSIC_WEBUI_PAGES = new Set<string>([
   'network/ipsec-tunnels',
@@ -78,6 +79,7 @@ const CLASSIC_WEBUI_PAGES = new Set<string>([
   'network/network-profiles/ike-crypto',
   'network/network-profiles/ipsec-crypto',
   'device/setup',
+  'device/dynamic-updates',
   'network/global-protect/portals',
   'network/global-protect/gateways',
   'network/routing/routing-profiles/bfd',
@@ -155,6 +157,7 @@ export function ClassicWebUiConfigPage({ pageId }: { pageId: string }): JSX.Elem
   if (pageId === 'network/network-profiles/ike-crypto') return <ClassicIkeCryptoProfilesPage />
   if (pageId === 'network/network-profiles/ipsec-crypto') return <ClassicIpsecCryptoProfilesPage />
   if (pageId === 'device/setup') return <ClassicDeviceSetupPage />
+  if (pageId === 'device/dynamic-updates') return <ClassicDynamicUpdatesPage />
   if (pageId === 'network/global-protect/portals') return <ClassicGlobalProtectPortalsPage />
   if (pageId === 'network/global-protect/gateways') return <ClassicGlobalProtectGatewaysPage />
   if (pageId === 'network/routing/routing-profiles/bfd') return <ClassicBfdProfilesPage />

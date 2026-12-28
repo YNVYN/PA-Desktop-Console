@@ -5,7 +5,7 @@ import { useApp } from '../lib/app-context'
 import { SETUP_TAB_GROUPS, setupDisplayLabel, setupGroupKey, setupPortlet } from '../lib/deviceSetupGroups'
 import { findWebUiPage, schemaPathToSteps } from '../lib/webuiConfig'
 import { WebUiScopeEditor } from './WebUiScopeEditor'
-import { ClassicInterfacesPage } from './ClassicInterfacesPage'
+import { ClassicDeviceSetupInterfacesPanel } from './ClassicDeviceSetupInterfacesPanel'
 import { ClassicDeviceOperationsPage } from './ClassicDeviceOperationsPage'
 import { ClassicDeviceCertificatePanel } from './ClassicDeviceCertificatePanel'
 import { CwPageTabs } from './classic/CwKit'
@@ -274,7 +274,7 @@ export function ClassicDeviceSetupPage(): JSX.Element {
         />
       ) : null}
       {isInterfaces ? (
-        <ClassicInterfacesPage />
+        <ClassicDeviceSetupInterfacesPanel />
       ) : isOperations ? (
         <ClassicDeviceOperationsPage />
       ) : !isAllManagement && activePortlet ? (

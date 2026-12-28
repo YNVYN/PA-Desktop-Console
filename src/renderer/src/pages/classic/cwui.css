@@ -380,7 +380,6 @@
 .cwui-gpportal-dialog .cwui-section-title { margin: 6px 0 3px 6px; }
 .cwui-vtab-placeholder { padding: 20px 6px; color: #6d757b; font-size: 11px; line-height: 1.6; }
 .cwui-auth-grid-wrap { border: 1px solid #d5d9dd; background: #fff; overflow: auto; max-height: 190px; }
-.cwui-clientcfg-grid { min-width: 2500px; }
 .cwui-clientcfg-grid .cwui-col-os { width: 120px; }
 .cwui-clientcfg-grid .cwui-col-source-user { width: 160px; }
 .cwui-clientcfg-grid .cwui-col-thirdparty { width: 170px; }
@@ -393,6 +392,7 @@
 .cwui-clientcfg-actions-wrap { display: flex; flex-wrap: wrap; align-items: center; gap: 2px; }
 .cwui-clientcfg-actions-wrap .cwui-btn { height: 22px; padding: 0 6px; font-size: 11px; }
 .cwui-auth-grid { width: 100%; min-width: 1100px; border-collapse: collapse; table-layout: fixed; font-size: 11px; }
+.cwui-auth-grid.cwui-clientcfg-grid { min-width: 2500px; }
 .cwui-auth-grid th { height: 26px; padding: 4px 5px; border-right: 1px solid #d5d9dd; border-bottom: 1px solid #c8cdd2; background: #ededee; color: #32393f; font-size: 9.5px; font-weight: 600; text-align: left; text-transform: uppercase; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .cwui-auth-grid td { height: 26px; padding: 4px 5px; border-bottom: 1px solid #e6eaed; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .cwui-auth-grid tbody tr.is-selected { background: #d8e8f2; }
@@ -694,3 +694,18 @@
 .cwui-device-certificate-table { width: 100%; border-collapse: collapse; font-size: 11px; }
 .cwui-device-certificate-table th { width: 40%; text-align: left; padding: 5px 6px; border: 1px solid #d5d9dd; background: #ededee; font-weight: 600; }
 .cwui-device-certificate-table td { padding: 5px 6px; border: 1px solid #d5d9dd; }
+
+/* Device > Dynamic Updates: grouped operational grid matching the WebUI. */
+.cwui-du-grid { min-width: 1280px; }
+.cwui-du-grid td { vertical-align: middle; }
+.cwui-du-group-row td { height: 29px; padding: 0 8px; background: #fff; }
+.cwui-du-group-row:hover td { background: #eef3f6; }
+.cwui-du-group-inner { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.cwui-du-group-chevron { flex: 0 0 auto; color: #3f4b54; }
+.cwui-du-group-name { font-weight: 600; color: #32393f; }
+.cwui-du-schedule-link { font-size: 11px; }
+.cwui-du-schedule-dialog .cwui-dialog-body { height: min(70vh, 620px); }
+
+.cwui-setup-interfaces-panel { padding-top: 0; }
+.cwui-setup-interfaces-panel .cwui-grid-wrap { border-top: 0; }
+.cwui-setup-iface-name { color: #0070c0; }
