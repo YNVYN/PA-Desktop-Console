@@ -1,6 +1,6 @@
 import type { JSX } from 'react'
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { CircleMinus, CirclePlus, RefreshCw } from 'lucide-react'
+import { CircleMinus, CirclePlus, Layers } from 'lucide-react'
 import type { PathStep, XmlElement } from '../lib/configSchema'
 import {
   cloneElement,
@@ -137,40 +137,72 @@ export function ClassicVirtualRoutersPage(): JSX.Element {
 
   const selectedEntries = useMemo(() => entries.filter((entry) => selectedKeys.includes(entry.attributes.name ?? '')), [entries, selectedKeys])
 
+  const runtimeInfo = (): void => {
+    notify(isEnglish ? 'Runtime routing statistics are available from the original Web UI.' : '运行时路由统计请在原版 Web UI 中查看。', 'info')
+  }
+  const configurationText = (row: VrRow): string => {
+    const staticRoutes = `${isEnglish ? 'Static Routes' : '静态路由'}: ${row.data.routes.length}`
+    const ecmp = `${isEnglish ? 'ECMP status' : 'ECMP 状态'}: ${row.data.ecmpEnabled ? (isEnglish ? 'Enabled' : '启用') : (isEnglish ? 'Disabled' : '禁用')}`
+    return `${staticRoutes}\n${ecmp}`
+  }
   const columns = useMemo(
     () => [
       {
         key: 'name',
         label: isEnglish ? 'NAME' : '名称',
-        width: 200,
+        width: 145,
         render: (row: VrRow) => (
           <button type="button" className="cwui-link" onClick={(event) => { event.stopPropagation(); openEdit(row.entry) }}>{row.name}</button>
         )
       },
       {
         key: 'interfaces',
-        label: isEnglish ? 'INTERFACES' : '接口成员',
-        width: 280,
-        render: (row: VrRow) => row.data.members.length > 0 ? row.data.members.join(', ') : '—'
+        label: isEnglish ? 'INTERFACES' : '接口',
+        width: 155,
+        multiline: true,
+        render: (row: VrRow) => row.data.members.length > 0
+          ? <div className="cwui-vr-member-list">{row.data.members.map((member) => <div key={member}>{member}</div>)}</div>
+          : '—'
       },
       {
-        key: 'routes',
-        label: isEnglish ? 'STATIC ROUTES' : '静态路由',
-        width: 110,
-        render: (row: VrRow) => String(row.data.routes.length)
+        key: 'configuration',
+        label: isEnglish ? 'CONFIGURATION' : '配置',
+        width: 190,
+        multiline: true,
+        render: (row: VrRow) => <div className="cwui-vr-config-summary">{configurationText(row).split('\n').map((line) => <div key={line}>{line}</div>)}</div>
       },
+      { key: 'rip', label: 'RIP', width: 65, render: () => '' },
+      { key: 'ospf', label: 'OSPF', width: 65, render: () => '' },
+      { key: 'ospfv3', label: 'OSPFV3', width: 70, render: () => '' },
+      { key: 'bgp', label: 'BGP', width: 65, render: () => '' },
+      { key: 'multicast', label: 'MULTICAST', width: 85, render: () => '' },
       {
-        key: 'ecmp',
-        label: 'ECMP',
-        width: 150,
-        render: (row: VrRow) => row.data.ecmpEnabled
-          ? `${isEnglish ? 'Enabled' : '启用'} · ${row.data.ecmpAlgorithm}`
-          : isEnglish ? 'Disabled' : '禁用'
+        key: 'runtime',
+        label: isEnglish ? 'RUNTIME STATS' : '运行时统计',
+        width: 125,
+        render: () => <button type="button" className="cwui-link" onClick={runtimeInfo}>{isEnglish ? 'More Runtime Stats' : '更多运行时统计'}</button>
       }
     ],
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [isEnglish]
   )
+  const exportCsv = (): void => {
+    const header = ['Name', 'Interfaces', 'Configuration', 'RIP', 'OSPF', 'OSPFv3', 'BGP', 'Multicast', 'Runtime Stats']
+    const lines = rows.map((row) => [
+      row.name,
+      row.data.members.join(' '),
+      `${isEnglish ? 'Static Routes' : '静态路由'}: ${row.data.routes.length}; ${isEnglish ? 'ECMP status' : 'ECMP 状态'}: ${row.data.ecmpEnabled ? (isEnglish ? 'Enabled' : '启用') : (isEnglish ? 'Disabled' : '禁用')}`,
+      '', '', '', '', '',
+      isEnglish ? 'More Runtime Stats' : '更多运行时统计'
+    ].map((value) => `"${String(value).replace(/"/g, '""')}"`).join(','))
+    const blob = new Blob([[header.join(','), ...lines].join('\r\n')], { type: 'text/csv;charset=utf-8' })
+    const url = URL.createObjectURL(blob)
+    const anchor = document.createElement('a')
+    anchor.href = url
+    anchor.download = 'virtual-routers.csv'
+    anchor.click()
+    URL.revokeObjectURL(url)
+  }
 
   const openCreate = (): void => {
     setEditor({ isNew: true, originalName: '', name: '', ...defaultVrEditorState(), entry: null })
@@ -647,7 +679,7 @@ export function ClassicVirtualRoutersPage(): JSX.Element {
   const actions = [
     { key: 'add', label: isEnglish ? 'Add' : '添加', icon: <CirclePlus size={14} />, onClick: openCreate, disabled: offline },
     { key: 'delete', label: isEnglish ? 'Delete' : '删除', icon: <CircleMinus size={14} />, onClick: () => void deleteSelected(), disabled: offline || selectedEntries.length === 0 },
-    { key: 'refresh', label: isEnglish ? 'Refresh' : '刷新', icon: <RefreshCw size={14} />, onClick: reload, disabled: loading }
+    { key: 'export', label: 'PDF/CSV', icon: <Layers size={14} />, onClick: exportCsv }
   ]
 
   const dialog = editor ? (
@@ -1612,9 +1644,8 @@ export function ClassicVirtualRoutersPage(): JSX.Element {
     <div className="cwui-page cwui-vr-page">
       {error ? <div className="cwui-banner cwui-banner-error">{error}</div> : null}
       {offline ? <div className="cwui-banner cwui-banner-warn">{isEnglish ? 'Offline: editing is disabled.' : '当前离线：虚拟路由器编辑已禁用。'}</div> : null}
-      <div className="cwui-toolbar">
+      <div className="cwui-topline">
         <CwSearchBar value={query} onChange={setQuery} count={rows.length} isEnglish={isEnglish} />
-        <button type="button" className="cwui-btn" onClick={reload} disabled={loading}>{isEnglish ? 'Refresh' : '刷新'}</button>
       </div>
       <CwGrid
         groups={[{ columns }]}

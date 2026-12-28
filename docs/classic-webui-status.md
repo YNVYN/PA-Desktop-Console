@@ -1,6 +1,6 @@
 # 经典模式（真实 PAN-OS WebUI 风格）迁移状态
 
-- 状态：已完成 70 个专属 v2 页面（67 个 config 页 + 3 个 existing 原生路由拦截），其中 14 个优先页、10 个策略页、19 个对象/既有路由页、18 个设备页、9 个网络页；仍有 50 个 config 页在经典通用页内使用 schema 通用表单。
+- 状态：已完成 71 个专属 v2 页面（68 个 config 页 + 3 个 existing 原生路由拦截），其中 14 个优先页、10 个策略页、19 个对象/既有路由页、19 个设备页、9 个网络页；仍有 49 个 config 页在经典通用页内使用 schema 通用表单。
 - 发布版本：0.0.9（2026-12-27）；0.0.8 将自动更新改为 NSIS + electron-updater；0.0.9 增加原生菜单一键收起、Web UI 账号密码自动填充与持久缓存；0.0.7 为页面与版本兼容版本。
 
 ## 覆盖范围
@@ -9,10 +9,10 @@
 
 | 类型 | 数量 | 经典模式处理 |
 | --- | ---: | --- |
-| `handling=config` | 117 | 全部进入经典模式；其中 67 页为专属 v2，其余 50 页走经典通用页 |
+| `handling=config` | 117 | 全部进入经典模式；其中 68 页为专属 v2，其余 49 页走经典通用页 |
 | `handling=existing` | 3 | 全部拦截原生路由，使用专属 v2（addresses / addressGroups / serviceGroups） |
 | `handling=exclude` | 12 | 不参与映射 |
-| 合计映射页 | 120 | 70 页专属 v2 + 50 页经典通用页 |
+| 合计映射页 | 120 | 71 页专属 v2 + 49 页经典通用页 |
 
 - `App.tsx` 的 `renderClassicRoute` 会把所有 `webui:*` config 页交给 `ClassicWebUiConfigPage` 或 `ClassicGenericWebUiPage`；`addresses`、`addressGroups`、`serviceGroups` 三个原生路由也被拦截。经典模式下不再回退到原生 WebUI 配置页。
 - 非 `webui:*` 路由（Dashboard/ACC/Monitor/控制台工具等）不在本次范围内。
@@ -24,7 +24,7 @@
 - 真实 WebUI 参考流程与截图：本地保留，不提交到仓库（`preview-v*/` 已加入 `.gitignore`）。
 - 逐页细节：`docs/webui-graphical-pages.md`。
 
-## 专属 v2 页面（70）
+## 专属 v2 页面（71）
 
 ### 14 个优先页
 
@@ -111,7 +111,7 @@
 - `network/virtual-routers`（Virtual Router；ECMP/管理距离、静态路由、RIP、OSPF/OSPFv3、Multicast、BGP 与策略）
 - `network/dns-proxy`（DNS Proxy；缓存/查询、默认 DNS、域名规则、静态条目）
 
-## 经典通用页（50 个 config 页）
+## 经典通用页（49 个 config 页）
 
 - `ClassicGenericWebUiPage.tsx` 列出页面作用域。
 - `WebUiScopeEditor.tsx` 的 `classic` 分支：
@@ -122,12 +122,12 @@
 
 ## 仍未补齐的页面专属功能
 
-当前逐页差异、剩余缺口与优先级以 `docs/option-research/` 各分域报告为准（`policies.md`、`objects.md`、`network.md`、`device.md` 与总览 `README.md`）。本文件保留经典模式的迁移范围、页面计数与验证记录；未列入专属 v2 的 50 个 config 页面仍通过经典通用页编辑。
+当前逐页差异、剩余缺口与优先级以 `docs/option-research/` 各分域报告为准（`policies.md`、`objects.md`、`network.md`、`device.md` 与总览 `README.md`）。本文件保留经典模式的迁移范围、页面计数与验证记录；未列入专属 v2 的 49 个 config 页面仍通过经典通用页编辑。
 
 ## 验证记录
 
 - `.94`（192.168.13.94，PAN-OS 11.1.4）真机 E2E 已验证：IPSec、IKE、BFD、GRE、GP Portal、GP Gateway、Zones、Logical Router、Interfaces、OSPF Timer、Addresses、Address Groups、Service Groups、Services、Tags、Application Groups、Dynamic User Groups、Regions 的创建/编辑/删除和清理。
-- 2026-12-24 新增经典页验证：Device Setup 10 个分组页签、Management 组默认双列展开 15 个 scope 表单（可切换紧凑卡片视图）、Operations 保存候选配置/保存与加载命名配置/配置导入/回退/候选与运行配置导出/软件摘要、Interfaces 复用接口列表；DNS Proxy 经典列表 9 列、800×500 弹窗、Enable/Listening Interfaces 首行布局、Inheritance Source 接口下拉及 `DNS Proxy Rules / Static DNS Entries / Advanced` 页签；DHCP 真实 Server/Relay 列表列、Server Options 左侧标准选项/右侧自定义选项两栏布局、IP Pools 的 View Allocation 分配窗口、OPTIONS 点击跳转 Options 页签、700/400 弹窗、Server `Lease / Options` 页签与 PDF/CSV；GP 门户 Client Configurations Source User/Third-Party VPN Clients 标签输入、Satellite 配置源用户/设备序列号标签输入、OS 多值标签选择、Refresh Config/IPv4-IPv6 Internal Host Detection/MDM/Third-Party VPN Clients/Internal-External Gateways/Authentication Override/Agent UI（含 Welcome Page）/Custom Checks/HIP Collection（含 custom checks/process lists/exclusion categories）/GP App Config/Machine Account Serial/Client Certificate 保存/回读、Portal Data Collection 证书配置文件与 Custom Checks（Mac/Windows，保存/回读通过）、Local IP 接口地址候选与 Generate Ticket 弹窗（已提交门户 + client-auth 验证成功）；安全策略（Group：更改组内全部规则/移动组内全部规则/克隆组内全部规则/删除组内全部规则）/NAT Tags 下拉多选、Policy Optimizer 侧栏真实统计、Rule Usage 点击筛选、安全/NAT 列表 HIT COUNT/LAST HIT/FIRST HIT 列、安全 APPS SEEN 列（无流量时显示 —）与安全/NAT Audit Comment（`audit-comment` 属性，256 字符）与安全规则 Log at Session Start/End、Send ICMP Unreachable、Disable Server Response Inspection、QoS Marking、Tag Browser 规则标签筛选、Default View 分组菜单、Reset Rule Hit Counter（Selected）、安全/NAT Test Policy Match、Move 菜单（Top/Up/Down/Bottom）与 Highlight Unused Rules；GP 网关 Agent 7 个横向子页签、Client Settings Source User/OS/DNS Servers/DNS Suffixes/IP Pools 标签输入（Any 与具体值互斥）、Tunnel Settings 禁用字段、Network Services 继承来源下拉与 DNS/WINS、Video Traffic Applications 多选标签输入；GP 网关 Satellite 3 个横向子页签、Tunnel Interface 选择器与 Tunnel Configuration 复选框；GP 网关 Confirm Group Password 与组密码一致性校验、Client Settings Authentication Override、Source Address（Region/IP 标签输入；区域候选与保存前校验）、Retrieve Framed IP、Authentication Server IP Pool、Split Tunneling Access/Exclude Route、Include/Exclude Applications/Domains 保存/回读；IKE Crypto / IPSec Crypto 列表、Add、编辑回显、取消与清理；Interfaces 合并 24 个 Ethernet 默认行、动态 IP（Dynamic-PPPoE）、硬件 Link State、Management Profile、Virtual Router、Tag、VLAN/Virtual-Wire（inside）、Security Zone、SD-WAN Profile、Upstream NAT，并验证未配置行 `ethernet1/4` 进入新建弹窗后取消；Security 默认规则浅黄底、无复选框/不可选、TAGS=none、General 的 Description 文本域与 Group Rules By Tag；NAT 行号列表头空白（行号保留）、General 字段顺序与真实页面一致，临时 `sec-cwv06` 创建、回显和清理通过。
+- 2026-12-24 新增经典页验证：Device Setup 10 个分组页签、Management 组默认双列展开 15 个 scope 表单（可切换紧凑卡片视图）、Operations 保存候选配置/保存与加载命名配置/配置导入/回退/候选与运行配置导出/软件摘要、Setup > Interfaces 改回只读管理接口状态表；DNS Proxy 经典列表 9 列、800×500 弹窗、Enable/Listening Interfaces 首行布局、Inheritance Source 接口下拉及 `DNS Proxy Rules / Static DNS Entries / Advanced` 页签；DHCP 真实 Server/Relay 列表列、Server Options 左侧标准选项/右侧自定义选项两栏布局、IP Pools 的 View Allocation 分配窗口、OPTIONS 点击跳转 Options 页签、700/400 弹窗、Server `Lease / Options` 页签与 PDF/CSV；GP 门户 Client Configurations Source User/Third-Party VPN Clients 标签输入、Satellite 配置源用户/设备序列号标签输入、OS 多值标签选择、Refresh Config/IPv4-IPv6 Internal Host Detection/MDM/Third-Party VPN Clients/Internal-External Gateways/Authentication Override/Agent UI（含 Welcome Page）/Custom Checks/HIP Collection（含 custom checks/process lists/exclusion categories）/GP App Config/Machine Account Serial/Client Certificate 保存/回读、Portal Data Collection 证书配置文件与 Custom Checks（Mac/Windows，保存/回读通过）、Local IP 接口地址候选与 Generate Ticket 弹窗（已提交门户 + client-auth 验证成功）；安全策略（Group：更改组内全部规则/移动组内全部规则/克隆组内全部规则/删除组内全部规则）/NAT Tags 下拉多选、Policy Optimizer 侧栏真实统计、Rule Usage 点击筛选、安全/NAT 列表 HIT COUNT/LAST HIT/FIRST HIT 列、安全 APPS SEEN 列（无流量时显示 —）与安全/NAT Audit Comment（`audit-comment` 属性，256 字符）与安全规则 Log at Session Start/End、Send ICMP Unreachable、Disable Server Response Inspection、QoS Marking、Tag Browser 规则标签筛选、Default View 分组菜单、Reset Rule Hit Counter（Selected）、安全/NAT Test Policy Match、Move 菜单（Top/Up/Down/Bottom）与 Highlight Unused Rules；GP 网关 Agent 7 个横向子页签、Client Settings Source User/OS/DNS Servers/DNS Suffixes/IP Pools 标签输入（Any 与具体值互斥）、Tunnel Settings 禁用字段、Network Services 继承来源下拉与 DNS/WINS、Video Traffic Applications 多选标签输入；GP 网关 Satellite 3 个横向子页签、Tunnel Interface 选择器与 Tunnel Configuration 复选框；GP 网关 Confirm Group Password 与组密码一致性校验、Client Settings Authentication Override、Source Address（Region/IP 标签输入；区域候选与保存前校验）、Retrieve Framed IP、Authentication Server IP Pool、Split Tunneling Access/Exclude Route、Include/Exclude Applications/Domains 保存/回读；IKE Crypto / IPSec Crypto 列表、Add、编辑回显、取消与清理；Interfaces 合并 24 个 Ethernet 默认行、动态 IP（Dynamic-PPPoE）、硬件 Link State、Management Profile、Virtual Router、Tag、VLAN/Virtual-Wire（inside）、Security Zone、SD-WAN Profile、Upstream NAT，并验证未配置行 `ethernet1/4` 进入新建弹窗后取消；Security 默认规则浅黄底、无复选框/不可选、TAGS=none、General 的 Description 文本域与 Group Rules By Tag；NAT 行号列表头空白（行号保留）、General 字段顺序与真实页面一致，临时 `sec-cwv06` 创建、回显和清理通过。
 - 检查命令（全部通过）：
   - `npm run typecheck`
   - `npm test`：74/74
@@ -141,5 +141,5 @@
 ## 解除剩余阻塞
 
 1. 开启设备 Advanced Routing（或提供 OSPF/OSPFv3/RIPv2/multicast/BGP/Logical Router 的真实 WebUI 访问），以补齐路由页基线。
-2. 确认是否接受 50 个非优先 config 页继续使用经典壳 + schema 表单；若不接受，需按真实 WebUI 逐页实现专属列表/弹窗。
+2. 确认是否接受 49 个非优先 config 页继续使用经典壳 + schema 表单；若不接受，需按真实 WebUI 逐页实现专属列表/弹窗。
 3. 本轮仅保留本地 commit；用户验收后再 push / 打标签 / 打包发布。

@@ -11,6 +11,7 @@
 - Device > Setup > Interfaces now shows the read-only management interface status grid instead of reusing Network > Interfaces.
 - Device > Dynamic Updates now presents the WebUI-style grouped content grid with Check Now, Upload and Install From File actions; Update Schedule opens from each group.
 - Wide classic tables such as the GlobalProtect Agent client-configuration grid now preserve a readable minimum width and scroll horizontally instead of squeezing columns.
+- Classic Virtual Routers list now matches the WebUI columns (interfaces, configuration, RIP/OSPF/OSPFv3/BGP/Multicast, runtime stats) and action bar; removed the stray toolbar refresh button.
 
 ## [0.0.9] - 2026-12-27
 
