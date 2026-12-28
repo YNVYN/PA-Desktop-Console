@@ -1,12 +1,13 @@
 import type { JSX } from 'react'
 import { useState } from 'react'
-import { ArrowRight, Download, History, Network, Power, RotateCcw, Save, Upload } from 'lucide-react'
+import { ArrowRight, Download, History, Image, Network, Power, RotateCcw, Save, Upload } from 'lucide-react'
 import { useApp } from '../lib/app-context'
 import { messageOf, unwrap } from '../lib/api'
 import { downloadTextFile } from '../lib/format'
 import { escapeXmlText } from '../lib/configSchema'
 import { CwDialog, CwFormRow } from './classic/CwKit'
 import './classic/cwui.css'
+import './ClassicDeviceSetupTabs.css'
 
 export function ClassicDeviceOperationsPage(): JSX.Element {
   const { offline, language, snapshot, pendingEdits, navigate, confirm, notify, refresh, revertCandidateConfig } = useApp()
@@ -244,118 +245,116 @@ export function ClassicDeviceOperationsPage(): JSX.Element {
 
   return (
     <div className="cwui-device-operations">
-      <fieldset className="cwui-fieldset">
-        <legend>{isEnglish ? 'Configuration Management' : '配置管理'}</legend>
-        <div className="cwui-operations-actions">
-          <button type="button" className="cwui-btn cwui-btn-primary" onClick={() => navigate('commit')}>
-            <ArrowRight size={14} />
-            {isEnglish ? 'Open Commit Page' : '打开提交页面'}
-          </button>
-          <button type="button" className="cwui-btn" onClick={() => void saveCandidate()} disabled={offline || saving}>
-            <Save size={14} />
-            {isEnglish ? 'Save Candidate Configuration' : '保存候选配置'}
-          </button>
-          <button type="button" className="cwui-btn" onClick={() => { setNamedMode('save'); setNamedDialogOpen(true); setNamedError('') }} disabled={offline}>
-            <Save size={14} />
-            {isEnglish ? 'Save Named Configuration' : '保存命名配置'}
-          </button>
-          <button type="button" className="cwui-btn" onClick={() => { setNamedMode('load'); setNamedDialogOpen(true); setNamedError('') }} disabled={offline}>
-            <Download size={14} />
-            {isEnglish ? 'Load Named Configuration' : '加载命名配置'}
-          </button>
-          <button type="button" className="cwui-btn" onClick={() => void importConfiguration()} disabled={offline || importing}>
-            <Upload size={14} />
-            {isEnglish ? 'Import Configuration' : '导入配置'}
-          </button>
-          <button type="button" className="cwui-btn" onClick={() => void revertToLastSaved()} disabled={offline || revertingLastSaved}>
-            <RotateCcw size={14} />
-            {isEnglish ? 'Revert to Last Saved Configuration' : '回退到最后保存的配置'}
-          </button>
-          <button type="button" className="cwui-btn" onClick={() => void revertToRunning()} disabled={offline || reverting}>
-            <RotateCcw size={14} />
-            {isEnglish ? 'Revert to Running Configuration' : '回退到运行配置'}
-          </button>
-        </div>
-        <div className="cwui-acl-help">
-          {isEnglish
-            ? `${pendingEdits.length} local pending edit(s). Revert discards candidate configuration changes; it does not change the running configuration.`
-            : `本地待处理编辑 ${pendingEdits.length} 条。回退会丢弃候选配置更改，不会修改运行配置。`}
-        </div>
-      </fieldset>
-      <fieldset className="cwui-fieldset">
-        <legend>{isEnglish ? 'Device Operations' : '设备操作'}</legend>
-        <div className="cwui-operations-actions">
-          <button type="button" className="cwui-btn" onClick={() => void runDeviceOperation('reboot')} disabled={offline || deviceOperation !== null}>
-            <RotateCcw size={14} />
-            {isEnglish ? 'Reboot Device' : '重启设备'}
-          </button>
-          <button type="button" className="cwui-btn" onClick={() => void runDeviceOperation('shutdown')} disabled={offline || deviceOperation !== null}>
-            <Power size={14} />
-            {isEnglish ? 'Shutdown Device' : '关闭设备'}
-          </button>
-          <button type="button" className="cwui-btn" onClick={() => void openDeviceHistory()} disabled={offline || historyLoading}>
-            <History size={14} />
-            {isEnglish ? 'Device History' : '设备历史'}
-          </button>
-        </div>
-        <div className="cwui-acl-help">
-          {isEnglish ? 'These actions affect the entire device. They require explicit confirmation and are not part of config commit.' : '这些操作会影响整个设备；需要显式确认，且不属于配置提交。'}
-        </div>
-      </fieldset>
-      <fieldset className="cwui-fieldset">
-        <legend>{isEnglish ? 'Miscellaneous' : '其他'}</legend>
-        <div className="cwui-operations-actions">
-          <button type="button" className="cwui-btn" onClick={() => navigate('webui:device/setup', { name: 'snmp-setup' })}>
-            <Network size={14} />
-            {isEnglish ? 'SNMP Setup' : 'SNMP 设置'}
-          </button>
-        </div>
-        <div className="cwui-acl-help">
-          {isEnglish ? 'Opens the SNMP Setup section under Device > Setup > Management. Custom Logos is not available in this console.' : '打开 Device > Setup > Management 下的 SNMP 设置；此控制台暂不提供 Custom Logos。'}
-        </div>
-      </fieldset>
-      <fieldset className="cwui-fieldset">
-        <legend>{isEnglish ? 'Configuration Export' : '配置导出'}</legend>
-        <div className="cwui-operations-actions">
-          <button type="button" className="cwui-btn" onClick={() => void exportConfig(false)} disabled={offline || exporting !== null}>
-            <Download size={14} />
-            {isEnglish ? 'Export Candidate Configuration' : '导出候选配置'}
-          </button>
-          <button type="button" className="cwui-btn" onClick={() => void exportConfig(true)} disabled={offline || exporting !== null}>
-            <Download size={14} />
-            {isEnglish ? 'Export Running Configuration' : '导出运行配置'}
-          </button>
-        </div>
-        <div className="cwui-acl-help">
-          {isEnglish ? 'Exports the full configuration XML to a local file. This does not change device configuration.' : '将完整配置 XML 导出为本地文件，不会修改设备配置。'}
-        </div>
-      </fieldset>
-
-      <fieldset className="cwui-fieldset">
-        <legend>{isEnglish ? 'Software and Content' : '软件与内容'}</legend>
-        <div className="cwui-operations-grid">
-          <CwFormRow label={isEnglish ? 'Software Version' : '软件版本'}><span>{info?.swVersion || '—'}</span></CwFormRow>
-          <CwFormRow label={isEnglish ? 'Application Version' : '应用版本'}><span>{info?.appVersion || '—'}</span></CwFormRow>
-          <CwFormRow label={isEnglish ? 'Threat Version' : '威胁版本'}><span>{info?.threatVersion || '—'}</span></CwFormRow>
-          <CwFormRow label={isEnglish ? 'Log DB Version' : '日志数据库版本'}><span>{info?.logdbVersion || '—'}</span></CwFormRow>
-          <CwFormRow label={isEnglish ? 'Uptime' : '运行时间'}><span>{info?.uptime || '—'}</span></CwFormRow>
-          <CwFormRow label={isEnglish ? 'Device Time' : '设备时间'}><span>{info?.time || '—'}</span></CwFormRow>
-        </div>
-      </fieldset>
-
-      <fieldset className="cwui-fieldset">
-        <legend>{isEnglish ? 'Device Information' : '设备信息'}</legend>
-        <div className="cwui-operations-grid">
-          <CwFormRow label="Hostname"><span>{info?.hostname || '—'}</span></CwFormRow>
-          <CwFormRow label="Model"><span>{info?.model || '—'}</span></CwFormRow>
-          <CwFormRow label="Serial"><span>{info?.serial || '—'}</span></CwFormRow>
-          <CwFormRow label={isEnglish ? 'Management IP' : '管理 IP'}><span>{info?.ipAddress || '—'}</span></CwFormRow>
-          <CwFormRow label={isEnglish ? 'Netmask' : '子网掩码'}><span>{info?.netmask || '—'}</span></CwFormRow>
-          <CwFormRow label={isEnglish ? 'Default Gateway' : '默认网关'}><span>{info?.defaultGateway || '—'}</span></CwFormRow>
-          <CwFormRow label="MAC"><span>{info?.macAddress || '—'}</span></CwFormRow>
-          <CwFormRow label={isEnglish ? 'Operational Mode' : '运行模式'}><span>{info?.operationalMode || '—'}</span></CwFormRow>
-        </div>
-      </fieldset>
+      <div className="cwui-setup-opcards">
+        <fieldset className="cwui-fieldset">
+          <legend>{isEnglish ? 'Configuration Management' : '配置管理'}</legend>
+          <div className="cwui-operations-actions">
+            <button type="button" className="cwui-btn cwui-btn-primary" onClick={() => navigate('commit')}>
+              <ArrowRight size={14} />
+              {isEnglish ? 'Open Commit Page' : '打开提交页面'}
+            </button>
+            <button type="button" className="cwui-btn" onClick={() => void saveCandidate()} disabled={offline || saving}>
+              <Save size={14} />
+              {isEnglish ? 'Save Candidate Configuration' : '保存候选配置'}
+            </button>
+            <button type="button" className="cwui-btn" onClick={() => { setNamedMode('save'); setNamedDialogOpen(true); setNamedError('') }} disabled={offline}>
+              <Save size={14} />
+              {isEnglish ? 'Save Named Configuration' : '保存命名配置'}
+            </button>
+            <button type="button" className="cwui-btn" onClick={() => { setNamedMode('load'); setNamedDialogOpen(true); setNamedError('') }} disabled={offline}>
+              <Download size={14} />
+              {isEnglish ? 'Load Named Configuration' : '加载命名配置'}
+            </button>
+            <button type="button" className="cwui-btn" onClick={() => void importConfiguration()} disabled={offline || importing}>
+              <Upload size={14} />
+              {isEnglish ? 'Import Configuration' : '导入配置'}
+            </button>
+            <button type="button" className="cwui-btn" onClick={() => void revertToLastSaved()} disabled={offline || revertingLastSaved}>
+              <RotateCcw size={14} />
+              {isEnglish ? 'Revert to Last Saved Configuration' : '回退到最后保存的配置'}
+            </button>
+            <button type="button" className="cwui-btn" onClick={() => void revertToRunning()} disabled={offline || reverting}>
+              <RotateCcw size={14} />
+              {isEnglish ? 'Revert to Running Configuration' : '回退到运行配置'}
+            </button>
+          </div>
+          <div className="cwui-acl-help">
+            {isEnglish
+              ? `${pendingEdits.length} local pending edit(s). Revert discards candidate configuration changes; it does not change the running configuration.`
+              : `本地待处理编辑 ${pendingEdits.length} 条。回退会丢弃候选配置更改，不会修改运行配置。`}
+          </div>
+          <div className="cwui-section-title">{isEnglish ? 'Configuration Export' : '配置导出'}</div>
+          <div className="cwui-operations-actions">
+            <button type="button" className="cwui-btn" onClick={() => void exportConfig(false)} disabled={offline || exporting !== null}>
+              <Download size={14} />
+              {isEnglish ? 'Export Candidate Configuration' : '导出候选配置'}
+            </button>
+            <button type="button" className="cwui-btn" onClick={() => void exportConfig(true)} disabled={offline || exporting !== null}>
+              <Download size={14} />
+              {isEnglish ? 'Export Running Configuration' : '导出运行配置'}
+            </button>
+          </div>
+          <div className="cwui-acl-help">
+            {isEnglish ? 'Exports the full configuration XML to a local file. This does not change device configuration.' : '将完整配置 XML 导出为本地文件，不会修改设备配置。'}
+          </div>
+        </fieldset>
+        <fieldset className="cwui-fieldset">
+          <legend>{isEnglish ? 'Device Operations' : '设备操作'}</legend>
+          <div className="cwui-operations-actions">
+            <button type="button" className="cwui-btn" onClick={() => void runDeviceOperation('reboot')} disabled={offline || deviceOperation !== null}>
+              <RotateCcw size={14} />
+              {isEnglish ? 'Reboot Device' : '重启设备'}
+            </button>
+            <button type="button" className="cwui-btn" onClick={() => void runDeviceOperation('shutdown')} disabled={offline || deviceOperation !== null}>
+              <Power size={14} />
+              {isEnglish ? 'Shutdown Device' : '关闭设备'}
+            </button>
+            <button type="button" className="cwui-btn" onClick={() => void openDeviceHistory()} disabled={offline || historyLoading}>
+              <History size={14} />
+              {isEnglish ? 'Device History' : '设备历史'}
+            </button>
+          </div>
+          <div className="cwui-acl-help">
+            {isEnglish ? 'These actions affect the entire device. They require explicit confirmation and are not part of config commit.' : '这些操作会影响整个设备；需要显式确认，且不属于配置提交。'}
+          </div>
+        </fieldset>
+        <fieldset className="cwui-fieldset">
+          <legend>{isEnglish ? 'Miscellaneous' : '其他'}</legend>
+          <div className="cwui-operations-actions">
+            <button type="button" className="cwui-btn" onClick={() => navigate('webui:device/setup', { name: 'snmp-setup' })}>
+              <Network size={14} />
+              {isEnglish ? 'SNMP Setup' : 'SNMP 设置'}
+            </button>
+            <button type="button" className="cwui-btn" disabled title={isEnglish ? 'Custom Logos is available in the original Web UI.' : 'Custom Logos 请使用原版 Web UI。'}>
+              <Image size={14} />
+              {isEnglish ? 'Custom Logos' : 'Custom Logos'}
+            </button>
+          </div>
+          <div className="cwui-acl-help">
+            {isEnglish ? 'SNMP Setup opens under Device > Setup > Management. Custom Logos is not available in this console.' : 'SNMP 设置位于 Device > Setup > Management 下；此控制台暂不提供 Custom Logos。'}
+          </div>
+          <div className="cwui-section-title">{isEnglish ? 'Software and Content' : '软件与内容'}</div>
+          <div className="cwui-operations-grid">
+            <CwFormRow label={isEnglish ? 'Software Version' : '软件版本'}><span>{info?.swVersion || '—'}</span></CwFormRow>
+            <CwFormRow label={isEnglish ? 'Application Version' : '应用版本'}><span>{info?.appVersion || '—'}</span></CwFormRow>
+            <CwFormRow label={isEnglish ? 'Threat Version' : '威胁版本'}><span>{info?.threatVersion || '—'}</span></CwFormRow>
+            <CwFormRow label={isEnglish ? 'Log DB Version' : '日志数据库版本'}><span>{info?.logdbVersion || '—'}</span></CwFormRow>
+            <CwFormRow label={isEnglish ? 'Uptime' : '运行时间'}><span>{info?.uptime || '—'}</span></CwFormRow>
+            <CwFormRow label={isEnglish ? 'Device Time' : '设备时间'}><span>{info?.time || '—'}</span></CwFormRow>
+          </div>
+          <div className="cwui-section-title">{isEnglish ? 'Device Information' : '设备信息'}</div>
+          <div className="cwui-operations-grid">
+            <CwFormRow label="Hostname"><span>{info?.hostname || '—'}</span></CwFormRow>
+            <CwFormRow label="Model"><span>{info?.model || '—'}</span></CwFormRow>
+            <CwFormRow label="Serial"><span>{info?.serial || '—'}</span></CwFormRow>
+            <CwFormRow label={isEnglish ? 'Management IP' : '管理 IP'}><span>{info?.ipAddress || '—'}</span></CwFormRow>
+            <CwFormRow label={isEnglish ? 'Netmask' : '子网掩码'}><span>{info?.netmask || '—'}</span></CwFormRow>
+            <CwFormRow label={isEnglish ? 'Default Gateway' : '默认网关'}><span>{info?.defaultGateway || '—'}</span></CwFormRow>
+            <CwFormRow label="MAC"><span>{info?.macAddress || '—'}</span></CwFormRow>
+            <CwFormRow label={isEnglish ? 'Operational Mode' : '运行模式'}><span>{info?.operationalMode || '—'}</span></CwFormRow>
+          </div>
+        </fieldset>
+      </div>
       {namedDialogOpen ? (
         <CwDialog
           title={namedMode === 'load' ? (isEnglish ? 'Load Named Configuration' : '加载命名配置') : (isEnglish ? 'Save Named Configuration' : '保存命名配置')}

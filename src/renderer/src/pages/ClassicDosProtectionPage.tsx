@@ -27,9 +27,11 @@ import {
   CwFormRow,
   CwGrid,
   CwSearchBar,
-  CwTagInput
+  CwTagInput,
+  CwTagSelect
 } from './classic/CwKit'
 import './classic/cwui.css'
+import './ClassicPolicyDetail2.css'
 
 const DEVICE_NAME = 'localhost.localdomain'
 type DoSProtection = 'deny' | 'allow' | 'protect'
@@ -42,6 +44,8 @@ type DosRow = {
   index: number
   tags: string[]
   description: string
+  groupTag: string
+  auditComment: string
   fromType: DirectionType
   from: string[]
   source: string[]
@@ -66,6 +70,8 @@ type DosEditor = {
   name: string
   tags: string[]
   description: string
+  groupTag: string
+  auditComment: string
   fromType: DirectionType
   from: string[]
   source: string[]
@@ -89,7 +95,7 @@ type OptionKey = 'zone' | 'address' | 'service' | 'tag' | 'schedule' | 'dosProfi
 type Options = Record<Exclude<OptionKey, 'dosProfile'> | 'aggregateProfiles' | 'classifiedProfiles', string[]>
 const EMPTY_OPTIONS: Options = { zone: [], address: ['any'], service: ['any'], tag: [], schedule: [], aggregateProfiles: [], classifiedProfiles: [], logSetting: [] }
 const EMPTY_EDITOR: DosEditor = {
-  isNew: true, originalName: '', name: '', tags: [], description: '', fromType: 'zone', from: [], source: ['any'], sourceUser: ['any'], toType: 'zone', to: [], destination: ['any'], service: ['any'], action: 'allow', schedule: '', logSetting: '', aggregateProfile: '', classifiedProfile: '', classificationAddress: 'source-ip-only', disabled: false, negateSource: false, negateDestination: false, entry: null
+  isNew: true, originalName: '', name: '', tags: [], description: '', groupTag: '', auditComment: '', fromType: 'zone', from: [], source: ['any'], sourceUser: ['any'], toType: 'zone', to: [], destination: ['any'], service: ['any'], action: 'allow', schedule: '', logSetting: '', aggregateProfile: '', classifiedProfile: '', classificationAddress: 'source-ip-only', disabled: false, negateSource: false, negateDestination: false, entry: null
 }
 function childOf(parent: XmlElement | null | undefined, tag: string): XmlElement | null { return parent?.children.find((child) => child.tag === tag) ?? null }
 function readText(parent: XmlElement | null | undefined, tag: string, fallback = ''): string { return parent?.children.find((child) => child.tag === tag)?.text?.trim() || fallback }
@@ -116,6 +122,8 @@ function readRow(entry: XmlElement, index: number): DosRow {
     entry, key: entry.attributes.name ?? '', name: entry.attributes.name ?? '', index,
     tags: readMembers(entry, 'tag'),
     description: readText(entry, 'description'),
+    groupTag: readText(entry, 'group-tag'),
+    auditComment: entry.attributes['audit-comment'] ?? '',
     fromType: from.type, from: from.values, source: (() => { const v = readMembers(entry, 'source'); return v.length > 0 ? v : ['any'] })(), sourceUser: (() => { const v = readMembers(entry, 'source-user'); return v.length > 0 ? v : ['any'] })(),
     toType: to.type, to: to.values, destination: (() => { const v = readMembers(entry, 'destination'); return v.length > 0 ? v : ['any'] })(),
     service: (() => { const v = readMembers(entry, 'service'); return v.length > 0 ? v : ['any'] })(),
@@ -167,6 +175,9 @@ function applyRule(editor: DosEditor): XmlElement {
   setMembers(entry, 'service', editor.service.length > 0 ? editor.service : ['any'])
   setMembers(entry, 'tag', editor.tags)
   setLeaf(entry, 'description', editor.description.trim())
+  setLeaf(entry, 'group-tag', editor.groupTag.trim())
+  if (editor.auditComment.trim()) entry.attributes['audit-comment'] = editor.auditComment.trim()
+  else delete entry.attributes['audit-comment']
   setLeaf(entry, 'schedule', editor.schedule.trim())
   setLeaf(entry, 'log-setting', editor.logSetting.trim())
   setBool(entry, 'disabled', editor.disabled)
@@ -192,6 +203,28 @@ function applyRule(editor: DosEditor): XmlElement {
   return entry
 }
 function validName(value: string): boolean { return /^[A-Za-z0-9._-]{1,63}$/.test(value) }
+
+function DosAuditArchiveLink({ isEnglish, ruleName, auditComment }: { isEnglish: boolean; ruleName: string; auditComment: string }): JSX.Element {
+  const [open, setOpen] = useState(false)
+  const title = isEnglish ? `Audit Comment Archive for ${ruleName.trim() || 'New Rule'}` : `${ruleName.trim() || '新规则'}的审核备注存档`
+  return (
+    <>
+      <button type="button" className="cwui-link" id="cw-dos-audit-comment-archive" onClick={() => setOpen(true)}>
+        {isEnglish ? 'Audit Comment Archive' : '审核备注存档'}
+      </button>
+      {open ? (
+        <CwDialog title={title} width={620} isEnglish={isEnglish} onCancel={() => setOpen(false)} onConfirm={() => setOpen(false)} footer={<button type="button" className="cwui-btn" onClick={() => setOpen(false)}>{isEnglish ? 'Close' : '关闭'}</button>}>
+          <div className="cwui-form">
+            <div className="cwui-form-note">
+              {isEnglish ? 'The audit comment archive is built from the device audit log. Historical archive entries are not loaded by this client; use the original Web UI to view the complete archive.' : '审核备注存档来自设备审核日志；当前客户端暂未加载历史归档，请在原版 Web UI 中查看完整存档。'}
+            </div>
+            <CwFormRow label={isEnglish ? 'Current Audit Comment' : '当前审核备注'}><div>{auditComment.trim() || '—'}</div></CwFormRow>
+          </div>
+        </CwDialog>
+      ) : null}
+    </>
+  )
+}
 
 export function ClassicDosProtectionPage(): JSX.Element {
   const { offline, language, notify, confirm, session } = useApp()
@@ -272,7 +305,7 @@ export function ClassicDosProtectionPage(): JSX.Element {
   const rows = useMemo(() => {
     const needle = query.trim().toLowerCase()
     if (!needle) return entries
-    return entries.filter((row) => [row.name, row.description, row.tags.join(' '), row.from.join(' '), row.source.join(' '), row.sourceUser.join(' '), row.to.join(' '), row.destination.join(' '), row.service.join(' '), row.action, row.aggregateProfile, row.classifiedProfile, row.schedule, row.logSetting].join(' ').toLowerCase().includes(needle))
+    return entries.filter((row) => [row.name, row.description, row.groupTag, row.auditComment, row.tags.join(' '), row.from.join(' '), row.source.join(' '), row.sourceUser.join(' '), row.to.join(' '), row.destination.join(' '), row.service.join(' '), row.action, row.aggregateProfile, row.classifiedProfile, row.schedule, row.logSetting].join(' ').toLowerCase().includes(needle))
   }, [entries, query])
   const selectedRows = useMemo(() => rows.filter((row) => selectedKeys.includes(row.key)), [rows, selectedKeys])
   const hasSelection = selectedRows.length > 0
@@ -301,6 +334,8 @@ export function ClassicDosProtectionPage(): JSX.Element {
     if (!name) { setFormError(isEnglish ? 'Enter a DoS policy name.' : '请输入 DoS 保护策略名称。'); return }
     if (!validName(name)) { setFormError(isEnglish ? 'Name may contain up to 63 letters, numbers, dots, underscores or hyphens.' : '名称最多 63 个字符，仅支持字母、数字、点、下划线和短横线。'); return }
     if (editor.isNew && entries.some((row) => row.name.toLowerCase() === name.toLowerCase())) { setFormError(isEnglish ? 'A DoS policy with this name already exists.' : '已存在同名 DoS 保护策略。'); return }
+    if (editor.groupTag.trim().length > 127) { setFormError(isEnglish ? 'Group tag must be 127 characters or fewer.' : '组标签最多 127 个字符。'); return }
+    if (editor.auditComment.length > 256) { setFormError(isEnglish ? 'Audit comment must be 256 characters or fewer.' : '审核备注最多 256 个字符。'); return }
     if (editor.from.length === 0 || editor.to.length === 0) { setFormError(isEnglish ? 'Source/Destination Zone/Interface need at least one value.' : '源/目的区域/接口至少需要一个值。'); return }
     if (editor.from.includes('any') || editor.to.includes('any')) { setFormError(isEnglish ? 'DoS source/destination zone or interface cannot be any.' : 'DoS 源/目的区域或接口不能使用 any。'); return }
     if (editor.source.length === 0 || editor.destination.length === 0 || editor.service.length === 0) { setFormError(isEnglish ? 'Source/Destination and Service need at least one value.' : '源/目的和服务至少需要一个值。'); return }
@@ -373,16 +408,23 @@ export function ClassicDosProtectionPage(): JSX.Element {
       <CwGrid groups={groups} rows={rows} rowKey={(row) => row.key} selectedKeys={selectedKeys} onSelectKeys={setSelectedKeys} loading={loading} isEnglish={isEnglish} />
       <CwActionBar actions={actions} />
       {editor ? (
-        <CwDialog title={isEnglish ? 'DoS Rule' : 'DoS 规则'} isEnglish={isEnglish} onCancel={() => void requestClose()} onConfirm={() => void save()} confirmDisabled={okDisabled} width={600}>
+        <CwDialog title={isEnglish ? 'DoS Rule' : 'DoS 规则'} isEnglish={isEnglish} className="cwui-policy-detail" onCancel={() => void requestClose()} onConfirm={() => void save()} confirmDisabled={okDisabled} width={600}>
           <div className="cwui-dialog-tabs" role="tablist">
             {tabs.map((tab) => <button key={tab.key} type="button" role="tab" aria-selected={dialogTab === tab.key} className={`cwui-dialog-tab ${dialogTab === tab.key ? 'is-active' : ''}`} onClick={() => setDialogTab(tab.key)}>{tab.label}</button>)}
           </div>
           {dialogTab === 'general' ? (
             <div className="cwui-form">
               <CwFormRow label={isEnglish ? 'Name' : '名称'}><input id="cw-dos-name" className={`cwui-input ${!editor.name.trim() ? 'is-invalid' : ''}`} value={editor.name} disabled={!editor.isNew} maxLength={63} spellCheck={false} autoComplete="off" onChange={(event) => updateEditor({ name: event.target.value })} /></CwFormRow>
-              <CwFormRow label={isEnglish ? 'Description' : '描述'}><input id="cw-dos-description" className="cwui-input" value={editor.description} spellCheck={false} onChange={(event) => updateEditor({ description: event.target.value })} /></CwFormRow>
-              <CwFormRow label={isEnglish ? 'Tags' : '标记'}><CwTagInput value={editor.tags} onChange={(tags) => updateEditor({ tags })} suggestions={options.tag} isEnglish={isEnglish} inputId="cw-dos-tags-input" /></CwFormRow>
-              <CwFormRow label=""><label className="cwui-check"><input id="cw-dos-disabled" type="checkbox" checked={editor.disabled} onChange={(event) => updateEditor({ disabled: event.target.checked })} /><span>{isEnglish ? 'Disable this rule' : '停用此策略'}</span></label></CwFormRow>
+              <CwFormRow label={isEnglish ? 'Description' : '说明'}><textarea id="cw-dos-description" className="cwui-input cwui-textarea cwui-policy-description" value={editor.description} maxLength={1024} spellCheck={false} onChange={(event) => updateEditor({ description: event.target.value })} /></CwFormRow>
+              <CwFormRow label={isEnglish ? 'Tags' : '标记'}><CwTagSelect value={editor.tags} onChange={(tags) => updateEditor({ tags })} options={options.tag} isEnglish={isEnglish} inputId="cw-dos-tags-input" /></CwFormRow>
+              <CwFormRow label={isEnglish ? 'Group Rules By Tag' : '按标记对规则分组'}>
+                <select id="cw-dos-group-tag" className="cwui-select" value={editor.groupTag} onChange={(event) => updateEditor({ groupTag: event.target.value })}>
+                  <option value="">{isEnglish ? 'None' : '无'}</option>
+                  {[...new Set([...(editor.groupTag ? [editor.groupTag] : []), ...options.tag])].map((tag) => <option key={tag} value={tag}>{tag}</option>)}
+                </select>
+              </CwFormRow>
+              <CwFormRow label={isEnglish ? 'Audit Comment' : '审核备注'}><textarea id="cw-dos-audit-comment" className="cwui-input cwui-textarea cwui-policy-audit-comment" value={editor.auditComment} maxLength={256} spellCheck={false} onChange={(event) => updateEditor({ auditComment: event.target.value })} /></CwFormRow>
+              <CwFormRow label=""><DosAuditArchiveLink isEnglish={isEnglish} ruleName={editor.name} auditComment={editor.auditComment} /></CwFormRow>
             </div>
           ) : null}
           {dialogTab === 'source' ? (
@@ -431,6 +473,7 @@ export function ClassicDosProtectionPage(): JSX.Element {
               <CwFormRow label={isEnglish ? 'Classified Profile' : '分类配置文件'}><select id="cw-dos-classified" className="cwui-select" value={editor.classifiedProfile} onChange={(event) => updateEditor({ classifiedProfile: event.target.value })}><option value="" />{[...new Set([...(editor.classifiedProfile ? [editor.classifiedProfile] : []), ...options.classifiedProfiles])].map((name) => <option key={name} value={name}>{name}</option>)}</select></CwFormRow>
               <CwFormRow label={isEnglish ? 'Address' : '地址'}><select id="cw-dos-class-address" className="cwui-select" value={editor.classificationAddress} onChange={(event) => updateEditor({ classificationAddress: event.target.value })}><option value="source-ip-only">source-ip-only</option><option value="destination-ip-only">destination-ip-only</option><option value="src-dest-ip-both">src-dest-ip-both</option></select></CwFormRow>
               {editor.action === 'protect' && options.aggregateProfiles.length === 0 && options.classifiedProfiles.length === 0 ? <div className="cwui-form-note">{isEnglish ? 'No DoS profiles are configured under Objects > Security Profiles > DoS Protection. Protect action requires a profile.' : '尚未配置 DoS 配置文件（对象 > 安全配置文件 > DoS 保护）；Protect 动作需要配置文件。'}</div> : null}
+              <CwFormRow label=""><label className="cwui-check"><input id="cw-dos-disabled" type="checkbox" checked={editor.disabled} onChange={(event) => updateEditor({ disabled: event.target.checked })} /><span>{isEnglish ? 'Disable this rule' : '停用此策略'}</span></label></CwFormRow>
             </div>
           ) : null}
           {formError ? <div className="cwui-form-error">{formError}</div> : null}

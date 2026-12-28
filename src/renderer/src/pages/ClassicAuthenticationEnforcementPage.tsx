@@ -27,7 +27,7 @@ import {
 import './classic/cwui.css'
 
 const DEVICE_NAME = 'localhost.localdomain'
-const METHODS = ['web-form', 'browser-challenge', 'no-captive-portal'] as const
+const METHODS = ['no-captive-portal', 'browser-challenge', 'web-form'] as const
 type Method = (typeof METHODS)[number]
 type Location = 'vsys' | 'shared'
 type AuthObjRow = { entry: XmlElement; key: string; name: string; location: Location; method: string; profile: string; message: string }
@@ -108,7 +108,7 @@ export function ClassicAuthenticationEnforcementPage(): JSX.Element {
   const selectedRows = useMemo(() => rows.filter((row) => selectedKeys.includes(row.key)), [rows, selectedKeys])
   const hasSelection = selectedRows.length > 0
 
-  const openCreate = (): void => { setEditor({ isNew: true, originalName: '', originalLocation: 'vsys', name: '', location: 'vsys', method: 'web-form', profile: '', message: '', entry: null }); setFormError(''); setDirty(false) }
+  const openCreate = (): void => { setEditor({ isNew: true, originalName: '', originalLocation: 'vsys', name: '', location: 'vsys', method: 'no-captive-portal', profile: '', message: '', entry: null }); setFormError(''); setDirty(false) }
   const openEdit = (row: AuthObjRow): void => { setEditor({ isNew: false, originalName: row.name, originalLocation: row.location, name: row.name, location: row.location, method: (row.method as Method) ?? 'no-captive-portal', profile: row.profile, message: row.message, entry: cloneElement(row.entry) }); setFormError(''); setDirty(false) }
   const cloneSelected = (): void => {
     if (selectedRows.length !== 1) return
@@ -196,7 +196,12 @@ export function ClassicAuthenticationEnforcementPage(): JSX.Element {
                 {METHODS.map((method) => <option key={method} value={method}>{method}</option>)}
               </select>
             </CwFormRow>
-            <CwFormRow label={isEnglish ? 'Authentication Profile' : '身份验证配置文件'}><input id="cw-authenf-profile" className="cwui-input" value={editor.profile} list="cw-authenf-profile-list" spellCheck={false} onChange={(event) => updateEditor({ profile: event.target.value })} /><datalist id="cw-authenf-profile-list">{profiles.map((name) => <option key={name} value={name} />)}</datalist></CwFormRow>
+            <CwFormRow label={isEnglish ? 'Authentication Profile' : '身份验证配置文件'}>
+              <select id="cw-authenf-profile" className="cwui-select" value={editor.profile} onChange={(event) => updateEditor({ profile: event.target.value })}>
+                <option value="">{isEnglish ? 'None' : '无'}</option>
+                {[...new Set([...(editor.profile ? [editor.profile] : []), ...profiles])].map((name) => <option key={name} value={name}>{name}</option>)}
+              </select>
+            </CwFormRow>
             <CwFormRow label={isEnglish ? 'Message' : '消息'}><textarea id="cw-authenf-message" className="cwui-input cwui-textarea" value={editor.message} maxLength={3200} spellCheck={false} onChange={(event) => updateEditor({ message: event.target.value })} /></CwFormRow>
             {editor.isNew ? <CwFormRow label={isEnglish ? 'Location' : '位置'}><select id="cw-authenf-location" className="cwui-select" value={editor.location} onChange={(event) => updateEditor({ location: event.target.value as Location })}><option value="vsys">{vsysName}</option><option value="shared">shared</option></select></CwFormRow> : null}
             {formError ? <div className="cwui-form-error">{formError}</div> : null}

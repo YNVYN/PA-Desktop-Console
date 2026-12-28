@@ -1,0 +1,85 @@
+/* Detail-level tables used by Local User Group / Authentication Sequence dialogs. */
+.cwui-device-detail-table-wrap {
+  border: 1px solid #d5d9dd;
+  background: #fff;
+}
+
+.cwui-device-detail-table {
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: fixed;
+  font-size: 11px;
+}
+
+.cwui-device-detail-table th {
+  height: 26px;
+  padding: 4px 6px;
+  border-bottom: 1px solid #c8cdd2;
+  background: #ededee;
+  color: #32393f;
+  font-size: 9.5px;
+  font-weight: 600;
+  text-align: left;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.cwui-device-detail-table td {
+  height: 26px;
+  padding: 4px 6px;
+  border-top: 1px solid #e6eaed;
+  color: #070808;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.cwui-device-detail-table tbody tr:first-child td {
+  border-top: 0;
+}
+
+.cwui-device-detail-check {
+  width: 28px;
+  text-align: center !important;
+}
+
+.cwui-device-detail-empty {
+  height: 92px !important;
+  color: #8a9299 !important;
+  text-align: center;
+}
+
+.cwui-device-detail-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 6px;
+  border-top: 1px solid #d5d9dd;
+  background: #f5f6f7;
+}
+
+.cwui-device-detail-toolbar .cwui-select {
+  flex: 1 1 90px;
+  min-width: 80px;
+  height: 22px;
+}
+
+.cwui-device-detail-toolbar .cwui-btn {
+  height: 22px;
+  padding: 0 7px;
+  font-size: 11px;
+}
+
+.cwui-device-check-fieldset {
+  margin: 0;
+  padding: 3px 8px 7px;
+}
+
+.cwui-device-check-fieldset > legend {
+  padding: 0 4px;
+}
+
+.cwui-device-check-fieldset > legend .cwui-check {
+  margin: 0;
+}

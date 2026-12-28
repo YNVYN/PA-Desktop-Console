@@ -4,8 +4,7 @@ import {
   CircleMinus,
   CirclePlus,
   Copy,
-  FileDown,
-  Pencil
+  FileDown
 } from 'lucide-react'
 import type { PathStep, XmlElement } from '../lib/configSchema'
 import {
@@ -27,6 +26,7 @@ import {
   CwTagInput
 } from './classic/CwKit'
 import './classic/cwui.css'
+import './ClassicObjectsDetail.css'
 
 const LOG_TYPES = ['traffic', 'threat', 'wildfire', 'url', 'data', 'gtp', 'sctp', 'tunnel', 'auth', 'decryption'] as const
 type LogType = (typeof LOG_TYPES)[number]
@@ -138,6 +138,8 @@ export function ClassicLogForwardingPage(): JSX.Element {
   const [editor, setEditor] = useState<LfEditor | null>(null)
   const [matchDraft, setMatchDraft] = useState<Match | null>(null)
   const [matchIndex, setMatchIndex] = useState<number | null>(null)
+  const [matchQuery, setMatchQuery] = useState('')
+  const [matchSelection, setMatchSelection] = useState<number[]>([])
   const [matchError, setMatchError] = useState('')
   const [dirty, setDirty] = useState(false)
   const [saving, setSaving] = useState(false)
@@ -190,11 +192,13 @@ export function ClassicLogForwardingPage(): JSX.Element {
   const selectedRows = useMemo(() => rows.filter((row) => selectedKeys.includes(row.key)), [rows, selectedKeys])
   const hasSelection = selectedRows.length > 0
 
-  const openCreate = (): void => { setEditor({ isNew: true, originalName: '', name: '', description: '', matches: [], entry: null }); setFormError(''); setDirty(false) }
+  const openCreate = (): void => { setEditor({ isNew: true, originalName: '', name: '', description: '', matches: [], entry: null }); setMatchQuery(''); setMatchSelection([]); setFormError(''); setDirty(false) }
   const openEdit = (row: LfRow): void => {
     const entry = entries.find((item) => item.attributes.name === row.profileName)
-    if (!entry) { setEditor({ isNew: false, originalName: row.profileName, name: row.profileName, description: row.description, matches: [], entry: null }); return }
+    if (!entry) { setEditor({ isNew: false, originalName: row.profileName, name: row.profileName, description: row.description, matches: [], entry: null }); setMatchQuery(''); setMatchSelection([]); setFormError(''); setDirty(false); return }
     setEditor(toEditor(entry))
+    setMatchQuery('')
+    setMatchSelection([])
     setFormError('')
     setDirty(false)
   }
@@ -204,6 +208,8 @@ export function ClassicLogForwardingPage(): JSX.Element {
     const entry = entries.find((item) => item.attributes.name === row.profileName)
     if (!entry) return
     setEditor({ ...toEditor(entry), isNew: true, originalName: '', name: uniqueCopyName(row.profileName, entries.map((item) => item.attributes.name ?? '').filter(Boolean), 63), entry: null })
+    setMatchQuery('')
+    setMatchSelection([])
     setFormError('')
     setDirty(false)
   }
@@ -241,10 +247,6 @@ export function ClassicLogForwardingPage(): JSX.Element {
     setMatchDraft(null)
     setMatchIndex(null)
   }
-  const deleteMatch = (index: number): void => {
-    if (!editor) return
-    updateEditor({ matches: editor.matches.filter((_, idx) => idx !== index) })
-  }
   const cloneMatch = (index: number): void => {
     if (!editor) return
     const original = editor.matches[index]
@@ -252,6 +254,23 @@ export function ClassicLogForwardingPage(): JSX.Element {
     setMatchDraft({ ...original, name, entry: original.entry ? cloneElement(original.entry) : null })
     setMatchIndex(null)
     setMatchError('')
+  }
+  const visibleMatches = useMemo(() => {
+    if (!editor) return []
+    const needle = matchQuery.trim().toLowerCase()
+    return editor.matches
+      .map((match, index) => ({ match, index }))
+      .filter(({ match }) => !needle || [match.name, match.logType, match.filter, forwardSummary(match), match.builtIn].join(' ').toLowerCase().includes(needle))
+  }, [editor, matchQuery])
+  const deleteSelectedMatches = (): void => {
+    if (!editor || matchSelection.length === 0) return
+    const drop = new Set(matchSelection)
+    updateEditor({ matches: editor.matches.filter((_, index) => !drop.has(index)) })
+    setMatchSelection([])
+  }
+  const cloneSelectedMatch = (): void => {
+    if (matchSelection.length !== 1) return
+    cloneMatch(matchSelection[0])
   }
   const okDisabled = !editor || saving || !editor.name.trim()
   const save = async (): Promise<void> => {
@@ -346,29 +365,51 @@ export function ClassicLogForwardingPage(): JSX.Element {
           <div className="cwui-form">
             <CwFormRow label={isEnglish ? 'Name' : '名称'}><input id="cw-lf-name" className={`cwui-input ${!editor.name.trim() ? 'is-invalid' : ''}`} value={editor.name} disabled={!editor.isNew} maxLength={63} spellCheck={false} autoComplete="off" onChange={(event) => updateEditor({ name: event.target.value })} /></CwFormRow>
             <CwFormRow label={isEnglish ? 'Description' : '描述'}><input id="cw-lf-description" className="cwui-input" value={editor.description} maxLength={1023} spellCheck={false} onChange={(event) => updateEditor({ description: event.target.value })} /></CwFormRow>
+            <CwSearchBar value={matchQuery} onChange={setMatchQuery} count={visibleMatches.length} isEnglish={isEnglish} />
             <div className="cwui-form-row">
               <div className="cwui-form-label" />
               <div className="cwui-form-control">
                 <table className="cwui-auth-grid cwui-lf-match-table">
-                  <thead><tr><th>{isEnglish ? 'NAME' : '名称'}</th><th>{isEnglish ? 'LOG TYPE' : '日志类型'}</th><th>{isEnglish ? 'FILTER' : '过滤器'}</th><th>{isEnglish ? 'FORWARD METHOD' : '转发方式'}</th><th>{isEnglish ? 'BUILT-IN ACTIONS' : '内置动作'}</th><th /></tr></thead>
+                  <thead>
+                    <tr>
+                      <th className="cwui-check-head">
+                        <input
+                          type="checkbox"
+                          className="cwui-row-check"
+                          aria-label={isEnglish ? 'Select all matches' : '全选匹配'}
+                          checked={visibleMatches.length > 0 && visibleMatches.every(({ index }) => matchSelection.includes(index))}
+                          onChange={(event) => setMatchSelection((current) => event.target.checked ? [...new Set([...current, ...visibleMatches.map(({ index }) => index)])] : current.filter((item) => !visibleMatches.some(({ index }) => index === item)))}
+                        />
+                      </th>
+                      <th>{isEnglish ? 'NAME' : '名称'}</th><th>{isEnglish ? 'LOG TYPE' : '日志类型'}</th><th>{isEnglish ? 'FILTER' : '过滤器'}</th><th>{isEnglish ? 'FORWARD METHOD' : '转发方式'}</th><th>{isEnglish ? 'BUILT-IN ACTIONS' : '内置动作'}</th>
+                    </tr>
+                  </thead>
                   <tbody>
-                    {editor.matches.length === 0 ? <tr><td colSpan={6} className="cwui-auth-empty" /></tr> : editor.matches.map((match, index) => (
+                    {visibleMatches.length === 0 ? <tr><td colSpan={6} className="cwui-auth-empty" /></tr> : visibleMatches.map(({ match, index }) => (
                       <tr key={index}>
+                        <td className="cwui-check-cell">
+                          <input
+                            type="checkbox"
+                            className="cwui-row-check"
+                            aria-label={isEnglish ? `Select ${match.name || 'match'}` : `选择 ${match.name || '匹配'}`}
+                            checked={matchSelection.includes(index)}
+                            onChange={(event) => setMatchSelection((current) => event.target.checked ? [...new Set([...current, index])] : current.filter((item) => item !== index))}
+                          />
+                        </td>
                         <td><button type="button" className="cwui-link" onClick={() => openMatch(index)}>{match.name || '(unset)'}</button></td>
                         <td>{match.logType}</td>
                         <td>{match.filter}</td>
                         <td title={forwardSummary(match)}>{forwardSummary(match) || '—'}</td>
                         <td>{match.builtIn || '—'}</td>
-                        <td>
-                          <button type="button" className="cwui-icon-btn" title={isEnglish ? 'Edit' : '编辑'} onClick={() => openMatch(index)}><Pencil size={12} /></button>
-                          <button type="button" className="cwui-icon-btn" title={isEnglish ? 'Clone' : '克隆'} onClick={() => cloneMatch(index)}><Copy size={12} /></button>
-                          <button type="button" className="cwui-icon-btn" title={isEnglish ? 'Delete' : '删除'} onClick={() => deleteMatch(index)}><CircleMinus size={12} /></button>
-                        </td>
                       </tr>
                     ))}
                   </tbody>
                 </table>
-                <div><button id="cw-lf-add-match" type="button" className="cwui-btn" onClick={() => openMatch(null)}><CirclePlus size={12} />{isEnglish ? 'Add' : '添加'}</button></div>
+                <div className="cwui-lf-match-toolbar">
+                  <button id="cw-lf-add-match" type="button" className="cwui-btn" onClick={() => openMatch(null)}><CirclePlus size={12} />{isEnglish ? 'Add' : '添加'}</button>
+                  <button type="button" className="cwui-btn" onClick={deleteSelectedMatches} disabled={matchSelection.length === 0}><CircleMinus size={12} />{isEnglish ? 'Delete' : '删除'}</button>
+                  <button type="button" className="cwui-btn" onClick={cloneSelectedMatch} disabled={matchSelection.length !== 1}><Copy size={12} />{isEnglish ? 'Clone' : '克隆'}</button>
+                </div>
               </div>
             </div>
             {formError ? <div className="cwui-form-error">{formError}</div> : null}

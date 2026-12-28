@@ -25,6 +25,10 @@
 - Virtual Router detail now uses WebUI vertical tabs: Router Settings, Static Routes, Redistribution Profile, RIP, OSPF, OSPFv3, BGP and Multicast.
 - Classic DHCP now uses Unlimited/Timeout lease modes and side-by-side IP Pools / Reserved grids; DNS Proxy uses the WebUI two-column header and Static Entries tab; Zones uses the WebUI Log Setting label and hides fields absent in the reference UI while preserving serialization.
 - Classic QoS and PBF General tabs now match WebUI field order with tag combobox, Group Rules By Tag, Audit Comment and Archive; QoS/PBF use a WebUI Move menu (Top/Up/Down/Bottom).
+- Device Setup now exposes the WebUI top tabs including DLP; non-Management tabs use WebUI card names (Operations, Services, Telemetry, Content-ID, WildFire, Session, HSM, ACE, DLP) and Operations uses Configuration Management / Device Operations / Miscellaneous cards.
+- Remaining classic policy details aligned: Decryption, Application Override, Authentication Enforcement, DoS, SD-WAN and Tunnel Inspection gain WebUI General field order, tag combobox, group tag/audit comment, moved Disable-this-rule field, and aligned options/protocol/method labels.
+- Remaining object details aligned: Application Group search/count, Log Forwarding search/selection toolbar, EDL certificate profile dropdown; Regions, Schedules, HIP Profiles and Security Profile Groups were checked against references.
+- Device certificate-profile, SSL/TLS profile, OCSP responder, Local User Group and Authentication Sequence detail dialogs aligned with WebUI fields/tables/toolbars; Password Profile was verified.
 
 ## [0.0.9] - 2026-12-27
 

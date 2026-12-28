@@ -212,12 +212,11 @@ export function ClassicCertificateProfilesPage(): JSX.Element {
 
   const dialog = editor ? (
     <CwDialog
-      title={editor.isNew ? (isEnglish ? 'Add Certificate Profile' : '新建证书配置') : (isEnglish ? `Edit Certificate Profile — ${editor.name}` : `编辑证书配置 — ${editor.name}`)}
+      title={isEnglish ? 'Certificate Profile' : '证书配置文件'}
       isEnglish={isEnglish}
       onCancel={closeEditor}
       onConfirm={() => void save()}
       confirmDisabled={saving}
-      confirmLabel={isEnglish ? 'Save Certificate Profile' : '保存证书配置'}
       cancelLabel={isEnglish ? 'Cancel' : '取消'}
       width={1120}
     >
@@ -240,17 +239,17 @@ export function ClassicCertificateProfilesPage(): JSX.Element {
           <div className="cwui-check-row">
             <label className="cwui-check"><input id="cw-cp-usecrl" type="checkbox" checked={editor.useCrl} onChange={(event) => updateEditor({ useCrl: event.target.checked })} /><span>{isEnglish ? 'Use CRL' : '使用 CRL'}</span></label>
             <label className="cwui-check"><input id="cw-cp-useocsp" type="checkbox" checked={editor.useOcsp} onChange={(event) => updateEditor({ useOcsp: event.target.checked })} /><span>{isEnglish ? 'Use OCSP' : '使用 OCSP'}</span></label>
-            <label className="cwui-check"><input id="cw-cp-excludenonce" type="checkbox" checked={editor.ocspExcludeNonce} onChange={(event) => updateEditor({ ocspExcludeNonce: event.target.checked })} /><span>{isEnglish ? 'Exclude OCSP Nonce' : '排除 OCSP Nonce'}</span></label>
+            <label className="cwui-check"><input id="cw-cp-excludenonce" type="checkbox" checked={editor.ocspExcludeNonce} disabled={!editor.useOcsp} onChange={(event) => updateEditor({ ocspExcludeNonce: event.target.checked })} /><span>{isEnglish ? 'Exclude OCSP Nonce' : '排除 OCSP Nonce'}</span></label>
           </div>
         </CwFormRow>
         <CwFormRow label={isEnglish ? 'CRL Receive Timeout (s)' : 'CRL 接收超时（秒）'}>
-          <input id="cw-cp-crl-timeout" className="cwui-input" value={editor.crlTimeout} spellCheck={false} onChange={(event) => updateEditor({ crlTimeout: event.target.value })} />
+          <input id="cw-cp-crl-timeout" className="cwui-input" value={editor.crlTimeout} spellCheck={false} disabled={!editor.useCrl} onChange={(event) => updateEditor({ crlTimeout: event.target.value })} />
         </CwFormRow>
         <CwFormRow label={isEnglish ? 'OCSP Receive Timeout (s)' : 'OCSP 接收超时（秒）'}>
-          <input id="cw-cp-ocsp-timeout" className="cwui-input" value={editor.ocspTimeout} spellCheck={false} onChange={(event) => updateEditor({ ocspTimeout: event.target.value })} />
+          <input id="cw-cp-ocsp-timeout" className="cwui-input" value={editor.ocspTimeout} spellCheck={false} disabled={!editor.useOcsp} onChange={(event) => updateEditor({ ocspTimeout: event.target.value })} />
         </CwFormRow>
         <CwFormRow label={isEnglish ? 'Certificate Status Timeout (s)' : '证书状态超时（秒）'}>
-          <input id="cw-cp-status-timeout" className="cwui-input" value={editor.certStatusTimeout} spellCheck={false} onChange={(event) => updateEditor({ certStatusTimeout: event.target.value })} />
+          <input id="cw-cp-status-timeout" className="cwui-input" value={editor.certStatusTimeout} spellCheck={false} disabled={!editor.useCrl && !editor.useOcsp} onChange={(event) => updateEditor({ certStatusTimeout: event.target.value })} />
         </CwFormRow>
         <CwFormRow label="">
           <div className="cwui-check-column">

@@ -1,0 +1,38 @@
+/* Detail-level polish for classic Objects dialogs. */
+
+.cwui-appgroups-page .cwui-dialog .cwui-addrg-members .cwui-searchbar {
+  margin-bottom: 4px;
+}
+
+.cwui-appgroups-page .cwui-addrg-member-grid {
+  background: #fffbe8;
+}
+
+.cwui-appgroups-page .cwui-addrg-member-row {
+  background: #fff;
+}
+
+.cwui-lf-match-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 0;
+}
+
+.cwui-lf-match-toolbar .cwui-btn {
+  height: 24px;
+  padding: 0 8px;
+  font-size: 11px;
+}
+
+.cwui-lf-match-table .cwui-check-head,
+.cwui-lf-match-table .cwui-check-cell {
+  width: 26px;
+  padding: 2px;
+  text-align: center;
+}
+
+.cwui-auth-grid.cwui-lf-match-table {
+  min-width: 0;
+  width: 100%;
+}

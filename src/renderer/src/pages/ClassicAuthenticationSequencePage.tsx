@@ -27,6 +27,7 @@ import {
   CwSearchBar
 } from './classic/CwKit'
 import './classic/cwui.css'
+import './ClassicDeviceDetail.css'
 
 type SeqRow = { entry: XmlElement; key: string; name: string; profiles: string[]; exitOnFailure: boolean; useDomainFind: boolean; useUseridDomain: boolean }
 type SeqEditor = { isNew: boolean; originalName: string; name: string; profiles: string[]; exitOnFailure: boolean; useDomainFind: boolean; useUseridDomain: boolean; entry: XmlElement | null }
@@ -74,6 +75,7 @@ export function ClassicAuthenticationSequencePage(): JSX.Element {
   const [selectedKeys, setSelectedKeys] = useState<string[]>([])
   const [editor, setEditor] = useState<SeqEditor | null>(null)
   const [profileToAdd, setProfileToAdd] = useState('')
+  const [profileSelection, setProfileSelection] = useState<string[]>([])
   const [dirty, setDirty] = useState(false)
   const [saving, setSaving] = useState(false)
   const [formError, setFormError] = useState('')
@@ -114,13 +116,13 @@ export function ClassicAuthenticationSequencePage(): JSX.Element {
   const selectedRows = useMemo(() => rows.filter((row) => selectedKeys.includes(row.key)), [rows, selectedKeys])
   const hasSelection = selectedRows.length > 0
 
-  const openCreate = (): void => { setEditor({ isNew: true, originalName: '', name: '', profiles: [], exitOnFailure: false, useDomainFind: true, useUseridDomain: false, entry: null }); setProfileToAdd(profiles[0] ?? ''); setFormError(''); setDirty(false) }
-  const openEdit = (row: SeqRow): void => { setEditor(toEditor(row)); setProfileToAdd(profiles.find((name) => !row.profiles.includes(name)) ?? ''); setFormError(''); setDirty(false) }
+  const openCreate = (): void => { setEditor({ isNew: true, originalName: '', name: '', profiles: [], exitOnFailure: false, useDomainFind: true, useUseridDomain: false, entry: null }); setProfileToAdd(profiles[0] ?? ''); setProfileSelection([]); setFormError(''); setDirty(false) }
+  const openEdit = (row: SeqRow): void => { setEditor(toEditor(row)); setProfileToAdd(profiles.find((name) => !row.profiles.includes(name)) ?? ''); setProfileSelection([]); setFormError(''); setDirty(false) }
   const cloneSelected = (): void => {
     if (selectedRows.length !== 1) return
     const row = selectedRows[0]
     setEditor({ ...toEditor(row), isNew: true, originalName: '', name: uniqueCopyName(row.name, entries.map((item) => item.name), 31), entry: null })
-    setProfileToAdd(profiles.find((name) => !row.profiles.includes(name)) ?? ''); setFormError(''); setDirty(false)
+    setProfileToAdd(profiles.find((name) => !row.profiles.includes(name)) ?? ''); setProfileSelection([]); setFormError(''); setDirty(false)
   }
   const updateEditor = (patch: Partial<SeqEditor>): void => { setEditor((current) => (current ? { ...current, ...patch } : current)); setDirty(true); setFormError('') }
   const requestClose = async (): Promise<void> => {
@@ -129,17 +131,29 @@ export function ClassicAuthenticationSequencePage(): JSX.Element {
       const ok = await confirm({ title: isEnglish ? 'Discard unsaved changes?' : '放弃未保存的修改？', message: isEnglish ? 'Changes to this authentication sequence will be lost on close.' : '当前身份验证序列的修改尚未保存，关闭后会丢失。', confirmLabel: isEnglish ? 'Discard' : '放弃修改', danger: true })
       if (!ok) return
     }
-    setEditor(null); setDirty(false); setFormError('')
+    setEditor(null); setDirty(false); setFormError(''); setProfileSelection([]); setProfileToAdd('')
   }
   const addProfile = (): void => {
     if (!editor || !profileToAdd || editor.profiles.includes(profileToAdd)) return
     const next = [...editor.profiles, profileToAdd]
     updateEditor({ profiles: next })
+    setProfileSelection([])
     setProfileToAdd(profiles.find((name) => !next.includes(name)) ?? '')
   }
-  const removeProfile = (index: number): void => { if (!editor) return; updateEditor({ profiles: editor.profiles.filter((_, idx) => idx !== index) }) }
-  const moveProfile = (index: number, direction: 'up' | 'down'): void => {
-    if (!editor) return
+  const toggleProfileSelection = (name: string, checked: boolean): void => setProfileSelection((current) => checked ? [...new Set([...current, name])] : current.filter((item) => item !== name))
+  const allProfilesSelected = Boolean(editor && editor.profiles.length > 0 && profileSelection.length === editor.profiles.length)
+  const toggleAllProfiles = (checked: boolean): void => setProfileSelection(checked && editor ? [...editor.profiles] : [])
+  const removeSelectedProfiles = (): void => {
+    if (!editor || profileSelection.length === 0) return
+    const next = editor.profiles.filter((name) => !profileSelection.includes(name))
+    updateEditor({ profiles: next })
+    setProfileSelection([])
+    setProfileToAdd(profiles.find((name) => !next.includes(name)) ?? '')
+  }
+  const moveSelectedProfile = (direction: 'up' | 'down'): void => {
+    if (!editor || profileSelection.length !== 1) return
+    const index = editor.profiles.indexOf(profileSelection[0])
+    if (index < 0) return
     const target = direction === 'up' ? index - 1 : index + 1
     if (target < 0 || target >= editor.profiles.length) return
     const next = [...editor.profiles]
@@ -200,36 +214,45 @@ export function ClassicAuthenticationSequencePage(): JSX.Element {
         <CwDialog title={isEnglish ? 'Authentication Sequence' : '身份验证序列'} isEnglish={isEnglish} onCancel={() => void requestClose()} onConfirm={() => void save()} confirmDisabled={okDisabled} width={600}>
           <div className="cwui-form">
             <CwFormRow label={isEnglish ? 'Name' : '名称'}><input id="cw-authseq-name" className={`cwui-input ${!editor.name.trim() ? 'is-invalid' : ''}`} value={editor.name} disabled={!editor.isNew} maxLength={31} spellCheck={false} autoComplete="off" onChange={(event) => updateEditor({ name: event.target.value })} /></CwFormRow>
-            <CwFormRow label=""><div className="cwui-check-column">
-              <label className="cwui-check"><input id="cw-authseq-exit" type="checkbox" checked={editor.exitOnFailure} onChange={(event) => updateEditor({ exitOnFailure: event.target.checked })} /><span>{isEnglish ? 'Exit the sequence on failed authentication' : '认证失败时退出序列'}</span></label>
-              <label className="cwui-check"><input id="cw-authseq-domain" type="checkbox" checked={editor.useDomainFind} onChange={(event) => updateEditor({ useDomainFind: event.target.checked })} /><span>{isEnglish ? 'Use domain to determine authentication profile' : '使用域确定身份验证配置文件'}</span></label>
-              <label className="cwui-check"><input id="cw-authseq-userid" type="checkbox" checked={editor.useUseridDomain} onChange={(event) => updateEditor({ useUseridDomain: event.target.checked })} /><span>{isEnglish ? 'Use User-ID domain to determine authentication profile' : '使用 User-ID 域确定身份验证配置文件'}</span></label>
-            </div></CwFormRow>
-            <div className="cwui-form-section">{isEnglish ? 'AUTHENTICATION PROFILES' : '身份验证配置文件'}</div>
-            <div className="cwui-form-row"><div className="cwui-form-label" /><div className="cwui-form-control">
-              <div style={{ display: 'flex', gap: 8 }}>
-                <select id="cw-authseq-profile-select" className="cwui-select" value={profileToAdd} onChange={(event) => setProfileToAdd(event.target.value)}>
-                  <option value="" />
-                  {profiles.filter((name) => !editor.profiles.includes(name)).map((name) => <option key={name} value={name}>{name}</option>)}
-                </select>
-                <button id="cw-authseq-add-profile" type="button" className="cwui-btn" onClick={addProfile} disabled={!profileToAdd}><CirclePlus size={12} />{isEnglish ? 'Add' : '添加'}</button>
-              </div>
-              <table className="cwui-auth-grid cwui-lf-match-table">
-                <thead><tr><th>{isEnglish ? 'PROFILE' : '配置文件'}</th><th /></tr></thead>
-                <tbody>
-                  {editor.profiles.length === 0 ? <tr><td colSpan={2} className="cwui-auth-empty" /></tr> : editor.profiles.map((name, index) => (
-                    <tr key={name}>
-                      <td>{name}</td>
-                      <td>
-                        <button type="button" className="cwui-icon-btn" title={isEnglish ? 'Move up' : '上移'} disabled={index === 0} onClick={() => moveProfile(index, 'up')}><ArrowUp size={12} /></button>
-                        <button type="button" className="cwui-icon-btn" title={isEnglish ? 'Move down' : '下移'} disabled={index === editor.profiles.length - 1} onClick={() => moveProfile(index, 'down')}><ArrowDown size={12} /></button>
-                        <button type="button" className="cwui-icon-btn" title={isEnglish ? 'Delete' : '删除'} onClick={() => removeProfile(index)}><CircleMinus size={12} /></button>
-                      </td>
+            <CwFormRow label=""><label className="cwui-check"><input id="cw-authseq-exit" type="checkbox" checked={editor.exitOnFailure} onChange={(event) => updateEditor({ exitOnFailure: event.target.checked })} /><span>{isEnglish ? 'Exit the sequence on failed authentication' : '认证失败时退出序列'}</span></label></CwFormRow>
+            <CwFormRow label="">
+              <fieldset className="cwui-fieldset cwui-device-check-fieldset">
+                <legend><label className="cwui-check"><input id="cw-authseq-domain" type="checkbox" checked={editor.useDomainFind} onChange={(event) => updateEditor({ useDomainFind: event.target.checked })} /><span>{isEnglish ? 'Use domain to determine authentication profile' : '使用域确定身份验证配置文件'}</span></label></legend>
+                <label className="cwui-check"><input id="cw-authseq-userid" type="checkbox" checked={editor.useUseridDomain} onChange={(event) => updateEditor({ useUseridDomain: event.target.checked })} disabled={!editor.useDomainFind} /><span>{isEnglish ? 'Use User-ID domain to determine authentication profile' : '使用 User-ID 域确定身份验证配置文件'}</span></label>
+              </fieldset>
+            </CwFormRow>
+            <CwFormRow label="">
+              <div className="cwui-device-detail-table-wrap">
+                <table className="cwui-device-detail-table cwui-device-profile-grid">
+                  <thead>
+                    <tr>
+                      <th className="cwui-device-detail-check"><input type="checkbox" checked={allProfilesSelected} disabled={editor.profiles.length === 0} aria-label={isEnglish ? 'Select all profiles' : '选择所有配置文件'} onChange={(event) => toggleAllProfiles(event.target.checked)} /></th>
+                      <th>{isEnglish ? 'AUTHENTICATION PROFILES' : '身份验证配置文件'}</th>
                     </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div></div>
+                  </thead>
+                  <tbody>
+                    {editor.profiles.length === 0 ? (
+                      <tr><td colSpan={2} className="cwui-device-detail-empty">{isEnglish ? 'No authentication profiles selected.' : '尚未选择身份验证配置文件。'}</td></tr>
+                    ) : editor.profiles.map((name) => (
+                      <tr key={name}>
+                        <td className="cwui-device-detail-check"><input type="checkbox" checked={profileSelection.includes(name)} aria-label={name} onChange={(event) => toggleProfileSelection(name, event.target.checked)} /></td>
+                        <td>{name}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+                <div className="cwui-device-detail-toolbar">
+                  <select id="cw-authseq-profile-select" className="cwui-select" value={profileToAdd} aria-label={isEnglish ? 'Profile to add' : '要添加的配置文件'} onChange={(event) => setProfileToAdd(event.target.value)}>
+                    <option value="" />
+                    {profiles.filter((name) => !editor.profiles.includes(name)).map((name) => <option key={name} value={name}>{name}</option>)}
+                  </select>
+                  <button id="cw-authseq-add-profile" type="button" className="cwui-btn" onClick={addProfile} disabled={!profileToAdd}><CirclePlus size={12} />{isEnglish ? 'Add' : '添加'}</button>
+                  <button id="cw-authseq-delete-profile" type="button" className="cwui-btn" onClick={removeSelectedProfiles} disabled={profileSelection.length === 0}><CircleMinus size={12} />{isEnglish ? 'Delete' : '删除'}</button>
+                  <button id="cw-authseq-move-up" type="button" className="cwui-btn" onClick={() => moveSelectedProfile('up')} disabled={profileSelection.length !== 1 || editor.profiles.indexOf(profileSelection[0]) <= 0}><ArrowUp size={12} />{isEnglish ? 'Move Up' : '上移'}</button>
+                  <button id="cw-authseq-move-down" type="button" className="cwui-btn" onClick={() => moveSelectedProfile('down')} disabled={profileSelection.length !== 1 || editor.profiles.indexOf(profileSelection[0]) < 0 || editor.profiles.indexOf(profileSelection[0]) >= editor.profiles.length - 1}><ArrowDown size={12} />{isEnglish ? 'Move Down' : '下移'}</button>
+                </div>
+              </div>
+            </CwFormRow>
             {formError ? <div className="cwui-form-error">{formError}</div> : null}
           </div>
         </CwDialog>

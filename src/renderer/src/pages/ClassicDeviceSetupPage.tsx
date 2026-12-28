@@ -2,7 +2,7 @@ import type { JSX } from 'react'
 import { useEffect, useMemo, useState } from 'react'
 import { Settings } from 'lucide-react'
 import { useApp } from '../lib/app-context'
-import { SETUP_MANAGEMENT_PORTLET_ORDER, SETUP_TAB_GROUPS, setupDisplayLabel, setupGroupKey, setupPortlet } from '../lib/deviceSetupGroups'
+import { SETUP_MANAGEMENT_PORTLET_ORDER, SETUP_PLACEHOLDER_CARDS, SETUP_TAB_GROUPS, SETUP_TAB_PORTLET_ORDER, setupDisplayLabel, setupGroupKey, setupPortlet } from '../lib/deviceSetupGroups'
 import { findWebUiPage, schemaPathToSteps } from '../lib/webuiConfig'
 import { WebUiScopeEditor } from './WebUiScopeEditor'
 import { ClassicDeviceSetupInterfacesPanel } from './ClassicDeviceSetupInterfacesPanel'
@@ -11,6 +11,7 @@ import { ClassicDeviceCertificatePanel } from './ClassicDeviceCertificatePanel'
 import { CwPageTabs } from './classic/CwKit'
 import './classic/cwui.css'
 import './ClassicDeviceSetup.css'
+import './ClassicDeviceSetupTabs.css'
 
 const SETUP_ROUTE_EXCLUSIONS: Record<string, string[]> = {
   'devices.entry.deviceconfig.system': ['panorama', 'route', 'snmp-setting', 'ssh', 'device-telemetry', 'motd-and-banner', 'hsm-settings', 'accounting-server-profile', 'ip-address', 'netmask', 'default-gateway', 'ipv6-address', 'ipv6-default-gateway', 'speed-duplex', 'mtu', 'permitted-ip', 'service', 'authentication-profile', 'non-ui-authentication-profile', 'certificate-profile'],
@@ -32,6 +33,73 @@ const SETUP_AUTH_SYSTEM_FIELDS = ['authentication-profile', 'non-ui-authenticati
 const SETUP_AUTH_MANAGEMENT_FIELDS = ['admin-lockout', 'admin-session', 'idle-timeout', 'api']
 
 const SETUP_MANAGEMENT_INTERFACE_FIELDS = ['ip-address', 'netmask', 'default-gateway', 'ipv6-address', 'ipv6-default-gateway', 'speed-duplex', 'mtu', 'permitted-ip', 'service']
+
+interface SetupFieldCard {
+  key: string
+  en: string
+  zh: string
+  fields: string[]
+}
+
+const SETUP_TELEMETRY_CARDS: SetupFieldCard[] = [
+  { key: 'telemetry', en: 'Telemetry', zh: '遥测', fields: ['region'] },
+  { key: 'product-usage', en: 'Product Usage', zh: '产品使用情况', fields: ['product-usage'] },
+  { key: 'device-health-performance', en: 'Device Health and Performance', zh: '设备运行状况和性能', fields: ['device-health-performance'] },
+  { key: 'threat-prevention', en: 'Threat Prevention', zh: '威胁防护', fields: ['threat-prevention'] }
+]
+
+const SETUP_CONTENT_ID_CTD_CARDS: SetupFieldCard[] = [
+  { key: 'url-filtering', en: 'URL Filtering', zh: 'URL 过滤', fields: ['url-coach-timeout', 'url-admin-timeout', 'url-lockout-timeout', 'url-wait-timeout'] },
+  { key: 'http2-settings', en: 'HTTP/2 Settings', zh: 'HTTP/2 设置', fields: ['http2-cleartext-proxy'] },
+  { key: 'content-cloud-settings', en: 'Content Cloud Settings', zh: '内容云设置', fields: ['cloud-dns-timeout', 'cloud-dns-privacy-mask', 'cloudapp-implicit-policy-enforce'] },
+  {
+    key: 'content-id-settings',
+    en: 'Content-ID Settings',
+    zh: 'Content-ID 设置',
+    fields: [
+      'cap-portal-ask-timeout', 'cap-portal-ask-requests', 'cap-portal-max-session', 'cap-portal-html-redirect',
+      'http-proxy-use-transaction', 'tcp-bypass-exceed-queue', 'udp-bypass-exceed-queue', 'allow-http-range',
+      'extended-capture-segment', 'track-filename', 'hash-signature-allow', 'decode-filter-max-depth',
+      'hold-client-request', 'header-insert-cleartext-proxy', 'block-on-cleartext-proxy-failure',
+      'shm-quota-threshold', 'shared-memory-quota-dlp', 'shared-memory-quota-iot', 'shared-memory-quota-ace',
+      'shared-memory-quota-url-cat', 'siptcp-cleartext-proxy'
+    ]
+  },
+  { key: 'x-forwarded-for-headers', en: 'X-Forwarded-For Headers', zh: 'X-Forwarded-For 标头', fields: ['x-forwarded-for', 'strip-x-fwd-for'] }
+]
+
+const SETUP_WILDFIRE_CARDS: SetupFieldCard[] = [
+  {
+    key: 'wildfire-general-settings',
+    en: 'General Settings',
+    zh: '常规设置',
+    fields: ['file-idle-timeout', 'file-size-limit', 'file-upload-rate', 'public-cloud-server', 'private-cloud-server', 'real-time-cloud-server', 'private-cloud-use-proxy', 'disable-signature-verify']
+  },
+  { key: 'wildfire-session-information-settings', en: 'Session Information Settings', zh: '会话信息设置', fields: ['session-info-select', 'report-benign-file', 'report-grayware-file'] },
+  { key: 'wildfire-inline-cloud-analysis-settings', en: 'Inline Cloud Analysis Settings', zh: '内联云分析设置', fields: ['cloud-inline-wildfire', 'real-time-hold', 'real-time-hold-timeout', 'real-time-hold-timeout-action'] },
+  { key: 'wildfire-inline-session-information-settings', en: 'Inline Session Information Settings', zh: '内联会话信息设置', fields: ['cloud-inline-wf-session-info-select'] }
+]
+
+const SETUP_SESSION_TIMEOUT_FIELDS = [
+  'timeout-tcp', 'timeout-udp', 'timeout-icmp', 'timeout-default', 'timeout-tcpinit', 'timeout-tcphandshake',
+  'timeout-tcp-half-closed', 'timeout-tcp-time-wait', 'timeout-tcp-unverified-rst', 'timeout-captive-portal',
+  'timeout-discard-tcp', 'timeout-discard-udp', 'timeout-discard-default', 'timeout-scan', 'timeout-sctp-init',
+  'timeout-sctp-cookie', 'timeout-discard-sctp', 'timeout-sctp-shutdown', 'timeout-sctp', 'timeout-5gc-delete'
+]
+
+const SETUP_SESSION_SETTING_FIELDS = [
+  'icmp-unreachable-rate', 'scan-threshold', 'scan-scaling-factor', 'accelerated-aging-enable',
+  'accelerated-aging-threshold', 'accelerated-aging-scaling-factor', 'packet-buffer-protection-enable',
+  'packet-buffer-protection-monitor-only', 'packet-buffer-protection-alert', 'packet-buffer-protection-activate',
+  'packet-buffer-protection-block-countdown', 'packet-buffer-protection-block-hold-time',
+  'packet-buffer-protection-block-duration-time', 'packet-buffer-protection-use-latency',
+  'packet-buffer-protection-latency-alert', 'packet-buffer-protection-latency-activate',
+  'packet-buffer-protection-latency-block-countdown', 'packet-buffer-protection-latency-max-tolerate',
+  'persistent-dipp-alert-enable', 'persistent-dipp-alert-threshold', 'persistent-dipp-alert-interval',
+  'tcp-reject-non-syn', 'tcp-retransmit-scan', 'ipv6-firewalling', 'erspan', 'express-mode',
+  'resource-limit-behavior', 'multicast-route-setup-buffering', 'max-pending-mcast-pkts-per-session',
+  'dhcp-bcast-session-on'
+]
 
 export function ClassicDeviceSetupPage(): JSX.Element {
   const { language, session, intent } = useApp()
@@ -153,6 +221,35 @@ export function ClassicDeviceSetupPage(): JSX.Element {
         excludeRootChildren: []
       })
     }
+    const splitFieldCards = (
+      schema: string,
+      groupKey: string,
+      cards: SetupFieldCard[]
+    ): void => {
+      const original = base.find((scope) => scope.schema === schema)
+      if (!original) return
+      base.splice(base.indexOf(original), 1)
+      for (const card of cards) {
+        const label = isEnglish ? card.en : card.zh
+        base.push({
+          ...original,
+          label,
+          displayLabel: label,
+          portletKey: card.key,
+          portletLabel: label,
+          includeRootChildren: card.fields,
+          excludeRootChildren: [],
+          groupKey
+        })
+      }
+    }
+    splitFieldCards('devices.entry.deviceconfig.system.device-telemetry', 'telemetry', SETUP_TELEMETRY_CARDS)
+    splitFieldCards('devices.entry.deviceconfig.setting.ctd', 'content-id', SETUP_CONTENT_ID_CTD_CARDS)
+    splitFieldCards('devices.entry.deviceconfig.setting.wildfire', 'wildfire', SETUP_WILDFIRE_CARDS)
+    splitFieldCards('devices.entry.deviceconfig.setting.session', 'session', [
+      { key: 'session-settings', en: 'Session Settings', zh: '会话设置', fields: SETUP_SESSION_SETTING_FIELDS },
+      { key: 'session-timeouts', en: 'Session Timeouts', zh: '会话超时', fields: SETUP_SESSION_TIMEOUT_FIELDS }
+    ])
     return base
   }, [isEnglish, page, vsys])
   const groups = useMemo(() => {
@@ -165,6 +262,9 @@ export function ClassicDeviceSetupPage(): JSX.Element {
     base.splice(managementIndex >= 0 ? managementIndex + 1 : 0, 0, operations)
     const servicesIndex = base.findIndex((group) => group.key === 'services')
     base.splice(servicesIndex >= 0 ? servicesIndex + 1 : base.length, 0, interfaces)
+    if (!base.some((group) => group.key === 'dlp')) {
+      base.push({ key: 'dlp', title: 'DLP', titleZh: 'DLP', match: () => false, scopes: [] as typeof base[number]['scopes'] })
+    }
     return base
   }, [scopes])
   const [selectedGroup, setSelectedGroup] = useState('management')
@@ -198,8 +298,10 @@ export function ClassicDeviceSetupPage(): JSX.Element {
   const active = visibleScopes[Math.min(selected, Math.max(visibleScopes.length - 1, 0))]
   const isManagement = activeGroup?.key === 'management'
   const isAllManagement = isManagement && visibleScopes.length > 1 && managementExpanded
-  const managementPortlets = useMemo(() => {
-    const portlets = new Map<string, { key: string; label: string; scopes: typeof visibleScopes }>()
+  const isInterfaces = activeGroup?.key === 'interfaces'
+  const isOperations = activeGroup?.key === 'operations'
+  const tabPortlets = useMemo(() => {
+    const portlets = new Map<string, { key: string; label: string; scopes: typeof visibleScopes; note?: string }>()
     for (const scope of visibleScopes) {
       const key = scope.portletKey ?? scope.schema
       const label = scope.portletLabel ?? scope.displayLabel
@@ -207,15 +309,25 @@ export function ClassicDeviceSetupPage(): JSX.Element {
       if (existing) existing.scopes.push(scope)
       else portlets.set(key, { key, label, scopes: [scope] })
     }
-    const order = new Map(SETUP_MANAGEMENT_PORTLET_ORDER.map((key, index) => [key, index]))
+    for (const card of SETUP_PLACEHOLDER_CARDS) {
+      if (card.groupKey !== activeGroup?.key || portlets.has(card.key)) continue
+      portlets.set(card.key, {
+        key: card.key,
+        label: isEnglish ? card.en : card.zh,
+        scopes: [],
+        note: isEnglish ? card.noteEn : card.noteZh
+      })
+    }
+    const orderKeys = activeGroup?.key === 'management'
+      ? SETUP_MANAGEMENT_PORTLET_ORDER
+      : SETUP_TAB_PORTLET_ORDER[activeGroup?.key ?? ''] ?? []
+    const order = new Map(orderKeys.map((key, index) => [key, index]))
     return [...portlets.values()].sort((left, right) => (order.get(left.key) ?? 999) - (order.get(right.key) ?? 999))
-  }, [visibleScopes])
-  const activePortlet = isManagement && !isAllManagement
-    ? managementPortlets[Math.min(selected, Math.max(managementPortlets.length - 1, 0))]
+  }, [activeGroup?.key, isEnglish, visibleScopes])
+  const activePortlet = !isAllManagement
+    ? tabPortlets[Math.min(selected, Math.max(tabPortlets.length - 1, 0))]
     : null
-  const isInterfaces = activeGroup?.key === 'interfaces'
-  const isOperations = activeGroup?.key === 'operations'
-  if (!page || (!active && !isInterfaces && !isOperations)) {
+  if (!page || (!active && tabPortlets.length === 0 && !isInterfaces && !isOperations)) {
     return (
       <div className="cwui-page cwui-device-setup-page">
         <div className="cwui-banner cwui-banner-error">
@@ -241,7 +353,7 @@ export function ClassicDeviceSetupPage(): JSX.Element {
       ) : null}
       {isAllManagement ? (
         <div className="cwui-setup-allgrid">
-          {managementPortlets.map((portlet) => (
+          {tabPortlets.map((portlet) => (
             <section className="cwui-setup-sectionscope" key={`${page.id}:${portlet.key}:all`}>
               <div className="cwui-section-title">{portlet.label}</div>
               {portlet.scopes.map((scope) => (
@@ -267,28 +379,40 @@ export function ClassicDeviceSetupPage(): JSX.Element {
           ))}
         </div>
       ) : null}
-      {!isAllManagement && visibleScopes.length > 1 && activeGroup?.key === 'management' ? (
-        <div className="cwui-setup-portal" role="tablist" aria-label={isEnglish ? 'Management sections' : '管理分区'}>
-          {managementPortlets.map((portlet, index) => (
-            <button
-              key={portlet.key}
-              type="button"
-              role="tab"
-              aria-selected={selected === index}
-              className={`cwui-setup-card ${selected === index ? 'is-active' : ''}`}
-              onClick={() => setSelected(index)}
-            >
-              <span className="cwui-setup-card-title">{portlet.label}</span>
-              <span className="cwui-setup-card-action" title={isEnglish ? 'Edit' : '编辑'}><Settings size={14} aria-hidden="true" /></span>
-            </button>
-          ))}
-        </div>
-      ) : !isAllManagement && visibleScopes.length > 1 ? (
-        <CwPageTabs
-          items={visibleScopes.map((scope, index) => ({ key: String(index), label: scope.displayLabel }))}
-          active={String(selected)}
-          onChange={(key) => setSelected(Number(key))}
-        />
+      {!isAllManagement && !isInterfaces && !isOperations && tabPortlets.length > 0 ? (
+        activeGroup?.key === 'management' ? (
+          <div className="cwui-setup-portal" role="tablist" aria-label={isEnglish ? 'Management sections' : '管理分区'}>
+            {tabPortlets.map((portlet, index) => (
+              <button
+                key={portlet.key}
+                type="button"
+                role="tab"
+                aria-selected={selected === index}
+                className={`cwui-setup-card ${selected === index ? 'is-active' : ''}`}
+                onClick={() => setSelected(index)}
+              >
+                <span className="cwui-setup-card-title">{portlet.label}</span>
+                <span className="cwui-setup-card-action" title={isEnglish ? 'Edit' : '编辑'}><Settings size={14} aria-hidden="true" /></span>
+              </button>
+            ))}
+          </div>
+        ) : (
+          <div className="cwui-setup-tabcards" role="tablist" aria-label={isEnglish ? `${activeGroup?.title ?? 'Setup'} sections` : `${activeGroup?.titleZh ?? '设置'}分区`}>
+            {tabPortlets.map((portlet, index) => (
+              <button
+                key={portlet.key}
+                type="button"
+                role="tab"
+                aria-selected={selected === index}
+                className={`cwui-setup-tabcard ${selected === index ? 'is-active' : ''}`}
+                onClick={() => setSelected(index)}
+              >
+                <span className="cwui-setup-tabcard-title">{portlet.label}</span>
+                <span className="cwui-setup-tabcard-action" title={isEnglish ? 'Open' : '打开'}><Settings size={14} aria-hidden="true" /></span>
+              </button>
+            ))}
+          </div>
+        )
       ) : null}
       {isInterfaces ? (
         <ClassicDeviceSetupInterfacesPanel />
@@ -315,6 +439,12 @@ export function ClassicDeviceSetupPage(): JSX.Element {
               />
             )
           ))}
+          {activePortlet.scopes.length === 0 && activePortlet.note ? (
+            <fieldset className="cwui-fieldset cwui-setup-placeholder">
+              <legend>{activePortlet.label}</legend>
+              <div className="cwui-acl-help">{activePortlet.note}</div>
+            </fieldset>
+          ) : null}
         </>
       ) : !isAllManagement && active ? (
         <WebUiScopeEditor

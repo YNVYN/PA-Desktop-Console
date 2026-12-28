@@ -184,12 +184,11 @@ export function ClassicOcspRespondersPage(): JSX.Element {
 
   const dialog = editor ? (
     <CwDialog
-      title={editor.isNew ? (isEnglish ? 'Add OCSP Responder' : '新建 OCSP 响应者') : (isEnglish ? `Edit OCSP Responder — ${editor.name}` : `编辑 OCSP 响应者 — ${editor.name}`)}
+      title={isEnglish ? 'OCSP Responder' : 'OCSP 响应者'}
       isEnglish={isEnglish}
       onCancel={closeEditor}
       onConfirm={() => void save()}
       confirmDisabled={saving}
-      confirmLabel={isEnglish ? 'Save OCSP Responder' : '保存 OCSP 响应者'}
       cancelLabel={isEnglish ? 'Cancel' : '取消'}
       width={620}
     >

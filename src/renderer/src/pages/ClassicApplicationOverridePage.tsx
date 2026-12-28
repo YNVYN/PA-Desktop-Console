@@ -27,9 +27,11 @@ import {
   CwFormRow,
   CwGrid,
   CwSearchBar,
-  CwTagInput
+  CwTagInput,
+  CwTagSelect
 } from './classic/CwKit'
 import './classic/cwui.css'
+import './ClassicPolicyDetail2.css'
 
 const DEVICE_NAME = 'localhost.localdomain'
 type TabKey = 'general' | 'source' | 'destination' | 'protocol'
@@ -40,6 +42,8 @@ type AppOverrideRow = {
   index: number
   tags: string[]
   description: string
+  groupTag: string
+  auditComment: string
   from: string[]
   source: string[]
   to: string[]
@@ -57,6 +61,8 @@ type AppOverrideEditor = {
   name: string
   tags: string[]
   description: string
+  groupTag: string
+  auditComment: string
   from: string[]
   source: string[]
   to: string[]
@@ -72,7 +78,7 @@ type AppOverrideEditor = {
 type OptionKey = 'zone' | 'address' | 'application' | 'tag'
 type Options = Record<OptionKey, string[]>
 const EMPTY_OPTIONS: Options = { zone: ['any'], address: ['any'], application: [], tag: [] }
-const EMPTY_EDITOR: AppOverrideEditor = { isNew: true, originalName: '', name: '', tags: [], description: '', from: ['any'], source: ['any'], to: ['any'], destination: ['any'], protocol: 'tcp', port: '', application: '', disabled: false, negateSource: false, negateDestination: false, entry: null }
+const EMPTY_EDITOR: AppOverrideEditor = { isNew: true, originalName: '', name: '', tags: [], description: '', groupTag: '', auditComment: '', from: ['any'], source: ['any'], to: ['any'], destination: ['any'], protocol: 'tcp', port: '', application: '', disabled: false, negateSource: false, negateDestination: false, entry: null }
 function childOf(parent: XmlElement | null | undefined, tag: string): XmlElement | null { return parent?.children.find((child) => child.tag === tag) ?? null }
 function readText(parent: XmlElement | null | undefined, tag: string, fallback = ''): string { return parent?.children.find((child) => child.tag === tag)?.text?.trim() || fallback }
 function readMembers(entry: XmlElement, tag: string, fallback: string[]): string[] {
@@ -86,6 +92,8 @@ function readAppOverride(entry: XmlElement, index: number): AppOverrideRow {
     entry, key: entry.attributes.name ?? '', name: entry.attributes.name ?? '', index,
     tags: readMembers(entry, 'tag', []),
     description: readText(entry, 'description'),
+    groupTag: readText(entry, 'group-tag'),
+    auditComment: entry.attributes['audit-comment'] ?? '',
     from: readMembers(entry, 'from', ['any']),
     source: readMembers(entry, 'source', ['any']),
     to: readMembers(entry, 'to', ['any']),
@@ -125,6 +133,9 @@ function applyAppOverride(editor: AppOverrideEditor): XmlElement {
   setMembers(entry, 'destination', editor.destination.length > 0 ? editor.destination : ['any'])
   setMembers(entry, 'tag', editor.tags)
   setLeaf(entry, 'description', editor.description.trim())
+  setLeaf(entry, 'group-tag', editor.groupTag.trim())
+  if (editor.auditComment.trim()) entry.attributes['audit-comment'] = editor.auditComment.trim()
+  else delete entry.attributes['audit-comment']
   setLeaf(entry, 'protocol', editor.protocol)
   setLeaf(entry, 'port', editor.port.trim())
   setLeaf(entry, 'application', editor.application.trim())
@@ -144,6 +155,28 @@ function validPortList(value: string): boolean {
     if (start < 0 || start > 65535 || end < 0 || end > 65535 || start > end) return false
   }
   return true
+}
+
+function AppOverrideAuditArchiveLink({ isEnglish, ruleName, auditComment }: { isEnglish: boolean; ruleName: string; auditComment: string }): JSX.Element {
+  const [open, setOpen] = useState(false)
+  const title = isEnglish ? `Audit Comment Archive for ${ruleName.trim() || 'New Rule'}` : `${ruleName.trim() || '新规则'}的审核备注存档`
+  return (
+    <>
+      <button type="button" className="cwui-link" id="cw-appov-audit-comment-archive" onClick={() => setOpen(true)}>
+        {isEnglish ? 'Audit Comment Archive' : '审核备注存档'}
+      </button>
+      {open ? (
+        <CwDialog title={title} width={620} isEnglish={isEnglish} onCancel={() => setOpen(false)} onConfirm={() => setOpen(false)} footer={<button type="button" className="cwui-btn" onClick={() => setOpen(false)}>{isEnglish ? 'Close' : '关闭'}</button>}>
+          <div className="cwui-form">
+            <div className="cwui-form-note">
+              {isEnglish ? 'The audit comment archive is built from the device audit log. Historical archive entries are not loaded by this client; use the original Web UI to view the complete archive.' : '审核备注存档来自设备审核日志；当前客户端暂未加载历史归档，请在原版 Web UI 中查看完整存档。'}
+            </div>
+            <CwFormRow label={isEnglish ? 'Current Audit Comment' : '当前审核备注'}><div>{auditComment.trim() || '—'}</div></CwFormRow>
+          </div>
+        </CwDialog>
+      ) : null}
+    </>
+  )
 }
 
 export function ClassicApplicationOverridePage(): JSX.Element {
@@ -220,7 +253,7 @@ export function ClassicApplicationOverridePage(): JSX.Element {
   const rows = useMemo(() => {
     const needle = query.trim().toLowerCase()
     if (!needle) return entries
-    return entries.filter((row) => [row.name, row.description, row.tags.join(' '), row.from.join(' '), row.source.join(' '), row.to.join(' '), row.destination.join(' '), row.protocol, row.port, row.application].join(' ').toLowerCase().includes(needle))
+    return entries.filter((row) => [row.name, row.description, row.groupTag, row.auditComment, row.tags.join(' '), row.from.join(' '), row.source.join(' '), row.to.join(' '), row.destination.join(' '), row.protocol, row.port, row.application].join(' ').toLowerCase().includes(needle))
   }, [entries, query])
   const selectedRows = useMemo(() => rows.filter((row) => selectedKeys.includes(row.key)), [rows, selectedKeys])
   const hasSelection = selectedRows.length > 0
@@ -257,6 +290,8 @@ export function ClassicApplicationOverridePage(): JSX.Element {
     if (!name) { setFormError(isEnglish ? 'Enter an application override name.' : '请输入应用程序替代名称。'); return }
     if (!validName(name)) { setFormError(isEnglish ? 'Name may contain up to 63 letters, numbers, dots, underscores or hyphens.' : '名称最多 63 个字符，仅支持字母、数字、点、下划线和短横线。'); return }
     if (editor.isNew && entries.some((row) => row.name.toLowerCase() === name.toLowerCase())) { setFormError(isEnglish ? 'An application override with this name already exists.' : '已存在同名应用程序替代。'); return }
+    if (editor.groupTag.trim().length > 127) { setFormError(isEnglish ? 'Group tag must be 127 characters or fewer.' : '组标签最多 127 个字符。'); return }
+    if (editor.auditComment.length > 256) { setFormError(isEnglish ? 'Audit comment must be 256 characters or fewer.' : '审核备注最多 256 个字符。'); return }
     if (editor.from.length === 0 || editor.to.length === 0 || editor.source.length === 0 || editor.destination.length === 0) { setFormError(isEnglish ? 'Source/Destination Zone and Address need at least one value.' : '源/目的区域和地址至少需要一个值。'); return }
     if (editor.protocol !== 'tcp' && editor.protocol !== 'udp') { setFormError(isEnglish ? 'Protocol must be TCP or UDP.' : '协议必须是 TCP 或 UDP。'); return }
     if (!validPortList(editor.port)) { setFormError(isEnglish ? 'Port must be 0–65535, single values, ranges or comma-separated values.' : '端口必须是 0–65535 的单个值、范围或逗号分隔列表。'); return }
@@ -385,16 +420,23 @@ export function ClassicApplicationOverridePage(): JSX.Element {
       <CwGrid groups={groups} rows={rows} rowKey={(row) => row.key} selectedKeys={selectedKeys} onSelectKeys={setSelectedKeys} loading={loading} isEnglish={isEnglish} />
       <CwActionBar actions={actions} />
       {editor ? (
-        <CwDialog title={isEnglish ? 'Application Override Policy Rule' : '应用程序替代规则'} isEnglish={isEnglish} onCancel={() => void requestClose()} onConfirm={() => void save()} confirmDisabled={okDisabled} width={700}>
+        <CwDialog title={isEnglish ? 'Application Override Policy Rule' : '应用程序替代规则'} isEnglish={isEnglish} className="cwui-policy-detail" onCancel={() => void requestClose()} onConfirm={() => void save()} confirmDisabled={okDisabled} width={700}>
           <div className="cwui-dialog-tabs" role="tablist">
             {tabs.map((tab) => <button key={tab.key} type="button" role="tab" aria-selected={dialogTab === tab.key} className={`cwui-dialog-tab ${dialogTab === tab.key ? 'is-active' : ''}`} onClick={() => setDialogTab(tab.key)}>{tab.label}</button>)}
           </div>
           {dialogTab === 'general' ? (
             <div className="cwui-form">
               <CwFormRow label={isEnglish ? 'Name' : '名称'}><input id="cw-appov-name" className={`cwui-input ${!editor.name.trim() ? 'is-invalid' : ''}`} value={editor.name} disabled={!editor.isNew} maxLength={63} spellCheck={false} autoComplete="off" onChange={(event) => updateEditor({ name: event.target.value })} /></CwFormRow>
-              <CwFormRow label={isEnglish ? 'Description' : '描述'}><input id="cw-appov-description" className="cwui-input" value={editor.description} spellCheck={false} onChange={(event) => updateEditor({ description: event.target.value })} /></CwFormRow>
-              <CwFormRow label={isEnglish ? 'Tags' : '标记'}><CwTagInput value={editor.tags} onChange={(tags) => updateEditor({ tags })} suggestions={options.tag} isEnglish={isEnglish} inputId="cw-appov-tags-input" /></CwFormRow>
-              <CwFormRow label=""><label className="cwui-check"><input id="cw-appov-disabled" type="checkbox" checked={editor.disabled} onChange={(event) => updateEditor({ disabled: event.target.checked })} /><span>{isEnglish ? 'Disable this rule' : '停用此策略'}</span></label></CwFormRow>
+              <CwFormRow label={isEnglish ? 'Description' : '说明'}><textarea id="cw-appov-description" className="cwui-input cwui-textarea cwui-policy-description" value={editor.description} maxLength={1024} spellCheck={false} onChange={(event) => updateEditor({ description: event.target.value })} /></CwFormRow>
+              <CwFormRow label={isEnglish ? 'Tags' : '标记'}><CwTagSelect value={editor.tags} onChange={(tags) => updateEditor({ tags })} options={options.tag} isEnglish={isEnglish} inputId="cw-appov-tags-input" /></CwFormRow>
+              <CwFormRow label={isEnglish ? 'Group Rules By Tag' : '按标记对规则分组'}>
+                <select id="cw-appov-group-tag" className="cwui-select" value={editor.groupTag} onChange={(event) => updateEditor({ groupTag: event.target.value })}>
+                  <option value="">{isEnglish ? 'None' : '无'}</option>
+                  {[...new Set([...(editor.groupTag ? [editor.groupTag] : []), ...options.tag])].map((tag) => <option key={tag} value={tag}>{tag}</option>)}
+                </select>
+              </CwFormRow>
+              <CwFormRow label={isEnglish ? 'Audit Comment' : '审核备注'}><textarea id="cw-appov-audit-comment" className="cwui-input cwui-textarea cwui-policy-audit-comment" value={editor.auditComment} maxLength={256} spellCheck={false} onChange={(event) => updateEditor({ auditComment: event.target.value })} /></CwFormRow>
+              <CwFormRow label=""><AppOverrideAuditArchiveLink isEnglish={isEnglish} ruleName={editor.name} auditComment={editor.auditComment} /></CwFormRow>
             </div>
           ) : null}
           {dialogTab === 'source' ? (
@@ -414,14 +456,20 @@ export function ClassicApplicationOverridePage(): JSX.Element {
           {dialogTab === 'protocol' ? (
             <div className="cwui-form">
               <CwFormRow label={isEnglish ? 'Protocol' : '协议'}>
-                <select id="cw-appov-protocol" className="cwui-select" value={editor.protocol} onChange={(event) => updateEditor({ protocol: event.target.value })}>
-                  <option value="tcp">TCP</option>
-                  <option value="udp">UDP</option>
-                </select>
+                <div className="cwui-radio-row">
+                  <label className="cwui-check"><input id="cw-appov-protocol-tcp" type="radio" name="cw-appov-protocol" checked={editor.protocol === 'tcp'} onChange={() => updateEditor({ protocol: 'tcp' })} /><span>TCP</span></label>
+                  <label className="cwui-check"><input id="cw-appov-protocol-udp" type="radio" name="cw-appov-protocol" checked={editor.protocol === 'udp'} onChange={() => updateEditor({ protocol: 'udp' })} /><span>UDP</span></label>
+                </div>
               </CwFormRow>
               <CwFormRow label={isEnglish ? 'Port' : '端口'}><input id="cw-appov-port" className={`cwui-input ${!validPortList(editor.port) ? 'is-invalid' : ''}`} value={editor.port} placeholder="80,90-100" spellCheck={false} onChange={(event) => updateEditor({ port: event.target.value })} /></CwFormRow>
               <div className="cwui-form-note">{isEnglish ? 'Valid values [0 - 65535]. Single ports, ranges (80-100) or comma-separated values (80,90-100).' : '有效值 [0 - 65535]：单个端口、范围（80-100）或逗号分隔的多个值（80,90-100）。'}</div>
-              <CwFormRow label={isEnglish ? 'Application' : '应用程序'}><input id="cw-appov-application" className="cwui-input" value={editor.application} list="cw-appov-app-list" placeholder={isEnglish ? 'Application name' : '应用程序名称'} spellCheck={false} onChange={(event) => updateEditor({ application: event.target.value })} /><datalist id="cw-appov-app-list">{options.application.map((name) => <option key={name} value={name} />)}</datalist></CwFormRow>
+              <CwFormRow label={isEnglish ? 'Application' : '应用程序'}>
+                <select id="cw-appov-application" className="cwui-select" value={editor.application} onChange={(event) => updateEditor({ application: event.target.value })}>
+                  <option value="">{isEnglish ? 'None' : '无'}</option>
+                  {[...new Set([...(editor.application ? [editor.application] : []), ...options.application])].map((name) => <option key={name} value={name}>{name}</option>)}
+                </select>
+              </CwFormRow>
+              <CwFormRow label=""><label className="cwui-check"><input id="cw-appov-disabled" type="checkbox" checked={editor.disabled} onChange={(event) => updateEditor({ disabled: event.target.checked })} /><span>{isEnglish ? 'Disable this rule' : '停用此策略'}</span></label></CwFormRow>
             </div>
           ) : null}
           {formError ? <div className="cwui-form-error">{formError}</div> : null}

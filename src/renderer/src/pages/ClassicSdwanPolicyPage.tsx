@@ -35,9 +35,11 @@ import {
   CwFormRow,
   CwGrid,
   CwSearchBar,
-  CwTagInput
+  CwTagInput,
+  CwTagSelect
 } from './classic/CwKit'
 import './classic/cwui.css'
+import './ClassicPolicyDetail2.css'
 
 const DEVICE_NAME = 'localhost.localdomain'
 type TabKey = 'general' | 'source' | 'destination' | 'application' | 'path'
@@ -112,6 +114,28 @@ function childOf(parent: XmlElement | null | undefined, tag: string): XmlElement
   return parent?.children.find((child) => child.tag === tag) ?? null
 }
 
+function SdwanAuditArchiveLink({ isEnglish, ruleName, auditComment }: { isEnglish: boolean; ruleName: string; auditComment: string }): JSX.Element {
+  const [open, setOpen] = useState(false)
+  const title = isEnglish ? `Audit Comment Archive for ${ruleName.trim() || 'New Rule'}` : `${ruleName.trim() || '新规则'}的审核备注存档`
+  return (
+    <>
+      <button type="button" className="cwui-link" id="cw-sdwan-audit-comment-archive" onClick={() => setOpen(true)}>
+        {isEnglish ? 'Audit Comment Archive' : '审核备注存档'}
+      </button>
+      {open ? (
+        <CwDialog title={title} width={620} isEnglish={isEnglish} onCancel={() => setOpen(false)} onConfirm={() => setOpen(false)} footer={<button type="button" className="cwui-btn" onClick={() => setOpen(false)}>{isEnglish ? 'Close' : '关闭'}</button>}>
+          <div className="cwui-form">
+            <div className="cwui-form-note">
+              {isEnglish ? 'The audit comment archive is built from the device audit log. Historical archive entries are not loaded by this client; use the original Web UI to view the complete archive.' : '审核备注存档来自设备审核日志；当前客户端暂未加载历史归档，请在原版 Web UI 中查看完整存档。'}
+            </div>
+            <CwFormRow label={isEnglish ? 'Current Audit Comment' : '当前审核备注'}><div>{auditComment.trim() || '—'}</div></CwFormRow>
+          </div>
+        </CwDialog>
+      ) : null}
+    </>
+  )
+}
+
 export function ClassicSdwanPolicyPage(): JSX.Element {
   const { offline, language, notify, confirm, session } = useApp()
   const isEnglish = language === 'en'
@@ -124,6 +148,7 @@ export function ClassicSdwanPolicyPage(): JSX.Element {
   const [query, setQuery] = useState('')
   const [selectedKeys, setSelectedKeys] = useState<string[]>([])
   const [editor, setEditor] = useState<SdwanRuleEditor | null>(null)
+  const [auditComment, setAuditComment] = useState('')
   const [dialogTab, setDialogTab] = useState<TabKey>('general')
   const [dirty, setDirty] = useState(false)
   const [saving, setSaving] = useState(false)
@@ -244,6 +269,7 @@ export function ClassicSdwanPolicyPage(): JSX.Element {
         row.name,
         row.description,
         row.groupTag,
+        row.entry.attributes['audit-comment'] ?? '',
         row.tags.join(' '),
         row.from.join(' '),
         row.source.join(' '),
@@ -278,6 +304,7 @@ export function ClassicSdwanPolicyPage(): JSX.Element {
       application: ['any'],
       service: ['any']
     })
+    setAuditComment('')
     setDialogTab('general')
     setFormError('')
     setDirty(false)
@@ -285,6 +312,7 @@ export function ClassicSdwanPolicyPage(): JSX.Element {
 
   const openEdit = (row: SdwanRuleRow): void => {
     setEditor(toSdwanEditor(row))
+    setAuditComment(row.entry.attributes['audit-comment'] ?? '')
     setDialogTab('general')
     setFormError('')
     setDirty(false)
@@ -300,6 +328,7 @@ export function ClassicSdwanPolicyPage(): JSX.Element {
       name: uniqueCopyName(row.name, entries.map((item) => item.name), 63),
       entry: null
     })
+    setAuditComment(row.entry.attributes['audit-comment'] ?? '')
     setDialogTab('general')
     setFormError('')
     setDirty(false)
@@ -307,6 +336,12 @@ export function ClassicSdwanPolicyPage(): JSX.Element {
 
   const updateEditor = (patch: Partial<SdwanRuleEditor>): void => {
     setEditor((current) => (current ? { ...current, ...patch } : current))
+    setDirty(true)
+    setFormError('')
+  }
+
+  const updateAuditComment = (value: string): void => {
+    setAuditComment(value)
     setDirty(true)
     setFormError('')
   }
@@ -381,6 +416,14 @@ export function ClassicSdwanPolicyPage(): JSX.Element {
       setFormError(isEnglish ? 'Select a traffic distribution profile.' : '请选择流量分发配置文件。')
       return
     }
+    if (editor.groupTag.trim().length > 127) {
+      setFormError(isEnglish ? 'Group tag must be 127 characters or fewer.' : '组标签最多 127 个字符。')
+      return
+    }
+    if (auditComment.length > 256) {
+      setFormError(isEnglish ? 'Audit comment must be 256 characters or fewer.' : '审核备注最多 256 个字符。')
+      return
+    }
     if (editor.saasQualityProfile.trim() && editor.errorCorrectionProfile.trim()) {
       setFormError(
         isEnglish
@@ -393,6 +436,8 @@ export function ClassicSdwanPolicyPage(): JSX.Element {
     setFormError('')
     try {
       const entry = applySdwanRule(editor)
+      if (auditComment.trim()) entry.attributes['audit-comment'] = auditComment.trim()
+      else delete entry.attributes['audit-comment']
       await unwrap(
         window.pa.executeRawApi(
           editor.isNew
@@ -611,6 +656,7 @@ export function ClassicSdwanPolicyPage(): JSX.Element {
         <CwDialog
           title={isEnglish ? 'SD-WAN Rule' : 'SD-WAN 策略'}
           isEnglish={isEnglish}
+          className="cwui-policy-detail"
           onCancel={() => void requestClose()}
           onConfirm={() => void save()}
           confirmDisabled={okDisabled}
@@ -635,21 +681,22 @@ export function ClassicSdwanPolicyPage(): JSX.Element {
               <CwFormRow label={isEnglish ? 'Name' : '名称'}>
                 <input id="cw-sdwan-name" className={`cwui-input ${!editor.name.trim() ? 'is-invalid' : ''}`} value={editor.name} disabled={!editor.isNew} maxLength={63} spellCheck={false} autoComplete="off" onChange={(event) => updateEditor({ name: event.target.value })} />
               </CwFormRow>
-              <CwFormRow label={isEnglish ? 'Description' : '描述'}>
-                <input id="cw-sdwan-description" className="cwui-input" value={editor.description} spellCheck={false} onChange={(event) => updateEditor({ description: event.target.value })} />
+              <CwFormRow label={isEnglish ? 'Description' : '说明'}>
+                <textarea id="cw-sdwan-description" className="cwui-input cwui-textarea cwui-policy-description" value={editor.description} maxLength={1024} spellCheck={false} onChange={(event) => updateEditor({ description: event.target.value })} />
               </CwFormRow>
               <CwFormRow label={isEnglish ? 'Tags' : '标记'}>
-                <CwTagInput value={editor.tags} onChange={(tags) => updateEditor({ tags })} suggestions={options.tag} isEnglish={isEnglish} inputId="cw-sdwan-tags-input" />
+                <CwTagSelect value={editor.tags} onChange={(tags) => updateEditor({ tags })} options={options.tag} isEnglish={isEnglish} inputId="cw-sdwan-tags-input" />
               </CwFormRow>
-              <CwFormRow label={isEnglish ? 'Group Rules By Tag' : '按标记分组规则'}>
-                <input id="cw-sdwan-group-tag" className="cwui-input" value={editor.groupTag} maxLength={63} spellCheck={false} onChange={(event) => updateEditor({ groupTag: event.target.value })} />
+              <CwFormRow label={isEnglish ? 'Group Rules By Tag' : '按标记对规则分组'}>
+                <select id="cw-sdwan-group-tag" className="cwui-select" value={editor.groupTag} onChange={(event) => updateEditor({ groupTag: event.target.value })}>
+                  <option value="">{isEnglish ? 'None' : '无'}</option>
+                  {[...new Set([...(editor.groupTag ? [editor.groupTag] : []), ...options.tag])].map((tag) => <option key={tag} value={tag}>{tag}</option>)}
+                </select>
               </CwFormRow>
-              <CwFormRow label="">
-                <label className="cwui-check">
-                  <input id="cw-sdwan-disabled" type="checkbox" checked={editor.disabled} onChange={(event) => updateEditor({ disabled: event.target.checked })} />
-                  <span>{isEnglish ? 'Disable this rule' : '停用此策略'}</span>
-                </label>
+              <CwFormRow label={isEnglish ? 'Audit Comment' : '审核备注'}>
+                <textarea id="cw-sdwan-audit-comment" className="cwui-input cwui-textarea cwui-policy-audit-comment" value={auditComment} maxLength={256} spellCheck={false} onChange={(event) => updateAuditComment(event.target.value)} />
               </CwFormRow>
+              <CwFormRow label=""><SdwanAuditArchiveLink isEnglish={isEnglish} ruleName={editor.name} auditComment={auditComment} /></CwFormRow>
             </div>
           ) : null}
           {dialogTab === 'source' ? (
@@ -728,6 +775,12 @@ export function ClassicSdwanPolicyPage(): JSX.Element {
               </CwFormRow>
               {options.trafficDistribution.length === 0 ? <div className="cwui-form-note">{isEnglish ? 'No traffic distribution profiles exist yet.' : '尚无流量分发配置文件。'}</div> : null}
               <div className="cwui-form-note">{isEnglish ? 'Existing NAT session failover settings are preserved automatically when the rule is saved.' : '编辑并保存时会自动保留已有的 NAT 会话故障切换设置。'}</div>
+              <CwFormRow label="">
+                <label className="cwui-check">
+                  <input id="cw-sdwan-disabled" type="checkbox" checked={editor.disabled} onChange={(event) => updateEditor({ disabled: event.target.checked })} />
+                  <span>{isEnglish ? 'Disable this rule' : '停用此策略'}</span>
+                </label>
+              </CwFormRow>
             </div>
           ) : null}
           {formError ? <div className="cwui-form-error">{formError}</div> : null}

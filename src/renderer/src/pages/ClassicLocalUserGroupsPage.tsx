@@ -22,10 +22,10 @@ import {
   CwDialog,
   CwFormRow,
   CwGrid,
-  CwSearchBar,
-  CwTagInput
+  CwSearchBar
 } from './classic/CwKit'
 import './classic/cwui.css'
+import './ClassicDeviceDetail.css'
 
 type GroupRow = { entry: XmlElement; key: string; name: string; users: string[] }
 type GroupEditor = { isNew: boolean; originalName: string; name: string; users: string[]; allLocal: boolean; entry: XmlElement | null }
@@ -56,6 +56,8 @@ export function ClassicLocalUserGroupsPage(): JSX.Element {
   const [query, setQuery] = useState('')
   const [selectedKeys, setSelectedKeys] = useState<string[]>([])
   const [editor, setEditor] = useState<GroupEditor | null>(null)
+  const [userSelection, setUserSelection] = useState<string[]>([])
+  const [userToAdd, setUserToAdd] = useState('')
   const [dirty, setDirty] = useState(false)
   const [saving, setSaving] = useState(false)
   const [formError, setFormError] = useState('')
@@ -96,23 +98,40 @@ export function ClassicLocalUserGroupsPage(): JSX.Element {
   const selectedRows = useMemo(() => rows.filter((row) => selectedKeys.includes(row.key)), [rows, selectedKeys])
   const hasSelection = selectedRows.length > 0
 
-  const openCreate = (): void => { setEditor({ isNew: true, originalName: '', name: '', users: [], allLocal: false, entry: null }); setFormError(''); setDirty(false) }
-  const openEdit = (row: GroupRow): void => { setEditor({ isNew: false, originalName: row.name, name: row.name, users: [...row.users], allLocal: localUsers.length > 0 && localUsers.every((user) => row.users.includes(user)), entry: cloneElement(row.entry) }); setFormError(''); setDirty(false) }
+  const openCreate = (): void => { setEditor({ isNew: true, originalName: '', name: '', users: [], allLocal: false, entry: null }); setUserSelection([]); setUserToAdd(localUsers[0] ?? ''); setFormError(''); setDirty(false) }
+  const openEdit = (row: GroupRow): void => { setEditor({ isNew: false, originalName: row.name, name: row.name, users: [...row.users], allLocal: localUsers.length > 0 && localUsers.every((user) => row.users.includes(user)), entry: cloneElement(row.entry) }); setUserSelection([]); setUserToAdd(localUsers.find((user) => !row.users.includes(user)) ?? ''); setFormError(''); setDirty(false) }
   const cloneSelected = (): void => {
     if (selectedRows.length !== 1) return
     const row = selectedRows[0]
     setEditor({ isNew: true, originalName: '', name: uniqueCopyName(row.name, entries.map((item) => item.name), 31), users: [...row.users], allLocal: false, entry: null })
+    setUserSelection([]); setUserToAdd(localUsers.find((user) => !row.users.includes(user)) ?? '')
     setFormError(''); setDirty(false)
   }
   const updateEditor = (patch: Partial<GroupEditor>): void => { setEditor((current) => (current ? { ...current, ...patch } : current)); setDirty(true); setFormError('') }
-  const toggleAll = (checked: boolean): void => { updateEditor({ allLocal: checked, users: checked ? [...localUsers] : [] }) }
+  const toggleAll = (checked: boolean): void => { updateEditor({ allLocal: checked, users: checked ? [...localUsers] : [] }); setUserSelection([]); setUserToAdd(checked ? '' : localUsers[0] ?? '') }
+  const availableUsers = editor ? localUsers.filter((name) => !editor.users.includes(name)) : []
+  const toggleUserSelection = (name: string, checked: boolean): void => setUserSelection((current) => checked ? [...new Set([...current, name])] : current.filter((item) => item !== name))
+  const allUsersSelected = Boolean(editor && editor.users.length > 0 && userSelection.length === editor.users.length)
+  const toggleAllUserSelection = (checked: boolean): void => setUserSelection(checked && editor ? [...editor.users] : [])
+  const addEditorUser = (): void => {
+    if (!editor || editor.allLocal || !userToAdd || editor.users.includes(userToAdd)) return
+    const next = [...editor.users, userToAdd]
+    updateEditor({ users: next, allLocal: false })
+    setUserSelection([])
+    setUserToAdd(localUsers.find((name) => !next.includes(name)) ?? '')
+  }
+  const removeSelectedUsers = (): void => {
+    if (!editor || editor.allLocal || userSelection.length === 0) return
+    updateEditor({ users: editor.users.filter((name) => !userSelection.includes(name)), allLocal: false })
+    setUserSelection([])
+  }
   const requestClose = async (): Promise<void> => {
     if (saving) return
     if (dirty) {
       const ok = await confirm({ title: isEnglish ? 'Discard unsaved changes?' : '放弃未保存的修改？', message: isEnglish ? 'Changes to this local user group will be lost on close.' : '当前本地用户组的修改尚未保存，关闭后会丢失。', confirmLabel: isEnglish ? 'Discard' : '放弃修改', danger: true })
       if (!ok) return
     }
-    setEditor(null); setDirty(false); setFormError('')
+    setEditor(null); setDirty(false); setFormError(''); setUserSelection([]); setUserToAdd('')
   }
   const okDisabled = !editor || saving || !editor.name.trim()
   const save = async (): Promise<void> => {
@@ -167,7 +186,36 @@ export function ClassicLocalUserGroupsPage(): JSX.Element {
           <div className="cwui-form">
             <CwFormRow label={isEnglish ? 'Name' : '名称'}><input id="cw-usergroup-name" className={`cwui-input ${!editor.name.trim() ? 'is-invalid' : ''}`} value={editor.name} disabled={!editor.isNew} maxLength={31} spellCheck={false} autoComplete="off" onChange={(event) => updateEditor({ name: event.target.value })} /></CwFormRow>
             <CwFormRow label=""><label className="cwui-check"><input id="cw-usergroup-all" type="checkbox" checked={editor.allLocal} onChange={(event) => toggleAll(event.target.checked)} /><span>{isEnglish ? 'All Local Users' : '所有本地用户'}</span></label></CwFormRow>
-            <CwFormRow label={isEnglish ? 'USER' : '用户'}><CwTagInput value={editor.users} onChange={(users) => updateEditor({ users, allLocal: false })} suggestions={localUsers} isEnglish={isEnglish} inputId="cw-usergroup-users-input" /></CwFormRow>
+            <CwFormRow label="">
+              <div className="cwui-device-detail-table-wrap">
+                <table className="cwui-device-detail-table cwui-device-user-grid">
+                  <thead>
+                    <tr>
+                      <th className="cwui-device-detail-check"><input type="checkbox" checked={editor.allLocal || allUsersSelected} disabled={editor.allLocal || editor.users.length === 0} aria-label={isEnglish ? 'Select all users' : '选择所有用户'} onChange={(event) => toggleAllUserSelection(event.target.checked)} /></th>
+                      <th>{isEnglish ? 'USER' : '用户'}</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {editor.users.length === 0 ? (
+                      <tr><td colSpan={2} className="cwui-device-detail-empty">{isEnglish ? 'No local users selected.' : '尚未选择本地用户。'}</td></tr>
+                    ) : editor.users.map((name) => (
+                      <tr key={name}>
+                        <td className="cwui-device-detail-check"><input type="checkbox" checked={editor.allLocal || userSelection.includes(name)} disabled={editor.allLocal} aria-label={name} onChange={(event) => toggleUserSelection(name, event.target.checked)} /></td>
+                        <td>{name}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+                <div className="cwui-device-detail-toolbar">
+                  <select id="cw-usergroup-user-select" className="cwui-select" value={userToAdd} disabled={editor.allLocal || availableUsers.length === 0} aria-label={isEnglish ? 'User to add' : '要添加的用户'} onChange={(event) => setUserToAdd(event.target.value)}>
+                    <option value="">{isEnglish ? 'Select user...' : '选择用户...'}</option>
+                    {availableUsers.map((name) => <option key={name} value={name}>{name}</option>)}
+                  </select>
+                  <button id="cw-usergroup-add-user" type="button" className="cwui-btn" onClick={addEditorUser} disabled={editor.allLocal || !userToAdd}><CirclePlus size={12} />{isEnglish ? 'Add' : '添加'}</button>
+                  <button id="cw-usergroup-delete-user" type="button" className="cwui-btn" onClick={removeSelectedUsers} disabled={editor.allLocal || userSelection.length === 0}><CircleMinus size={12} />{isEnglish ? 'Delete' : '删除'}</button>
+                </div>
+              </div>
+            </CwFormRow>
             {localUsers.length === 0 ? <div className="cwui-form-note">{isEnglish ? 'No local users exist under Device > Local User Database > Users.' : 'Device > Local User Database > Users 中还没有本地用户。'}</div> : null}
             {formError ? <div className="cwui-form-error">{formError}</div> : null}
           </div>

@@ -27,9 +27,11 @@ import {
   CwFormRow,
   CwGrid,
   CwSearchBar,
-  CwTagInput
+  CwTagInput,
+  CwTagSelect
 } from './classic/CwKit'
 import './classic/cwui.css'
+import './ClassicPolicyDetail2.css'
 
 const DEVICE_NAME = 'localhost.localdomain'
 const TUNNEL_PROTOCOLS = ['gre', 'gtp', 'ipsec', 'vxlan'] as const
@@ -43,6 +45,8 @@ type TunnelRow = {
   index: number
   tags: string[]
   description: string
+  groupTag: string
+  auditComment: string
   from: string[]
   source: string[]
   sourceUser: string[]
@@ -65,6 +69,8 @@ type TunnelEditor = {
   name: string
   tags: string[]
   description: string
+  groupTag: string
+  auditComment: string
   from: string[]
   source: string[]
   sourceUser: string[]
@@ -86,7 +92,7 @@ type OptionKey = 'zone' | 'address' | 'application' | 'tag'
 type Options = Record<OptionKey, string[]>
 const EMPTY_OPTIONS: Options = { zone: ['any'], address: ['any'], application: [], tag: [] }
 const EMPTY_EDITOR: TunnelEditor = {
-  isNew: true, originalName: '', name: '', tags: [], description: '', from: ['any'], source: ['any'], sourceUser: ['any'], to: ['any'], destination: ['any'], protocols: [], tunnelIds: [], maxLevel: '1', dropOverMax: false, dropUnknown: false, dropStrict: false, returnVxlan: false, disabled: false, negateSource: false, negateDestination: false, entry: null
+  isNew: true, originalName: '', name: '', tags: [], description: '', groupTag: '', auditComment: '', from: ['any'], source: ['any'], sourceUser: ['any'], to: ['any'], destination: ['any'], protocols: [], tunnelIds: [], maxLevel: '1', dropOverMax: false, dropUnknown: false, dropStrict: false, returnVxlan: false, disabled: false, negateSource: false, negateDestination: false, entry: null
 }
 function childOf(parent: XmlElement | null | undefined, tag: string): XmlElement | null { return parent?.children.find((child) => child.tag === tag) ?? null }
 function readText(parent: XmlElement | null | undefined, tag: string, fallback = ''): string { return parent?.children.find((child) => child.tag === tag)?.text?.trim() || fallback }
@@ -102,6 +108,8 @@ function readTunnel(entry: XmlElement, index: number): TunnelRow {
     entry, key: entry.attributes.name ?? '', name: entry.attributes.name ?? '', index,
     tags: readMembers(entry, 'tag', []),
     description: readText(entry, 'description'),
+    groupTag: readText(entry, 'group-tag'),
+    auditComment: entry.attributes['audit-comment'] ?? '',
     from: readMembers(entry, 'from', ['any']),
     source: readMembers(entry, 'source', ['any']),
     sourceUser: readMembers(entry, 'source-user', ['any']),
@@ -147,6 +155,9 @@ function applyTunnel(editor: TunnelEditor): XmlElement {
   setMembers(entry, 'source-user', editor.sourceUser.length > 0 ? editor.sourceUser : ['any'])
   setMembers(entry, 'tag', editor.tags)
   setLeaf(entry, 'description', editor.description.trim())
+  setLeaf(entry, 'group-tag', editor.groupTag.trim())
+  if (editor.auditComment.trim()) entry.attributes['audit-comment'] = editor.auditComment.trim()
+  else delete entry.attributes['audit-comment']
   setBool(entry, 'disabled', editor.disabled)
   setBool(entry, 'negate-source', editor.negateSource)
   setBool(entry, 'negate-destination', editor.negateDestination)
@@ -177,6 +188,28 @@ function inspectionSummary(row: Pick<TunnelRow, 'maxLevel' | 'dropOverMax' | 'dr
   if (row.dropStrict) parts.push('drop-strict')
   if (row.returnVxlan) parts.push('return-vxlan')
   return parts.join(', ')
+}
+
+function TunnelAuditArchiveLink({ isEnglish, ruleName, auditComment }: { isEnglish: boolean; ruleName: string; auditComment: string }): JSX.Element {
+  const [open, setOpen] = useState(false)
+  const title = isEnglish ? `Audit Comment Archive for ${ruleName.trim() || 'New Rule'}` : `${ruleName.trim() || '新规则'}的审核备注存档`
+  return (
+    <>
+      <button type="button" className="cwui-link" id="cw-ti-audit-comment-archive" onClick={() => setOpen(true)}>
+        {isEnglish ? 'Audit Comment Archive' : '审核备注存档'}
+      </button>
+      {open ? (
+        <CwDialog title={title} width={620} isEnglish={isEnglish} onCancel={() => setOpen(false)} onConfirm={() => setOpen(false)} footer={<button type="button" className="cwui-btn" onClick={() => setOpen(false)}>{isEnglish ? 'Close' : '关闭'}</button>}>
+          <div className="cwui-form">
+            <div className="cwui-form-note">
+              {isEnglish ? 'The audit comment archive is built from the device audit log. Historical archive entries are not loaded by this client; use the original Web UI to view the complete archive.' : '审核备注存档来自设备审核日志；当前客户端暂未加载历史归档，请在原版 Web UI 中查看完整存档。'}
+            </div>
+            <CwFormRow label={isEnglish ? 'Current Audit Comment' : '当前审核备注'}><div>{auditComment.trim() || '—'}</div></CwFormRow>
+          </div>
+        </CwDialog>
+      ) : null}
+    </>
+  )
 }
 
 export function ClassicTunnelInspectionPage(): JSX.Element {
@@ -253,7 +286,7 @@ export function ClassicTunnelInspectionPage(): JSX.Element {
   const rows = useMemo(() => {
     const needle = query.trim().toLowerCase()
     if (!needle) return entries
-    return entries.filter((row) => [row.name, row.description, row.tags.join(' '), row.from.join(' '), row.source.join(' '), row.sourceUser.join(' '), row.to.join(' '), row.destination.join(' '), row.protocols.join(' '), row.tunnelIds.map((item) => `${item.name} ${item.id}`).join(' '), inspectionSummary(row)].join(' ').toLowerCase().includes(needle))
+    return entries.filter((row) => [row.name, row.description, row.groupTag, row.auditComment, row.tags.join(' '), row.from.join(' '), row.source.join(' '), row.sourceUser.join(' '), row.to.join(' '), row.destination.join(' '), row.protocols.join(' '), row.tunnelIds.map((item) => `${item.name} ${item.id}`).join(' '), inspectionSummary(row)].join(' ').toLowerCase().includes(needle))
   }, [entries, query])
   const selectedRows = useMemo(() => rows.filter((row) => selectedKeys.includes(row.key)), [rows, selectedKeys])
   const hasSelection = selectedRows.length > 0
@@ -294,6 +327,8 @@ export function ClassicTunnelInspectionPage(): JSX.Element {
     if (!name) { setFormError(isEnglish ? 'Enter a tunnel inspection rule name.' : '请输入隧道检测策略名称。'); return }
     if (!validName(name)) { setFormError(isEnglish ? 'Name may contain up to 63 letters, numbers, dots, underscores or hyphens.' : '名称最多 63 个字符，仅支持字母、数字、点、下划线和短横线。'); return }
     if (editor.isNew && entries.some((row) => row.name.toLowerCase() === name.toLowerCase())) { setFormError(isEnglish ? 'A tunnel inspection policy with this name already exists.' : '已存在同名隧道检测策略。'); return }
+    if (editor.groupTag.trim().length > 127) { setFormError(isEnglish ? 'Group tag must be 127 characters or fewer.' : '组标签最多 127 个字符。'); return }
+    if (editor.auditComment.length > 256) { setFormError(isEnglish ? 'Audit comment must be 256 characters or fewer.' : '审核备注最多 256 个字符。'); return }
     if (editor.from.length === 0 || editor.to.length === 0 || editor.source.length === 0 || editor.destination.length === 0) { setFormError(isEnglish ? 'Source/Destination Zone and Address need at least one value.' : '源/目的区域和地址至少需要一个值。'); return }
     if (editor.protocols.length === 0) { setFormError(isEnglish ? 'Add at least one tunnel protocol.' : '请至少添加一个隧道协议。'); return }
     const invalidProtocol = editor.protocols.find((value) => !TUNNEL_PROTOCOLS.includes(value as (typeof TUNNEL_PROTOCOLS)[number]))
@@ -419,16 +454,23 @@ export function ClassicTunnelInspectionPage(): JSX.Element {
       <CwGrid groups={groups} rows={rows} rowKey={(row) => row.key} selectedKeys={selectedKeys} onSelectKeys={setSelectedKeys} loading={loading} isEnglish={isEnglish} />
       <CwActionBar actions={actions} />
       {editor ? (
-        <CwDialog title={isEnglish ? 'Tunnel Inspection Policy Rule' : '隧道检测策略规则'} isEnglish={isEnglish} onCancel={() => void requestClose()} onConfirm={() => void save()} confirmDisabled={okDisabled} width={700}>
+        <CwDialog title={isEnglish ? 'Tunnel Inspection Policy Rule' : '隧道检测策略规则'} isEnglish={isEnglish} className="cwui-policy-detail" onCancel={() => void requestClose()} onConfirm={() => void save()} confirmDisabled={okDisabled} width={700}>
           <div className="cwui-dialog-tabs" role="tablist">
             {tabs.map((tab) => <button key={tab.key} type="button" role="tab" aria-selected={dialogTab === tab.key} className={`cwui-dialog-tab ${dialogTab === tab.key ? 'is-active' : ''}`} onClick={() => setDialogTab(tab.key)}>{tab.label}</button>)}
           </div>
           {dialogTab === 'general' ? (
             <div className="cwui-form">
               <CwFormRow label={isEnglish ? 'Name' : '名称'}><input id="cw-ti-name" className={`cwui-input ${!editor.name.trim() ? 'is-invalid' : ''}`} value={editor.name} disabled={!editor.isNew} maxLength={63} spellCheck={false} autoComplete="off" onChange={(event) => updateEditor({ name: event.target.value })} /></CwFormRow>
-              <CwFormRow label={isEnglish ? 'Description' : '描述'}><input id="cw-ti-description" className="cwui-input" value={editor.description} spellCheck={false} onChange={(event) => updateEditor({ description: event.target.value })} /></CwFormRow>
-              <CwFormRow label={isEnglish ? 'Tags' : '标记'}><CwTagInput value={editor.tags} onChange={(tags) => updateEditor({ tags })} suggestions={options.tag} isEnglish={isEnglish} inputId="cw-ti-tags-input" /></CwFormRow>
-              <CwFormRow label=""><label className="cwui-check"><input id="cw-ti-disabled" type="checkbox" checked={editor.disabled} onChange={(event) => updateEditor({ disabled: event.target.checked })} /><span>{isEnglish ? 'Disable this rule' : '停用此策略'}</span></label></CwFormRow>
+              <CwFormRow label={isEnglish ? 'Description' : '说明'}><textarea id="cw-ti-description" className="cwui-input cwui-textarea cwui-policy-description" value={editor.description} maxLength={1024} spellCheck={false} onChange={(event) => updateEditor({ description: event.target.value })} /></CwFormRow>
+              <CwFormRow label={isEnglish ? 'Tags' : '标记'}><CwTagSelect value={editor.tags} onChange={(tags) => updateEditor({ tags })} options={options.tag} isEnglish={isEnglish} inputId="cw-ti-tags-input" /></CwFormRow>
+              <CwFormRow label={isEnglish ? 'Group Rules By Tag' : '按标记对规则分组'}>
+                <select id="cw-ti-group-tag" className="cwui-select" value={editor.groupTag} onChange={(event) => updateEditor({ groupTag: event.target.value })}>
+                  <option value="">{isEnglish ? 'None' : '无'}</option>
+                  {[...new Set([...(editor.groupTag ? [editor.groupTag] : []), ...options.tag])].map((tag) => <option key={tag} value={tag}>{tag}</option>)}
+                </select>
+              </CwFormRow>
+              <CwFormRow label={isEnglish ? 'Audit Comment' : '审核备注'}><textarea id="cw-ti-audit-comment" className="cwui-input cwui-textarea cwui-policy-audit-comment" value={editor.auditComment} maxLength={256} spellCheck={false} onChange={(event) => updateEditor({ auditComment: event.target.value })} /></CwFormRow>
+              <CwFormRow label=""><TunnelAuditArchiveLink isEnglish={isEnglish} ruleName={editor.name} auditComment={editor.auditComment} /></CwFormRow>
             </div>
           ) : null}
           {dialogTab === 'source' ? (
@@ -463,6 +505,7 @@ export function ClassicTunnelInspectionPage(): JSX.Element {
                 <label className="cwui-check"><input id="cw-ti-return-vxlan" type="checkbox" checked={editor.returnVxlan} onChange={(event) => updateEditor({ returnVxlan: event.target.checked })} /><span>{isEnglish ? 'Return scanned VXLAN tunnel to source' : '把扫描的 VXLAN 隧道返回源端'}</span></label>
               </div></CwFormRow>
               <div className="cwui-form-note">{isEnglish ? 'Security Options and Monitor Options are not editable here.' : '此处不提供安全选项和监控选项编辑。'}</div>
+              <CwFormRow label=""><label className="cwui-check"><input id="cw-ti-disabled" type="checkbox" checked={editor.disabled} onChange={(event) => updateEditor({ disabled: event.target.checked })} /><span>{isEnglish ? 'Disable this rule' : '停用此策略'}</span></label></CwFormRow>
             </div>
           ) : null}
           {dialogTab === 'tunnelid' ? (

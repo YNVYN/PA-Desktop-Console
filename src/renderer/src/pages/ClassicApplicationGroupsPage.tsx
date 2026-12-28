@@ -25,6 +25,7 @@ import {
   CwSearchBar
 } from './classic/CwKit'
 import './classic/cwui.css'
+import './ClassicObjectsDetail.css'
 
 const DEVICE_NAME = 'localhost.localdomain'
 type AppGroupRow = { entry: XmlElement; name: string; members: string[]; apps: string[]; filters: string[]; groups: string[] }
@@ -75,6 +76,7 @@ export function ClassicApplicationGroupsPage(): JSX.Element {
   const [selectedKeys, setSelectedKeys] = useState<string[]>([])
   const [editor, setEditor] = useState<AppGroupEditor | null>(null)
   const [memberSelection, setMemberSelection] = useState<string[]>([])
+  const [memberQuery, setMemberQuery] = useState('')
   const [pickerOpen, setPickerOpen] = useState(false)
   const [pickerQuery, setPickerQuery] = useState('')
   const [pickerSelection, setPickerSelection] = useState<string[]>([])
@@ -150,12 +152,14 @@ export function ClassicApplicationGroupsPage(): JSX.Element {
   const openCreate = (): void => {
     setEditor({ isNew: true, originalName: '', name: '', members: [], entry: null })
     setMemberSelection([])
+    setMemberQuery('')
     setFormError('')
     setDirty(false)
   }
   const openEdit = (row: AppGroupRow): void => {
     setEditor({ isNew: false, originalName: row.name, name: row.name, members: [...row.members], entry: cloneElement(row.entry) })
     setMemberSelection([])
+    setMemberQuery('')
     setFormError('')
     setDirty(false)
   }
@@ -165,6 +169,7 @@ export function ClassicApplicationGroupsPage(): JSX.Element {
     const name = uniqueCopyName(row.name, entries.map((entry) => entry.attributes.name ?? '').filter(Boolean), 31)
     setEditor({ isNew: true, originalName: '', name, members: [...row.members], entry: null })
     setMemberSelection([])
+    setMemberQuery('')
     setFormError('')
     setDirty(false)
   }
@@ -205,6 +210,10 @@ export function ClassicApplicationGroupsPage(): JSX.Element {
     setFormError('')
   }
   const knownMembers = useMemo(() => new Set([...appNames, ...filterNames, ...groupNames]), [appNames, filterNames, groupNames])
+  const filteredMembers = useMemo(() => {
+    const needle = memberQuery.trim().toLowerCase()
+    return editor ? editor.members.filter((member) => !needle || member.toLowerCase().includes(needle)) : []
+  }, [editor, memberQuery])
   const okDisabled = !editor || saving || !editor.name.trim() || editor.members.length === 0
   const save = async (): Promise<void> => {
     if (!editor || saving || offline) return
@@ -329,9 +338,19 @@ export function ClassicApplicationGroupsPage(): JSX.Element {
             </CwFormRow>
             <CwFormRow label="">
               <div className="cwui-addrg-members">
+                <CwSearchBar value={memberQuery} onChange={setMemberQuery} count={filteredMembers.length} isEnglish={isEnglish} />
                 <div className="cwui-addrg-member-grid">
-                  <div className="cwui-addrg-member-head"><span />APPLICATIONS</div>
-                  {editor.members.length === 0 ? <div className="cwui-acl-empty">{isEnglish ? 'No members' : '暂无成员'}</div> : editor.members.map((member) => (
+                  <div className="cwui-addrg-member-head">
+                    <input
+                      type="checkbox"
+                      className="cwui-row-check"
+                      aria-label={isEnglish ? 'Select all members' : '全选成员'}
+                      checked={filteredMembers.length > 0 && filteredMembers.every((member) => memberSelection.includes(member))}
+                      onChange={(event) => setMemberSelection((current) => event.target.checked ? [...new Set([...current, ...filteredMembers])] : current.filter((item) => !filteredMembers.includes(item)))}
+                    />
+                    APPLICATIONS
+                  </div>
+                  {filteredMembers.length === 0 ? <div className="cwui-acl-empty">{isEnglish ? (editor.members.length === 0 ? 'No members' : 'No matching members') : (editor.members.length === 0 ? '暂无成员' : '没有匹配的成员')}</div> : filteredMembers.map((member) => (
                     <label key={member} className="cwui-addrg-member-row"><input type="checkbox" checked={memberSelection.includes(member)} onChange={(event) => setMemberSelection((current) => event.target.checked ? [...new Set([...current, member])] : current.filter((item) => item !== member))} /><span>{member}</span></label>
                   ))}
                 </div>

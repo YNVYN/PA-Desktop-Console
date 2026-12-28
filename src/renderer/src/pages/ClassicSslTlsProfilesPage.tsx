@@ -206,12 +206,11 @@ export function ClassicSslTlsProfilesPage(): JSX.Element {
 
   const dialog = editor ? (
     <CwDialog
-      title={editor.isNew ? (isEnglish ? 'Add SSL/TLS Service Profile' : '新建 SSL/TLS 服务配置文件') : (isEnglish ? `Edit SSL/TLS Service Profile — ${editor.name}` : `编辑 SSL/TLS 服务配置文件 — ${editor.name}`)}
+      title={isEnglish ? 'SSL/TLS Service Profile' : 'SSL/TLS 服务配置文件'}
       isEnglish={isEnglish}
       onCancel={closeEditor}
       onConfirm={() => void save()}
       confirmDisabled={saving}
-      confirmLabel={isEnglish ? 'Save SSL/TLS Service Profile' : '保存 SSL/TLS 服务配置文件'}
       cancelLabel={isEnglish ? 'Cancel' : '取消'}
       width={860}
     >

@@ -220,8 +220,23 @@ export function ClassicExternalDynamicListsPage(): JSX.Element {
   const [dirty, setDirty] = useState(false)
   const [saving, setSaving] = useState(false)
   const [formError, setFormError] = useState('')
+  const [certificateProfiles, setCertificateProfiles] = useState<string[]>([])
 
   const reload = useCallback((): void => setReloadKey((value) => value + 1), [])
+  useEffect(() => {
+    let cancelled = false
+    void (async () => {
+      try {
+        const response = await window.pa.executeRawApi({ action: 'get', xpath: '/config/shared/certificate-profile' })
+        if (cancelled || !response.ok) return
+        const node = parseConfigResponse(response.data.raw, [{ key: 'shared' }, { key: 'certificate-profile' }])
+        setCertificateProfiles((node?.children ?? []).filter((child) => child.tag === 'entry' && Boolean(child.attributes.name)).map((child) => child.attributes.name ?? '').sort((left, right) => left.localeCompare(right, undefined, { numeric: true })))
+      } catch {
+        // Certificate profiles are optional; an unreadable list must not block EDL editing.
+      }
+    })()
+    return () => { cancelled = true }
+  }, [])
   useEffect(() => {
     let cancelled = false
     setLoading(true)
@@ -460,7 +475,11 @@ export function ClassicExternalDynamicListsPage(): JSX.Element {
                 <input id="cw-edl-source" className={`cwui-input ${!editor.type.startsWith('predefined') && !validSource(editor.source.trim()) ? 'is-invalid' : ''}`} value={editor.source} disabled={editor.type.startsWith('predefined')} placeholder="https://example.com/list.txt" maxLength={255} spellCheck={false} autoComplete="off" onChange={(event) => updateEditor({ source: event.target.value })} />
               </CwFormRow>
               <CwFormRow label={isEnglish ? 'Certificate Profile' : '证书配置文件'}>
-                <input id="cw-edl-cert" className="cwui-input" value={editor.certProfile} placeholder="None" spellCheck={false} onChange={(event) => updateEditor({ certProfile: event.target.value })} />
+                <select id="cw-edl-cert" className="cwui-select" value={editor.certProfile} onChange={(event) => updateEditor({ certProfile: event.target.value })}>
+                  <option value="">None</option>
+                  {editor.certProfile && !certificateProfiles.includes(editor.certProfile) ? <option value={editor.certProfile}>{editor.certProfile}</option> : null}
+                  {certificateProfiles.map((name) => <option key={name} value={name}>{name}</option>)}
+                </select>
               </CwFormRow>
               <CwFormRow label={isEnglish ? 'Check for updates' : '检查更新'}>
                 <select id="cw-edl-recurring" className="cwui-select" value={editor.type.startsWith('predefined') ? 'predefined' : editor.recurring} disabled={editor.type.startsWith('predefined')} onChange={(event) => updateEditor({ recurring: event.target.value as RecurringMode })}>

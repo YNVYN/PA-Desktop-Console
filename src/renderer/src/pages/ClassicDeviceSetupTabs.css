@@ -1,0 +1,87 @@
+/* Device > Setup non-Management tabs: compact WebUI-style card selector and
+   the two-column Operations dashboard. Kept separate from the Management
+   card flow so the Management order/layout remains unchanged. */
+.cwui-device-setup-page .cwui-setup-tabcards {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px 12px;
+  margin: 8px 0 10px;
+}
+
+.cwui-device-setup-page .cwui-setup-tabcard {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 30px;
+  padding: 4px 8px;
+  border: 1px solid #d0d7dd;
+  background: #f5f6f7;
+  color: #2f3b45;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.cwui-device-setup-page .cwui-setup-tabcard:hover {
+  background: #eef3f6;
+}
+
+.cwui-device-setup-page .cwui-setup-tabcard.is-active {
+  border-color: #e0b000;
+  background: #fff8e1;
+}
+
+.cwui-device-setup-page .cwui-setup-tabcard-title {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.cwui-device-setup-page .cwui-setup-tabcard-action {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  color: #6d7f8c;
+}
+
+.cwui-device-setup-page .cwui-setup-tabcard-action svg {
+  color: #44525d;
+}
+
+.cwui-device-setup-page .cwui-setup-placeholder {
+  margin-top: 8px;
+}
+
+.cwui-device-operations > .cwui-setup-opcards {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 10px 14px;
+  align-items: start;
+}
+
+.cwui-device-operations > .cwui-setup-opcards > .cwui-fieldset:first-child {
+  grid-row: span 2;
+}
+
+.cwui-device-operations > .cwui-setup-opcards > .cwui-fieldset {
+  margin: 0;
+}
+
+.cwui-setup-opcards .cwui-section-title {
+  margin-top: 8px;
+}
+
+@media (max-width: 1000px) {
+  .cwui-device-operations > .cwui-setup-opcards {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .cwui-device-operations > .cwui-setup-opcards > .cwui-fieldset:first-child {
+    grid-row: auto;
+  }
+}
