@@ -1,0 +1,200 @@
+/* Dedicated detail pages for Network > LLDP / QoS / GP MDM / Clientless Apps. */
+
+.cwui-auth-grid.cwui-mdm-rootca-grid,
+.cwui-auth-grid.cwui-qos-group-table {
+  width: 100%;
+  min-width: 0;
+  table-layout: fixed;
+}
+
+.cwui-mdm-rootca-wrap {
+  margin-top: 8px;
+  overflow: auto;
+  border: 1px solid #d5d9dd;
+}
+
+.cwui-mdm-rootca-grid {
+  border: 0;
+}
+
+.cwui-mdm-rootca-grid th:first-child,
+.cwui-mdm-rootca-grid td:first-child,
+.cwui-qos-group-table th:first-child,
+.cwui-qos-group-table td:first-child {
+  width: 28px;
+  text-align: center;
+}
+
+.cwui-mdm-rootca-grid th,
+.cwui-qos-group-table th {
+  text-transform: none;
+}
+
+.cwui-mdm-rootca-toolbar,
+.cwui-qos-group-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 30px;
+  padding: 3px 6px;
+  border-top: 1px solid #dfe3e6;
+  background: #f7f8f9;
+}
+
+.cwui-mdm-rootca-toolbar .cwui-btn,
+.cwui-qos-group-toolbar .cwui-btn {
+  height: 22px;
+  padding: 0 7px;
+  font-size: 10.5px;
+}
+
+.cwui-mdm-dialog .cwui-fieldset,
+.cwui-qos-dialog .cwui-fieldset {
+  margin: 8px 0 0;
+}
+
+.cwui-mdm-status.is-enabled {
+  color: #1a7f37;
+}
+
+.cwui-mdm-status.is-disabled {
+  color: #9c4a1a;
+}
+
+.cwui-mdm-rootca-grid .cwui-input,
+.cwui-qos-group-table .cwui-input,
+.cwui-qos-group-table .cwui-select {
+  height: 22px;
+  width: 100%;
+  min-width: 0;
+  font-size: 10.5px;
+}
+
+.cwui-mdm-rootca-grid td,
+.cwui-qos-group-table td {
+  padding: 3px 4px;
+}
+
+.cwui-clientless-icon-row {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  flex: 1;
+  min-width: 0;
+}
+
+.cwui-clientless-icon-row .cwui-input {
+  flex: 1;
+  min-width: 0;
+}
+
+/* LLDP General card and runtime tabs. */
+.cwui-lldp-card {
+  flex: 0 0 auto;
+  margin-bottom: 8px;
+  border: 1px solid #cfd6dc;
+  background: #fff;
+}
+
+.cwui-lldp-card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 30px;
+  padding: 0 8px 0 12px;
+  border-bottom: 1px solid #cfd6dc;
+  background: #eef0f2;
+  color: #32393f;
+  font-weight: 600;
+}
+
+.cwui-lldp-gear {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: #44525d;
+  cursor: pointer;
+}
+
+.cwui-lldp-gear:hover {
+  background: #dde5ea;
+}
+
+.cwui-lldp-summary {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  padding: 12px 20px 14px;
+}
+
+.cwui-lldp-summary-row {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  min-height: 16px;
+  font-size: 11px;
+}
+
+.cwui-lldp-summary-row > span:first-child {
+  flex: 0 0 190px;
+  text-align: right;
+  color: #32393f;
+}
+
+.cwui-lldp-summary-row > span:last-child {
+  flex: 0 0 120px;
+  text-align: left;
+  color: #070808;
+}
+
+.cwui-lldp-summary-row > input[type='checkbox'] {
+  margin: 0;
+}
+
+.cwui-lldp-tabs {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: flex-end;
+  gap: 4px;
+  margin-bottom: 5px;
+  padding-left: 2px;
+}
+
+.cwui-lldp-tab {
+  height: 25px;
+  padding: 0 10px;
+  border: 1px solid transparent;
+  border-bottom: 0;
+  background: transparent;
+  color: #44525d;
+  font: inherit;
+  cursor: pointer;
+}
+
+.cwui-lldp-tab.is-active {
+  border-color: #c9d1d7;
+  background: #fff;
+  color: #070808;
+  font-weight: 600;
+}
+
+.cwui-lldp-page .cwui-actionbar {
+  margin-top: 4px;
+}
+
+.cwui-lldp-peers-empty {
+  flex: 1;
+  padding: 22px 16px;
+  color: #66727c;
+  font-size: 11px;
+}
+
+.cwui-lldp-dialog .cwui-form-row {
+  margin-bottom: 4px;
+}

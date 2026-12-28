@@ -1,0 +1,13 @@
+/* Device > Setup > Applications: detail tabs and properties layout. */
+.cwui-applications-page .cwui-applications-main { display: flex; flex-direction: column; flex: 1; min-height: 0; }
+.cwui-applications-page .cwui-page-tabs { flex: 0 0 auto; }
+.cwui-applications-page .cwui-topline { flex: 0 0 auto; }
+.cwui-applications-page .cwui-grid-wrap { flex: 1; min-height: 0; }
+.cwui-application-form .cwui-fieldset { margin-bottom: 8px; }
+.cwui-app-check-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px 14px; }
+.cwui-app-check-grid .cwui-check { min-width: 0; white-space: normal; line-height: 15px; }
+.cwui-app-signature-table { width: 100%; border-collapse: collapse; margin-top: 8px; font-size: 11px; }
+.cwui-app-signature-table th, .cwui-app-signature-table td { height: 26px; padding: 4px 6px; border: 1px solid #d5d9dd; text-align: left; }
+.cwui-app-signature-table th { background: #ededee; font-weight: 600; }
+.cwui-app-signature-empty { text-align: center; color: #8a9299; }
+.cwui-application-dialog .cwui-dialog-body { max-height: calc(100vh - 210px); overflow: auto; }

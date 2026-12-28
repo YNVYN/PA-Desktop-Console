@@ -10,6 +10,21 @@ import { ClassicLogicalRoutersPage } from './ClassicLogicalRoutersPage'
 import { ClassicRoutingTimerProfilesPage } from './ClassicRoutingTimerProfilesPage'
 import { ClassicGreTunnelsPage } from './ClassicGreTunnelsPage'
 import { ClassicZonesPage } from './ClassicZonesPage'
+import { ClassicVlansPage } from './ClassicVlansPage'
+import { ClassicVirtualWiresPage } from './ClassicVirtualWiresPage'
+import { ClassicApplicationsPage } from './ClassicApplicationsPage'
+import { ClassicApplicationFiltersPage } from './ClassicApplicationFiltersPage'
+import { ClassicScepPage } from './ClassicScepPage'
+import { ClassicSslDecryptionExclusionPage } from './ClassicSslDecryptionExclusionPage'
+import { ClassicSshServiceProfilePage } from './ClassicSshServiceProfilePage'
+import { ClassicBlockPagesPage } from './ClassicBlockPagesPage'
+import { ClassicLldpPage } from './ClassicLldpPage'
+import { ClassicQosPage } from './ClassicQosPage'
+import { ClassicGpMdmPage } from './ClassicGpMdmPage'
+import { ClassicClientlessAppsPage } from './ClassicClientlessAppsPage'
+import { ClassicAntivirusPage } from './ClassicAntivirusPage'
+import { ClassicAntiSpywarePage } from './ClassicAntiSpywarePage'
+import { ClassicVulnerabilityProtectionPage } from './ClassicVulnerabilityProtectionPage'
 import { ClassicInterfacesPage } from './ClassicInterfacesPage'
 import { ClassicAddressesPage } from './ClassicAddressesPage'
 import { ClassicAddressGroupsPage } from './ClassicAddressGroupsPage'
@@ -92,6 +107,21 @@ const CLASSIC_WEBUI_PAGES = new Set<string>([
   'network/gre-tunnels',
   'network/zones',
   'network/interfaces',
+  'network/vlans',
+  'network/virtual-wires',
+  'network/lldp',
+  'network/qos',
+  'network/global-protect/mdm',
+  'network/global-protect/clientless-apps',
+  'objects/applications',
+  'objects/application-filters',
+  'objects/security-profiles/antivirus',
+  'objects/security-profiles/anti-spyware',
+  'objects/security-profiles/vulnerability-protection',
+  'device/certificate-management/scep',
+  'device/certificate-management/ssl-decryption-exclusion',
+  'device/certificate-management/ssh-service-profile',
+  'device/block-pages',
   'objects/addresses',
   'objects/address-groups',
   'objects/service-groups',
@@ -164,6 +194,21 @@ export function ClassicWebUiConfigPage({ pageId }: { pageId: string }): JSX.Elem
   if (pageId === 'network/gre-tunnels') return <ClassicGreTunnelsPage />
   if (pageId === 'network/zones') return <ClassicZonesPage />
   if (pageId === 'network/interfaces') return <ClassicInterfacesPage />
+  if (pageId === 'network/vlans') return <ClassicVlansPage />
+  if (pageId === 'network/virtual-wires') return <ClassicVirtualWiresPage />
+  if (pageId === 'network/lldp') return <ClassicLldpPage />
+  if (pageId === 'network/qos') return <ClassicQosPage />
+  if (pageId === 'network/global-protect/mdm') return <ClassicGpMdmPage />
+  if (pageId === 'network/global-protect/clientless-apps') return <ClassicClientlessAppsPage />
+  if (pageId === 'objects/applications') return <ClassicApplicationsPage />
+  if (pageId === 'objects/application-filters') return <ClassicApplicationFiltersPage />
+  if (pageId === 'objects/security-profiles/antivirus') return <ClassicAntivirusPage />
+  if (pageId === 'objects/security-profiles/anti-spyware') return <ClassicAntiSpywarePage />
+  if (pageId === 'objects/security-profiles/vulnerability-protection') return <ClassicVulnerabilityProtectionPage />
+  if (pageId === 'device/certificate-management/scep') return <ClassicScepPage />
+  if (pageId === 'device/certificate-management/ssl-decryption-exclusion') return <ClassicSslDecryptionExclusionPage />
+  if (pageId === 'device/certificate-management/ssh-service-profile') return <ClassicSshServiceProfilePage />
+  if (pageId === 'device/block-pages') return <ClassicBlockPagesPage />
   if (pageId === 'objects/addresses') return <ClassicAddressesPage />
   if (pageId === 'objects/address-groups') return <ClassicAddressGroupsPage />
   if (pageId === 'objects/service-groups') return <ClassicServiceGroupsPage />

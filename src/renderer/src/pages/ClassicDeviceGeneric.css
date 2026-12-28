@@ -1,0 +1,229 @@
+/* Dedicated classic device pages for SCEP, SSL decryption exclusion, SSH service profiles and response pages. */
+
+.cwui-scep-page .cwui-fieldset,
+.cwui-ssh-service-page .cwui-dialog .cwui-fieldset {
+  margin: 6px 0 8px;
+}
+
+.cwui-ssl-exclusion-page .cwui-form-row {
+  margin-bottom: 4px;
+}
+
+.cwui-ssh-service-page {
+  overflow: auto;
+}
+
+.cwui-ssh-service-page > .cwui-topline {
+  flex: 0 0 auto;
+}
+
+.cwui-ssh-section {
+  flex: 0 0 auto;
+  margin-bottom: 8px;
+}
+
+.cwui-ssh-section-heading {
+  height: 26px;
+  padding: 5px 8px;
+  border: 1px solid #c9ced2;
+  border-bottom: 0;
+  background: #e9eaeb;
+  color: #32393f;
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 15px;
+}
+
+.cwui-ssh-section .cwui-grid-wrap {
+  flex: 0 0 auto;
+  border-top: 0;
+}
+
+.cwui-ssh-section .cwui-grid-scroll {
+  min-height: 76px;
+  max-height: 160px;
+}
+
+.cwui-ssh-section .cwui-grid-empty {
+  height: 76px !important;
+}
+
+.cwui-ssh-editor-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 8px 10px;
+  align-items: start;
+}
+
+.cwui-ssh-enum {
+  min-width: 0;
+  border: 1px solid #d0d7dd;
+  background: #fff;
+}
+
+.cwui-ssh-enum-title {
+  height: 23px;
+  padding: 4px 6px;
+  border-bottom: 1px solid #d0d7dd;
+  background: #ededee;
+  color: #32393f;
+  font-size: 10px;
+  font-weight: 600;
+  line-height: 14px;
+  text-transform: uppercase;
+}
+
+.cwui-ssh-enum-table-wrap {
+  height: 162px;
+  overflow: auto;
+}
+
+.cwui-ssh-enum-table {
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: fixed;
+  font-size: 11px;
+}
+
+.cwui-ssh-enum-table th {
+  height: 25px;
+  padding: 3px 5px;
+  border-bottom: 1px solid #d5d9dd;
+  background: #f5f6f7;
+  color: #32393f;
+  font-size: 10px;
+  font-weight: 600;
+  text-align: left;
+}
+
+.cwui-ssh-enum-table th.cwui-ssh-enum-check,
+.cwui-ssh-enum-table td:first-child {
+  width: 28px;
+  text-align: center;
+}
+
+.cwui-ssh-enum-table td {
+  height: 25px;
+  padding: 2px 4px;
+  border-bottom: 1px solid #e6eaed;
+}
+
+.cwui-ssh-enum-table .cwui-select {
+  width: 100%;
+  height: 21px;
+  font-size: 10.5px;
+}
+
+.cwui-ssh-enum-empty {
+  height: 118px !important;
+}
+
+.cwui-ssh-enum-toolbar,
+.cwui-ssh-toolbar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 3px;
+  min-height: 27px;
+  padding: 3px 5px;
+  background: #f7f8f9;
+}
+
+.cwui-ssh-tbtn {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  height: 21px;
+  padding: 0 5px;
+  border: 0;
+  border-radius: 2px;
+  background: transparent;
+  color: #3f4b54;
+  font: 400 10.5px/20px Lato, "Segoe UI", "Microsoft YaHei", Arial, sans-serif;
+  cursor: pointer;
+}
+
+.cwui-ssh-tbtn:hover:not(:disabled) { background: #e1e8ee; }
+.cwui-ssh-tbtn:disabled { color: #a7afb6; cursor: default; }
+.cwui-ssh-tbtn svg { color: #0f7fb5; flex: 0 0 auto; }
+.cwui-ssh-tbtn:disabled svg { color: #b7bec4; }
+
+.cwui-ssh-editor-side {
+  min-width: 0;
+  padding-top: 3px;
+}
+
+.cwui-ssh-editor-side .cwui-form-label {
+  flex: 0 0 108px;
+  width: 108px;
+}
+
+.cwui-response-type-dialog {
+  border: 1px solid #d5d9dd;
+  background: #fff;
+}
+
+.cwui-response-locations {
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: fixed;
+  font-size: 11px;
+}
+
+.cwui-response-locations th {
+  height: 26px;
+  padding: 4px 6px;
+  border-bottom: 1px solid #c8cdd2;
+  background: #ededee;
+  color: #32393f;
+  font-size: 10px;
+  font-weight: 600;
+  text-align: left;
+  text-transform: uppercase;
+}
+
+.cwui-response-locations th:first-child,
+.cwui-response-locations td:first-child {
+  width: 30px;
+  text-align: center;
+}
+
+.cwui-response-locations td {
+  height: 26px;
+  padding: 4px 6px;
+  border-bottom: 1px solid #e6eaed;
+}
+
+.cwui-response-locations tbody tr {
+  cursor: pointer;
+}
+
+.cwui-response-locations tbody tr:hover {
+  background: #e6f1f6;
+}
+
+.cwui-response-dialog-help {
+  padding: 6px 8px;
+  color: #7a858e;
+  font-size: 10.5px;
+  line-height: 15px;
+}
+
+.cwui-response-page .cwui-dialog-footer {
+  gap: 6px;
+}
+
+.cwui-response-page .cwui-dialog-footer .cwui-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.cwui-response-content {
+  min-height: 300px;
+  height: 300px;
+  resize: vertical;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 11px;
+  white-space: pre;
+}

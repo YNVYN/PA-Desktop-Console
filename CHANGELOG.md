@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+### Added
+- New dedicated classic pages replace schema-generic pages for VLAN, Virtual Wires, LLDP, network QoS, GlobalProtect MDM and Clientless Apps.
+- New dedicated classic pages for SCEP, SSL Decryption Exclusion, SSH Service Profile and Response Pages.
+- New dedicated classic pages for Applications, Application Filters, Antivirus, Anti-Spyware and Vulnerability Protection, with WebUI-style list columns, action bars, search/selection, and detail dialogs/tabs.
 ## [0.0.10] - 2026-12-28
 
 ### Added

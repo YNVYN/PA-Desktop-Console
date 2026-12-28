@@ -1,0 +1,131 @@
+/* Classic Network > VLANs and Network > Virtual Wires detail styling. */
+
+.cwui-vlan-page,
+.cwui-vwire-page {
+  min-width: 0;
+}
+
+.cwui-vlan-page .cwui-grid td,
+.cwui-vwire-page .cwui-grid td {
+  vertical-align: middle;
+}
+
+.cwui-vlan-interface-list {
+  line-height: 14px;
+  white-space: normal;
+}
+
+/* VLAN detail dialog: two side-by-side WebUI grids. */
+.cwui-vlan-editor-grids {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  align-items: start;
+  gap: 8px;
+  margin-top: 4px;
+}
+
+.cwui-vlan-subgrid {
+  min-width: 0;
+}
+
+.cwui-vlan-subgrid-title {
+  height: 20px;
+  overflow: hidden;
+  color: #32393f;
+  font-size: 11px;
+  line-height: 20px;
+  text-align: center;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.cwui-vlan-subgrid .cwui-grid-wrap {
+  flex: 0 0 150px;
+  height: 150px;
+  min-height: 150px;
+  max-height: 150px;
+  border: 1px solid #d5d9dd;
+  border-bottom: 0;
+}
+
+.cwui-vlan-subgrid .cwui-grid-scroll {
+  max-height: 149px;
+}
+
+.cwui-vlan-subgrid .cwui-grid th {
+  height: 25px;
+  padding: 3px 3px;
+}
+
+.cwui-vlan-subgrid .cwui-grid td {
+  height: 25px;
+  padding: 2px 3px;
+}
+
+.cwui-vlan-subgrid .cwui-grid-empty {
+  height: 112px !important;
+}
+
+.cwui-vlan-editor .cwui-vlan-interface-select,
+.cwui-vlan-editor .cwui-vlan-mac-input,
+.cwui-vlan-editor .cwui-vlan-mac-interface {
+  width: 100%;
+  height: 21px;
+  min-width: 0;
+  padding: 1px 4px;
+  font-size: 10.5px;
+}
+
+.cwui-vlan-subgrid-tools {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 6px;
+  border: 1px solid #d5d9dd;
+  border-top: 0;
+  background: #f5f6f7;
+}
+
+.cwui-vlan-grid-tool {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 22px;
+  padding: 0 6px;
+  border: 0;
+  border-radius: 2px;
+  background: transparent;
+  color: #3f4b54;
+  font: 400 11px/20px Lato, "Segoe UI", "Microsoft YaHei", Arial, sans-serif;
+  cursor: pointer;
+}
+
+.cwui-vlan-grid-tool:hover:not(:disabled) {
+  background: #e1e8ee;
+}
+
+.cwui-vlan-grid-tool:disabled {
+  color: #a7afb6;
+  cursor: default;
+}
+
+.cwui-vlan-grid-tool svg {
+  flex: 0 0 auto;
+  color: #0f7fb5;
+}
+
+.cwui-vlan-grid-tool:disabled svg {
+  color: #b7bec4;
+}
+
+/* Virtual Wire detail dialog. */
+.cwui-vwire-tag-help {
+  margin: -1px 0 4px 112px;
+  color: #6d757b;
+  font-size: 10.5px;
+  line-height: 14px;
+}
+
+.cwui-vwire-editor .cwui-form-row {
+  margin-bottom: 4px;
+}
