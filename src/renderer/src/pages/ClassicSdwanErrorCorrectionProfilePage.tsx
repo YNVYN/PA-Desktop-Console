@@ -5,6 +5,7 @@ import { useApp } from '../lib/app-context'
 import {
   ClassicObjectsMiscPage,
   OBJECT_MISC_DEVICE_NAME,
+  SdwanErrorCorrectionDetail,
   entryBool,
   entryChild,
   entryText,
@@ -61,6 +62,7 @@ export function ClassicSdwanErrorCorrectionProfilePage(): JSX.Element {
       groups={groups}
       actions={[]}
       exportName="sdwan-error-correction-profiles"
+      detail={SdwanErrorCorrectionDetail}
     />
   )
 }

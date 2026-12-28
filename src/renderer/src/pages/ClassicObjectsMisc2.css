@@ -1,0 +1,170 @@
+/* Detail dialogs for Devices and SD-WAN profiles. */
+
+.cwui-object2-dialog .cwui-dialog-body {
+  padding: 9px 12px 0;
+}
+
+.cwui-object2-form .cwui-form-label {
+  flex-basis: 108px;
+}
+
+.cwui-object2-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  column-gap: 22px;
+  row-gap: 2px;
+  align-items: start;
+}
+
+.cwui-object2-grid > .cwui-object2-full {
+  grid-column: 1 / -1;
+}
+
+.cwui-device-object-dialog .cwui-object2-confidence {
+  width: 116px;
+  flex: 0 0 116px;
+}
+
+.cwui-object2-browse-row {
+  display: flex;
+  justify-content: flex-start;
+  padding: 3px 0 0;
+}
+
+.cwui-object2-note {
+  margin: 4px 0 0 108px;
+  color: #7a858e;
+  font-size: 10.5px;
+  line-height: 14px;
+}
+
+.cwui-object2-form-error {
+  margin: 5px 0 0 108px;
+  color: #c0392b;
+  font-size: 11px;
+  line-height: 15px;
+}
+
+.cwui-object2-form .cwui-dialog-tabs {
+  margin-bottom: 6px;
+}
+
+.cwui-object2-table-wrap {
+  border: 1px solid #d5d9dd;
+  background: #fff;
+  overflow: auto;
+  margin-left: 108px;
+}
+
+.cwui-object2-table {
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: fixed;
+  font-size: 11px;
+}
+
+.cwui-object2-table th {
+  height: 25px;
+  padding: 4px 5px;
+  border-right: 1px solid #d5d9dd;
+  border-bottom: 1px solid #c8cdd2;
+  background: #ededee;
+  color: #32393f;
+  font-size: 9.5px;
+  font-weight: 600;
+  text-align: left;
+  text-transform: uppercase;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.cwui-object2-table td {
+  height: 27px;
+  padding: 3px 5px;
+  border-bottom: 1px solid #e6eaed;
+  vertical-align: middle;
+}
+
+.cwui-object2-table td:last-child,
+.cwui-object2-table th:last-child {
+  width: 32px;
+  text-align: center;
+  border-right: 0;
+}
+
+.cwui-object2-table .cwui-input {
+  width: 100%;
+}
+
+.cwui-object2-empty {
+  color: #7a858e;
+  text-align: center;
+  padding: 10px !important;
+}
+
+.cwui-object2-property-grid {
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: fixed;
+  font-size: 11px;
+}
+
+.cwui-object2-property-grid th,
+.cwui-object2-property-grid td {
+  border: 1px solid #d5d9dd;
+  padding: 5px 6px;
+  text-align: left;
+  vertical-align: middle;
+}
+
+.cwui-object2-property-grid thead th {
+  background: #ededee;
+  color: #32393f;
+  font-size: 9.5px;
+  font-weight: 600;
+  text-transform: uppercase;
+}
+
+.cwui-object2-property-grid tbody th {
+  width: 120px;
+  color: #6d757b;
+  font-weight: 500;
+}
+
+.cwui-object2-unit-input {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  color: #6d757b;
+}
+
+.cwui-object2-unit-input .cwui-input {
+  min-width: 0;
+}
+
+.cwui-object2-unit-input span {
+  flex: 0 0 auto;
+  font-size: 10.5px;
+}
+
+.cwui-sdwan-detail-dialog .cwui-form {
+  min-width: 0;
+}
+
+.cwui-sdwan-detail-dialog .cwui-form-control > .cwui-btn,
+.cwui-sdwan-detail-dialog .cwui-form > .cwui-btn {
+  align-self: flex-start;
+}
+
+@media (max-width: 760px) {
+  .cwui-object2-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .cwui-object2-grid > .cwui-object2-full {
+    grid-column: auto;
+  }
+  .cwui-object2-table-wrap {
+    margin-left: 0;
+  }
+}

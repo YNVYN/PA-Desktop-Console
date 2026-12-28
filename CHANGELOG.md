@@ -4,6 +4,9 @@
 
 ### Added
 - New dedicated classic pages replace schema-generic pages for VLAN, Virtual Wires, LLDP, network QoS, GlobalProtect MDM and Clientless Apps.
+- Deep detail alignment for remaining Objects pages: HIP Objects (10 WebUI tabs), Custom Spyware/Vulnerability signature dialogs, Decryption Profile SSL/SSH sections, Device Object dialog, and dedicated Path Quality/SaaS Quality/Traffic Distribution/Error Correction profile dialogs.
+- Deep detail alignment for Device misc pages: Data Redistribution Agents/Collector/Include-Exclude grids, VM Information Source list/detail, Log Settings stacked sections, Master Key status card, and IoT DHCP log ingestion.
+- Device Setup Services now owns update server, DNS, proxy and NTP settings; Services Features owns Service Route; Operations follows Configuration Management / Device Operations / Miscellaneous with WebUI-style link actions.
 - Deep detail alignment for Virtual Router: inner WebUI tabs for Router Settings/ECMP, Static Routes IPv4/IPv6, Redistribution IPv4/IPv6, RIP, OSPF, OSPFv3, BGP (General/Advanced/Peer Group/Import/Export/Aggregate/Redist Rules) and Multicast.
 - Deep detail alignment for HA, Authentication Profile and User Identification cards/tabs; Secure Web Gateway now defaults to a proxy enablement card with gear dialog and shows only enabled proxy subviews; GlobalProtect Portal Clientless VPN Applications/Crypto/Proxy and Satellite grids are now modeled and editable.
 - Classic coverage documentation refreshed to 120 dedicated pages and zero generic config pages for current main; README and release notes scripts prepared for the next release.

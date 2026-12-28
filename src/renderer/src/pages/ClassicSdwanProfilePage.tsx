@@ -5,6 +5,7 @@ import { useApp } from '../lib/app-context'
 import {
   ClassicObjectsMiscPage,
   OBJECT_MISC_DEVICE_NAME,
+  SdwanPathQualityDetail,
   entryText,
   type ObjectMiscColumn,
   type ObjectMiscColumnGroup
@@ -54,6 +55,7 @@ export function ClassicSdwanProfilePage(): JSX.Element {
       groups={groups}
       actions={[]}
       exportName="sdwan-path-quality-profiles"
+      detail={SdwanPathQualityDetail}
     />
   )
 }

@@ -21,3 +21,115 @@
 }
 .cwui-device-misc-page .cwui-topline { padding-top: 2px; }
 .cwui-device-misc-page .cwui-form-note { margin-top: 2px; }
+
+/* Data Redistribution */
+.cwui-data-redistribution-page .cwui-redistribution-section { margin: 0 0 10px; }
+.cwui-redistribution-agents-grid .cwui-grid { min-width: 1620px; }
+.cwui-redistribution-section-title {
+  height: 27px;
+  padding: 0 8px;
+  border: 1px solid #c8cdd2;
+  border-bottom: 0;
+  background: #ededee;
+  color: #32393f;
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 27px;
+}
+.cwui-redistribution-section .cwui-grid-wrap { flex: 0 0 auto; }
+.cwui-redistribution-section .cwui-grid-empty { height: 84px !important; }
+.cwui-redistribution-collector-card {
+  width: 720px;
+  max-width: 100%;
+  margin-top: 4px;
+  border: 1px solid #d5d9dd;
+  background: #fff;
+}
+.cwui-redistribution-collector-row {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-height: 42px;
+  padding: 8px 40px;
+  color: #32393f;
+  position: relative;
+}
+.cwui-redistribution-gear {
+  position: absolute;
+  right: 8px;
+  top: 8px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  border: 0;
+  background: transparent;
+  color: #4a5a66;
+  cursor: pointer;
+}
+.cwui-redistribution-gear:hover { background: #e6ecef; }
+
+/* Log Settings */
+.cwui-log-settings-page { display: block; }
+.cwui-log-settings-section { margin-bottom: 9px; }
+.cwui-log-settings-title {
+  height: 27px;
+  padding: 0 8px;
+  border: 1px solid #c8cdd2;
+  border-bottom: 0;
+  background: #ededee;
+  color: #32393f;
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 27px;
+}
+.cwui-log-settings-section .cwui-grid-wrap { flex: 0 0 auto; }
+.cwui-log-settings-section .cwui-grid-empty { height: 78px !important; }
+.cwui-log-settings-section .cwui-actionbar { margin-bottom: 0; }
+.cwui-log-settings-section .cwui-form .cwui-fieldset { margin-bottom: 8px; }
+
+/* Master Key and Diagnostics */
+.cwui-master-key-card {
+  width: 420px;
+  max-width: 100%;
+  margin: 0 0 12px;
+  border: 1px solid #d5d9dd;
+  background: #fff;
+}
+.cwui-master-key-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 27px;
+  padding: 0 8px;
+  border-bottom: 1px solid #d5d9dd;
+  background: #ededee;
+  color: #32393f;
+  font-size: 11px;
+  font-weight: 600;
+}
+.cwui-master-key-gear {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  border: 0;
+  background: transparent;
+  color: #4a5a66;
+  cursor: pointer;
+}
+.cwui-master-key-gear:hover { background: #e6ecef; }
+.cwui-master-key-body { padding: 10px 12px 12px; }
+.cwui-master-key-row {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  min-height: 24px;
+  font-size: 11px;
+}
+.cwui-master-key-row > span:first-child { flex: 0 0 210px; text-align: right; }
+.cwui-master-key-loading { padding: 8px; text-align: center; color: #5f6b73; font-size: 11px; }

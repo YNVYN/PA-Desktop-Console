@@ -5,6 +5,7 @@ import { useApp } from '../lib/app-context'
 import {
   ClassicObjectsMiscPage,
   OBJECT_MISC_DEVICE_NAME,
+  SdwanSaasQualityDetail,
   entryChild,
   entryText,
   type ObjectMiscColumn,
@@ -69,6 +70,7 @@ export function ClassicSdwanSaasQualityProfilePage(): JSX.Element {
       groups={groups}
       actions={[]}
       exportName="sdwan-saas-quality-profiles"
+      detail={SdwanSaasQualityDetail}
     />
   )
 }

@@ -1,6 +1,4 @@
-/* Device > Setup non-Management tabs: compact WebUI-style card selector and
-   the two-column Operations dashboard. Kept separate from the Management
-   card flow so the Management order/layout remains unchanged. */
+/* Device > Setup non-Management tabs: WebUI-style card selector and Operations. */
 .cwui-device-setup-page .cwui-setup-tabcards {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -57,6 +55,8 @@
   margin-top: 8px;
 }
 
+/* Operations page cards: mirror the WebUI dashboard's gray card headers and
+   blue action links instead of bordered form fieldsets. */
 .cwui-device-operations > .cwui-setup-opcards {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
@@ -64,15 +64,93 @@
   align-items: start;
 }
 
-.cwui-device-operations > .cwui-setup-opcards > .cwui-fieldset:first-child {
+.cwui-device-operations > .cwui-setup-opcards > .cwui-setup-opcard:first-child {
   grid-row: span 2;
 }
 
-.cwui-device-operations > .cwui-setup-opcards > .cwui-fieldset {
-  margin: 0;
+.cwui-setup-opcard {
+  border: 1px solid #d5d9dd;
+  background: #fff;
+  min-width: 0;
 }
 
-.cwui-setup-opcards .cwui-section-title {
+.cwui-setup-opcard > h3 {
+  margin: 0;
+  padding: 6px 10px;
+  border-bottom: 1px solid #d5d9dd;
+  background: #e7e9eb;
+  color: #32393f;
+  font: 700 12px/18px Lato, "Segoe UI", "Microsoft YaHei", Arial, sans-serif;
+}
+
+.cwui-setup-opgroups {
+  padding: 10px 12px 8px;
+}
+
+.cwui-setup-opgroup {
+  display: grid;
+  grid-template-columns: 84px minmax(0, 1fr);
+  column-gap: 12px;
+  align-items: start;
+  margin-bottom: 5px;
+}
+
+.cwui-setup-opgroup-label {
+  padding-top: 2px;
+  color: #27313a;
+  font: 600 11px/15px Lato, "Segoe UI", "Microsoft YaHei", Arial, sans-serif;
+}
+
+.cwui-setup-oplinks {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  min-width: 0;
+}
+
+.cwui-setup-opcard-links {
+  padding: 10px 12px 8px;
+}
+
+.cwui-setup-oplink {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  max-width: 100%;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: #006ec0;
+  font: 400 11px/16px Lato, "Segoe UI", "Microsoft YaHei", Arial, sans-serif;
+  text-align: left;
+  cursor: pointer;
+}
+
+.cwui-setup-oplink:hover:not(:disabled) {
+  text-decoration: underline;
+}
+
+.cwui-setup-oplink:disabled {
+  color: #8e969c;
+  cursor: default;
+}
+
+.cwui-setup-oplink svg {
+  flex: 0 0 auto;
+  color: #2b7db7;
+}
+
+.cwui-setup-oplink:disabled svg {
+  color: #9fa7ad;
+}
+
+.cwui-setup-opcard .cwui-setup-oplink {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.cwui-device-operations .cwui-section-title {
   margin-top: 8px;
 }
 
@@ -81,7 +159,7 @@
     grid-template-columns: minmax(0, 1fr);
   }
 
-  .cwui-device-operations > .cwui-setup-opcards > .cwui-fieldset:first-child {
+  .cwui-device-operations > .cwui-setup-opcards > .cwui-setup-opcard:first-child {
     grid-row: auto;
   }
 }

@@ -14,7 +14,7 @@ import './ClassicDeviceSetup.css'
 import './ClassicDeviceSetupTabs.css'
 
 const SETUP_ROUTE_EXCLUSIONS: Record<string, string[]> = {
-  'devices.entry.deviceconfig.system': ['panorama', 'route', 'snmp-setting', 'ssh', 'device-telemetry', 'motd-and-banner', 'hsm-settings', 'accounting-server-profile', 'ip-address', 'netmask', 'default-gateway', 'ipv6-address', 'ipv6-default-gateway', 'speed-duplex', 'mtu', 'permitted-ip', 'service', 'authentication-profile', 'non-ui-authentication-profile', 'certificate-profile'],
+  'devices.entry.deviceconfig.system': ['panorama', 'route', 'snmp-setting', 'ssh', 'device-telemetry', 'motd-and-banner', 'hsm-settings', 'accounting-server-profile', 'update-server', 'server-verification', 'dns-setting', 'fqdn-refresh-time', 'fqdn-stale-entry-timeout', 'secure-proxy-server', 'secure-proxy-port', 'secure-proxy-user', 'secure-proxy-password', 'ntp-servers', 'ip-address', 'netmask', 'default-gateway', 'ipv6-address', 'ipv6-default-gateway', 'speed-duplex', 'mtu', 'permitted-ip', 'service', 'authentication-profile', 'non-ui-authentication-profile', 'certificate-profile'],
   'devices.entry.deviceconfig.setting.management': ['secure-conn-server', 'secure-conn-client', 'rule-require-tag', 'rule-require-description', 'rule-require-audit-comment', 'rule-fail-commit', 'rule-audit-comment-regex', 'rule-hit-count', 'appusage-policy', 'wildcard-topdown-match-mode', 'admin-lockout', 'admin-session', 'idle-timeout', 'api', 'quota-settings', 'max-rows-in-pdf-report', 'max-rows-in-csv-export', 'max-audit-versions', 'traffic-stop-on-logdb-full', 'enable-log-high-dp-load', 'support-utf8-for-log-output', 'audit-tracking', 'hostname-type-in-syslog', 'log-revert-operations', 'threat-vault-access', 'report-run-time', 'report-expiration-period', 'disable-predefined-reports'],
   'devices.entry.deviceconfig.setting': [
     'nat', 'jumbo-frame', 'icmpv6-rate-limit', 'nat64', 'packet', 'util', 'pan-url-db', 'hawkeye',
@@ -33,6 +33,8 @@ const SETUP_AUTH_SYSTEM_FIELDS = ['authentication-profile', 'non-ui-authenticati
 const SETUP_AUTH_MANAGEMENT_FIELDS = ['admin-lockout', 'admin-session', 'idle-timeout', 'api']
 
 const SETUP_MANAGEMENT_INTERFACE_FIELDS = ['ip-address', 'netmask', 'default-gateway', 'ipv6-address', 'ipv6-default-gateway', 'speed-duplex', 'mtu', 'permitted-ip', 'service']
+
+const SETUP_SERVICES_FIELDS = ['update-server', 'server-verification', 'dns-setting', 'fqdn-refresh-time', 'fqdn-stale-entry-timeout', 'secure-proxy-server', 'secure-proxy-port', 'secure-proxy-user', 'secure-proxy-password', 'ntp-servers']
 
 interface SetupFieldCard {
   key: string
@@ -219,6 +221,25 @@ export function ClassicDeviceSetupPage(): JSX.Element {
         portletLabel: authLabel,
         includeRootChildren: SETUP_AUTH_SYSTEM_FIELDS,
         excludeRootChildren: []
+      })
+    }
+    const servicesSource = base.find((scope) =>
+      scope.schema === 'devices.entry.deviceconfig.system' &&
+      scope.portletKey === 'general-settings' &&
+      scope.groupKey === 'management' &&
+      !scope.includeRootChildren
+    )
+    if (servicesSource) {
+      const servicesLabel = isEnglish ? 'Services' : '服务'
+      base.push({
+        ...servicesSource,
+        label: servicesLabel,
+        displayLabel: servicesLabel,
+        portletKey: 'services',
+        portletLabel: servicesLabel,
+        includeRootChildren: SETUP_SERVICES_FIELDS,
+        excludeRootChildren: [],
+        groupKey: 'services'
       })
     }
     const splitFieldCards = (

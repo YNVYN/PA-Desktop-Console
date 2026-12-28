@@ -5,6 +5,7 @@ import { useApp } from '../lib/app-context'
 import {
   ClassicObjectsMiscPage,
   OBJECT_MISC_DEVICE_NAME,
+  SdwanTrafficDistributionDetail,
   entryText,
   type ObjectMiscColumn,
   type ObjectMiscColumnGroup
@@ -49,6 +50,7 @@ export function ClassicSdwanDistProfilePage(): JSX.Element {
       groups={groups}
       actions={[]}
       exportName="sdwan-traffic-distribution-profiles"
+      detail={SdwanTrafficDistributionDetail}
     />
   )
 }

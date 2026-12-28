@@ -128,14 +128,14 @@ const SETUP_PORTLET_GROUPS: Record<string, { key: string; en: string; zh: string
   'devices.entry.deviceconfig.setting.iot': { key: 'edge-service-settings', en: 'PAN-OS Edge Service Settings', zh: 'PAN-OS 边缘服务设置' },
   'devices.entry.deviceconfig.setting.cloud-userid': { key: 'edge-service-settings', en: 'PAN-OS Edge Service Settings', zh: 'PAN-OS 边缘服务设置' },
   'devices.entry.deviceconfig.setting.logging': { key: 'logging-settings', en: 'Logging and Reporting Settings', zh: '记录和报告设置' },
-  'devices.entry.vsys.entry.route.service': { key: 'services', en: 'Services', zh: '服务' },
+  'devices.entry.vsys.entry.route.service': { key: 'services-features', en: 'Services Features', zh: '服务功能' },
   'devices.entry.deviceconfig.system.route': { key: 'services-features', en: 'Services Features', zh: '服务功能' },
   'devices.entry.deviceconfig.system.device-telemetry': { key: 'telemetry', en: 'Telemetry', zh: '遥测' },
   'devices.entry.deviceconfig.setting.ctd': { key: 'content-id-settings', en: 'Content-ID Settings', zh: 'Content-ID 设置' },
   'devices.entry.deviceconfig.setting.pan-url-db': { key: 'url-filtering', en: 'URL Filtering', zh: 'URL 过滤' },
   'devices.entry.deviceconfig.setting.config': { key: 'content-id-settings', en: 'Content-ID Settings', zh: 'Content-ID 设置' },
   'devices.entry.deviceconfig.setting.inline-url-setting': { key: 'url-inline-cloud-categorization', en: 'URL Inline Cloud Categorization', zh: 'URL 内联云分类' },
-  'devices.entry.deviceconfig.setting.inline-spyware-setting': { key: 'wildfire-inline-cloud-analysis', en: 'WildFire Inline Cloud Analysis', zh: 'WildFire 内联云分析' },
+  'devices.entry.deviceconfig.setting.inline-spyware-setting': { key: 'threat-prevention-inline-cloud-analysis', en: 'Threat Prevention Inline Cloud Analysis', zh: '威胁防护内联云分析' },
   'devices.entry.deviceconfig.setting.inline-wf-setting': { key: 'wildfire-inline-cloud-analysis', en: 'WildFire Inline Cloud Analysis', zh: 'WildFire 内联云分析' },
   'devices.entry.deviceconfig.setting.wildfire': { key: 'wildfire-general-settings', en: 'General Settings', zh: '常规设置' },
   'devices.entry.deviceconfig.setting.session': { key: 'session-settings', en: 'Session Settings', zh: '会话设置' },
@@ -179,7 +179,9 @@ export const SETUP_TAB_PORTLET_ORDER: Record<string, string[]> = {
     'wildfire-inline-cloud-analysis',
     'content-id-settings',
     'realtime-signature-lookup',
-    'x-forwarded-for-headers'
+    'x-forwarded-for-headers',
+    'content-id-features',
+    'threat-prevention-inline-cloud-analysis'
   ],
   wildfire: ['wildfire-general-settings', 'wildfire-session-information-settings', 'wildfire-inline-cloud-analysis-settings', 'wildfire-inline-session-information-settings'],
   session: ['session-settings', 'tcp-settings', 'decryption-settings', 'session-timeouts', 'vpn-session-settings'],
@@ -242,6 +244,14 @@ export const SETUP_PLACEHOLDER_CARDS: SetupPlaceholderCard[] = [
     zh: 'DLP 设置',
     noteEn: 'Data Loss Prevention settings are not mapped in this console. Existing configuration is preserved; use the original Web UI.',
     noteZh: '数据丢失防护设置尚未映射到当前控制台。现有配置会保留；请使用原版 Web UI。'
+  },
+  {
+    groupKey: 'content-id',
+    key: 'content-id-features',
+    en: 'Content-ID Features',
+    zh: 'Content-ID 功能',
+    noteEn: 'Content-ID Features provides the Manage Data Protection and Container Pages links in the original Web UI; no mapped configuration scope is available here.',
+    noteZh: 'Content-ID 功能在原版 Web UI 中提供“管理数据保护”和“容器页面”入口；当前控制台没有对应的配置作用域。'
   }
 ]
 

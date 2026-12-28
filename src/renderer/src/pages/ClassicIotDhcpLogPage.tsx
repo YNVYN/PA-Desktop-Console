@@ -12,7 +12,7 @@ import {
 import { useApp } from '../lib/app-context'
 import { messageOf, unwrap } from '../lib/api'
 import { uniqueCopyName } from '../lib/copyName'
-import { CwActionBar, CwDialog, CwFormRow, CwGrid, CwSearchBar } from './classic/CwKit'
+import { CwActionBar, CwDialog, CwFormRow, CwGrid, CwPageTabs, CwSearchBar } from './classic/CwKit'
 import './classic/cwui.css'
 import './ClassicDeviceMisc.css'
 
@@ -61,6 +61,14 @@ export interface DeviceMiscArrayConfig {
   csvBase: string
   noticeEn?: string
   noticeZh?: string
+  pageTabEn?: string
+  pageTabZh?: string
+  sectionEn?: string
+  sectionZh?: string
+  hideSearch?: boolean
+  dialogTitleNewEn?: string
+  dialogTitleNewZh?: string
+  dialogWidth?: number
 }
 
 function childOf(parent: XmlElement | null | undefined, tag: string): XmlElement | null {
@@ -276,16 +284,20 @@ export function DeviceMiscArrayPage({ config }: { config: DeviceMiscArrayConfig 
 
   return (
     <div className="cwui-page cwui-device-misc-page">
+      {config.pageTabEn || config.pageTabZh ? (
+        <CwPageTabs items={[{ key: 'main', label: isEnglish ? (config.pageTabEn ?? '') : (config.pageTabZh ?? '') }]} active="main" onChange={() => undefined} />
+      ) : null}
       {offline ? <div className="cwui-banner cwui-banner-warn">{isEnglish ? 'Offline: editing is disabled.' : '当前离线：编辑已禁用。'}</div> : null}
       {error ? <div className="cwui-banner cwui-banner-error">{isEnglish ? 'Failed to load: ' : '读取失败：'}{error}<button type="button" className="cwui-link" onClick={reload}>{isEnglish ? 'Retry' : '重试'}</button></div> : null}
-      <div className="cwui-topline"><CwSearchBar value={query} onChange={setQuery} count={rows.length} isEnglish={isEnglish} /></div>
+      {!config.hideSearch ? <div className="cwui-topline"><CwSearchBar value={query} onChange={setQuery} count={rows.length} isEnglish={isEnglish} /></div> : null}
+      {config.sectionEn || config.sectionZh ? <div className="cwui-redistribution-section-title">{isEnglish ? (config.sectionEn ?? '') : (config.sectionZh ?? '')}</div> : null}
       <CwGrid groups={[{ columns }]} rows={rows} rowKey={(row) => row.key} selectedKeys={selectedKeys} onSelectKeys={setSelectedKeys} loading={loading} isEnglish={isEnglish} />
       <CwActionBar actions={actions} />
       {editor ? (
         <CwDialog
-          title={editor.isNew ? (isEnglish ? `Add ${config.titleEn}` : `添加${config.titleZh}`) : (isEnglish ? config.titleEn : config.titleZh)}
+          title={editor.isNew ? (isEnglish ? (config.dialogTitleNewEn ?? `Add ${config.titleEn}`) : (config.dialogTitleNewZh ?? `添加${config.titleZh}`)) : (isEnglish ? config.titleEn : config.titleZh)}
           isEnglish={isEnglish}
-          width={760}
+          width={config.dialogWidth ?? 760}
           onCancel={() => { setEditor(null); setFormError('') }}
           onConfirm={() => void save()}
           confirmDisabled={saving || offline}
@@ -333,6 +345,14 @@ const DHCP_CONFIG: DeviceMiscArrayConfig = {
   csvBase: 'dhcp-server-log-ingestion',
   allowClone: false,
   showExport: false,
+  pageTabEn: 'DHCP Server Log Ingestion',
+  pageTabZh: 'DHCP 服务器日志提取',
+  sectionEn: 'DHCP Servers',
+  sectionZh: 'DHCP 服务器',
+  hideSearch: true,
+  dialogTitleNewEn: 'DHCP Server',
+  dialogTitleNewZh: 'DHCP 服务器',
+  dialogWidth: 500,
   fields: [
     { key: 'description', label: 'Description', labelZh: '描述', maxLength: 255 },
     { key: 'enabled', label: 'Enabled', labelZh: '启用', type: 'checkbox', defaultChecked: false },
