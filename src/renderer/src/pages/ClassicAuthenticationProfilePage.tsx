@@ -14,6 +14,69 @@ import './ClassicDeviceAdmin.css'
 const BASE = '/config/shared/authentication-profile'
 const STEPS: PathStep[] = [{ key: 'shared' }, { key: 'authentication-profile' }]
 const AUTH_METHODS = ['none', 'cloud', 'local-database', 'radius', 'ldap', 'kerberos', 'tacplus', 'saml-idp']
+const AUTH_METHOD_LABELS: Record<string, { en: string; zh: string }> = {
+  none: { en: 'None', zh: '无' },
+  cloud: { en: 'Cloud', zh: '云' },
+  'local-database': { en: 'Local Database', zh: '本地数据库' },
+  radius: { en: 'RADIUS', zh: 'RADIUS' },
+  ldap: { en: 'LDAP', zh: 'LDAP' },
+  kerberos: { en: 'Kerberos', zh: 'Kerberos' },
+  tacplus: { en: 'TACACS+', zh: 'TACACS+' },
+  'saml-idp': { en: 'SAML', zh: 'SAML' }
+}
+
+type AuthMethodField = {
+  name: string
+  en: string
+  zh: string
+  kind: 'text' | 'number' | 'checkbox'
+  defaultValue?: string
+  /** Nested XML path when the WebUI field is not a direct method child. */
+  xmlPath?: string[]
+}
+const AUTH_METHOD_FIELDS: Record<string, AuthMethodField[]> = {
+  none: [],
+  cloud: [
+    { name: 'region_id', en: 'Region ID', zh: '区域 ID', kind: 'text', xmlPath: ['region', 'region_id'] },
+    { name: 'tenant_id', en: 'Tenant ID', zh: '租户 ID', kind: 'text', xmlPath: ['region', 'tenant', 'tenant_id'] },
+    { name: 'profile_id', en: 'Profile ID', zh: '配置文件 ID', kind: 'text', xmlPath: ['region', 'tenant', 'profile', 'profile_id'] },
+    { name: 'force-mfa', en: 'Force MFA', zh: '强制 MFA', kind: 'checkbox', xmlPath: ['region', 'tenant', 'profile', 'mfa', 'force-mfa'] },
+    { name: 'clock-skew', en: 'Clock Skew', zh: '时钟偏差', kind: 'number', defaultValue: '60' }
+  ],
+  'local-database': [],
+  radius: [
+    { name: 'server-profile', en: 'Server Profile', zh: '服务器配置文件', kind: 'text' },
+    { name: 'checkgroup', en: 'Check Group', zh: '检查组', kind: 'checkbox' }
+  ],
+  ldap: [
+    { name: 'server-profile', en: 'Server Profile', zh: '服务器配置文件', kind: 'text' },
+    { name: 'login-attribute', en: 'Login Attribute', zh: '登录属性', kind: 'text' },
+    { name: 'passwd-exp-days', en: 'Password Expiry Days', zh: '密码过期天数', kind: 'number', defaultValue: '7' }
+  ],
+  kerberos: [
+    { name: 'server-profile', en: 'Kerberos Server Profile', zh: 'Kerberos 服务器配置文件', kind: 'text' },
+    { name: 'realm', en: 'Kerberos Realm', zh: 'Kerberos 域', kind: 'text' }
+  ],
+  tacplus: [
+    { name: 'server-profile', en: 'Server Profile', zh: '服务器配置文件', kind: 'text' },
+    { name: 'checkgroup', en: 'Check Group', zh: '检查组', kind: 'checkbox' }
+  ],
+  'saml-idp': [
+    { name: 'server-profile', en: 'Server Profile', zh: '服务器配置文件', kind: 'text' },
+    { name: 'enable-single-logout', en: 'Enable Single Logout', zh: '启用单点注销', kind: 'checkbox' },
+    { name: 'request-signing-certificate', en: 'Request Signing Certificate', zh: '请求签名证书', kind: 'text' },
+    { name: 'certificate-profile', en: 'Certificate Profile', zh: '证书配置文件', kind: 'text' },
+    { name: 'attribute-name-username', en: 'Attribute Name Username', zh: '用户名属性', kind: 'text', defaultValue: 'username' },
+    { name: 'attribute-name-usergroup', en: 'Attribute Name User Group', zh: '用户组属性', kind: 'text' },
+    { name: 'attribute-name-admin-role', en: 'Attribute Name Admin Role', zh: '管理员角色属性', kind: 'text' },
+    { name: 'attribute-name-access-domain', en: 'Attribute Name Access Domain', zh: '访问域属性', kind: 'text' }
+  ]
+}
+
+function defaultMethodFields(type: string): Record<string, string | boolean> {
+  const fields = AUTH_METHOD_FIELDS[type] ?? []
+  return Object.fromEntries(fields.map((field) => [field.name, field.kind === 'checkbox' ? false : (field.defaultValue ?? '')]))
+}
 
 type AuthProfileRow = {
   entry: XmlElement
@@ -27,7 +90,19 @@ type AuthProfileRow = {
   factors: string
   others: string
 }
-type CreateState = { mode: 'add' | 'clone'; name: string; type: string } | null
+type CreateState = {
+  mode: 'add' | 'clone'
+  name: string
+  type: string
+  userDomain: string
+  usernameModifier: string
+  kerberosRealm: string
+  kerberosKeytab: string
+  failedAttempts: string
+  lockoutTime: string
+  enableFactors: boolean
+  methodFields: Record<string, string | boolean>
+} | null
 
 function childOf(parent: XmlElement | null | undefined, tag: string): XmlElement | null {
   return parent?.children.find((child) => child.tag === tag) ?? null
@@ -53,6 +128,81 @@ function factorsOf(entry: XmlElement): string {
   return (factors?.children ?? []).filter((child) => child.tag === 'member').map((child) => child.text?.trim() ?? '').filter(Boolean).join(', ')
 }
 
+function appendText(parent: XmlElement, tag: string, value: string): void {
+  const text = value.trim()
+  if (!text) return
+  const node = emptyElement(tag)
+  node.text = text
+  parent.children.push(node)
+}
+
+function appendYesNo(parent: XmlElement, tag: string, value: boolean): void {
+  appendText(parent, tag, value ? 'yes' : 'no')
+}
+
+function appendPathText(parent: XmlElement, path: string[], value: string): void {
+  const text = value.trim()
+  if (!text || path.length === 0) return
+  let current = parent
+  for (const key of path.slice(0, -1)) {
+    let next = current.children.find((child) => child.tag === key)
+    if (!next) {
+      next = emptyElement(key)
+      current.children.push(next)
+    }
+    current = next
+  }
+  appendText(current, path[path.length - 1], text)
+}
+
+function appendMembers(parent: XmlElement, tag: string, value: string): void {
+  const members = value.split(/[,\n]/).map((item) => item.trim()).filter(Boolean)
+  if (members.length === 0) return
+  const array = emptyElement(tag)
+  array.children.push(...members.map((member) => {
+    const node = emptyElement('member')
+    node.text = member
+    return node
+  }))
+  parent.children.push(array)
+}
+
+function buildNewAuthenticationProfile(state: NonNullable<CreateState>): XmlElement {
+  const entry = emptyElement('entry', { name: state.name.trim() })
+  if (state.usernameModifier.trim()) appendMembers(entry, 'username-modifier', state.usernameModifier)
+  appendText(entry, 'user-domain', state.userDomain)
+  if (state.kerberosRealm.trim() || state.kerberosKeytab.trim()) {
+    const sso = emptyElement('single-sign-on')
+    appendText(sso, 'realm', state.kerberosRealm)
+    appendText(sso, 'kerberos-keytab', state.kerberosKeytab)
+    entry.children.push(sso)
+  }
+  if (state.failedAttempts.trim() || state.lockoutTime.trim()) {
+    const lockout = emptyElement('lockout')
+    appendText(lockout, 'failed-attempts', state.failedAttempts)
+    appendText(lockout, 'lockout-time', state.lockoutTime)
+    entry.children.push(lockout)
+  }
+  const method = emptyElement('method')
+  const branch = emptyElement(AUTH_METHODS.includes(state.type) ? state.type : 'none')
+  for (const field of AUTH_METHOD_FIELDS[state.type] ?? []) {
+    const value = state.methodFields[field.name]
+    if (field.kind === 'checkbox') {
+      if (value === true) appendPathText(branch, field.xmlPath ?? [field.name], 'yes')
+    } else if (typeof value === 'string' && value.trim()) {
+      appendPathText(branch, field.xmlPath ?? [field.name], value)
+    }
+  }
+  method.children.push(branch)
+  entry.children.push(method)
+  if (state.enableFactors) {
+    const mfa = emptyElement('multi-factor-auth')
+    appendText(mfa, 'mfa-enable', 'yes')
+    entry.children.push(mfa)
+  }
+  return entry
+}
+
 export function ClassicAuthenticationProfilePage(): JSX.Element {
   const { offline, language, notify, confirm } = useApp()
   const isEnglish = language === 'en'
@@ -65,6 +215,7 @@ export function ClassicAuthenticationProfilePage(): JSX.Element {
   const [detailName, setDetailName] = useState<string | null>(null)
   const [createState, setCreateState] = useState<CreateState>(null)
   const [createError, setCreateError] = useState('')
+  const [createTab, setCreateTab] = useState<'authentication' | 'factors' | 'advanced'>('authentication')
   const [creating, setCreating] = useState(false)
 
   const reload = useCallback((): void => setReloadKey((value) => value + 1), [])
@@ -116,11 +267,21 @@ export function ClassicAuthenticationProfilePage(): JSX.Element {
   const openCreate = (mode: 'add' | 'clone'): void => {
     const source = mode === 'clone' ? selectedRows[0] : null
     if (mode === 'clone' && !source) return
+    const type = mode === 'clone' && source ? (AUTH_METHODS.includes(source.method) ? source.method : 'none') : 'none'
     setCreateState({
       mode,
       name: mode === 'clone' && source ? uniqueCopyName(source.name, rows.map((row) => row.name), 63) : '',
-      type: mode === 'clone' && source ? (AUTH_METHODS.includes(source.method) ? source.method : 'none') : 'none'
+      type,
+      userDomain: '',
+      usernameModifier: '%USERINPUT%',
+      kerberosRealm: '',
+      kerberosKeytab: '',
+      failedAttempts: '',
+      lockoutTime: '',
+      enableFactors: false,
+      methodFields: defaultMethodFields(type)
     })
+    setCreateTab('authentication')
     setCreateError('')
   }
   const requestCloseCreate = (): void => { if (creating) return; setCreateState(null); setCreateError('') }
@@ -134,13 +295,8 @@ export function ClassicAuthenticationProfilePage(): JSX.Element {
     setCreating(true)
     setCreateError('')
     try {
-      const entry = source ? cloneElement(source.entry) : emptyElement('entry', { name })
+      const entry = source ? cloneElement(source.entry) : buildNewAuthenticationProfile({ ...createState, name })
       entry.attributes.name = name
-      if (!source) {
-        const method = emptyElement('method')
-        method.children.push(emptyElement(AUTH_METHODS.includes(createState.type) ? createState.type : 'none'))
-        entry.children.push(method)
-      }
       await unwrap(window.pa.executeRawApi({ action: 'set', xpath: BASE, element: serializeElement(entry) }))
       notify(isEnglish ? `Authentication profile “${name}” created (not yet committed).` : `已创建身份验证配置文件“${name}”（尚未提交）。`, 'success')
       setCreateState(null)
@@ -214,23 +370,99 @@ export function ClassicAuthenticationProfilePage(): JSX.Element {
           onCancel={requestCloseCreate}
           onConfirm={() => void createProfile()}
           confirmDisabled={creating}
-          width={520}
+          width={680}
           help={false}
         >
-          <div className="cwui-form">
+          <div className="cwui-form cwui-authprofile-create">
             <CwFormRow label={isEnglish ? 'Name' : '名称'}>
               <input id="cw-authprofile-name" className="cwui-input" value={createState.name} maxLength={63} spellCheck={false} autoComplete="off" onChange={(event) => setCreateState((current) => current ? { ...current, name: event.target.value } : current)} />
             </CwFormRow>
             {createState.mode === 'add' ? (
-              <CwFormRow label={isEnglish ? 'Type' : '类型'}>
-                <select id="cw-authprofile-type" className="cwui-select" value={createState.type} onChange={(event) => setCreateState((current) => current ? { ...current, type: event.target.value } : current)}>
-                  {AUTH_METHODS.map((method) => <option key={method} value={method}>{method === 'none' ? (isEnglish ? 'None' : '无') : method === 'local-database' ? (isEnglish ? 'Local Database' : '本地数据库') : method === 'saml-idp' ? 'SAML' : method === 'tacplus' ? 'TACACS+' : method.toUpperCase()}</option>)}
-                </select>
-              </CwFormRow>
+              <>
+                <div className="cwui-dialog-tabs cwui-authprofile-create-tabs" role="tablist">
+                  <button type="button" role="tab" aria-selected={createTab === 'authentication'} className={`cwui-dialog-tab ${createTab === 'authentication' ? 'is-active' : ''}`} onClick={() => setCreateTab('authentication')}>{isEnglish ? 'Authentication' : '认证'}</button>
+                  <button type="button" role="tab" aria-selected={createTab === 'factors'} className={`cwui-dialog-tab ${createTab === 'factors' ? 'is-active' : ''}`} onClick={() => setCreateTab('factors')}>{isEnglish ? 'Factors' : '因素'}</button>
+                  <button type="button" role="tab" aria-selected={createTab === 'advanced'} className={`cwui-dialog-tab ${createTab === 'advanced' ? 'is-active' : ''}`} onClick={() => setCreateTab('advanced')}>{isEnglish ? 'Advanced' : '高级'}</button>
+                </div>
+                {createTab === 'authentication' ? (
+                  <div className="cwui-form">
+                    <CwFormRow label={isEnglish ? 'Type' : '类型'}>
+                      <select id="cw-authprofile-type" className="cwui-select" value={createState.type} onChange={(event) => {
+                        const nextType = event.target.value
+                        setCreateState((current) => current ? { ...current, type: nextType, methodFields: defaultMethodFields(nextType) } : current)
+                      }}>
+                        {AUTH_METHODS.map((method) => <option key={method} value={method}>{isEnglish ? AUTH_METHOD_LABELS[method].en : AUTH_METHOD_LABELS[method].zh}</option>)}
+                      </select>
+                    </CwFormRow>
+                    <CwFormRow label={isEnglish ? 'User Domain' : '用户域'}>
+                      <input id="cw-authprofile-user-domain" className="cwui-input" value={createState.userDomain} maxLength={255} spellCheck={false} autoComplete="off" onChange={(event) => setCreateState((current) => current ? { ...current, userDomain: event.target.value } : current)} />
+                    </CwFormRow>
+                    <CwFormRow label={isEnglish ? 'Username Modifier' : '用户名修饰符'}>
+                      <input id="cw-authprofile-username-modifier" className="cwui-input" value={createState.usernameModifier} maxLength={255} spellCheck={false} autoComplete="off" onChange={(event) => setCreateState((current) => current ? { ...current, usernameModifier: event.target.value } : current)} />
+                    </CwFormRow>
+                    {(AUTH_METHOD_FIELDS[createState.type] ?? []).map((field) => (
+                      <CwFormRow key={field.name} label={isEnglish ? field.en : field.zh}>
+                        {field.kind === 'checkbox' ? (
+                          <label className="cwui-check">
+                            <input
+                              id={`cw-authprofile-method-${field.name}`}
+                              type="checkbox"
+                              checked={Boolean(createState.methodFields[field.name])}
+                              onChange={(event) => setCreateState((current) => current ? { ...current, methodFields: { ...current.methodFields, [field.name]: event.target.checked } } : current)}
+                            />
+                            <span>{isEnglish ? field.en : field.zh}</span>
+                          </label>
+                        ) : (
+                          <input
+                            id={`cw-authprofile-method-${field.name}`}
+                            className="cwui-input"
+                            type={field.kind === 'number' ? 'number' : 'text'}
+                            value={String(createState.methodFields[field.name] ?? '')}
+                            maxLength={255}
+                            spellCheck={false}
+                            autoComplete="off"
+                            onChange={(event) => setCreateState((current) => current ? { ...current, methodFields: { ...current.methodFields, [field.name]: event.target.value } } : current)}
+                          />
+                        )}
+                      </CwFormRow>
+                    ))}
+                    <fieldset className="cwui-fieldset">
+                      <legend>{isEnglish ? 'Single Sign On' : '单点登录'}</legend>
+                      <CwFormRow label={isEnglish ? 'Kerberos Realm' : 'Kerberos 域'}>
+                        <input id="cw-authprofile-kerberos-realm" className="cwui-input" value={createState.kerberosRealm} maxLength={255} spellCheck={false} autoComplete="off" onChange={(event) => setCreateState((current) => current ? { ...current, kerberosRealm: event.target.value } : current)} />
+                      </CwFormRow>
+                      <CwFormRow label={isEnglish ? 'Kerberos Keytab' : 'Kerberos Keytab'}>
+                        <input id="cw-authprofile-kerberos-keytab" className="cwui-input" value={createState.kerberosKeytab} maxLength={4096} spellCheck={false} autoComplete="off" onChange={(event) => setCreateState((current) => current ? { ...current, kerberosKeytab: event.target.value } : current)} />
+                      </CwFormRow>
+                    </fieldset>
+                  </div>
+                ) : null}
+                {createTab === 'factors' ? (
+                  <div className="cwui-form">
+                    <CwFormRow label={isEnglish ? 'Additional Authentication Factors' : '额外身份验证因素'}>
+                      <label className="cwui-check">
+                        <input id="cw-authprofile-enable-factors" type="checkbox" checked={createState.enableFactors} onChange={(event) => setCreateState((current) => current ? { ...current, enableFactors: event.target.checked } : current)} />
+                        <span>{isEnglish ? 'Enable Additional Authentication Factors' : '启用额外身份验证因素'}</span>
+                      </label>
+                    </CwFormRow>
+                    <div className="cwui-form-note">{isEnglish ? 'Additional factor membership can be configured in the full profile editor after creation.' : '创建后可在完整配置文件编辑器中继续配置额外认证因素。'}</div>
+                  </div>
+                ) : null}
+                {createTab === 'advanced' ? (
+                  <div className="cwui-form">
+                    <CwFormRow label={isEnglish ? 'Failed Attempts' : '失败尝试次数'}>
+                      <input id="cw-authprofile-failed-attempts" className="cwui-input" type="number" min={0} max={65535} value={createState.failedAttempts} onChange={(event) => setCreateState((current) => current ? { ...current, failedAttempts: event.target.value } : current)} />
+                    </CwFormRow>
+                    <CwFormRow label={isEnglish ? 'Lockout Time (min)' : '锁定时间（分钟）'}>
+                      <input id="cw-authprofile-lockout-time" className="cwui-input" type="number" min={0} max={65535} value={createState.lockoutTime} onChange={(event) => setCreateState((current) => current ? { ...current, lockoutTime: event.target.value } : current)} />
+                    </CwFormRow>
+                  </div>
+                ) : null}
+              </>
             ) : (
               <div className="cwui-form-note">{isEnglish ? 'Copies all settings from the selected profile.' : '将复制所选配置文件的全部设置。'}</div>
             )}
-            <div className="cwui-form-note">{isEnglish ? 'After creation the full profile editor opens so you can configure the method-specific fields.' : '创建后将打开完整配置文件编辑器，可继续配置具体认证方式字段。'}</div>
+            <div className="cwui-form-note">{isEnglish ? 'After creation the full profile editor opens so you can configure the remaining fields.' : '创建后将打开完整配置文件编辑器，可继续配置其余字段。'}</div>
             {createError ? <div className="cwui-form-error">{createError}</div> : null}
           </div>
         </CwDialog>

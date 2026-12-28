@@ -1,7 +1,7 @@
 # 经典模式（真实 PAN-OS WebUI 风格）迁移状态
 
-- 状态：已完成 71 个专属 v2 页面（68 个 config 页 + 3 个 existing 原生路由拦截），其中 14 个优先页、10 个策略页、19 个对象/既有路由页、19 个设备页、9 个网络页；仍有 49 个 config 页在经典通用页内使用 schema 通用表单。
-- 发布版本：0.0.10（2026-12-28）；0.0.10 按 WebUI 详情弹窗逐项对齐 Setup、接口、虚拟路由器、GP Agent、证书、安全/策略/对象等，并继续移除 MSI 发布链路；0.0.9 增加原生菜单一键收起、Web UI 账号密码自动填充与持久缓存；0.0.8 将自动更新改为 NSIS + electron-updater；0.0.7 为页面与版本兼容版本。
+- 状态：已完成 120 个专属 v2 页面（117 个 config 页 + 3 个 existing 原生路由拦截）；0 个 config 页仍使用经典通用页的 schema 通用表单。
+- 发布版本：0.0.10（2026-12-28）；当前 main 后续提交已覆盖全部 120 个映射页面；0.0.10 按 WebUI 详情弹窗逐项对齐 Setup、接口、虚拟路由器、GP Agent、证书、安全/策略/对象等，并继续移除 MSI 发布链路；0.0.9 增加原生菜单一键收起、Web UI 账号密码自动填充与持久缓存；0.0.8 将自动更新改为 NSIS + electron-updater；0.0.7 为页面与版本兼容版本。
 
 ## 覆盖范围
 
@@ -9,10 +9,10 @@
 
 | 类型 | 数量 | 经典模式处理 |
 | --- | ---: | --- |
-| `handling=config` | 117 | 全部进入经典模式；其中 68 页为专属 v2，其余 49 页走经典通用页 |
+| `handling=config` | 117 | 全部进入经典模式；117 页均为专属 v2 |
 | `handling=existing` | 3 | 全部拦截原生路由，使用专属 v2（addresses / addressGroups / serviceGroups） |
 | `handling=exclude` | 12 | 不参与映射 |
-| 合计映射页 | 120 | 71 页专属 v2 + 49 页经典通用页 |
+| 合计映射页 | 120 | 120 页专属 v2 + 0 页经典通用页 |
 
 - `App.tsx` 的 `renderClassicRoute` 会把所有 `webui:*` config 页交给 `ClassicWebUiConfigPage` 或 `ClassicGenericWebUiPage`；`addresses`、`addressGroups`、`serviceGroups` 三个原生路由也被拦截。经典模式下不再回退到原生 WebUI 配置页。
 - 非 `webui:*` 路由（Dashboard/ACC/Monitor/控制台工具等）不在本次范围内。
@@ -24,7 +24,7 @@
 - 真实 WebUI 参考流程与截图：本地保留，不提交到仓库（`preview-v*/` 已加入 `.gitignore`）。
 - 逐页细节：`docs/webui-graphical-pages.md`。
 
-## 专属 v2 页面（71）
+## 专属 v2 页面（120）
 
 ### 14 个优先页
 
@@ -111,18 +111,13 @@
 - `network/virtual-routers`（Virtual Router；ECMP/管理距离、静态路由、RIP、OSPF/OSPFv3、Multicast、BGP 与策略）
 - `network/dns-proxy`（DNS Proxy；缓存/查询、默认 DNS、域名规则、静态条目）
 
-## 经典通用页（49 个 config 页）
+## 经典通用页（0 个 config 页）
 
-- `ClassicGenericWebUiPage.tsx` 列出页面作用域。
-- `WebUiScopeEditor.tsx` 的 `classic` 分支：
-  - CwKit 搜索条、网格（名称 + 最多 3 个 schema 派生叶字段列 + 配置摘要）、选择、底部 Add/Delete/Clone/Enable-Disable/PDF-CSV；
-  - 新条目使用 CwDialog 填名称；编辑在 CwDialog 内打开 `ConfigSchemaPage`，表单自身负责保存，CwDialog 底部提供“关闭”。
-- 已冒烟：Objects > Regions、Services、Policies > Security、OSPF Auth Profile、Network > Virtual Wires。
-- **未达真实 WebUI 逐页差异**：列定义不是真实页面列；表单仍是通用 schema 表单；策略规则专用交互（拖动排序等）未恢复。
+原 49 个使用 schema 通用表单的 config 页面已全部替换为专属页面/路由；`ClassicGenericWebUiPage.tsx` 仅保留为未映射路由的兜底。
 
 ## 仍未补齐的页面专属功能
 
-当前逐页差异、剩余缺口与优先级以 `docs/option-research/` 各分域报告为准（`policies.md`、`objects.md`、`network.md`、`device.md` 与总览 `README.md`）。本文件保留经典模式的迁移范围、页面计数与验证记录；未列入专属 v2 的 49 个 config 页面仍通过经典通用页编辑。
+当前逐页差异、剩余缺口与优先级以 `docs/option-research/` 各分域报告为准（`policies.md`、`objects.md`、`network.md`、`device.md` 与总览 `README.md`）。本文件保留经典模式的迁移范围、页面计数与验证记录；所有映射 config 页面均为专属 v2。
 
 ## 验证记录
 
@@ -141,5 +136,5 @@
 ## 解除剩余阻塞
 
 1. 开启设备 Advanced Routing（或提供 OSPF/OSPFv3/RIPv2/multicast/BGP/Logical Router 的真实 WebUI 访问），以补齐路由页基线。
-2. 确认是否接受 49 个非优先 config 页继续使用经典壳 + schema 表单；若不接受，需按真实 WebUI 逐页实现专属列表/弹窗。
+2. 非优先 config 页面已全部改为专属页面，不再使用通用 schema 表单。
 3. 本轮仅保留本地 commit；用户验收后再 push / 打标签 / 打包发布。

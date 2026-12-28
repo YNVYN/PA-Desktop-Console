@@ -60,3 +60,47 @@
 .cwui-gp-crypto-table .cwui-gp-crypto-index { width: 26px; color: #7a858e; text-align: center; }
 .cwui-gp-crypto-dialog .cwui-form-note { margin-top: 2px; line-height: 14px; }
 .cwui-gp-crypto-dialog .cwui-form-row { margin-top: 6px; }
+
+/* Proxy Enablement card, matching the WebUI's default Proxy page. */
+.cwui-proxy-enablement-card {
+  margin: 8px 10px 0;
+  border: 1px solid #d5d9dd;
+  background: #fff;
+}
+.cwui-proxy-enablement-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 30px;
+  padding: 0 8px 0 10px;
+  border-bottom: 1px solid #d5d9dd;
+  background: #dadce0;
+  color: #070808;
+  font-size: 14px;
+  line-height: 22px;
+}
+.cwui-proxy-enablement-gear {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: #3f4b54;
+  cursor: pointer;
+}
+.cwui-proxy-enablement-gear:hover { color: #0070c0; }
+.cwui-proxy-enablement-body {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 34px;
+  padding: 8px 12px;
+  color: #32393f;
+  font-size: 11px;
+}
+.cwui-proxy-enablement-body strong { font-weight: 600; }
+.cwui-secure-web-gateway-page .cwui-network-scope-body { margin-top: 0; }

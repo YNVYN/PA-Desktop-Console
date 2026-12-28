@@ -161,6 +161,51 @@ export interface SatelliteConfigRow {
   gateways: SatelliteGatewayRow[]
 }
 
+export interface ClientlessAppMappingRow {
+  key: string
+  name: string
+  sourceUsers: string
+  applications: string[]
+  enableAddressBar: boolean
+  displayAgentDownloadLink: boolean
+  original?: XmlElement
+}
+
+export interface ClientlessProxyRow {
+  key: string
+  name: string
+  domains: string[]
+  useProxy: boolean
+  server: string
+  port: string
+  user: string
+  password: string
+  passwordPresent: boolean
+  original?: XmlElement
+}
+
+export interface ClientlessCryptoState {
+  minVersion: string
+  maxVersion: string
+  keyRsa: boolean
+  keyDhe: boolean
+  keyEcdhe: boolean
+  enc3des: boolean
+  encRc4: boolean
+  encAes128Cbc: boolean
+  encAes256Cbc: boolean
+  encAes128Gcm: boolean
+  encAes256Gcm: boolean
+  authMd5: boolean
+  authSha1: boolean
+  authSha256: boolean
+  authSha384: boolean
+  blockExpired: boolean
+  blockUntrusted: boolean
+  blockUnknown: boolean
+  blockTimeout: boolean
+}
+
 export interface PortalEditor {
   isNew: boolean
   originalName: string
@@ -189,6 +234,9 @@ export interface PortalEditor {
   clientlessInactivityValue: string
   clientlessMaxUser: string
   clientlessExcludedDomains: string[]
+  clientlessAppMappings: ClientlessAppMappingRow[]
+  clientlessCrypto: ClientlessCryptoState
+  clientlessProxies: ClientlessProxyRow[]
   clientConfigRootCas: ClientRootCaRow[]
   clientConfigRows: PortalClientConfigRow[]
   clientAgentOverrideKey: string
@@ -206,7 +254,29 @@ export interface PortalEditor {
   entry: XmlElement | null
 }
 
-const CLIENTLESS_MANAGED_TAGS = new Set(['hostname', 'security-zone', 'dns-proxy', 'login-lifetime', 'inactivity-logout', 'max-user', 'rewrite-exclude-domain-list'])
+const CLIENTLESS_MANAGED_TAGS = new Set(['hostname', 'security-zone', 'dns-proxy', 'login-lifetime', 'inactivity-logout', 'max-user', 'rewrite-exclude-domain-list', 'apps-to-user-mapping', 'crypto-settings', 'proxy-server-setting'])
+
+const CLIENTLESS_DEFAULT_CRYPTO: ClientlessCryptoState = {
+  minVersion: 'tls1-0',
+  maxVersion: 'max',
+  keyRsa: true,
+  keyDhe: true,
+  keyEcdhe: true,
+  enc3des: true,
+  encRc4: true,
+  encAes128Cbc: true,
+  encAes256Cbc: true,
+  encAes128Gcm: true,
+  encAes256Gcm: true,
+  authMd5: false,
+  authSha1: true,
+  authSha256: true,
+  authSha384: true,
+  blockExpired: false,
+  blockUntrusted: false,
+  blockUnknown: false,
+  blockTimeout: false
+}
 
 const SATELLITE_MANAGED_TAGS = new Set(['root-ca', 'client-certificate', 'configs'])
 
@@ -1046,10 +1116,65 @@ function readUnionUnit(parent: XmlElement | null | undefined, units: readonly st
   return { unit: fallback, value: '' }
 }
 
-function readClientless(entry: XmlElement): Pick<PortalEditor, 'clientlessHostname' | 'clientlessZone' | 'clientlessDnsProxy' | 'clientlessLoginUnit' | 'clientlessLoginValue' | 'clientlessInactivityUnit' | 'clientlessInactivityValue' | 'clientlessMaxUser' | 'clientlessExcludedDomains'> {
+function readClientlessCryptoSettings(clientless: XmlElement | null): ClientlessCryptoState {
+  const crypto = gpChild(clientless, 'crypto-settings')
+  const ssl = gpChild(crypto, 'ssl-protocol')
+  const verify = gpChild(crypto, 'server-cert-verification')
+  return {
+    minVersion: gpReadText(ssl, 'min-version') || CLIENTLESS_DEFAULT_CRYPTO.minVersion,
+    maxVersion: gpReadText(ssl, 'max-version') || CLIENTLESS_DEFAULT_CRYPTO.maxVersion,
+    keyRsa: gpReadBool(ssl, 'keyxchg-algo-rsa', true),
+    keyDhe: gpReadBool(ssl, 'keyxchg-algo-dhe', true),
+    keyEcdhe: gpReadBool(ssl, 'keyxchg-algo-ecdhe', true),
+    enc3des: gpReadBool(ssl, 'enc-algo-3des', true),
+    encRc4: gpReadBool(ssl, 'enc-algo-rc4', true),
+    encAes128Cbc: gpReadBool(ssl, 'enc-algo-aes-128-cbc', true),
+    encAes256Cbc: gpReadBool(ssl, 'enc-algo-aes-256-cbc', true),
+    encAes128Gcm: gpReadBool(ssl, 'enc-algo-aes-128-gcm', true),
+    encAes256Gcm: gpReadBool(ssl, 'enc-algo-aes-256-gcm', true),
+    authMd5: gpReadBool(ssl, 'auth-algo-md5', false),
+    authSha1: gpReadBool(ssl, 'auth-algo-sha1', true),
+    authSha256: gpReadBool(ssl, 'auth-algo-sha256', true),
+    authSha384: gpReadBool(ssl, 'auth-algo-sha384', true),
+    blockExpired: gpReadBool(verify, 'block-expired-certificate', false),
+    blockUntrusted: gpReadBool(verify, 'block-untrusted-issuer', false),
+    blockUnknown: gpReadBool(verify, 'block-unknown-cert', false),
+    blockTimeout: gpReadBool(verify, 'block-timeout-cert', false)
+  }
+}
+
+function readClientless(entry: XmlElement): Pick<PortalEditor, 'clientlessHostname' | 'clientlessZone' | 'clientlessDnsProxy' | 'clientlessLoginUnit' | 'clientlessLoginValue' | 'clientlessInactivityUnit' | 'clientlessInactivityValue' | 'clientlessMaxUser' | 'clientlessExcludedDomains' | 'clientlessAppMappings' | 'clientlessCrypto' | 'clientlessProxies'> {
   const clientless = gpChild(entry, 'clientless-vpn')
   const login = readUnionUnit(gpChild(clientless, 'login-lifetime'), ['hours', 'minutes'], 'hours')
   const inactivity = readUnionUnit(gpChild(clientless, 'inactivity-logout'), ['minutes', 'hours'], 'minutes')
+  const appMappings: ClientlessAppMappingRow[] = (gpChild(clientless, 'apps-to-user-mapping')?.children ?? [])
+    .filter((child) => child.tag === 'entry' && Boolean(child.attributes.name))
+    .map((entryNode) => ({
+      key: nextPortalRowKey('clientless-app'),
+      name: entryNode.attributes.name ?? '',
+      sourceUsers: gpJoinMembers(entryNode, 'source-user'),
+      applications: gpSplitList(gpJoinMembers(entryNode, 'applications')),
+      enableAddressBar: gpReadBool(entryNode, 'enable-custom-app-URL-address-bar', true),
+      displayAgentDownloadLink: gpReadBool(entryNode, 'display-global-protect-agent-download-link', true),
+      original: cloneElement(entryNode)
+    }))
+  const proxies: ClientlessProxyRow[] = (gpChild(clientless, 'proxy-server-setting')?.children ?? [])
+    .filter((child) => child.tag === 'entry' && Boolean(child.attributes.name))
+    .map((entryNode) => {
+      const proxy = gpChild(entryNode, 'proxy-server')
+      return {
+        key: nextPortalRowKey('clientless-proxy'),
+        name: entryNode.attributes.name ?? '',
+        domains: gpSplitList(gpJoinMembers(entryNode, 'domains')),
+        useProxy: gpReadBool(entryNode, 'use-proxy', false),
+        server: gpReadText(proxy, 'server'),
+        port: gpReadText(proxy, 'port'),
+        user: gpReadText(proxy, 'user'),
+        password: '',
+        passwordPresent: Boolean(gpReadText(proxy, 'password')),
+        original: cloneElement(entryNode)
+      }
+    })
   return {
     clientlessHostname: gpReadText(clientless, 'hostname'),
     clientlessZone: gpReadText(clientless, 'security-zone'),
@@ -1061,7 +1186,10 @@ function readClientless(entry: XmlElement): Pick<PortalEditor, 'clientlessHostna
     clientlessMaxUser: gpReadText(clientless, 'max-user'),
     clientlessExcludedDomains: (clientless ? gpChild(clientless, 'rewrite-exclude-domain-list')?.children ?? [] : [])
       .filter((child) => child.tag === 'member' && Boolean(child.text?.trim()))
-      .map((child) => (child.text ?? '').trim())
+      .map((child) => (child.text ?? '').trim()),
+    clientlessAppMappings: appMappings,
+    clientlessCrypto: readClientlessCryptoSettings(clientless),
+    clientlessProxies: proxies
   }
 }
 
@@ -1069,7 +1197,8 @@ function clientlessWillExist(editor: PortalEditor): boolean {
   const hasManaged = Boolean(
     editor.clientlessHostname.trim() || editor.clientlessZone.trim() || editor.clientlessDnsProxy.trim() ||
     editor.clientlessLoginValue.trim() || editor.clientlessInactivityValue.trim() || editor.clientlessMaxUser.trim() ||
-    editor.clientlessExcludedDomains.length > 0
+    editor.clientlessExcludedDomains.length > 0 || editor.clientlessAppMappings.length > 0 || editor.clientlessProxies.length > 0 ||
+    JSON.stringify(editor.clientlessCrypto) !== JSON.stringify(CLIENTLESS_DEFAULT_CRYPTO)
   )
   const existing = editor.entry ? gpChild(editor.entry, 'clientless-vpn') : null
   const hasHidden = Boolean(existing?.children.some((child) => !CLIENTLESS_MANAGED_TAGS.has(child.tag)))
@@ -1122,6 +1251,27 @@ export function validatePortalClientless(editor: PortalEditor, isEnglish: boolea
     const key = domain.toLowerCase()
     if (seenDomains.has(key)) return isEnglish ? `Excluded domain “${domain}” is duplicated.` : `排除域名“${domain}”重复。`
     seenDomains.add(key)
+  }
+  const appNames = new Set<string>()
+  for (const row of editor.clientlessAppMappings) {
+    const name = row.name.trim()
+    if (!name) return isEnglish ? 'Enter a configuration name for every clientless application mapping.' : '请为每条无客户端应用映射填写配置名称。'
+    if (name.length > 31) return isEnglish ? 'Clientless application mapping names can be up to 31 characters.' : '无客户端应用映射名称最多 31 个字符。'
+    if (appNames.has(name)) return isEnglish ? `Clientless application mapping “${name}” is duplicated.` : `无客户端应用映射“${name}”重复。`
+    appNames.add(name)
+  }
+  const proxyNames = new Set<string>()
+  for (const row of editor.clientlessProxies) {
+    const name = row.name.trim()
+    if (!name) return isEnglish ? 'Enter a configuration name for every clientless proxy entry.' : '请为每条无客户端代理配置填写配置名称。'
+    if (name.length > 31) return isEnglish ? 'Clientless proxy names can be up to 31 characters.' : '无客户端代理配置名称最多 31 个字符。'
+    if (proxyNames.has(name)) return isEnglish ? `Clientless proxy “${name}” is duplicated.` : `无客户端代理配置“${name}”重复。`
+    proxyNames.add(name)
+    if (row.useProxy) {
+      if (!row.server.trim()) return isEnglish ? 'Enter the proxy server for enabled clientless proxy entries.' : '启用代理时必须填写代理服务器。'
+      const port = Number(row.port)
+      if (!Number.isInteger(port) || port < 1 || port > 65535) return isEnglish ? 'Proxy port must be between 1 and 65535.' : '代理端口必须在 1–65535 之间。'
+    }
   }
   return null
 }
@@ -1219,6 +1369,9 @@ export function defaultEditor(): Omit<PortalEditor, 'isNew' | 'originalName' | '
     clientlessInactivityValue: '',
     clientlessMaxUser: '',
     clientlessExcludedDomains: [],
+    clientlessAppMappings: [],
+    clientlessCrypto: { ...CLIENTLESS_DEFAULT_CRYPTO },
+    clientlessProxies: [],
     clientConfigRootCas: [],
     clientConfigRows: [],
     clientAgentOverrideKey: '',
@@ -1341,6 +1494,77 @@ function applyClientlessVpn(entry: XmlElement, existingEntry: XmlElement | null,
   }
   gpSetText(node, 'max-user', editor.clientlessMaxUser.trim())
   gpSetMemberArray(node, 'rewrite-exclude-domain-list', editor.clientlessExcludedDomains.map((domain) => domain.trim()).filter(Boolean))
+  const existingApps = existing ? gpChild(existing, 'apps-to-user-mapping') : null
+  gpRemoveChildren(node, 'apps-to-user-mapping')
+  if (editor.clientlessAppMappings.length > 0 || existingApps) {
+    const apps = existingApps ? cloneElement(existingApps) : emptyElement('apps-to-user-mapping')
+    gpRemoveChildren(apps, 'entry')
+    for (const row of editor.clientlessAppMappings) {
+      const child = row.original ? cloneElement(row.original) : emptyElement('entry', { name: '' })
+      child.attributes.name = row.name.trim()
+      gpSetMemberArray(child, 'source-user', gpSplitList(row.sourceUsers))
+      gpSetMemberArray(child, 'applications', row.applications.map((item) => item.trim()).filter(Boolean))
+      gpSetBool(child, 'enable-custom-app-URL-address-bar', row.enableAddressBar)
+      gpSetBool(child, 'display-global-protect-agent-download-link', row.displayAgentDownloadLink)
+      apps.children.push(child)
+    }
+    node.children.push(apps)
+  }
+  const existingCrypto = existing ? gpChild(existing, 'crypto-settings') : null
+  gpRemoveChildren(node, 'crypto-settings')
+  if (existingCrypto || JSON.stringify(editor.clientlessCrypto) !== JSON.stringify(CLIENTLESS_DEFAULT_CRYPTO)) {
+    const crypto = existingCrypto ? cloneElement(existingCrypto) : emptyElement('crypto-settings')
+    const ssl = emptyElement('ssl-protocol')
+    gpSetText(ssl, 'min-version', editor.clientlessCrypto.minVersion)
+    gpSetText(ssl, 'max-version', editor.clientlessCrypto.maxVersion)
+    for (const [key, value] of Object.entries({
+      'keyxchg-algo-rsa': editor.clientlessCrypto.keyRsa,
+      'keyxchg-algo-dhe': editor.clientlessCrypto.keyDhe,
+      'keyxchg-algo-ecdhe': editor.clientlessCrypto.keyEcdhe,
+      'enc-algo-3des': editor.clientlessCrypto.enc3des,
+      'enc-algo-rc4': editor.clientlessCrypto.encRc4,
+      'enc-algo-aes-128-cbc': editor.clientlessCrypto.encAes128Cbc,
+      'enc-algo-aes-256-cbc': editor.clientlessCrypto.encAes256Cbc,
+      'enc-algo-aes-128-gcm': editor.clientlessCrypto.encAes128Gcm,
+      'enc-algo-aes-256-gcm': editor.clientlessCrypto.encAes256Gcm,
+      'auth-algo-md5': editor.clientlessCrypto.authMd5,
+      'auth-algo-sha1': editor.clientlessCrypto.authSha1,
+      'auth-algo-sha256': editor.clientlessCrypto.authSha256,
+      'auth-algo-sha384': editor.clientlessCrypto.authSha384
+    })) gpSetBool(ssl, key, value)
+    gpRemoveChildren(crypto, 'ssl-protocol')
+    crypto.children.push(ssl)
+    const verify = emptyElement('server-cert-verification')
+    gpSetBool(verify, 'block-expired-certificate', editor.clientlessCrypto.blockExpired)
+    gpSetBool(verify, 'block-untrusted-issuer', editor.clientlessCrypto.blockUntrusted)
+    gpSetBool(verify, 'block-unknown-cert', editor.clientlessCrypto.blockUnknown)
+    gpSetBool(verify, 'block-timeout-cert', editor.clientlessCrypto.blockTimeout)
+    gpRemoveChildren(crypto, 'server-cert-verification')
+    crypto.children.push(verify)
+    node.children.push(crypto)
+  }
+  const existingProxies = existing ? gpChild(existing, 'proxy-server-setting') : null
+  gpRemoveChildren(node, 'proxy-server-setting')
+  if (editor.clientlessProxies.length > 0 || existingProxies) {
+    const proxyContainer = existingProxies ? cloneElement(existingProxies) : emptyElement('proxy-server-setting')
+    gpRemoveChildren(proxyContainer, 'entry')
+    for (const row of editor.clientlessProxies) {
+      const child = row.original ? cloneElement(row.original) : emptyElement('entry', { name: '' })
+      child.attributes.name = row.name.trim()
+      gpSetMemberArray(child, 'domains', row.domains.map((item) => item.trim()).filter(Boolean))
+      gpSetBool(child, 'use-proxy', row.useProxy)
+      const existingProxy = gpChild(row.original, 'proxy-server')
+      const proxy = existingProxy ? cloneElement(existingProxy) : emptyElement('proxy-server')
+      gpSetText(proxy, 'server', row.server.trim())
+      gpSetText(proxy, 'port', row.port.trim())
+      gpSetText(proxy, 'user', row.user.trim())
+      if (row.password) gpSetText(proxy, 'password', row.password)
+      gpRemoveChildren(child, 'proxy-server')
+      if (proxy.children.length > 0) child.children.push(proxy)
+      proxyContainer.children.push(child)
+    }
+    node.children.push(proxyContainer)
+  }
   entry.children.push(node)
 }
 

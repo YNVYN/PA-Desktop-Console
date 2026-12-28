@@ -4,6 +4,9 @@
 
 ### Added
 - New dedicated classic pages replace schema-generic pages for VLAN, Virtual Wires, LLDP, network QoS, GlobalProtect MDM and Clientless Apps.
+- Deep detail alignment for Virtual Router: inner WebUI tabs for Router Settings/ECMP, Static Routes IPv4/IPv6, Redistribution IPv4/IPv6, RIP, OSPF, OSPFv3, BGP (General/Advanced/Peer Group/Import/Export/Aggregate/Redist Rules) and Multicast.
+- Deep detail alignment for HA, Authentication Profile and User Identification cards/tabs; Secure Web Gateway now defaults to a proxy enablement card with gear dialog and shows only enabled proxy subviews; GlobalProtect Portal Clientless VPN Applications/Crypto/Proxy and Satellite grids are now modeled and editable.
+- Classic coverage documentation refreshed to 120 dedicated pages and zero generic config pages for current main; README and release notes scripts prepared for the next release.
 - Remaining 34 schema-generic pages now have dedicated classic pages/routes, covering URL Filtering, DoS/GTP/SCTP security profiles, routing filters, proxy, clientless app groups, GP IPSec crypto, zone protection, QoS profile, SD-WAN interface profile, high availability, administrators, admin roles, authentication profile, user identification, local users, IoT DHCP log ingestion, data redistribution, VM info sources, log settings, SAML IdP, MFA, scheduled log export, master key, devices, HIP objects, custom spyware/vulnerability, decryption profile and the four SD-WAN profiles.
 - Classic mode now routes all 120 WebUI-mapped pages to dedicated classic pages or existing route interceptors; no mapped config page falls back to the generic schema page.
 - New dedicated classic pages for SCEP, SSL Decryption Exclusion, SSH Service Profile and Response Pages.

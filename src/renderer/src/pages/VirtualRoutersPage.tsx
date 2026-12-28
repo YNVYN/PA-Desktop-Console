@@ -371,6 +371,7 @@ export interface VrEditorState {
   ripInterfaces: RipInterfaceDraft[]
   ripExportRules: RipExportRuleDraft[]
   ripRedistProfiles: RipRedistProfileDraft[]
+  ripRedistProfilesIpv6: RipRedistProfileDraft[]
   ospfEnabled: boolean
   ospfRejectDefault: boolean
   ospfAllowRedistDefault: boolean
@@ -694,7 +695,7 @@ function readAdminDists(entry: XmlElement | null): Record<string, string> {
 }
 
 type RipState = Pick<VrEditorState,
-  'ripEnabled' | 'ripRejectDefault' | 'ripAllowRedistDefault' | 'ripGlobalBfd' | 'ripInterval' | 'ripUpdate' | 'ripExpire' | 'ripDelete' | 'ripInterfaces' | 'ripExportRules' | 'ripRedistProfiles'>
+  'ripEnabled' | 'ripRejectDefault' | 'ripAllowRedistDefault' | 'ripGlobalBfd' | 'ripInterval' | 'ripUpdate' | 'ripExpire' | 'ripDelete' | 'ripInterfaces' | 'ripExportRules' | 'ripRedistProfiles' | 'ripRedistProfilesIpv6'>
 
 function readRipState(entry: XmlElement | null, createKey: () => string): RipState {
   const protocol = entry ? childOf(entry, 'protocol') : null
@@ -737,6 +738,23 @@ function readRipState(entry: XmlElement | null, createKey: () => string): RipSta
         original: cloneElement(item)
       }
     }) ?? []
+  const redistProfilesIpv6 = (protocol ? childOf(protocol, 'redist-profile-ipv6') : null)?.children
+    .filter((child): child is XmlElement => child.tag === 'entry' && Boolean(child.attributes.name))
+    .map((item) => {
+      const filter = childOf(item, 'filter')
+      const action = childOf(item, 'action')
+      return {
+        key: `rip-redist6-${createKey()}`,
+        name: item.attributes.name ?? '',
+        priority: readText(item, 'priority') || '10',
+        action: (action && childOf(action, 'no-redist') ? 'no-redist' : 'redist') as RipRedistProfileDraft['action'],
+        types: (filter ? childOf(filter, 'type') : null)?.children.filter((child) => child.tag === 'member').map((child) => child.text?.trim() ?? '').filter(Boolean).join(', ') ?? '',
+        interfaces: (filter ? childOf(filter, 'interface') : null)?.children.filter((child) => child.tag === 'member').map((child) => child.text?.trim() ?? '').filter(Boolean).join(', ') ?? '',
+        destinations: (filter ? childOf(filter, 'destination') : null)?.children.filter((child) => child.tag === 'member').map((child) => child.text?.trim() ?? '').filter(Boolean).join(', ') ?? '',
+        nexthops: (filter ? childOf(filter, 'nexthop') : null)?.children.filter((child) => child.tag === 'member').map((child) => child.text?.trim() ?? '').filter(Boolean).join(', ') ?? '',
+        original: cloneElement(item)
+      }
+    }) ?? []
   return {
     ripEnabled: rip ? readBool(rip, 'enable', true) : false,
     ripRejectDefault: rip ? readBool(rip, 'reject-default-route', true) : true,
@@ -748,7 +766,8 @@ function readRipState(entry: XmlElement | null, createKey: () => string): RipSta
     ripDelete: readText(timers, 'delete-intervals') || '120',
     ripInterfaces: interfaces,
     ripExportRules: exportRules,
-    ripRedistProfiles: redistProfiles
+    ripRedistProfiles: redistProfiles,
+    ripRedistProfilesIpv6: redistProfilesIpv6
   }
 }
 
@@ -764,7 +783,8 @@ function defaultRipState(): RipState {
     ripDelete: '120',
     ripInterfaces: [],
     ripExportRules: [],
-    ripRedistProfiles: []
+    ripRedistProfiles: [],
+    ripRedistProfilesIpv6: []
   }
 }
 
@@ -1299,7 +1319,7 @@ function validateRipState(editor: VrEditorState, isEnglish: boolean, context: { 
     }
   }
   const profileNames = new Set<string>()
-  for (const profile of editor.ripRedistProfiles) {
+  for (const profile of [...editor.ripRedistProfiles, ...editor.ripRedistProfilesIpv6]) {
     const name = profile.name.trim()
     if (!name) return isEnglish ? 'Every redistribution profile needs a name.' : '每个重分发配置文件都需要填写名称。'
     if (name.length > 16 || !/^[A-Za-z0-9._-]+$/.test(name)) {
@@ -1553,7 +1573,7 @@ function validateBgpState(editor: VrEditorState, isEnglish: boolean, context: { 
       if (!/^\d+$/.test(peer.multihop.trim()) || Number(peer.multihop) < 0 || Number(peer.multihop) > 255) return isEnglish ? `BGP peer “${peerName}” multihop must be from 0 to 255.` : `BGP 对等体“${peerName}”的多跳值必须是 0–255。`
     }
   }
-  const redistProfileNames = new Set(editor.ripRedistProfiles.map((profile) => profile.name.trim()).filter(Boolean))
+  const redistProfileNames = new Set([...editor.ripRedistProfiles, ...editor.ripRedistProfilesIpv6].map((profile) => profile.name.trim()).filter(Boolean))
   const ruleNames = new Set<string>()
   for (const rule of editor.bgpRedistRules) {
     const name = rule.name.trim()
@@ -1736,17 +1756,15 @@ export function validateVrEditorState(
   return null
 }
 
-function applyRedistProfiles(entry: XmlElement, editor: VrEditorState): void {
-  const existingProtocol = childOf(entry, 'protocol')
-  const existingContainer = existingProtocol ? childOf(existingProtocol, 'redist-profile') : null
-  if (!existingContainer && editor.ripRedistProfiles.length === 0) return
-  const protocol = existingProtocol ?? ensureChild(entry, 'protocol')
-  if (editor.ripRedistProfiles.length === 0) {
-    removeChildren(protocol, 'redist-profile')
+function applyRedistContainer(protocol: XmlElement, tag: 'redist-profile' | 'redist-profile-ipv6', profiles: RipRedistProfileDraft[]): void {
+  const existingContainer = childOf(protocol, tag)
+  if (!existingContainer && profiles.length === 0) return
+  if (profiles.length === 0) {
+    removeChildren(protocol, tag)
     return
   }
-  const container = emptyElement('redist-profile')
-  for (const profile of editor.ripRedistProfiles) {
+  const container = emptyElement(tag)
+  for (const profile of profiles) {
     if (!profile.name.trim()) continue
     const item = profile.original ? cloneElement(profile.original) : emptyElement('entry', { name: profile.name.trim() })
     item.attributes.name = profile.name.trim()
@@ -1756,8 +1774,8 @@ function applyRedistProfiles(entry: XmlElement, editor: VrEditorState): void {
     action.children.push(emptyElement(profile.action === 'no-redist' ? 'no-redist' : 'redist'))
     item.children.push(action)
     const filter = childOf(item, 'filter') ? cloneElement(childOf(item, 'filter')!) : emptyElement('filter')
-    for (const tag of ['type', 'interface', 'destination', 'nexthop']) removeChildren(filter, tag)
-    for (const [tag, value] of [
+    for (const childTag of ['type', 'interface', 'destination', 'nexthop']) removeChildren(filter, childTag)
+    for (const [childTag, value] of [
       ['type', profile.types],
       ['interface', profile.interfaces],
       ['destination', profile.destinations],
@@ -1765,7 +1783,7 @@ function applyRedistProfiles(entry: XmlElement, editor: VrEditorState): void {
     ] as const) {
       const values = value.split(/[,\n]/).map((part) => part.trim()).filter(Boolean)
       if (values.length === 0) continue
-      const node = emptyElement(tag)
+      const node = emptyElement(childTag)
       for (const memberValue of values) {
         const member = emptyElement('member')
         member.text = memberValue
@@ -1777,8 +1795,17 @@ function applyRedistProfiles(entry: XmlElement, editor: VrEditorState): void {
     item.children.push(filter)
     container.children.push(item)
   }
-  removeChildren(protocol, 'redist-profile')
+  removeChildren(protocol, tag)
   protocol.children.push(container)
+}
+
+function applyRedistProfiles(entry: XmlElement, editor: VrEditorState): void {
+  const existingProtocol = childOf(entry, 'protocol')
+  const hasExisting = Boolean(existingProtocol && (childOf(existingProtocol, 'redist-profile') || childOf(existingProtocol, 'redist-profile-ipv6')))
+  if (!hasExisting && editor.ripRedistProfiles.length === 0 && editor.ripRedistProfilesIpv6.length === 0) return
+  const protocol = existingProtocol ?? ensureChild(entry, 'protocol')
+  applyRedistContainer(protocol, 'redist-profile', editor.ripRedistProfiles)
+  applyRedistContainer(protocol, 'redist-profile-ipv6', editor.ripRedistProfilesIpv6)
 }
 
 function applyRipState(entry: XmlElement, editor: VrEditorState): void {

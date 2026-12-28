@@ -1,0 +1,19 @@
+/* Virtual Router detail: horizontal inner tabs under the outer vertical tabs. */
+.cwui-vr-subtabs {
+  margin: 0 0 8px;
+  min-height: 29px;
+  height: auto;
+  flex-wrap: wrap;
+}
+
+.cwui-vr-subtabs .cwui-dialog-tab {
+  height: 27px;
+  padding: 0 9px;
+  font-size: 11px;
+  line-height: 25px;
+}
+
+.cwui-vr-subtabs + .cwui-fieldset,
+.cwui-vr-subtabs + div {
+  margin-top: 0;
+}

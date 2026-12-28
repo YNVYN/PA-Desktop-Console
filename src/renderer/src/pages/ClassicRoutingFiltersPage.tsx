@@ -11,10 +11,10 @@ const PAGE_ID = 'network/routing/routing-profiles/filters'
 const SCOPES = [
   { key: 'access-list', en: 'Access List', zh: '访问列表', schema: 'devices.entry.network.routing-profile.filters.access-list' },
   { key: 'prefix-list', en: 'Prefix List', zh: '前缀列表', schema: 'devices.entry.network.routing-profile.filters.prefix-list' },
-  { key: 'as-path-access-list', en: 'As Path Access List', zh: 'AS 路径访问列表', schema: 'devices.entry.network.routing-profile.filters.as-path-access-list' },
-  { key: 'community-list', en: 'Community List', zh: '团体列表', schema: 'devices.entry.network.routing-profile.filters.community-list' },
-  { key: 'route-maps-bgp', en: 'Route Maps BGP', zh: 'BGP 路由映射', schema: 'devices.entry.network.routing-profile.filters.route-maps.bgp.bgp-entry' },
-  { key: 'route-maps-redistribution', en: 'Route Maps Redistribution', zh: '重分发路由映射', schema: 'devices.entry.network.routing-profile.filters.route-maps.redistribution.redist-entry' }
+  { key: 'as-path-access-list', en: 'As Path Access List', zh: 'As 路径访问列表', schema: 'devices.entry.network.routing-profile.filters.as-path-access-list' },
+  { key: 'community-list', en: 'Community List', zh: '社区列表', schema: 'devices.entry.network.routing-profile.filters.community-list' },
+  { key: 'route-maps-bgp', en: 'Route Maps BGP', zh: '路由映射 BGP', schema: 'devices.entry.network.routing-profile.filters.route-maps.bgp.bgp-entry' },
+  { key: 'route-maps-redistribution', en: 'Route Maps Redistribution', zh: '路由映射重分发', schema: 'devices.entry.network.routing-profile.filters.route-maps.redistribution.redist-entry' }
 ]
 
 /**

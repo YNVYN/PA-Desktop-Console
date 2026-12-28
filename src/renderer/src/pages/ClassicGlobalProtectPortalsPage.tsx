@@ -35,6 +35,9 @@ import {
   validatePortalCustomChecks,
   validatePortalSatellite,
   type PortalEditor,
+  type ClientlessAppMappingRow,
+  type ClientlessProxyRow,
+  type ClientlessCryptoState,
   type PortalClientConfigRow,
   type PortalCustomCheckRow,
   type SatelliteConfigRow,
@@ -58,6 +61,7 @@ import {
 } from './classic/CwKit'
 import './classic/cwui.css'
 import './ClassicGlobalProtectAgent.css'
+import './ClassicGlobalProtect.css'
 
 const DEVICE_NAME = 'localhost.localdomain'
 type PortalTab = 'general' | 'authentication' | 'data' | 'agent' | 'clientless' | 'satellite'
@@ -152,6 +156,15 @@ export function ClassicGlobalProtectPortalsPage(): JSX.Element {
   const [activeTab, setActiveTab] = useState<PortalTab>('general')
   const [dataCheckTab, setDataCheckTab] = useState<'mac' | 'windows'>('mac')
   const [clientlessSubTab, setClientlessSubTab] = useState<ClientlessTab>('general')
+  const [clientlessAppSelection, setClientlessAppSelection] = useState<string[]>([])
+  const [clientlessAppEditor, setClientlessAppEditor] = useState<{ key: string; isNew: boolean; draft: ClientlessAppMappingRow } | null>(null)
+  const [clientlessProxySelection, setClientlessProxySelection] = useState<string[]>([])
+  const [clientlessProxyEditor, setClientlessProxyEditor] = useState<{ key: string; isNew: boolean; draft: ClientlessProxyRow } | null>(null)
+  const [clientlessEditorError, setClientlessEditorError] = useState('')
+  const [satelliteSelection, setSatelliteSelection] = useState<string[]>([])
+  const [satelliteRootCaSelection, setSatelliteRootCaSelection] = useState<string[]>([])
+  const [satelliteDialogKey, setSatelliteDialogKey] = useState<string | null>(null)
+  const [satelliteBackup, setSatelliteBackup] = useState<SatelliteConfigRow[] | null>(null)
   const [authSelection, setAuthSelection] = useState<number[]>([])
   const [authEditor, setAuthEditor] = useState<{ index: number | null; row: GpClientAuthRow } | null>(null)
   const [authError, setAuthError] = useState('')
@@ -240,6 +253,15 @@ export function ClassicGlobalProtectPortalsPage(): JSX.Element {
     setEditor({ isNew: true, originalName: '', name: '', ...defaultEditor(), entry: null })
     setDataCheckTab('mac')
     setClientlessSubTab('general')
+    setClientlessAppSelection([])
+    setClientlessAppEditor(null)
+    setClientlessProxySelection([])
+    setClientlessProxyEditor(null)
+    setClientlessEditorError('')
+    setSatelliteSelection([])
+    setSatelliteRootCaSelection([])
+    setSatelliteDialogKey(null)
+    setSatelliteBackup(null)
     setActiveTab('general')
     setAuthSelection([])
     setAuthEditor(null)
@@ -253,6 +275,15 @@ export function ClassicGlobalProtectPortalsPage(): JSX.Element {
   const openEdit = (entry: XmlElement): void => {
     setDataCheckTab('mac')
     setClientlessSubTab('general')
+    setClientlessAppSelection([])
+    setClientlessAppEditor(null)
+    setClientlessProxySelection([])
+    setClientlessProxyEditor(null)
+    setClientlessEditorError('')
+    setSatelliteSelection([])
+    setSatelliteRootCaSelection([])
+    setSatelliteDialogKey(null)
+    setSatelliteBackup(null)
     const name = entry.attributes.name ?? ''
     setEditor({ isNew: false, originalName: name, name, ...readEditor(entry), entry: cloneElement(entry) })
     setActiveTab('general')
@@ -693,6 +724,135 @@ export function ClassicGlobalProtectPortalsPage(): JSX.Element {
     </>
   ) : null
 
+  const clientlessAppDraft = (): ClientlessAppMappingRow => ({
+    key: nextPortalRowKey('clientless-app'),
+    name: '',
+    sourceUsers: '',
+    applications: [],
+    enableAddressBar: true,
+    displayAgentDownloadLink: true
+  })
+  const clientlessProxyDraft = (): ClientlessProxyRow => ({
+    key: nextPortalRowKey('clientless-proxy'),
+    name: '',
+    domains: [],
+    useProxy: false,
+    server: '',
+    port: '',
+    user: '',
+    password: '',
+    passwordPresent: false
+  })
+  const startClientlessApp = (): void => {
+    setClientlessEditorError('')
+    setClientlessAppSelection([])
+    setClientlessAppEditor({ key: nextPortalRowKey('clientless-app'), isNew: true, draft: clientlessAppDraft() })
+  }
+  const editClientlessApp = (row: ClientlessAppMappingRow): void => {
+    setClientlessEditorError('')
+    setClientlessAppSelection([row.key])
+    setClientlessAppEditor({ key: row.key, isNew: false, draft: { ...row, applications: [...row.applications] } })
+  }
+  const updateClientlessAppDraft = (patch: Partial<ClientlessAppMappingRow>): void => {
+    setClientlessAppEditor((current) => current ? { ...current, draft: { ...current.draft, ...patch } } : current)
+    setClientlessEditorError('')
+  }
+  const saveClientlessApp = (): void => {
+    if (!editor || !clientlessAppEditor || !clientlessAppEditor.draft) return
+    const name = clientlessAppEditor.draft.name.trim()
+    if (!name) { setClientlessEditorError(isEnglish ? 'Enter a name.' : '请输入名称。'); return }
+    if (name.length > 31) { setClientlessEditorError(isEnglish ? 'Name can be up to 31 characters.' : '名称最多 31 个字符。'); return }
+    if (editor.clientlessAppMappings.some((row) => row.key !== clientlessAppEditor.key && row.name.trim() === name)) {
+      setClientlessEditorError(isEnglish ? 'A clientless application mapping with this name already exists.' : '已存在同名无客户端应用映射。'); return
+    }
+    const next = { ...clientlessAppEditor.draft, key: clientlessAppEditor.key, name }
+    updateEditor({ clientlessAppMappings: clientlessAppEditor.isNew ? [...editor.clientlessAppMappings, next] : editor.clientlessAppMappings.map((row) => row.key === next.key ? next : row) })
+    setClientlessAppSelection([next.key])
+    setClientlessAppEditor(null)
+  }
+  const deleteSelectedClientlessApps = (): void => {
+    if (!editor || clientlessAppSelection.length === 0) return
+    const removed = new Set(clientlessAppSelection)
+    updateEditor({ clientlessAppMappings: editor.clientlessAppMappings.filter((row) => !removed.has(row.key)) })
+    setClientlessAppSelection([])
+  }
+  const cloneSelectedClientlessApp = (): void => {
+    if (!editor || clientlessAppSelection.length !== 1) return
+    const source = editor.clientlessAppMappings.find((row) => row.key === clientlessAppSelection[0])
+    if (!source) return
+    setClientlessEditorError('')
+    setClientlessAppEditor({
+      key: nextPortalRowKey('clientless-app'),
+      isNew: true,
+      draft: {
+        ...source,
+        key: nextPortalRowKey('clientless-app'),
+        name: uniqueCopyName(source.name, editor.clientlessAppMappings.map((row) => row.name).filter(Boolean), 31)
+      }
+    })
+  }
+  const moveSelectedClientlessApp = (delta: -1 | 1): void => {
+    if (!editor || clientlessAppSelection.length !== 1) return
+    const index = editor.clientlessAppMappings.findIndex((row) => row.key === clientlessAppSelection[0])
+    const target = index + delta
+    if (index < 0 || target < 0 || target >= editor.clientlessAppMappings.length) return
+    const next = [...editor.clientlessAppMappings]
+    const [item] = next.splice(index, 1)
+    next.splice(target, 0, item)
+    updateEditor({ clientlessAppMappings: next })
+  }
+  const startClientlessProxy = (): void => {
+    setClientlessEditorError('')
+    setClientlessProxySelection([])
+    setClientlessProxyEditor({ key: nextPortalRowKey('clientless-proxy'), isNew: true, draft: clientlessProxyDraft() })
+  }
+  const editClientlessProxy = (row: ClientlessProxyRow): void => {
+    setClientlessEditorError('')
+    setClientlessProxySelection([row.key])
+    setClientlessProxyEditor({ key: row.key, isNew: false, draft: { ...row, domains: [...row.domains] } })
+  }
+  const updateClientlessProxyDraft = (patch: Partial<ClientlessProxyRow>): void => {
+    setClientlessProxyEditor((current) => current ? { ...current, draft: { ...current.draft, ...patch } } : current)
+    setClientlessEditorError('')
+  }
+  const saveClientlessProxy = (): void => {
+    if (!editor || !clientlessProxyEditor) return
+    const name = clientlessProxyEditor.draft.name.trim()
+    if (!name) { setClientlessEditorError(isEnglish ? 'Enter a name.' : '请输入名称。'); return }
+    if (name.length > 31) { setClientlessEditorError(isEnglish ? 'Name can be up to 31 characters.' : '名称最多 31 个字符。'); return }
+    if (editor.clientlessProxies.some((row) => row.key !== clientlessProxyEditor.key && row.name.trim() === name)) {
+      setClientlessEditorError(isEnglish ? 'A clientless proxy with this name already exists.' : '已存在同名无客户端代理配置。'); return
+    }
+    const port = clientlessProxyEditor.draft.port.trim()
+    if (clientlessProxyEditor.draft.useProxy && (!/^\d+$/.test(port) || Number(port) < 1 || Number(port) > 65535)) {
+      setClientlessEditorError(isEnglish ? 'Port must be between 1 and 65535.' : '端口必须在 1–65535 之间。'); return
+    }
+    const next = { ...clientlessProxyEditor.draft, key: clientlessProxyEditor.key, name }
+    updateEditor({ clientlessProxies: clientlessProxyEditor.isNew ? [...editor.clientlessProxies, next] : editor.clientlessProxies.map((row) => row.key === next.key ? next : row) })
+    setClientlessProxySelection([next.key])
+    setClientlessProxyEditor(null)
+  }
+  const deleteSelectedClientlessProxies = (): void => {
+    if (!editor || clientlessProxySelection.length === 0) return
+    const removed = new Set(clientlessProxySelection)
+    updateEditor({ clientlessProxies: editor.clientlessProxies.filter((row) => !removed.has(row.key)) })
+    setClientlessProxySelection([])
+  }
+  const moveSelectedClientlessProxy = (delta: -1 | 1): void => {
+    if (!editor || clientlessProxySelection.length !== 1) return
+    const index = editor.clientlessProxies.findIndex((row) => row.key === clientlessProxySelection[0])
+    const target = index + delta
+    if (index < 0 || target < 0 || target >= editor.clientlessProxies.length) return
+    const next = [...editor.clientlessProxies]
+    const [item] = next.splice(index, 1)
+    next.splice(target, 0, item)
+    updateEditor({ clientlessProxies: next })
+  }
+  const updateClientlessCrypto = (patch: Partial<ClientlessCryptoState>): void => {
+    if (!editor) return
+    updateEditor({ clientlessCrypto: { ...editor.clientlessCrypto, ...patch } })
+  }
+
   const clientlessTab = editor ? (
     <>
       <div className="cwui-dialog-tabs" role="tablist">
@@ -755,13 +915,112 @@ export function ClassicGlobalProtectPortalsPage(): JSX.Element {
         </fieldset>
       ) : null}
       {clientlessSubTab === 'applications' ? (
-        <div className="cwui-acl-help">{isEnglish ? 'Clientless application mappings are preserved as-is. Field-level editing for this WebUI section is not yet available in the classic editor.' : '无客户端应用的映射配置会原样保留；当前经典编辑器暂不支持逐字段编辑此 WebUI 分区。'}</div>
+        <div className="cwui-gp-clientless-panel">
+          <CwGrid
+            groups={[{ columns: [
+              { key: 'name', label: isEnglish ? 'CONFIGS' : '配置', width: 220, render: (row: ClientlessAppMappingRow) => <button type="button" className="cwui-link" onClick={(event) => { event.stopPropagation(); editClientlessApp(row) }}>{row.name || (isEnglish ? '(unnamed)' : '（未命名）')}</button> },
+              { key: 'sourceUsers', label: isEnglish ? 'USER / USER GROUP' : '用户 / 用户组', width: 190, render: (row: ClientlessAppMappingRow) => row.sourceUsers || 'any' },
+              { key: 'applications', label: isEnglish ? 'APPLICATIONS' : '应用程序', render: (row: ClientlessAppMappingRow) => row.applications.join(', ') || '—' }
+            ] }]}
+            rows={editor.clientlessAppMappings}
+            rowKey={(row) => row.key}
+            selectedKeys={clientlessAppSelection}
+            onSelectKeys={setClientlessAppSelection}
+            isEnglish={isEnglish}
+          />
+          <div className="cwui-gp-grid-toolbar">
+            <button type="button" className="cwui-btn" onClick={startClientlessApp}><CirclePlus size={12} />{isEnglish ? 'Add' : '添加'}</button>
+            <button type="button" className="cwui-btn" onClick={deleteSelectedClientlessApps} disabled={clientlessAppSelection.length === 0}><CircleMinus size={12} />{isEnglish ? 'Delete' : '删除'}</button>
+            <button type="button" className="cwui-btn" onClick={cloneSelectedClientlessApp} disabled={clientlessAppSelection.length !== 1}><Copy size={12} />{isEnglish ? 'Clone' : '克隆'}</button>
+            <button type="button" className="cwui-btn" onClick={() => moveSelectedClientlessApp(-1)} disabled={clientlessAppSelection.length !== 1}><ArrowUp size={12} />{isEnglish ? 'Move Up' : '上移'}</button>
+            <button type="button" className="cwui-btn" onClick={() => moveSelectedClientlessApp(1)} disabled={clientlessAppSelection.length !== 1}><ArrowDown size={12} />{isEnglish ? 'Move Down' : '下移'}</button>
+          </div>
+        </div>
       ) : null}
       {clientlessSubTab === 'crypto' ? (
-        <div className="cwui-acl-help">{isEnglish ? 'Clientless VPN crypto settings are preserved as-is. Field-level editing for this WebUI section is not yet available in the classic editor.' : '无客户端 VPN 的加密设置会原样保留；当前经典编辑器暂不支持逐字段编辑此 WebUI 分区。'}</div>
+        <div className="cwui-gp-clientless-panel">
+          <fieldset className="cwui-fieldset">
+            <legend>{isEnglish ? 'Protocol Versions' : '协议版本'}</legend>
+            <CwFormRow label={isEnglish ? 'Minimum Version' : '最低版本'}>
+              <select id="cw-gp-portal-clientless-crypto-min" className="cwui-select" value={editor.clientlessCrypto.minVersion} onChange={(event) => updateClientlessCrypto({ minVersion: event.target.value })}>
+                <option value="sslv3">SSLv3.0</option>
+                <option value="tls1-0">TLSv1.0</option>
+                <option value="tls1-1">TLSv1.1</option>
+                <option value="tls1-2">TLSv1.2</option>
+              </select>
+            </CwFormRow>
+            <CwFormRow label={isEnglish ? 'Maximum Version' : '最高版本'}>
+              <select id="cw-gp-portal-clientless-crypto-max" className="cwui-select" value={editor.clientlessCrypto.maxVersion} onChange={(event) => updateClientlessCrypto({ maxVersion: event.target.value })}>
+                <option value="sslv3">SSLv3.0</option>
+                <option value="tls1-0">TLSv1.0</option>
+                <option value="tls1-1">TLSv1.1</option>
+                <option value="tls1-2">TLSv1.2</option>
+                <option value="max">{isEnglish ? 'Max' : '最高'}</option>
+              </select>
+            </CwFormRow>
+          </fieldset>
+          <fieldset className="cwui-fieldset">
+            <legend>{isEnglish ? 'Key Exchange Algorithms' : '密钥交换算法'}</legend>
+            <div className="cwui-gp-check-grid">
+              <label className="cwui-check"><input id="cw-gp-portal-clientless-key-rsa" type="checkbox" checked={editor.clientlessCrypto.keyRsa} onChange={(event) => updateClientlessCrypto({ keyRsa: event.target.checked })} /><span>RSA</span></label>
+              <label className="cwui-check"><input id="cw-gp-portal-clientless-key-dhe" type="checkbox" checked={editor.clientlessCrypto.keyDhe} onChange={(event) => updateClientlessCrypto({ keyDhe: event.target.checked })} /><span>DHE</span></label>
+              <label className="cwui-check"><input id="cw-gp-portal-clientless-key-ecdhe" type="checkbox" checked={editor.clientlessCrypto.keyEcdhe} onChange={(event) => updateClientlessCrypto({ keyEcdhe: event.target.checked })} /><span>ECDHE</span></label>
+            </div>
+          </fieldset>
+          <fieldset className="cwui-fieldset">
+            <legend>{isEnglish ? 'Encryption Algorithms' : '加密算法'}</legend>
+            <div className="cwui-gp-check-grid">
+              <label className="cwui-check"><input id="cw-gp-portal-clientless-enc-3des" type="checkbox" checked={editor.clientlessCrypto.enc3des} onChange={(event) => updateClientlessCrypto({ enc3des: event.target.checked })} /><span>3DES</span></label>
+              <label className="cwui-check"><input id="cw-gp-portal-clientless-enc-rc4" type="checkbox" checked={editor.clientlessCrypto.encRc4} onChange={(event) => updateClientlessCrypto({ encRc4: event.target.checked })} /><span>RC4</span></label>
+              <label className="cwui-check"><input id="cw-gp-portal-clientless-enc-aes128cbc" type="checkbox" checked={editor.clientlessCrypto.encAes128Cbc} onChange={(event) => updateClientlessCrypto({ encAes128Cbc: event.target.checked })} /><span>AES128-CBC</span></label>
+              <label className="cwui-check"><input id="cw-gp-portal-clientless-enc-aes256cbc" type="checkbox" checked={editor.clientlessCrypto.encAes256Cbc} onChange={(event) => updateClientlessCrypto({ encAes256Cbc: event.target.checked })} /><span>AES256-CBC</span></label>
+              <label className="cwui-check"><input id="cw-gp-portal-clientless-enc-aes128gcm" type="checkbox" checked={editor.clientlessCrypto.encAes128Gcm} onChange={(event) => updateClientlessCrypto({ encAes128Gcm: event.target.checked })} /><span>AES128-GCM</span></label>
+              <label className="cwui-check"><input id="cw-gp-portal-clientless-enc-aes256gcm" type="checkbox" checked={editor.clientlessCrypto.encAes256Gcm} onChange={(event) => updateClientlessCrypto({ encAes256Gcm: event.target.checked })} /><span>AES256-GCM</span></label>
+            </div>
+          </fieldset>
+          <fieldset className="cwui-fieldset">
+            <legend>{isEnglish ? 'Authentication Algorithms' : '认证算法'}</legend>
+            <div className="cwui-gp-check-grid">
+              <label className="cwui-check"><input id="cw-gp-portal-clientless-auth-md5" type="checkbox" checked={editor.clientlessCrypto.authMd5} onChange={(event) => updateClientlessCrypto({ authMd5: event.target.checked })} /><span>MD5</span></label>
+              <label className="cwui-check"><input id="cw-gp-portal-clientless-auth-sha1" type="checkbox" checked={editor.clientlessCrypto.authSha1} onChange={(event) => updateClientlessCrypto({ authSha1: event.target.checked })} /><span>SHA1</span></label>
+              <label className="cwui-check"><input id="cw-gp-portal-clientless-auth-sha256" type="checkbox" checked={editor.clientlessCrypto.authSha256} onChange={(event) => updateClientlessCrypto({ authSha256: event.target.checked })} /><span>SHA256</span></label>
+              <label className="cwui-check"><input id="cw-gp-portal-clientless-auth-sha384" type="checkbox" checked={editor.clientlessCrypto.authSha384} onChange={(event) => updateClientlessCrypto({ authSha384: event.target.checked })} /><span>SHA384</span></label>
+            </div>
+          </fieldset>
+          <fieldset className="cwui-fieldset">
+            <legend>{isEnglish ? 'Server Certificate Verification' : '服务器证书验证'}</legend>
+            <div className="cwui-gp-check-stack">
+              <label className="cwui-check"><input id="cw-gp-portal-clientless-verify-expired" type="checkbox" checked={editor.clientlessCrypto.blockExpired} onChange={(event) => updateClientlessCrypto({ blockExpired: event.target.checked })} /><span>{isEnglish ? 'Block sessions with expired certificates' : '阻止使用已过期证书的会话'}</span></label>
+              <label className="cwui-check"><input id="cw-gp-portal-clientless-verify-untrusted" type="checkbox" checked={editor.clientlessCrypto.blockUntrusted} onChange={(event) => updateClientlessCrypto({ blockUntrusted: event.target.checked })} /><span>{isEnglish ? 'Block sessions with untrusted issuers' : '阻止使用不受信任颁发者的会话'}</span></label>
+              <label className="cwui-check"><input id="cw-gp-portal-clientless-verify-unknown" type="checkbox" checked={editor.clientlessCrypto.blockUnknown} onChange={(event) => updateClientlessCrypto({ blockUnknown: event.target.checked })} /><span>{isEnglish ? 'Block sessions with unknown certificate status' : '阻止证书状态未知的会话'}</span></label>
+              <label className="cwui-check"><input id="cw-gp-portal-clientless-verify-timeout" type="checkbox" checked={editor.clientlessCrypto.blockTimeout} onChange={(event) => updateClientlessCrypto({ blockTimeout: event.target.checked })} /><span>{isEnglish ? 'Block sessions on certificate status check timeout' : '证书状态检查超时时阻止会话'}</span></label>
+            </div>
+          </fieldset>
+        </div>
       ) : null}
       {clientlessSubTab === 'proxy' ? (
-        <div className="cwui-acl-help">{isEnglish ? 'Clientless VPN proxy entries are preserved as-is. Field-level editing for this WebUI section is not yet available in the classic editor.' : '无客户端 VPN 的代理条目会原样保留；当前经典编辑器暂不支持逐字段编辑此 WebUI 分区。'}</div>
+        <div className="cwui-gp-clientless-panel">
+          <CwGrid
+            groups={[{ columns: [
+              { key: 'name', label: isEnglish ? 'CONFIGS' : '配置', width: 170, render: (row: ClientlessProxyRow) => <button type="button" className="cwui-link" onClick={(event) => { event.stopPropagation(); editClientlessProxy(row) }}>{row.name || (isEnglish ? '(unnamed)' : '（未命名）')}</button> },
+              { key: 'domains', label: isEnglish ? 'DOMAINS' : '域名', width: 240, render: (row: ClientlessProxyRow) => row.domains.join(', ') || '—' },
+              { key: 'useProxy', label: isEnglish ? 'PROXY ENABLED' : '代理已启用', width: 110, render: (row: ClientlessProxyRow) => row.useProxy ? (isEnglish ? 'Yes' : '是') : (isEnglish ? 'No' : '否') },
+              { key: 'server', label: isEnglish ? 'PROXY SERVER' : '代理服务器', width: 150, render: (row: ClientlessProxyRow) => row.server || '—' },
+              { key: 'port', label: isEnglish ? 'PORT' : '端口', width: 80, render: (row: ClientlessProxyRow) => row.port || '—' }
+            ] }]}
+            rows={editor.clientlessProxies}
+            rowKey={(row) => row.key}
+            selectedKeys={clientlessProxySelection}
+            onSelectKeys={setClientlessProxySelection}
+            isEnglish={isEnglish}
+          />
+          <div className="cwui-gp-grid-toolbar">
+            <button type="button" className="cwui-btn" onClick={startClientlessProxy}><CirclePlus size={12} />{isEnglish ? 'Add' : '添加'}</button>
+            <button type="button" className="cwui-btn" onClick={deleteSelectedClientlessProxies} disabled={clientlessProxySelection.length === 0}><CircleMinus size={12} />{isEnglish ? 'Delete' : '删除'}</button>
+            <button type="button" className="cwui-btn" onClick={() => moveSelectedClientlessProxy(-1)} disabled={clientlessProxySelection.length !== 1}><ArrowUp size={12} />{isEnglish ? 'Move Up' : '上移'}</button>
+            <button type="button" className="cwui-btn" onClick={() => moveSelectedClientlessProxy(1)} disabled={clientlessProxySelection.length !== 1}><ArrowDown size={12} />{isEnglish ? 'Move Down' : '下移'}</button>
+          </div>
+        </div>
       ) : null}
       {clientlessSubTab === 'advanced' ? (
         <fieldset className="cwui-fieldset">
@@ -777,24 +1036,131 @@ export function ClassicGlobalProtectPortalsPage(): JSX.Element {
           </CwFormRow>
         </fieldset>
       ) : null}
+      {clientlessAppEditor ? (
+        <CwDialog
+          title={isEnglish ? 'Applications To User Mapping' : '应用程序到用户映射'}
+          isEnglish={isEnglish}
+          width={600}
+          onCancel={() => { setClientlessAppEditor(null); setClientlessEditorError('') }}
+          onConfirm={saveClientlessApp}
+          confirmDisabled={!clientlessAppEditor.draft.name.trim()}
+        >
+          <div className="cwui-form">
+            <CwFormRow label={isEnglish ? 'Name' : '名称'}>
+              <input id="cw-gp-clientless-app-name" className="cwui-input" value={clientlessAppEditor.draft.name} maxLength={31} spellCheck={false} autoComplete="off" onChange={(event) => updateClientlessAppDraft({ name: event.target.value })} />
+            </CwFormRow>
+            <CwFormRow label="">
+              <label className="cwui-check"><input id="cw-gp-clientless-app-addressbar" type="checkbox" checked={clientlessAppEditor.draft.enableAddressBar} onChange={(event) => updateClientlessAppDraft({ enableAddressBar: event.target.checked })} /><span>{isEnglish ? 'Display application URL address bar' : '显示应用程序 URL 地址栏'}</span></label>
+            </CwFormRow>
+            <CwFormRow label="">
+              <label className="cwui-check"><input id="cw-gp-clientless-app-agentlink" type="checkbox" checked={clientlessAppEditor.draft.displayAgentDownloadLink} onChange={(event) => updateClientlessAppDraft({ displayAgentDownloadLink: event.target.checked })} /><span>{isEnglish ? 'Display GlobalProtect agent download link' : '显示 GlobalProtect 客户端下载链接'}</span></label>
+            </CwFormRow>
+            <CwFormRow label={isEnglish ? 'Source User' : '源用户'}>
+              <CwTagInput value={clientlessAppEditor.draft.sourceUsers.split(/[,\n]/).map((item) => item.trim()).filter(Boolean)} onChange={(items) => updateClientlessAppDraft({ sourceUsers: items.join(', ') })} isEnglish={isEnglish} inputId="cw-gp-clientless-app-users" exclusiveAny placeholder={isEnglish ? 'any, user or group...' : 'any、用户或用户组...'} />
+            </CwFormRow>
+            <CwFormRow label={isEnglish ? 'Applications' : '应用程序'}>
+              <CwTagInput value={clientlessAppEditor.draft.applications} onChange={(applications) => updateClientlessAppDraft({ applications })} isEnglish={isEnglish} inputId="cw-gp-clientless-app-apps" placeholder={isEnglish ? 'Type an application name and press Enter...' : '输入应用程序名称后按 Enter...'} />
+            </CwFormRow>
+            {clientlessEditorError ? <div className="cwui-form-error">{clientlessEditorError}</div> : null}
+          </div>
+        </CwDialog>
+      ) : null}
+      {clientlessProxyEditor ? (
+        <CwDialog
+          title={isEnglish ? 'Clientless VPN Proxy' : '无客户端 VPN 代理'}
+          isEnglish={isEnglish}
+          width={600}
+          onCancel={() => { setClientlessProxyEditor(null); setClientlessEditorError('') }}
+          onConfirm={saveClientlessProxy}
+          confirmDisabled={!clientlessProxyEditor.draft.name.trim()}
+        >
+          <div className="cwui-form">
+            <CwFormRow label={isEnglish ? 'Name' : '名称'}>
+              <input id="cw-gp-clientless-proxy-name" className="cwui-input" value={clientlessProxyEditor.draft.name} maxLength={31} spellCheck={false} autoComplete="off" onChange={(event) => updateClientlessProxyDraft({ name: event.target.value })} />
+            </CwFormRow>
+            <CwFormRow label={isEnglish ? 'Domains' : '域名'}>
+              <CwTagInput value={clientlessProxyEditor.draft.domains} onChange={(domains) => updateClientlessProxyDraft({ domains })} isEnglish={isEnglish} inputId="cw-gp-clientless-proxy-domains" placeholder={isEnglish ? 'Type a domain and press Enter...' : '输入域名后按 Enter...'} />
+            </CwFormRow>
+            <CwFormRow label={isEnglish ? 'Proxy Enabled' : '启用代理'}>
+              <label className="cwui-check"><input id="cw-gp-clientless-proxy-enabled" type="checkbox" checked={clientlessProxyEditor.draft.useProxy} onChange={(event) => updateClientlessProxyDraft({ useProxy: event.target.checked })} /><span>{isEnglish ? 'Proxy Enabled' : '启用代理'}</span></label>
+            </CwFormRow>
+            <CwFormRow label={isEnglish ? 'Proxy Server' : '代理服务器'}>
+              <input id="cw-gp-clientless-proxy-server" className="cwui-input" value={clientlessProxyEditor.draft.server} spellCheck={false} onChange={(event) => updateClientlessProxyDraft({ server: event.target.value })} />
+            </CwFormRow>
+            <CwFormRow label={isEnglish ? 'Port' : '端口'}>
+              <input id="cw-gp-clientless-proxy-port" className="cwui-input" value={clientlessProxyEditor.draft.port} inputMode="numeric" placeholder="8080" onChange={(event) => updateClientlessProxyDraft({ port: event.target.value.replace(/[^\d]/g, '') })} />
+            </CwFormRow>
+            <CwFormRow label={isEnglish ? 'User' : '用户'}>
+              <input id="cw-gp-clientless-proxy-user" className="cwui-input" value={clientlessProxyEditor.draft.user} spellCheck={false} autoComplete="off" onChange={(event) => updateClientlessProxyDraft({ user: event.target.value })} />
+            </CwFormRow>
+            <CwFormRow label={isEnglish ? 'Password' : '密码'}>
+              <input id="cw-gp-clientless-proxy-password" type="password" className="cwui-input" value={clientlessProxyEditor.draft.password} spellCheck={false} autoComplete="new-password" placeholder={clientlessProxyEditor.draft.passwordPresent ? (isEnglish ? 'Leave blank to keep current password' : '留空保持当前密码') : undefined} onChange={(event) => updateClientlessProxyDraft({ password: event.target.value })} />
+            </CwFormRow>
+            {clientlessEditorError ? <div className="cwui-form-error">{clientlessEditorError}</div> : null}
+          </div>
+        </CwDialog>
+      ) : null}
     </>
   ) : null
 
-  const addSatelliteConfig = (): void => {
+  const snapshotSatelliteConfigs = (): SatelliteConfigRow[] => (editor?.satelliteConfigs ?? []).map((row) => ({ ...row, gateways: row.gateways.map((gateway) => ({ ...gateway })) }))
+  const openNewSatelliteConfig = (): void => {
     if (!editor) return
-    updateEditor({ satelliteConfigs: [...editor.satelliteConfigs, { key: `satcfg-${Date.now()}-${Math.random()}`, name: '', refreshInterval: '24', sourceUsers: '', devices: '', gateways: [] }] })
+    const snapshot = snapshotSatelliteConfigs()
+    const key = `satcfg-${Date.now()}-${Math.random()}`
+    const row: SatelliteConfigRow = { key, name: '', refreshInterval: '24', sourceUsers: '', devices: '', gateways: [] }
+    updateEditor({ satelliteConfigs: [...editor.satelliteConfigs, row] })
+    setSatelliteBackup(snapshot)
+    setSatelliteDialogKey(key)
+    setSatelliteSelection([key])
   }
-
+  const openEditSatelliteConfig = (key: string): void => {
+    if (!editor || !editor.satelliteConfigs.some((row) => row.key === key)) return
+    setSatelliteBackup(snapshotSatelliteConfigs())
+    setSatelliteDialogKey(key)
+    setSatelliteSelection([key])
+  }
+  const closeSatelliteDialog = (save: boolean): void => {
+    if (!save && editor && satelliteBackup) updateEditor({ satelliteConfigs: satelliteBackup })
+    setSatelliteBackup(null)
+    setSatelliteDialogKey(null)
+  }
+  const removeSelectedSatelliteConfigs = (): void => {
+    if (!editor || satelliteSelection.length === 0) return
+    const removed = new Set(satelliteSelection)
+    updateEditor({ satelliteConfigs: editor.satelliteConfigs.filter((row) => !removed.has(row.key)) })
+    setSatelliteSelection([])
+  }
+  const moveSelectedSatelliteConfig = (delta: -1 | 1): void => {
+    if (!editor || satelliteSelection.length !== 1) return
+    const index = editor.satelliteConfigs.findIndex((row) => row.key === satelliteSelection[0])
+    const target = index + delta
+    if (index < 0 || target < 0 || target >= editor.satelliteConfigs.length) return
+    const next = [...editor.satelliteConfigs]
+    const [item] = next.splice(index, 1)
+    next.splice(target, 0, item)
+    updateEditor({ satelliteConfigs: next })
+  }
+  const addSatelliteRootCa = (): void => {
+    if (!editor) return
+    const next = [...editor.satelliteRootCas, '']
+    updateEditor({ satelliteRootCas: next })
+    setSatelliteRootCaSelection([String(next.length - 1)])
+  }
+  const updateSatelliteRootCa = (index: number, value: string): void => {
+    if (!editor) return
+    updateEditor({ satelliteRootCas: editor.satelliteRootCas.map((item, itemIndex) => itemIndex === index ? value : item) })
+  }
+  const removeSelectedSatelliteRootCas = (): void => {
+    if (!editor || satelliteRootCaSelection.length === 0) return
+    const removed = new Set(satelliteRootCaSelection.map(Number).filter((index) => Number.isInteger(index) && index >= 0))
+    updateEditor({ satelliteRootCas: editor.satelliteRootCas.filter((_, index) => !removed.has(index)) })
+    setSatelliteRootCaSelection([])
+  }
   const updateSatelliteConfig = (key: string, patch: Partial<SatelliteConfigRow>): void => {
     if (!editor) return
     updateEditor({ satelliteConfigs: editor.satelliteConfigs.map((row) => (row.key === key ? { ...row, ...patch } : row)) })
   }
-
-  const removeSatelliteConfig = (key: string): void => {
-    if (!editor) return
-    updateEditor({ satelliteConfigs: editor.satelliteConfigs.filter((row) => row.key !== key) })
-  }
-
   const addSatelliteGateway = (configKey: string): void => {
     if (!editor) return
     updateEditor({
@@ -822,20 +1188,40 @@ export function ClassicGlobalProtectPortalsPage(): JSX.Element {
     })
   }
 
+  const satelliteDialogConfig = editor && satelliteDialogKey ? editor.satelliteConfigs.find((row) => row.key === satelliteDialogKey) ?? null : null
+
   const satelliteTab = editor ? (
     <>
       <fieldset className="cwui-fieldset">
         <legend>{isEnglish ? 'Satellite' : '卫星'}</legend>
         <div className="cwui-acl-help">{isEnglish ? 'Optional. Configure trusted root CAs and client certificate issuance; satellite device configurations are preserved.' : '可选。配置受信任根 CA 与客户端证书签发；卫星设备配置会原样保留。'}</div>
         <CwFormRow label={isEnglish ? 'Trusted Root CAs' : '受信任根 CA'}>
-          <CwTagInput
-            value={editor.satelliteRootCas}
-            onChange={(satelliteRootCas) => updateEditor({ satelliteRootCas })}
-            suggestions={certificates}
-            placeholder={isEnglish ? 'Select root CA certificates...' : '选择根 CA 证书...'}
-            isEnglish={isEnglish}
-            inputId="cw-gp-portal-satellite-rootca"
-          />
+          <div className="cwui-gp-sat-panel">
+            <CwGrid
+              groups={[{ columns: [
+                { key: 'name', label: isEnglish ? 'TRUSTED ROOT CA' : '受信任根 CA', render: (row: { key: string; name: string }) => {
+                  const index = Number(row.key)
+                  return (
+                    <select id={`cw-gp-portal-satellite-rootca-${index}`} className="cwui-select" value={row.name} onChange={(event) => updateSatelliteRootCa(index, event.target.value)}>
+                      <option value="">{isEnglish ? 'Select a certificate...' : '请选择证书...'}</option>
+                      {row.name && !certificates.includes(row.name) ? <option value={row.name}>{row.name}</option> : null}
+                      {certificates.map((name) => <option key={name} value={name}>{name}</option>)}
+                    </select>
+                  )
+                } }
+              ] }]}
+              rows={editor.satelliteRootCas.map((name, index) => ({ key: String(index), name }))}
+              rowKey={(row) => row.key}
+              selectedKeys={satelliteRootCaSelection}
+              onSelectKeys={setSatelliteRootCaSelection}
+              isEnglish={isEnglish}
+              wrapHeaders
+            />
+            <div className="cwui-gp-grid-toolbar">
+              <button type="button" className="cwui-btn" onClick={addSatelliteRootCa}><CirclePlus size={12} />{isEnglish ? 'Add' : '添加'}</button>
+              <button type="button" className="cwui-btn" onClick={removeSelectedSatelliteRootCas} disabled={satelliteRootCaSelection.length === 0}><CircleMinus size={12} />{isEnglish ? 'Delete' : '删除'}</button>
+            </div>
+          </div>
         </CwFormRow>
         <CwFormRow label={isEnglish ? 'Client Certificate' : '客户端证书'}>
           <select id="cw-gp-portal-satellite-mode" className="cwui-select" value={editor.satelliteClientCertMode} onChange={(event) => updateEditor({ satelliteClientCertMode: event.target.value === 'scep' ? 'scep' : 'local' })}>
@@ -873,53 +1259,76 @@ export function ClassicGlobalProtectPortalsPage(): JSX.Element {
           </>
         )}
       </fieldset>
-      <div className="cwui-section-title">
-        {isEnglish ? 'Satellite Configurations' : '卫星配置'}
-        <button type="button" className="cwui-btn" onClick={addSatelliteConfig}>{isEnglish ? 'Add Satellite Configuration' : '添加卫星配置'}</button>
-      </div>
-      {editor.satelliteConfigs.length === 0 ? (
-        <div className="cwui-acl-help">{isEnglish ? 'No satellite configurations. Add one to assign gateways to satellite devices.' : '尚未配置卫星配置；添加后可向卫星设备分配网关。'}</div>
-      ) : editor.satelliteConfigs.map((config, configIndex) => (
-        <div className="cwui-sat-config" key={config.key}>
-          <div className="cwui-sat-config-head">
-            <strong>{isEnglish ? `Configuration ${configIndex + 1}` : `配置 ${configIndex + 1}`}</strong>
-            <button type="button" className="cwui-btn" onClick={() => removeSatelliteConfig(config.key)}>{isEnglish ? 'Remove' : '移除'}</button>
-          </div>
-          <CwFormRow label={isEnglish ? 'Name' : '名称'}>
-            <input id={`cw-gp-portal-satellite-config-name-${configIndex}`} className="cwui-input" value={config.name} spellCheck={false} onChange={(event) => updateSatelliteConfig(config.key, { name: event.target.value })} />
-          </CwFormRow>
-          <CwFormRow label={isEnglish ? 'Refresh Interval (Hours)' : '刷新间隔（小时）'}>
-            <input id={`cw-gp-portal-satellite-config-refresh-${configIndex}`} className="cwui-input" value={config.refreshInterval} spellCheck={false} placeholder="24" onChange={(event) => updateSatelliteConfig(config.key, { refreshInterval: event.target.value })} />
-          </CwFormRow>
-          <CwFormRow label={isEnglish ? 'Source Users' : '源用户'}>
-            <CwTagInput value={config.sourceUsers.split(/[,\n]/).map((item) => item.trim()).filter(Boolean)} onChange={(sourceUsers) => updateSatelliteConfig(config.key, { sourceUsers: sourceUsers.join(', ') })} placeholder="any, user1, ..." isEnglish={isEnglish} inputId={`cw-gp-portal-satellite-config-source-${configIndex}`} exclusiveAny />
-          </CwFormRow>
-          <CwFormRow label={isEnglish ? 'Device Serial Numbers' : '设备序列号'}>
-            <CwTagInput value={config.devices.split(/[,\n]/).map((item) => item.trim()).filter(Boolean)} onChange={(devices) => updateSatelliteConfig(config.key, { devices: devices.join(', ') })} placeholder={isEnglish ? 'Uppercase hex serial numbers' : '大写十六进制序列号'} isEnglish={isEnglish} inputId={`cw-gp-portal-satellite-config-devices-${configIndex}`} />
-          </CwFormRow>
-          <CwFormRow label={isEnglish ? 'Gateways' : '网关'}>
-            <div className="cwui-sat-config-gateways">
-              {config.gateways.length === 0 ? (
-                <div className="cwui-acl-help">{isEnglish ? 'No gateways for this satellite configuration.' : '此卫星配置尚未添加网关。'}</div>
-              ) : config.gateways.map((gateway, gatewayIndex) => (
-                <div className="cwui-check-row" key={gateway.key}>
-                  <input id={`cw-gp-portal-satellite-gw-name-${configIndex}-${gatewayIndex}`} className="cwui-input" placeholder={isEnglish ? 'Name' : '名称'} value={gateway.name} spellCheck={false} onChange={(event) => updateSatelliteGateway(config.key, gateway.key, { name: event.target.value })} />
-                  <select id={`cw-gp-portal-satellite-gw-type-${configIndex}-${gatewayIndex}`} className="cwui-select" value={gateway.type} onChange={(event) => updateSatelliteGateway(config.key, gateway.key, { type: event.target.value as SatelliteGatewayRow['type'] })}>
-                    <option value="fqdn">FQDN</option>
-                    <option value="ipv4">IPv4</option>
-                    <option value="ipv6">IPv6</option>
-                  </select>
-                  <input id={`cw-gp-portal-satellite-gw-address-${configIndex}-${gatewayIndex}`} className="cwui-input" placeholder={isEnglish ? 'Address' : '地址'} value={gateway.address} spellCheck={false} onChange={(event) => updateSatelliteGateway(config.key, gateway.key, { address: event.target.value })} />
-                  <input id={`cw-gp-portal-satellite-gw-priority-${configIndex}-${gatewayIndex}`} className="cwui-input" placeholder={isEnglish ? 'Priority' : '优先级'} value={gateway.priority} spellCheck={false} onChange={(event) => updateSatelliteGateway(config.key, gateway.key, { priority: event.target.value })} />
-                  <label className="cwui-check"><input id={`cw-gp-portal-satellite-gw-ipv6-${configIndex}-${gatewayIndex}`} type="checkbox" checked={gateway.ipv6Preferred} onChange={(event) => updateSatelliteGateway(config.key, gateway.key, { ipv6Preferred: event.target.checked })} /><span>{isEnglish ? 'IPv6 Preferred' : 'IPv6 优先'}</span></label>
-                  <button type="button" className="cwui-btn" onClick={() => removeSatelliteGateway(config.key, gateway.key)}>{isEnglish ? 'Remove' : '移除'}</button>
-                </div>
-              ))}
-              <div><button type="button" className="cwui-btn" onClick={() => addSatelliteGateway(config.key)}>{isEnglish ? 'Add Satellite Gateway' : '添加卫星网关'}</button></div>
-            </div>
-          </CwFormRow>
+      <div className="cwui-section-title">{isEnglish ? 'Satellite Configurations' : '卫星配置'}</div>
+      <div className="cwui-gp-sat-panel">
+        <CwGrid
+          groups={[{ columns: [
+            { key: 'name', label: isEnglish ? 'NAME' : '名称', width: 180, render: (row: SatelliteConfigRow) => <button type="button" className="cwui-link" onClick={(event) => { event.stopPropagation(); openEditSatelliteConfig(row.key) }}>{row.name || (isEnglish ? '(unnamed)' : '（未命名）')}</button> },
+            { key: 'refresh', label: isEnglish ? 'CONFIGURATION REFRESH INTERVAL (HOURS)' : '配置刷新间隔（小时）', width: 170, render: (row: SatelliteConfigRow) => row.refreshInterval || '24' },
+            { key: 'hostname', label: isEnglish ? 'SATELLITE HOSTNAME' : '卫星主机名', width: 150, render: () => '—' },
+            { key: 'serial', label: isEnglish ? 'SERIAL NUMBER' : '序列号', width: 170, render: (row: SatelliteConfigRow) => row.devices || '—' },
+            { key: 'gateways', label: isEnglish ? 'EXTERNAL GATEWAYS' : '外部网关', width: 180, render: (row: SatelliteConfigRow) => row.gateways.map((gateway) => gateway.name).filter(Boolean).join(', ') || '—' },
+            { key: 'priority', label: isEnglish ? 'ROUTING PRIORITY' : '路由优先级', width: 130, render: (row: SatelliteConfigRow) => row.gateways.map((gateway) => gateway.priority).filter(Boolean).join(', ') || '—' }
+          ] }]}
+          rows={editor.satelliteConfigs}
+          rowKey={(row) => row.key}
+          selectedKeys={satelliteSelection}
+          onSelectKeys={setSatelliteSelection}
+          isEnglish={isEnglish}
+          wrapHeaders
+        />
+        <div className="cwui-gp-grid-toolbar">
+          <button type="button" className="cwui-btn" onClick={openNewSatelliteConfig}><CirclePlus size={12} />{isEnglish ? 'Add' : '添加'}</button>
+          <button type="button" className="cwui-btn" onClick={removeSelectedSatelliteConfigs} disabled={satelliteSelection.length === 0}><CircleMinus size={12} />{isEnglish ? 'Delete' : '删除'}</button>
+          <button type="button" className="cwui-btn" onClick={() => moveSelectedSatelliteConfig(-1)} disabled={satelliteSelection.length !== 1}><ArrowUp size={12} />{isEnglish ? 'Move Up' : '上移'}</button>
+          <button type="button" className="cwui-btn" onClick={() => moveSelectedSatelliteConfig(1)} disabled={satelliteSelection.length !== 1}><ArrowDown size={12} />{isEnglish ? 'Move Down' : '下移'}</button>
         </div>
-      ))}
+      </div>
+      {satelliteDialogConfig ? (
+        <CwDialog
+          title={isEnglish ? 'GlobalProtect Satellite' : 'GlobalProtect 卫星'}
+          isEnglish={isEnglish}
+          onCancel={() => closeSatelliteDialog(false)}
+          onConfirm={() => closeSatelliteDialog(true)}
+          confirmDisabled={!satelliteDialogConfig.name.trim()}
+        >
+          <div className="cwui-form">
+            <CwFormRow label={isEnglish ? 'Name' : '名称'}>
+              <input id="cw-gp-portal-satellite-config-name" className="cwui-input" value={satelliteDialogConfig.name} spellCheck={false} onChange={(event) => updateSatelliteConfig(satelliteDialogConfig.key, { name: event.target.value })} />
+            </CwFormRow>
+            <CwFormRow label={isEnglish ? 'Configuration Refresh Interval (Hours)' : '配置刷新间隔（小时）'}>
+              <input id="cw-gp-portal-satellite-config-refresh" className="cwui-input" value={satelliteDialogConfig.refreshInterval} spellCheck={false} placeholder="24" onChange={(event) => updateSatelliteConfig(satelliteDialogConfig.key, { refreshInterval: event.target.value })} />
+            </CwFormRow>
+            <CwFormRow label={isEnglish ? 'Enrollment User/User Group' : '注册用户/用户组'}>
+              <CwTagInput value={satelliteDialogConfig.sourceUsers.split(/[,\n]/).map((item) => item.trim()).filter(Boolean)} onChange={(sourceUsers) => updateSatelliteConfig(satelliteDialogConfig.key, { sourceUsers: sourceUsers.join(', ') })} placeholder="any, user1, ..." isEnglish={isEnglish} inputId="cw-gp-portal-satellite-config-source" exclusiveAny />
+            </CwFormRow>
+            <CwFormRow label={isEnglish ? 'Serial Number' : '序列号'}>
+              <CwTagInput value={satelliteDialogConfig.devices.split(/[,\n]/).map((item) => item.trim()).filter(Boolean)} onChange={(devices) => updateSatelliteConfig(satelliteDialogConfig.key, { devices: devices.join(', ') })} placeholder={isEnglish ? 'Uppercase hex serial numbers' : '大写十六进制序列号'} isEnglish={isEnglish} inputId="cw-gp-portal-satellite-config-devices" />
+            </CwFormRow>
+            <CwFormRow label={isEnglish ? 'Gateways' : '网关'}>
+              <div className="cwui-sat-config-gateways">
+                {satelliteDialogConfig.gateways.length === 0 ? (
+                  <div className="cwui-acl-help">{isEnglish ? 'No gateways for this satellite configuration.' : '此卫星配置尚未添加网关。'}</div>
+                ) : satelliteDialogConfig.gateways.map((gateway, gatewayIndex) => (
+                  <div className="cwui-check-row" key={gateway.key}>
+                    <input id={`cw-gp-portal-satellite-gw-name-${gatewayIndex}`} className="cwui-input" placeholder={isEnglish ? 'Name' : '名称'} value={gateway.name} spellCheck={false} onChange={(event) => updateSatelliteGateway(satelliteDialogConfig.key, gateway.key, { name: event.target.value })} />
+                    <select id={`cw-gp-portal-satellite-gw-type-${gatewayIndex}`} className="cwui-select" value={gateway.type} onChange={(event) => updateSatelliteGateway(satelliteDialogConfig.key, gateway.key, { type: event.target.value as SatelliteGatewayRow['type'] })}>
+                      <option value="fqdn">FQDN</option>
+                      <option value="ipv4">IPv4</option>
+                      <option value="ipv6">IPv6</option>
+                    </select>
+                    <input id={`cw-gp-portal-satellite-gw-address-${gatewayIndex}`} className="cwui-input" placeholder={isEnglish ? 'Address' : '地址'} value={gateway.address} spellCheck={false} onChange={(event) => updateSatelliteGateway(satelliteDialogConfig.key, gateway.key, { address: event.target.value })} />
+                    <input id={`cw-gp-portal-satellite-gw-priority-${gatewayIndex}`} className="cwui-input" placeholder={isEnglish ? 'Priority' : '优先级'} value={gateway.priority} spellCheck={false} onChange={(event) => updateSatelliteGateway(satelliteDialogConfig.key, gateway.key, { priority: event.target.value })} />
+                    <label className="cwui-check"><input id={`cw-gp-portal-satellite-gw-ipv6-${gatewayIndex}`} type="checkbox" checked={gateway.ipv6Preferred} onChange={(event) => updateSatelliteGateway(satelliteDialogConfig.key, gateway.key, { ipv6Preferred: event.target.checked })} /><span>{isEnglish ? 'IPv6 Preferred' : 'IPv6 优先'}</span></label>
+                    <button type="button" className="cwui-btn" onClick={() => removeSatelliteGateway(satelliteDialogConfig.key, gateway.key)}>{isEnglish ? 'Remove' : '移除'}</button>
+                  </div>
+                ))}
+                <div><button type="button" className="cwui-btn" onClick={() => addSatelliteGateway(satelliteDialogConfig.key)}>{isEnglish ? 'Add Satellite Gateway' : '添加卫星网关'}</button></div>
+              </div>
+            </CwFormRow>
+          </div>
+        </CwDialog>
+      ) : null}
     </>
   ) : null
 

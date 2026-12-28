@@ -31,7 +31,7 @@ export function buildMainReleaseNotes(input: ReleaseNotesInput): string {
     '- 自动更新：NSIS 安装版使用 electron-updater，支持应用内检查、下载、校验、安装并重启。',
     '- 免安装版：解压后运行 PA Desktop Console.exe；不参与应用内自动更新。',
     '- 发布包未做代码签名，Windows SmartScreen 可能提示未知发布者。',
-    '- 经典模式当前提供 71 个专属页面；其余 49 个 config 页面使用 schema 通用表单。',
+    '- 经典模式当前已为全部 120 个 WebUI 映射页面提供专属页面或专属路由（含 3 个既有路由拦截），不再回退到通用 Schema 表单。',
     '- 经典模式重点页面的详情弹窗、页签、字段顺序与操作栏已按真实 WebUI 逐项对齐（Setup、接口、虚拟路由器、GP 门户/网关 Agent、证书、安全/策略/对象等）。',
     '- PAN-OS 版本兼容：登录后按设备系统版本隐藏已完成配置项中不支持的选项，当前支持 10.1、11.1、12.1、12.2；已接入 IPSec 传输模式、按规则持久 DIPP 与传输模式 Proxy ID 门控。',
     '- 原生界面与经典风格界面都通过 PAN-OS XML API 管理设备；原版 Web UI 入口位于「工具 → 原版 Web UI」，仍可在应用内打开并单独登录。',

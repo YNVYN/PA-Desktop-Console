@@ -54,6 +54,7 @@ import {
 } from './classic/CwKit'
 import './classic/cwui.css'
 import './classic-network-detail.css'
+import './ClassicVirtualRoutersDetail.css'
 
 const DEVICE_NAME = 'localhost.localdomain'
 const VR_BASE = `/config/devices/entry[@name='${DEVICE_NAME}']/network/virtual-router`
@@ -71,6 +72,57 @@ const VR_DETAIL_TABS: Array<{ key: VrDetailTab; en: string; zh: string }> = [
 ]
 
 type VrDetailTab = 'router' | 'static' | 'redist' | 'rip' | 'ospf' | 'ospfv3' | 'bgp' | 'multicast'
+
+type VrSubTabDef = { key: string; en: string; zh: string }
+const VR_SUBTABS: Record<VrDetailTab, VrSubTabDef[]> = {
+  router: [
+    { key: 'general', en: 'General', zh: '常规' },
+    { key: 'ecmp', en: 'ECMP', zh: 'ECMP' }
+  ],
+  static: [
+    { key: 'ipv4', en: 'IPv4', zh: 'IPv4' },
+    { key: 'ipv6', en: 'IPv6', zh: 'IPv6' }
+  ],
+  redist: [
+    { key: 'ipv4', en: 'IPv4', zh: 'IPv4' },
+    { key: 'ipv6', en: 'IPv6', zh: 'IPv6' }
+  ],
+  rip: [
+    { key: 'interfaces', en: 'Interfaces', zh: '接口' },
+    { key: 'timers', en: 'Timers', zh: '计时器' },
+    { key: 'auth', en: 'Auth Profiles', zh: '认证配置文件' },
+    { key: 'export', en: 'Export Rules', zh: '导出规则' }
+  ],
+  ospf: [
+    { key: 'areas', en: 'Areas', zh: '区域' },
+    { key: 'auth', en: 'Auth Profiles', zh: '认证配置文件' },
+    { key: 'export', en: 'Export Rules', zh: '导出规则' },
+    { key: 'advanced', en: 'Advanced', zh: '高级' }
+  ],
+  ospfv3: [
+    { key: 'areas', en: 'Areas', zh: '区域' },
+    { key: 'auth', en: 'Auth Profiles', zh: '认证配置文件' },
+    { key: 'export', en: 'Export Rules', zh: '导出规则' },
+    { key: 'advanced', en: 'Advanced', zh: '高级' }
+  ],
+  bgp: [
+    { key: 'general', en: 'General', zh: '常规' },
+    { key: 'advanced', en: 'Advanced', zh: '高级' },
+    { key: 'peer-group', en: 'Peer Group', zh: '对等体组' },
+    { key: 'import', en: 'Import', zh: '导入' },
+    { key: 'export', en: 'Export', zh: '导出' },
+    { key: 'conditional', en: 'Conditional Adv', zh: '条件通告' },
+    { key: 'aggregate', en: 'Aggregate', zh: '聚合' },
+    { key: 'redist-rules', en: 'Redist Rules', zh: '重分发规则' }
+  ],
+  multicast: [
+    { key: 'rp', en: 'Rendezvous Point', zh: '汇聚点' },
+    { key: 'interfaces', en: 'Interfaces', zh: '接口' },
+    { key: 'spt', en: 'SPT Threshold', zh: 'SPT 阈值' },
+    { key: 'ssm', en: 'Source Specific Address Space', zh: '源特定地址空间' },
+    { key: 'advanced', en: 'Advanced', zh: '高级' }
+  ]
+}
 
 interface VrRow {
   key: string
@@ -95,10 +147,26 @@ export function ClassicVirtualRoutersPage(): JSX.Element {
   const [saving, setSaving] = useState(false)
   const [formError, setFormError] = useState('')
   const [detailTab, setDetailTab] = useState<VrDetailTab>('router')
+  const [detailSubTab, setDetailSubTab] = useState('general')
 
   const nextKey = useCallback((): string => `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`, [])
   const selectedMcastGroup = editor ? editor.multicastInterfaceGroups.find((group) => group.key === mcastGroupKey) ?? editor.multicastInterfaceGroups[0] ?? null : null
   const reload = useCallback((): void => setReloadKey((value) => value + 1), [])
+  const selectDetailTab = (tab: VrDetailTab): void => {
+    setDetailTab(tab)
+    setDetailSubTab(VR_SUBTABS[tab][0]?.key ?? '')
+    setPmRouteKey('')
+  }
+  const selectSubTab = (key: string): void => {
+    setDetailSubTab(key)
+    if (detailTab === 'static') setPmRouteKey('')
+  }
+  const activeSubtabs = VR_SUBTABS[detailTab]
+  const staticFamily: StaticRouteDraft['family'] = detailSubTab === 'ipv6' ? 'ipv6' : 'ipv4'
+  const redistFamily: 'ipv4' | 'ipv6' = detailSubTab === 'ipv6' ? 'ipv6' : 'ipv4'
+  const activeRedistProfiles = editor ? (redistFamily === 'ipv6' ? editor.ripRedistProfilesIpv6 : editor.ripRedistProfiles) : []
+  const allRedistProfiles = editor ? [...editor.ripRedistProfiles, ...editor.ripRedistProfilesIpv6] : []
+  const activeStaticRoutes = editor ? editor.routes.filter((route) => route.family === staticFamily) : []
 
   useEffect(() => {
     let cancelled = false
@@ -222,6 +290,7 @@ export function ClassicVirtualRoutersPage(): JSX.Element {
     setEditor({ isNew: true, originalName: '', name: '', ...defaultVrEditorState(), entry: null })
     setPmRouteKey('')
     setDetailTab('router')
+    setDetailSubTab('general')
     setFormError('')
   }
 
@@ -236,6 +305,7 @@ export function ClassicVirtualRoutersPage(): JSX.Element {
     })
     setPmRouteKey('')
     setDetailTab('router')
+    setDetailSubTab('general')
     setFormError('')
   }
 
@@ -250,9 +320,9 @@ export function ClassicVirtualRoutersPage(): JSX.Element {
     setFormError('')
   }
 
-  const addRoute = (): void => {
+  const addRoute = (family: StaticRouteDraft['family'] = 'ipv4'): void => {
     if (!editor) return
-    const route: StaticRouteDraft = { key: `route-${nextKey()}`, family: 'ipv4', name: '', destination: '', nextHop: 'ip', nextHopIp: '', iface: '', metric: '', adminDist: '', routeTable: 'unicast', pathMonitorEnabled: false, pathMonitorFailureCondition: 'any', pathMonitorHoldTime: '2', monitorDestinations: [] }
+    const route: StaticRouteDraft = { key: `route-${nextKey()}`, family, name: '', destination: '', nextHop: 'ip', nextHopIp: '', iface: '', metric: '', adminDist: '', routeTable: 'unicast', pathMonitorEnabled: false, pathMonitorFailureCondition: 'any', pathMonitorHoldTime: '2', monitorDestinations: [] }
     updateEditor({ routes: [...editor.routes, route] })
   }
 
@@ -341,20 +411,27 @@ export function ClassicVirtualRoutersPage(): JSX.Element {
     updateEditor({ ripExportRules: editor.ripExportRules.filter((row) => row.key !== key) })
   }
 
-  const addRipRedistProfile = (): void => {
+  const addRipRedistProfile = (family: 'ipv4' | 'ipv6' = 'ipv4'): void => {
     if (!editor) return
-    const row: RipRedistProfileDraft = { key: `rip-redist-${nextKey()}`, name: '', priority: '10', action: 'redist', types: '', interfaces: '', destinations: '', nexthops: '' }
-    updateEditor({ ripRedistProfiles: [...editor.ripRedistProfiles, row] })
+    const row: RipRedistProfileDraft = { key: `${family === 'ipv6' ? 'rip-redist6' : 'rip-redist'}-${nextKey()}`, name: '', priority: '10', action: 'redist', types: '', interfaces: '', destinations: '', nexthops: '' }
+    if (family === 'ipv6') updateEditor({ ripRedistProfilesIpv6: [...editor.ripRedistProfilesIpv6, row] })
+    else updateEditor({ ripRedistProfiles: [...editor.ripRedistProfiles, row] })
   }
 
   const updateRipRedistProfile = (key: string, patch: Partial<RipRedistProfileDraft>): void => {
     if (!editor) return
-    updateEditor({ ripRedistProfiles: editor.ripRedistProfiles.map((row) => (row.key === key ? { ...row, ...patch } : row)) })
+    updateEditor({
+      ripRedistProfiles: editor.ripRedistProfiles.map((row) => (row.key === key ? { ...row, ...patch } : row)),
+      ripRedistProfilesIpv6: editor.ripRedistProfilesIpv6.map((row) => (row.key === key ? { ...row, ...patch } : row))
+    })
   }
 
   const removeRipRedistProfile = (key: string): void => {
     if (!editor) return
-    updateEditor({ ripRedistProfiles: editor.ripRedistProfiles.filter((row) => row.key !== key) })
+    updateEditor({
+      ripRedistProfiles: editor.ripRedistProfiles.filter((row) => row.key !== key),
+      ripRedistProfilesIpv6: editor.ripRedistProfilesIpv6.filter((row) => row.key !== key)
+    })
   }
 
   const addOspfArea = (): void => {
@@ -714,12 +791,19 @@ export function ClassicVirtualRoutersPage(): JSX.Element {
           <div className="cwui-vtabs cwui-vr-detail-tabs">
             <div className="cwui-vtab-list" role="tablist" aria-label={isEnglish ? 'Virtual Router settings' : '虚拟路由器设置'}>
               {VR_DETAIL_TABS.map((tab) => (
-                <button key={tab.key} type="button" role="tab" aria-selected={detailTab === tab.key} className={`cwui-vtab ${detailTab === tab.key ? 'is-active' : ''}`} onClick={() => setDetailTab(tab.key)}>{isEnglish ? tab.en : tab.zh}</button>
+                <button key={tab.key} type="button" role="tab" aria-selected={detailTab === tab.key} className={`cwui-vtab ${detailTab === tab.key ? 'is-active' : ''}`} onClick={() => selectDetailTab(tab.key)}>{isEnglish ? tab.en : tab.zh}</button>
               ))}
             </div>
             <div className="cwui-vtab-content">
+              <div className="cwui-dialog-tabs cwui-vr-subtabs" role="tablist" aria-label={isEnglish ? 'Virtual Router detail tabs' : '虚拟路由器详细页签'}>
+                {activeSubtabs.map((tab) => (
+                  <button key={tab.key} type="button" role="tab" aria-selected={detailSubTab === tab.key} className={`cwui-dialog-tab ${detailSubTab === tab.key ? 'is-active' : ''}`} onClick={() => selectSubTab(tab.key)}>{isEnglish ? tab.en : tab.zh}</button>
+                ))}
+              </div>
               {detailTab === 'router' ? (
                 <>
+                {detailSubTab === 'general' ? (
+                  <>
         <CwFormRow label={isEnglish ? 'Name' : '名称'}>
           <input id="cw-vr-name" className="cwui-input" value={editor.name} disabled={!editor.isNew} maxLength={63} spellCheck={false} autoComplete="off" onChange={(event) => updateEditor({ name: event.target.value })} />
         </CwFormRow>
@@ -734,6 +818,10 @@ export function ClassicVirtualRoutersPage(): JSX.Element {
             ))}
           </div>
         </fieldset>
+                  </>
+                ) : null}
+                {detailSubTab === 'ecmp' ? (
+                  <>
         <fieldset className="cwui-fieldset">
           <legend>ECMP</legend>
           <CwFormRow label={isEnglish ? 'Enable' : '启用'}>
@@ -786,6 +874,10 @@ export function ClassicVirtualRoutersPage(): JSX.Element {
             </CwFormRow>
           ) : null}
         </fieldset>
+                  </>
+                ) : null}
+                {detailSubTab === 'general' ? (
+                  <>
         <fieldset className="cwui-fieldset">
           <legend>{isEnglish ? 'Administrative Distances' : '管理距离'}</legend>
           <div className="cwui-check-grid">
@@ -796,22 +888,23 @@ export function ClassicVirtualRoutersPage(): JSX.Element {
             ))}
           </div>
         </fieldset>
+                  </>
+                ) : null}
                 </>
               ) : null}
               {detailTab === 'static' ? (
                 <>
         <div className="cwui-section-title">
-          {isEnglish ? 'IPv4 / IPv6 Static Routes' : 'IPv4 / IPv6 静态路由'}
-          <button type="button" className="cwui-btn" onClick={addRoute}>{isEnglish ? 'Add Route' : '添加路由'}</button>
+          {isEnglish ? 'Static Routes' : '静态路由'}
+          <button type="button" className="cwui-btn" onClick={() => addRoute(staticFamily)}>{isEnglish ? 'Add Route' : '添加路由'}</button>
         </div>
-        {editor.routes.length === 0 ? (
+        {activeStaticRoutes.length === 0 ? (
           <div className="cwui-acl-help">{isEnglish ? 'No static routes.' : '尚未配置静态路由。'}</div>
         ) : (
           <div className="cwui-auth-grid-wrap">
             <table className="cwui-auth-grid cwui-vr-route-grid">
               <thead>
                 <tr>
-                  <th>{isEnglish ? 'Family' : '协议'}</th>
                   <th>{isEnglish ? 'Name' : '名称'}</th>
                   <th>{isEnglish ? 'Destination' : '目标'}</th>
                   <th>{isEnglish ? 'Next Hop' : '下一跳'}</th>
@@ -824,14 +917,8 @@ export function ClassicVirtualRoutersPage(): JSX.Element {
                 </tr>
               </thead>
               <tbody>
-                {editor.routes.map((route, index) => (
+                {activeStaticRoutes.map((route, index) => (
                   <tr key={route.key}>
-                    <td>
-                      <select id={`cw-vr-route-family-${index}`} className="cwui-select" value={route.family} onChange={(event) => updateRoute(route.key, { family: event.target.value === 'ipv6' ? 'ipv6' : 'ipv4' })}>
-                        <option value="ipv4">IPv4</option>
-                        <option value="ipv6">IPv6</option>
-                      </select>
-                    </td>
                     <td><input id={`cw-vr-route-name-${index}`} className="cwui-input" value={route.name} spellCheck={false} onChange={(event) => updateRoute(route.key, { name: event.target.value })} /></td>
                     <td><input id={`cw-vr-route-destination-${index}`} className="cwui-input" value={route.destination} spellCheck={false} onChange={(event) => updateRoute(route.key, { destination: event.target.value })} /></td>
                     <td>
@@ -867,7 +954,7 @@ export function ClassicVirtualRoutersPage(): JSX.Element {
               <CwFormRow label={isEnglish ? 'Static Route' : '静态路由'}>
                 <select id="cw-vr-pm-route" className="cwui-select" value={pmRouteKey} onChange={(event) => setPmRouteKey(event.target.value)}>
                   <option value="">{isEnglish ? 'Select a route...' : '请选择路由...'}</option>
-                  {editor.routes.map((route) => <option key={route.key} value={route.key}>{route.name || route.destination || route.key}</option>)}
+                  {activeStaticRoutes.map((route) => <option key={route.key} value={route.key}>{route.name || route.destination || route.key}</option>)}
                 </select>
               </CwFormRow>
               {pmRoute ? (
@@ -921,14 +1008,14 @@ export function ClassicVirtualRoutersPage(): JSX.Element {
           <legend>{isEnglish ? 'Redistribution Profiles' : '重分发配置文件'}</legend>
           <div className="cwui-section-title">
             {isEnglish ? 'Redistribution Profiles' : '重分发配置文件'}
-            <button type="button" className="cwui-btn" onClick={addRipRedistProfile}>{isEnglish ? 'Add Redistribution Profile' : '添加重分发配置文件'}</button>
+            <button type="button" className="cwui-btn" onClick={() => addRipRedistProfile(redistFamily)}>{isEnglish ? 'Add Redistribution Profile' : '添加重分发配置文件'}</button>
           </div>
-          {editor.ripRedistProfiles.length === 0 ? <div className="cwui-acl-help">{isEnglish ? 'No redistribution profiles configured.' : '尚未配置重分发配置文件。'}</div> : (
+          {activeRedistProfiles.length === 0 ? <div className="cwui-acl-help">{isEnglish ? 'No redistribution profiles configured.' : '尚未配置重分发配置文件。'}</div> : (
             <div className="cwui-auth-grid-wrap">
               <table className="cwui-auth-grid cwui-vr-rip-grid">
                 <thead><tr><th>{isEnglish ? 'Name' : '名称'}</th><th>{isEnglish ? 'Priority' : '优先级'}</th><th>{isEnglish ? 'Action' : '动作'}</th><th>{isEnglish ? 'Source Types' : '源类型'}</th><th>{isEnglish ? 'Interfaces' : '接口'}</th><th>{isEnglish ? 'Destinations' : '目标'}</th><th>{isEnglish ? 'Next Hops' : '下一跳'}</th><th /></tr></thead>
                 <tbody>
-                  {editor.ripRedistProfiles.map((row, index) => (
+                  {activeRedistProfiles.map((row, index) => (
                     <tr key={row.key}>
                       <td><input id={`cw-vr-redist-name-${index}`} className="cwui-input" value={row.name} spellCheck={false} onChange={(event) => updateRipRedistProfile(row.key, { name: event.target.value })} /></td>
                       <td><input id={`cw-vr-redist-priority-${index}`} className="cwui-input" value={row.priority} spellCheck={false} onChange={(event) => updateRipRedistProfile(row.key, { priority: event.target.value })} /></td>
@@ -954,7 +1041,9 @@ export function ClassicVirtualRoutersPage(): JSX.Element {
                 <>
         <fieldset className="cwui-fieldset">
           <legend>RIP</legend>
-          <div className="cwui-check-grid">
+          {detailSubTab === 'interfaces' ? (
+            <>
+              <div className="cwui-check-grid">
             <CwFormRow label={isEnglish ? 'Enable RIP' : '启用 RIP'}>
               <label className="cwui-check"><input id="cw-vr-rip-enable" type="checkbox" checked={editor.ripEnabled} onChange={(event) => updateEditor({ ripEnabled: event.target.checked })} /><span>{isEnglish ? 'Enable RIP' : '启用 RIP'}</span></label>
             </CwFormRow>
@@ -967,19 +1056,7 @@ export function ClassicVirtualRoutersPage(): JSX.Element {
             <CwFormRow label={isEnglish ? 'Global BFD Profile' : '全局 BFD 配置文件'}>
               <input id="cw-vr-rip-globalbfd" className="cwui-input" value={editor.ripGlobalBfd} spellCheck={false} onChange={(event) => updateEditor({ ripGlobalBfd: event.target.value })} />
             </CwFormRow>
-            <CwFormRow label={isEnglish ? 'Interval Seconds' : '间隔秒数'}>
-              <input id="cw-vr-rip-interval" className="cwui-input" value={editor.ripInterval} spellCheck={false} onChange={(event) => updateEditor({ ripInterval: event.target.value })} />
-            </CwFormRow>
-            <CwFormRow label={isEnglish ? 'Update Intervals' : '更新间隔数'}>
-              <input id="cw-vr-rip-update" className="cwui-input" value={editor.ripUpdate} spellCheck={false} onChange={(event) => updateEditor({ ripUpdate: event.target.value })} />
-            </CwFormRow>
-            <CwFormRow label={isEnglish ? 'Expire Intervals' : '过期间隔数'}>
-              <input id="cw-vr-rip-expire" className="cwui-input" value={editor.ripExpire} spellCheck={false} onChange={(event) => updateEditor({ ripExpire: event.target.value })} />
-            </CwFormRow>
-            <CwFormRow label={isEnglish ? 'Delete Intervals' : '删除间隔数'}>
-              <input id="cw-vr-rip-delete" className="cwui-input" value={editor.ripDelete} spellCheck={false} onChange={(event) => updateEditor({ ripDelete: event.target.value })} />
-            </CwFormRow>
-          </div>
+              </div>
           <div className="cwui-section-title">
             {isEnglish ? 'RIP Interfaces' : 'RIP 接口'}
             <button type="button" className="cwui-btn" onClick={addRipInterface}>{isEnglish ? 'Add RIP Interface' : '添加 RIP 接口'}</button>
@@ -1012,11 +1089,32 @@ export function ClassicVirtualRoutersPage(): JSX.Element {
               </table>
             </div>
           )}
+            </>
+          ) : null}
+          {detailSubTab === 'timers' ? (
+            <div className="cwui-check-grid">
+            <CwFormRow label={isEnglish ? 'Interval Seconds' : '间隔秒数'}>
+              <input id="cw-vr-rip-interval" className="cwui-input" value={editor.ripInterval} spellCheck={false} onChange={(event) => updateEditor({ ripInterval: event.target.value })} />
+            </CwFormRow>
+            <CwFormRow label={isEnglish ? 'Update Intervals' : '更新间隔数'}>
+              <input id="cw-vr-rip-update" className="cwui-input" value={editor.ripUpdate} spellCheck={false} onChange={(event) => updateEditor({ ripUpdate: event.target.value })} />
+            </CwFormRow>
+            <CwFormRow label={isEnglish ? 'Expire Intervals' : '过期间隔数'}>
+              <input id="cw-vr-rip-expire" className="cwui-input" value={editor.ripExpire} spellCheck={false} onChange={(event) => updateEditor({ ripExpire: event.target.value })} />
+            </CwFormRow>
+            <CwFormRow label={isEnglish ? 'Delete Intervals' : '删除间隔数'}>
+              <input id="cw-vr-rip-delete" className="cwui-input" value={editor.ripDelete} spellCheck={false} onChange={(event) => updateEditor({ ripDelete: event.target.value })} />
+            </CwFormRow>
+            </div>
+          ) : null}
+          {detailSubTab === 'auth' ? (<div className="cwui-acl-help">{isEnglish ? 'RIP authentication profiles are not modeled in this console; interface authentication fields remain editable under Interfaces.' : '当前控制台尚未建模 RIP 认证配置表；接口的认证配置字段仍可在“接口”页签中编辑。'}</div>) : null}
+          {detailSubTab === 'export' ? (
+            <>
           <div className="cwui-section-title">
             {isEnglish ? 'RIP Export Rules' : 'RIP 导出规则'}
             <button type="button" className="cwui-btn" onClick={addRipExportRule}>{isEnglish ? 'Add Export Rule' : '添加导出规则'}</button>
           </div>
-          {editor.ripRedistProfiles.length === 0 ? <div className="cwui-acl-help">{isEnglish ? 'Add a redistribution profile before creating RIP export rules.' : '请先添加重分发配置文件，再创建 RIP 导出规则。'}</div> : editor.ripExportRules.length === 0 ? <div className="cwui-acl-help">{isEnglish ? 'No RIP export rules configured.' : '尚未配置 RIP 导出规则。'}</div> : (
+          {allRedistProfiles.length === 0 ? <div className="cwui-acl-help">{isEnglish ? 'Add a redistribution profile before creating RIP export rules.' : '请先添加重分发配置文件，再创建 RIP 导出规则。'}</div> : editor.ripExportRules.length === 0 ? <div className="cwui-acl-help">{isEnglish ? 'No RIP export rules configured.' : '尚未配置 RIP 导出规则。'}</div> : (
             <div className="cwui-auth-grid-wrap">
               <table className="cwui-auth-grid cwui-vr-rip-export-grid">
                 <thead><tr><th>{isEnglish ? 'Redistribution Profile' : '重分发配置文件'}</th><th>{isEnglish ? 'Metric' : '度量值'}</th><th /></tr></thead>
@@ -1025,7 +1123,7 @@ export function ClassicVirtualRoutersPage(): JSX.Element {
                     <tr key={row.key}>
                       <td><select id={`cw-vr-rip-export-name-${index}`} className="cwui-select" value={row.name} onChange={(event) => updateRipExportRule(row.key, { name: event.target.value })}>
                         <option value="" />
-                        {[...new Set([...editor.ripRedistProfiles.map((profile) => profile.name), row.name].filter(Boolean))].map((name) => <option key={name} value={name}>{name}</option>)}
+                        {[...new Set([...allRedistProfiles.map((profile) => profile.name), row.name].filter(Boolean))].map((name) => <option key={name} value={name}>{name}</option>)}
                       </select></td>
                       <td><input id={`cw-vr-rip-export-metric-${index}`} className="cwui-input" value={row.metric} spellCheck={false} onChange={(event) => updateRipExportRule(row.key, { metric: event.target.value })} /></td>
                       <td><button type="button" className="cwui-btn" onClick={() => removeRipExportRule(row.key)}>{isEnglish ? 'Remove' : '移除'}</button></td>
@@ -1035,6 +1133,8 @@ export function ClassicVirtualRoutersPage(): JSX.Element {
               </table>
             </div>
           )}
+            </>
+          ) : null}
         </fieldset>
                 </>
               ) : null}
@@ -1042,11 +1142,13 @@ export function ClassicVirtualRoutersPage(): JSX.Element {
                 <>
         <fieldset className="cwui-fieldset">
           <legend>OSPF</legend>
+          {detailSubTab === 'areas' ? (
+            <>
           <div className="cwui-section-title">
             {isEnglish ? 'OSPF Areas' : 'OSPF 区域'}
             <button type="button" className="cwui-btn" onClick={addOspfArea}>{isEnglish ? 'Add OSPF Area' : '添加 OSPF 区域'}</button>
           </div>
-          <div className="cwui-check-grid">
+              <div className="cwui-check-grid">
             <CwFormRow label={isEnglish ? 'Enable OSPF' : '启用 OSPF'}>
               <label className="cwui-check"><input id="cw-vr-ospf-enable" type="checkbox" checked={editor.ospfEnabled} onChange={(event) => updateEditor({ ospfEnabled: event.target.checked })} /><span>{isEnglish ? 'Enable OSPF' : '启用 OSPF'}</span></label>
             </CwFormRow>
@@ -1056,22 +1158,13 @@ export function ClassicVirtualRoutersPage(): JSX.Element {
             <CwFormRow label={isEnglish ? 'Allow Redistribute Default Route' : '允许重分发默认路由'}>
               <label className="cwui-check"><input id="cw-vr-ospf-allow" type="checkbox" checked={editor.ospfAllowRedistDefault} onChange={(event) => updateEditor({ ospfAllowRedistDefault: event.target.checked })} /><span>{isEnglish ? 'Allow Redistribute Default Route' : '允许重分发默认路由'}</span></label>
             </CwFormRow>
-            <CwFormRow label={isEnglish ? 'RFC 1583 Compatibility' : 'RFC 1583 兼容'}>
-              <label className="cwui-check"><input id="cw-vr-ospf-rfc" type="checkbox" checked={editor.ospfRfc1583} onChange={(event) => updateEditor({ ospfRfc1583: event.target.checked })} /><span>{isEnglish ? 'RFC 1583 Compatibility' : 'RFC 1583 兼容'}</span></label>
-            </CwFormRow>
             <CwFormRow label={isEnglish ? 'Router ID' : '路由器 ID'}>
               <input id="cw-vr-ospf-routerid" className="cwui-input" value={editor.ospfRouterId} spellCheck={false} onChange={(event) => updateEditor({ ospfRouterId: event.target.value })} />
-            </CwFormRow>
-            <CwFormRow label={isEnglish ? 'SPF Calculation Delay' : 'SPF 计算延迟'}>
-              <input id="cw-vr-ospf-spf" className="cwui-input" value={editor.ospfSpfDelay} spellCheck={false} onChange={(event) => updateEditor({ ospfSpfDelay: event.target.value })} />
-            </CwFormRow>
-            <CwFormRow label={isEnglish ? 'LSA Interval' : 'LSA 间隔'}>
-              <input id="cw-vr-ospf-lsa" className="cwui-input" value={editor.ospfLsaInterval} spellCheck={false} onChange={(event) => updateEditor({ ospfLsaInterval: event.target.value })} />
             </CwFormRow>
             <CwFormRow label={isEnglish ? 'Global BFD Profile' : '全局 BFD 配置文件'}>
               <input id="cw-vr-ospf-globalbfd" className="cwui-input" value={editor.ospfGlobalBfd} spellCheck={false} onChange={(event) => updateEditor({ ospfGlobalBfd: event.target.value })} />
             </CwFormRow>
-          </div>
+              </div>
           {editor.ospfAreas.map((area, areaIndex) => (
             <fieldset className="cwui-fieldset" key={area.key}>
               <legend>{isEnglish ? `Area ${areaIndex + 1}` : `区域 ${areaIndex + 1}`}</legend>
@@ -1138,6 +1231,23 @@ export function ClassicVirtualRoutersPage(): JSX.Element {
               )}
             </fieldset>
           ))}
+            </>
+          ) : null}
+          {detailSubTab === 'advanced' ? (
+            <div className="cwui-check-grid">
+            <CwFormRow label={isEnglish ? 'RFC 1583 Compatibility' : 'RFC 1583 兼容'}>
+              <label className="cwui-check"><input id="cw-vr-ospf-rfc" type="checkbox" checked={editor.ospfRfc1583} onChange={(event) => updateEditor({ ospfRfc1583: event.target.checked })} /><span>{isEnglish ? 'RFC 1583 Compatibility' : 'RFC 1583 兼容'}</span></label>
+            </CwFormRow>
+            <CwFormRow label={isEnglish ? 'SPF Calculation Delay' : 'SPF 计算延迟'}>
+              <input id="cw-vr-ospf-spf" className="cwui-input" value={editor.ospfSpfDelay} spellCheck={false} onChange={(event) => updateEditor({ ospfSpfDelay: event.target.value })} />
+            </CwFormRow>
+            <CwFormRow label={isEnglish ? 'LSA Interval' : 'LSA 间隔'}>
+              <input id="cw-vr-ospf-lsa" className="cwui-input" value={editor.ospfLsaInterval} spellCheck={false} onChange={(event) => updateEditor({ ospfLsaInterval: event.target.value })} />
+            </CwFormRow>
+            </div>
+          ) : null}
+          {detailSubTab === 'auth' ? (<div className="cwui-acl-help">{isEnglish ? 'OSPF authentication profiles are not modeled in this console; interface authentication fields remain editable under Areas.' : '当前控制台尚未建模 OSPF 认证配置表；区域接口中的认证配置字段仍可在“区域”页签中编辑。'}</div>) : null}
+          {detailSubTab === 'export' ? (<div className="cwui-acl-help">{isEnglish ? 'OSPF export rules are not modeled in this console; existing configuration is preserved.' : '当前控制台尚未建模 OSPF 导出规则；现有配置将保持不变。'}</div>) : null}
         </fieldset>
                 </>
               ) : null}
@@ -1145,11 +1255,13 @@ export function ClassicVirtualRoutersPage(): JSX.Element {
                 <>
         <fieldset className="cwui-fieldset">
           <legend>OSPFv3</legend>
+          {detailSubTab === 'areas' ? (
+            <>
           <div className="cwui-section-title">
             {isEnglish ? 'OSPFv3 Areas' : 'OSPFv3 区域'}
             <button type="button" className="cwui-btn" onClick={addOspfv3Area}>{isEnglish ? 'Add OSPFv3 Area' : '添加 OSPFv3 区域'}</button>
           </div>
-          <div className="cwui-check-grid">
+              <div className="cwui-check-grid">
             <CwFormRow label={isEnglish ? 'Enable OSPFv3' : '启用 OSPFv3'}>
               <label className="cwui-check"><input id="cw-vr-ospfv3-enable" type="checkbox" checked={editor.ospfv3Enabled} onChange={(event) => updateEditor({ ospfv3Enabled: event.target.checked })} /><span>{isEnglish ? 'Enable OSPFv3' : '启用 OSPFv3'}</span></label>
             </CwFormRow>
@@ -1159,22 +1271,13 @@ export function ClassicVirtualRoutersPage(): JSX.Element {
             <CwFormRow label={isEnglish ? 'Allow Redistribute Default Route' : '允许重分发默认路由'}>
               <label className="cwui-check"><input id="cw-vr-ospfv3-allow" type="checkbox" checked={editor.ospfv3AllowRedistDefault} onChange={(event) => updateEditor({ ospfv3AllowRedistDefault: event.target.checked })} /><span>{isEnglish ? 'Allow Redistribute Default Route' : '允许重分发默认路由'}</span></label>
             </CwFormRow>
-            <CwFormRow label={isEnglish ? 'Disable Transit Traffic' : '禁用中转流量'}>
-              <label className="cwui-check"><input id="cw-vr-ospfv3-disable-transit" type="checkbox" checked={editor.ospfv3DisableTransitTraffic} onChange={(event) => updateEditor({ ospfv3DisableTransitTraffic: event.target.checked })} /><span>{isEnglish ? 'Disable Transit Traffic' : '禁用中转流量'}</span></label>
-            </CwFormRow>
             <CwFormRow label={isEnglish ? 'Router ID' : '路由器 ID'}>
               <input id="cw-vr-ospfv3-routerid" className="cwui-input" value={editor.ospfv3RouterId} spellCheck={false} onChange={(event) => updateEditor({ ospfv3RouterId: event.target.value })} />
-            </CwFormRow>
-            <CwFormRow label={isEnglish ? 'SPF Calculation Delay' : 'SPF 计算延迟'}>
-              <input id="cw-vr-ospfv3-spf" className="cwui-input" value={editor.ospfv3SpfDelay} spellCheck={false} onChange={(event) => updateEditor({ ospfv3SpfDelay: event.target.value })} />
-            </CwFormRow>
-            <CwFormRow label={isEnglish ? 'LSA Interval' : 'LSA 间隔'}>
-              <input id="cw-vr-ospfv3-lsa" className="cwui-input" value={editor.ospfv3LsaInterval} spellCheck={false} onChange={(event) => updateEditor({ ospfv3LsaInterval: event.target.value })} />
             </CwFormRow>
             <CwFormRow label={isEnglish ? 'Global BFD Profile' : '全局 BFD 配置文件'}>
               <input id="cw-vr-ospfv3-globalbfd" className="cwui-input" value={editor.ospfv3GlobalBfd} spellCheck={false} onChange={(event) => updateEditor({ ospfv3GlobalBfd: event.target.value })} />
             </CwFormRow>
-          </div>
+              </div>
           {editor.ospfv3Areas.map((area, areaIndex) => (
             <fieldset className="cwui-fieldset" key={area.key}>
               <legend>{isEnglish ? `Area ${areaIndex + 1}` : `区域 ${areaIndex + 1}`}</legend>
@@ -1242,6 +1345,23 @@ export function ClassicVirtualRoutersPage(): JSX.Element {
               )}
             </fieldset>
           ))}
+            </>
+          ) : null}
+          {detailSubTab === 'advanced' ? (
+            <div className="cwui-check-grid">
+            <CwFormRow label={isEnglish ? 'Disable Transit Traffic' : '禁用中转流量'}>
+              <label className="cwui-check"><input id="cw-vr-ospfv3-disable-transit" type="checkbox" checked={editor.ospfv3DisableTransitTraffic} onChange={(event) => updateEditor({ ospfv3DisableTransitTraffic: event.target.checked })} /><span>{isEnglish ? 'Disable Transit Traffic' : '禁用中转流量'}</span></label>
+            </CwFormRow>
+            <CwFormRow label={isEnglish ? 'SPF Calculation Delay' : 'SPF 计算延迟'}>
+              <input id="cw-vr-ospfv3-spf" className="cwui-input" value={editor.ospfv3SpfDelay} spellCheck={false} onChange={(event) => updateEditor({ ospfv3SpfDelay: event.target.value })} />
+            </CwFormRow>
+            <CwFormRow label={isEnglish ? 'LSA Interval' : 'LSA 间隔'}>
+              <input id="cw-vr-ospfv3-lsa" className="cwui-input" value={editor.ospfv3LsaInterval} spellCheck={false} onChange={(event) => updateEditor({ ospfv3LsaInterval: event.target.value })} />
+            </CwFormRow>
+            </div>
+          ) : null}
+          {detailSubTab === 'auth' ? (<div className="cwui-acl-help">{isEnglish ? 'OSPFv3 authentication profiles are not modeled in this console; interface authentication fields remain editable under Areas.' : '当前控制台尚未建模 OSPFv3 认证配置表；区域接口中的认证配置字段仍可在“区域”页签中编辑。'}</div>) : null}
+          {detailSubTab === 'export' ? (<div className="cwui-acl-help">{isEnglish ? 'OSPFv3 export rules are not modeled in this console; existing configuration is preserved.' : '当前控制台尚未建模 OSPFv3 导出规则；现有配置将保持不变。'}</div>) : null}
         </fieldset>
                 </>
               ) : null}
@@ -1249,6 +1369,8 @@ export function ClassicVirtualRoutersPage(): JSX.Element {
                 <>
         <fieldset className="cwui-fieldset">
           <legend>{isEnglish ? 'Multicast' : '组播'}</legend>
+          {detailSubTab === 'rp' ? (
+            <>
           <div className="cwui-check-grid">
             <CwFormRow label={isEnglish ? 'Enable Multicast' : '启用组播'}>
               <label className="cwui-check"><input id="cw-vr-mcast-enable" type="checkbox" checked={editor.multicastEnabled} onChange={(event) => updateEditor({ multicastEnabled: event.target.checked })} /><span>{isEnglish ? 'Enable Multicast' : '启用组播'}</span></label>
@@ -1257,47 +1379,6 @@ export function ClassicVirtualRoutersPage(): JSX.Element {
               <input id="cw-vr-mcast-ageout" className="cwui-input" value={editor.multicastRouteAgeout} spellCheck={false} onChange={(event) => updateEditor({ multicastRouteAgeout: event.target.value })} />
             </CwFormRow>
           </div>
-          <div className="cwui-section-title">
-            {isEnglish ? 'SSM Address Space' : 'SSM 地址空间'}
-            <button type="button" className="cwui-btn" onClick={addMulticastSsm}>{isEnglish ? 'Add SSM Rule' : '添加 SSM 规则'}</button>
-          </div>
-          {editor.multicastSsm.length === 0 ? <div className="cwui-acl-help">{isEnglish ? 'No SSM rules configured.' : '尚未配置 SSM 规则。'}</div> : (
-            <div className="cwui-auth-grid-wrap">
-              <table className="cwui-auth-grid cwui-vr-rip-grid">
-                <thead><tr><th>{isEnglish ? 'Name' : '名称'}</th><th>{isEnglish ? 'Group Address' : '组地址'}</th><th>{isEnglish ? 'Included' : '包含'}</th><th /></tr></thead>
-                <tbody>
-                  {editor.multicastSsm.map((row, index) => (
-                    <tr key={row.key}>
-                      <td><input id={`cw-vr-mcast-ssm-name-${index}`} className="cwui-input" value={row.name} spellCheck={false} onChange={(event) => updateMulticastSsm(row.key, { name: event.target.value })} /></td>
-                      <td><input id={`cw-vr-mcast-ssm-group-${index}`} className="cwui-input" value={row.groupAddress} spellCheck={false} placeholder="232.0.0.0/8" onChange={(event) => updateMulticastSsm(row.key, { groupAddress: event.target.value })} /></td>
-                      <td><input id={`cw-vr-mcast-ssm-included-${index}`} type="checkbox" checked={row.included} onChange={(event) => updateMulticastSsm(row.key, { included: event.target.checked })} /></td>
-                      <td><button type="button" className="cwui-btn" onClick={() => removeMulticastSsm(row.key)}>{isEnglish ? 'Remove' : '移除'}</button></td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          )}
-          <div className="cwui-section-title">
-            {isEnglish ? 'SPT Thresholds' : 'SPT 阈值'}
-            <button type="button" className="cwui-btn" onClick={addMulticastSpt}>{isEnglish ? 'Add SPT Threshold' : '添加 SPT 阈值'}</button>
-          </div>
-          {editor.multicastSpt.length === 0 ? <div className="cwui-acl-help">{isEnglish ? 'No SPT thresholds configured.' : '尚未配置 SPT 阈值。'}</div> : (
-            <div className="cwui-auth-grid-wrap">
-              <table className="cwui-auth-grid cwui-vr-rip-grid">
-                <thead><tr><th>{isEnglish ? 'Group' : '组'}</th><th>{isEnglish ? 'Threshold' : '阈值'}</th><th /></tr></thead>
-                <tbody>
-                  {editor.multicastSpt.map((row, index) => (
-                    <tr key={row.key}>
-                      <td><input id={`cw-vr-mcast-spt-name-${index}`} className="cwui-input" value={row.name} spellCheck={false} placeholder="232.0.0.0/8" onChange={(event) => updateMulticastSpt(row.key, { name: event.target.value })} /></td>
-                      <td><input id={`cw-vr-mcast-spt-threshold-${index}`} className="cwui-input" value={row.threshold} spellCheck={false} onChange={(event) => updateMulticastSpt(row.key, { threshold: event.target.value })} /></td>
-                      <td><button type="button" className="cwui-btn" onClick={() => removeMulticastSpt(row.key)}>{isEnglish ? 'Remove' : '移除'}</button></td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          )}
           <div className="cwui-section-title">{isEnglish ? 'Local Rendezvous Point' : '本地汇聚点'}</div>
           <div className="cwui-check-grid">
             <CwFormRow label={isEnglish ? 'Enable Local RP' : '启用本地 RP'}>
@@ -1372,6 +1453,10 @@ export function ClassicVirtualRoutersPage(): JSX.Element {
               </table>
             </div>
           )}
+            </>
+          ) : null}
+          {detailSubTab === 'interfaces' ? (
+            <>
           <div className="cwui-section-title">
             {isEnglish ? 'Multicast Interface Groups' : '组播接口组'}
             <button type="button" className="cwui-btn" onClick={addMulticastInterfaceGroup}>{isEnglish ? 'Add Interface Group' : '添加接口组'}</button>
@@ -1477,11 +1562,65 @@ export function ClassicVirtualRoutersPage(): JSX.Element {
               ) : null}
             </>
           )}
+            </>
+          ) : null}
+          {detailSubTab === 'spt' ? (
+            <>
+          <div className="cwui-section-title">
+            {isEnglish ? 'SPT Thresholds' : 'SPT 阈值'}
+            <button type="button" className="cwui-btn" onClick={addMulticastSpt}>{isEnglish ? 'Add SPT Threshold' : '添加 SPT 阈值'}</button>
+          </div>
+          {editor.multicastSpt.length === 0 ? <div className="cwui-acl-help">{isEnglish ? 'No SPT thresholds configured.' : '尚未配置 SPT 阈值。'}</div> : (
+            <div className="cwui-auth-grid-wrap">
+              <table className="cwui-auth-grid cwui-vr-rip-grid">
+                <thead><tr><th>{isEnglish ? 'Group' : '组'}</th><th>{isEnglish ? 'Threshold' : '阈值'}</th><th /></tr></thead>
+                <tbody>
+                  {editor.multicastSpt.map((row, index) => (
+                    <tr key={row.key}>
+                      <td><input id={`cw-vr-mcast-spt-name-${index}`} className="cwui-input" value={row.name} spellCheck={false} placeholder="232.0.0.0/8" onChange={(event) => updateMulticastSpt(row.key, { name: event.target.value })} /></td>
+                      <td><input id={`cw-vr-mcast-spt-threshold-${index}`} className="cwui-input" value={row.threshold} spellCheck={false} onChange={(event) => updateMulticastSpt(row.key, { threshold: event.target.value })} /></td>
+                      <td><button type="button" className="cwui-btn" onClick={() => removeMulticastSpt(row.key)}>{isEnglish ? 'Remove' : '移除'}</button></td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+            </>
+          ) : null}
+          {detailSubTab === 'ssm' ? (
+            <>
+          <div className="cwui-section-title">
+            {isEnglish ? 'SSM Address Space' : 'SSM 地址空间'}
+            <button type="button" className="cwui-btn" onClick={addMulticastSsm}>{isEnglish ? 'Add SSM Rule' : '添加 SSM 规则'}</button>
+          </div>
+          {editor.multicastSsm.length === 0 ? <div className="cwui-acl-help">{isEnglish ? 'No SSM rules configured.' : '尚未配置 SSM 规则。'}</div> : (
+            <div className="cwui-auth-grid-wrap">
+              <table className="cwui-auth-grid cwui-vr-rip-grid">
+                <thead><tr><th>{isEnglish ? 'Name' : '名称'}</th><th>{isEnglish ? 'Group Address' : '组地址'}</th><th>{isEnglish ? 'Included' : '包含'}</th><th /></tr></thead>
+                <tbody>
+                  {editor.multicastSsm.map((row, index) => (
+                    <tr key={row.key}>
+                      <td><input id={`cw-vr-mcast-ssm-name-${index}`} className="cwui-input" value={row.name} spellCheck={false} onChange={(event) => updateMulticastSsm(row.key, { name: event.target.value })} /></td>
+                      <td><input id={`cw-vr-mcast-ssm-group-${index}`} className="cwui-input" value={row.groupAddress} spellCheck={false} placeholder="232.0.0.0/8" onChange={(event) => updateMulticastSsm(row.key, { groupAddress: event.target.value })} /></td>
+                      <td><input id={`cw-vr-mcast-ssm-included-${index}`} type="checkbox" checked={row.included} onChange={(event) => updateMulticastSsm(row.key, { included: event.target.checked })} /></td>
+                      <td><button type="button" className="cwui-btn" onClick={() => removeMulticastSsm(row.key)}>{isEnglish ? 'Remove' : '移除'}</button></td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+            </>
+          ) : null}
+          {detailSubTab === 'advanced' ? (<div className="cwui-acl-help">{isEnglish ? 'Additional advanced multicast options are not modeled in this console; existing configuration is preserved.' : '当前控制台尚未建模更多组播高级选项；现有配置将保持不变。'}</div>) : null}
         </fieldset>
                 </>
               ) : null}
               {detailTab === 'bgp' ? (
                 <>
+          {detailSubTab === 'import' ? (
+            <>
           <div className="cwui-section-title">
             {isEnglish ? 'BGP Import Policy' : 'BGP 导入策略'}
             <button type="button" className="cwui-btn" onClick={addBgpImportRule}>{isEnglish ? 'Add Import Rule' : '添加导入规则'}</button>
@@ -1510,6 +1649,10 @@ export function ClassicVirtualRoutersPage(): JSX.Element {
               </table>
             </div>
           )}
+            </>
+          ) : null}
+          {detailSubTab === 'export' ? (
+            <>
           <div className="cwui-section-title">
             {isEnglish ? 'BGP Export Policy' : 'BGP 导出策略'}
             <button type="button" className="cwui-btn" onClick={addBgpExportRule}>{isEnglish ? 'Add Export Rule' : '添加导出规则'}</button>
@@ -1538,16 +1681,37 @@ export function ClassicVirtualRoutersPage(): JSX.Element {
               </table>
             </div>
           )}
+            </>
+          ) : null}
+          {['general', 'advanced', 'peer-group', 'aggregate', 'redist-rules'].includes(detailSubTab) ? (
         <fieldset className="cwui-fieldset">
           <legend>BGP</legend>
+          {detailSubTab === 'peer-group' ? (
+            <>
           <div className="cwui-section-title">
             {isEnglish ? 'BGP Peer Groups' : 'BGP 对等体组'}
             <button type="button" className="cwui-btn" onClick={addBgpPeerGroup}>{isEnglish ? 'Add BGP Peer Group' : '添加 BGP 对等体组'}</button>
           </div>
-          <div className="cwui-check-grid">
+            </>
+          ) : null}
+          {detailSubTab === 'general' ? (
+            <div className="cwui-check-grid">
             <CwFormRow label={isEnglish ? 'Enable BGP' : '启用 BGP'}>
               <label className="cwui-check"><input id="cw-vr-bgp-enable" type="checkbox" checked={editor.bgpEnabled} onChange={(event) => updateEditor({ bgpEnabled: event.target.checked })} /><span>{isEnglish ? 'Enable BGP' : '启用 BGP'}</span></label>
             </CwFormRow>
+            <CwFormRow label={isEnglish ? 'Router ID' : '路由器 ID'}>
+              <input id="cw-vr-bgp-routerid" className="cwui-input" value={editor.bgpRouterId} spellCheck={false} onChange={(event) => updateEditor({ bgpRouterId: event.target.value })} />
+            </CwFormRow>
+            <CwFormRow label={isEnglish ? 'Local AS' : '本地 AS'}>
+              <input id="cw-vr-bgp-localas" className="cwui-input" value={editor.bgpLocalAs} spellCheck={false} onChange={(event) => updateEditor({ bgpLocalAs: event.target.value })} />
+            </CwFormRow>
+            <CwFormRow label={isEnglish ? 'Global BFD Profile' : '全局 BFD 配置文件'}>
+              <input id="cw-vr-bgp-globalbfd" className="cwui-input" value={editor.bgpGlobalBfd} spellCheck={false} onChange={(event) => updateEditor({ bgpGlobalBfd: event.target.value })} />
+            </CwFormRow>
+            </div>
+          ) : null}
+          {detailSubTab === 'advanced' ? (
+            <div className="cwui-check-grid">
             <CwFormRow label={isEnglish ? 'Reject Default Route' : '拒绝默认路由'}>
               <label className="cwui-check"><input id="cw-vr-bgp-reject" type="checkbox" checked={editor.bgpRejectDefault} onChange={(event) => updateEditor({ bgpRejectDefault: event.target.checked })} /><span>{isEnglish ? 'Reject Default Route' : '拒绝默认路由'}</span></label>
             </CwFormRow>
@@ -1563,16 +1727,10 @@ export function ClassicVirtualRoutersPage(): JSX.Element {
             <CwFormRow label={isEnglish ? 'Enforce First AS' : '强制首 AS'}>
               <label className="cwui-check"><input id="cw-vr-bgp-enforce" type="checkbox" checked={editor.bgpEnforceFirstAs} onChange={(event) => updateEditor({ bgpEnforceFirstAs: event.target.checked })} /><span>{isEnglish ? 'Enforce First AS' : '强制首 AS'}</span></label>
             </CwFormRow>
-            <CwFormRow label={isEnglish ? 'Router ID' : '路由器 ID'}>
-              <input id="cw-vr-bgp-routerid" className="cwui-input" value={editor.bgpRouterId} spellCheck={false} onChange={(event) => updateEditor({ bgpRouterId: event.target.value })} />
-            </CwFormRow>
-            <CwFormRow label={isEnglish ? 'Local AS' : '本地 AS'}>
-              <input id="cw-vr-bgp-localas" className="cwui-input" value={editor.bgpLocalAs} spellCheck={false} onChange={(event) => updateEditor({ bgpLocalAs: event.target.value })} />
-            </CwFormRow>
-            <CwFormRow label={isEnglish ? 'Global BFD Profile' : '全局 BFD 配置文件'}>
-              <input id="cw-vr-bgp-globalbfd" className="cwui-input" value={editor.bgpGlobalBfd} spellCheck={false} onChange={(event) => updateEditor({ bgpGlobalBfd: event.target.value })} />
-            </CwFormRow>
-          </div>
+            </div>
+          ) : null}
+          {detailSubTab === 'peer-group' ? (
+            <>
           {editor.bgpPeerGroups.length === 0 ? <div className="cwui-acl-help">{isEnglish ? 'No BGP peer groups configured.' : '尚未配置 BGP 对等体组。'}</div> : editor.bgpPeerGroups.map((group, groupIndex) => (
             <fieldset className="cwui-fieldset" key={group.key}>
               <legend>{isEnglish ? `Peer Group ${groupIndex + 1}` : `对等体组 ${groupIndex + 1}`}</legend>
@@ -1623,6 +1781,10 @@ export function ClassicVirtualRoutersPage(): JSX.Element {
               )}
             </fieldset>
           ))}
+            </>
+          ) : null}
+          {detailSubTab === 'redist-rules' ? (
+            <>
           <div className="cwui-section-title">
             {isEnglish ? 'BGP Redistribution Rules' : 'BGP 重分发规则'}
             <button type="button" className="cwui-btn" onClick={addBgpRedistRule}>{isEnglish ? 'Add Redistribution Rule' : '添加重分发规则'}</button>
@@ -1659,6 +1821,10 @@ export function ClassicVirtualRoutersPage(): JSX.Element {
               </table>
             </div>
           )}
+            </>
+          ) : null}
+          {detailSubTab === 'aggregate' ? (
+            <>
           <div className="cwui-section-title">
             {isEnglish ? 'BGP Aggregation' : 'BGP 聚合'}
             <button type="button" className="cwui-btn" onClick={addBgpAggregation}>{isEnglish ? 'Add Aggregation' : '添加聚合'}</button>
@@ -1688,7 +1854,11 @@ export function ClassicVirtualRoutersPage(): JSX.Element {
               </table>
             </div>
           )}
+            </>
+          ) : null}
         </fieldset>
+          ) : null}
+          {detailSubTab === 'conditional' ? (<div className="cwui-acl-help">{isEnglish ? 'BGP conditional advertisement is not modeled in this console; existing configuration is preserved.' : '当前控制台尚未建模 BGP 条件通告；现有配置将保持不变。'}</div>) : null}
                 </>
               ) : null}
             </div>
