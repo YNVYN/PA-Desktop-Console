@@ -1,0 +1,23 @@
+/* Dedicated Device pages that complement the WebUI-mapped classic forms. */
+.cwui-device-misc-page .cwui-device-misc-note {
+  margin: 6px 0 4px;
+  padding: 6px 9px;
+  border: 1px solid #d7e2ea;
+  background: #f4f8fb;
+  color: #50616e;
+  font-size: 11px;
+  line-height: 1.5;
+}
+.cwui-device-misc-page .cwui-device-misc-placeholder {
+  flex: 1;
+  min-height: 160px;
+  margin: 10px 0;
+  padding: 18px;
+  border: 1px solid #d5d9dd;
+  background: #fff;
+  color: #5f6b73;
+  font-size: 12px;
+  line-height: 1.6;
+}
+.cwui-device-misc-page .cwui-topline { padding-top: 2px; }
+.cwui-device-misc-page .cwui-form-note { margin-top: 2px; }

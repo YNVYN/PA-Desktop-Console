@@ -1,0 +1,62 @@
+/* Dedicated classic pages for routing filters/proxy and their list editors. */
+.cwui-network-scope-page { gap: 0; }
+.cwui-network-scope-body {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+  min-width: 0;
+  flex-direction: column;
+}
+.cwui-network-scope-body > .cwui-classic-scope,
+.cwui-network-scope-body > .cwui-page { flex: 1; min-height: 0; }
+
+.cwui-cpg-dialog .cwui-dialog-body,
+.cwui-gp-crypto-dialog .cwui-dialog-body { padding-bottom: 0; }
+.cwui-cpg-table-wrap,
+.cwui-gp-crypto-table-wrap {
+  height: 155px;
+  overflow: auto;
+  border: 1px solid #d5d9dd;
+  background: #fff;
+}
+.cwui-cpg-table,
+.cwui-gp-crypto-table {
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: fixed;
+  font-family: Lato, "Segoe UI", "Microsoft YaHei", Arial, sans-serif;
+  font-size: 11px;
+  color: #32393f;
+}
+.cwui-cpg-table th,
+.cwui-gp-crypto-table th {
+  height: 25px;
+  padding: 4px 6px;
+  border-bottom: 1px solid #c8cdd2;
+  background: #ededee;
+  color: #32393f;
+  font-size: 10px;
+  font-weight: 600;
+  text-align: left;
+  text-transform: uppercase;
+}
+.cwui-cpg-table td,
+.cwui-gp-crypto-table td {
+  height: 26px;
+  padding: 3px 6px;
+  border-bottom: 1px solid #eef1f3;
+  background: #fffbe6;
+}
+.cwui-cpg-table tbody tr.is-selected td { background: #d8e8f2; }
+.cwui-cpg-table .cwui-cpg-check { width: 28px; text-align: center; padding: 2px 4px; }
+.cwui-cpg-table .cwui-cpg-empty,
+.cwui-gp-crypto-table .cwui-gp-crypto-empty { color: #7a858e; text-align: center; }
+.cwui-cpg-picker { display: flex; gap: 6px; padding-top: 6px; }
+.cwui-cpg-picker .cwui-select { flex: 1; min-width: 0; }
+.cwui-cpg-toolbar,
+.cwui-gp-crypto-toolbar { display: flex; align-items: center; gap: 6px; padding: 4px 0 6px; }
+.cwui-gp-crypto-row { display: flex; align-items: center; gap: 3px; }
+.cwui-gp-crypto-row .cwui-select { flex: 1; min-width: 0; }
+.cwui-gp-crypto-table .cwui-gp-crypto-index { width: 26px; color: #7a858e; text-align: center; }
+.cwui-gp-crypto-dialog .cwui-form-note { margin-top: 2px; line-height: 14px; }
+.cwui-gp-crypto-dialog .cwui-form-row { margin-top: 6px; }

@@ -4,6 +4,8 @@
 
 ### Added
 - New dedicated classic pages replace schema-generic pages for VLAN, Virtual Wires, LLDP, network QoS, GlobalProtect MDM and Clientless Apps.
+- Remaining 34 schema-generic pages now have dedicated classic pages/routes, covering URL Filtering, DoS/GTP/SCTP security profiles, routing filters, proxy, clientless app groups, GP IPSec crypto, zone protection, QoS profile, SD-WAN interface profile, high availability, administrators, admin roles, authentication profile, user identification, local users, IoT DHCP log ingestion, data redistribution, VM info sources, log settings, SAML IdP, MFA, scheduled log export, master key, devices, HIP objects, custom spyware/vulnerability, decryption profile and the four SD-WAN profiles.
+- Classic mode now routes all 120 WebUI-mapped pages to dedicated classic pages or existing route interceptors; no mapped config page falls back to the generic schema page.
 - New dedicated classic pages for SCEP, SSL Decryption Exclusion, SSH Service Profile and Response Pages.
 - New dedicated classic pages for Applications, Application Filters, Antivirus, Anti-Spyware and Vulnerability Protection, with WebUI-style list columns, action bars, search/selection, and detail dialogs/tabs.
 ## [0.0.10] - 2026-12-28

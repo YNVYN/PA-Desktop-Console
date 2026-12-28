@@ -1,0 +1,16 @@
+/* Shared presentation for the misc object list pages. */
+.cwui-object-misc .cwui-grid td {
+  vertical-align: top;
+}
+
+.cwui-object-misc-editor .cwui-dialog-body {
+  height: min(72vh, 640px);
+  padding: 0;
+  overflow: hidden;
+}
+
+.cwui-object-misc-editor .schema-embed {
+  height: 100%;
+  overflow: auto;
+  padding: 10px 12px;
+}

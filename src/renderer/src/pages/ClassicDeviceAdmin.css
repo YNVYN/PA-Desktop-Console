@@ -1,0 +1,39 @@
+/* Device admin pages: HA, administrators, admin roles, authentication profile and local users. */
+.cwui-device-admin-embed {
+  min-width: 0;
+  padding-bottom: 8px;
+}
+
+.cwui-ha-embed .schema-embed,
+.cwui-device-admin-embed .schema-embed {
+  background: transparent;
+}
+
+.cwui-ha-embed .schema-main-head {
+  display: none;
+}
+
+.cwui-device-admin-page .cwui-page-tabs {
+  margin-bottom: 0;
+}
+
+.cwui-userid-page .cwui-classic-scope {
+  padding-top: 0;
+}
+
+.cwui-localusers-page .cwui-topline,
+.cwui-administrators-page .cwui-topline,
+.cwui-adminroles-page .cwui-topline,
+.cwui-authprofile-page .cwui-topline {
+  padding-top: 2px;
+}
+
+.cwui-device-admin-embed .cwui-dialog-body {
+  overflow: auto;
+}
+
+.cwui-localusers-page .cwui-modal-overlay .cwui-form,
+.cwui-administrators-page .cwui-modal-overlay .cwui-form,
+.cwui-authprofile-page .cwui-modal-overlay .cwui-form {
+  padding-bottom: 4px;
+}

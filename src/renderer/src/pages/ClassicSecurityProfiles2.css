@@ -1,0 +1,15 @@
+/* Classic detail pages for URL Filtering, DoS, GTP and SCTP security profiles. */
+.cwui-urlf-category-grid { max-height: 300px; }
+.cwui-urlf-category-grid .cwui-auth-grid { min-width: 620px; }
+.cwui-urlf-category-grid .cwui-select { width: 100%; min-width: 110px; }
+.cwui-urlf-page .cwui-form-note { padding: 0 4px 4px; }
+.cwui-dos-profile-dialog .cwui-auth-grid-wrap { max-height: 230px; }
+.cwui-gtp-profile-dialog .cwui-auth-grid-wrap,
+.cwui-sctp-profile-dialog .cwui-auth-grid-wrap { max-height: 240px; }
+.cwui-gtp-profile-dialog .cwui-auth-grid,
+.cwui-sctp-profile-dialog .cwui-auth-grid { min-width: 560px; }
+.cwui-gtp-profile-dialog .cwui-dialog-body,
+.cwui-sctp-profile-dialog .cwui-dialog-body { max-height: calc(100vh - 220px); }
+.cwui-dos-profile-page .cwui-form-note,
+.cwui-gtp-profile-page .cwui-form-note,
+.cwui-sctp-profile-page .cwui-form-note { padding: 0 4px 4px; }

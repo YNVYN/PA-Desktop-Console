@@ -25,6 +25,40 @@ import { ClassicClientlessAppsPage } from './ClassicClientlessAppsPage'
 import { ClassicAntivirusPage } from './ClassicAntivirusPage'
 import { ClassicAntiSpywarePage } from './ClassicAntiSpywarePage'
 import { ClassicVulnerabilityProtectionPage } from './ClassicVulnerabilityProtectionPage'
+import { ClassicUrlFilteringProfilePage } from './ClassicUrlFilteringProfilePage'
+import { ClassicDosSecurityProfilePage } from './ClassicDosSecurityProfilePage'
+import { ClassicGtpProtectionProfilePage } from './ClassicGtpProtectionProfilePage'
+import { ClassicSctpProtectionProfilePage } from './ClassicSctpProtectionProfilePage'
+import { ClassicRoutingFiltersPage } from './ClassicRoutingFiltersPage'
+import { ClassicSecureWebGatewayPage } from './ClassicSecureWebGatewayPage'
+import { ClassicClientlessAppGroupsPage } from './ClassicClientlessAppGroupsPage'
+import { ClassicGpAppIpsecCryptoPage } from './ClassicGpAppIpsecCryptoPage'
+import { ClassicZoneProtectionPage } from './ClassicZoneProtectionPage'
+import { ClassicQosProfilePage } from './ClassicQosProfilePage'
+import { ClassicSdwanInterfaceProfilePage } from './ClassicSdwanInterfaceProfilePage'
+import { ClassicHighAvailabilityPage } from './ClassicHighAvailabilityPage'
+import { ClassicAdministratorsPage } from './ClassicAdministratorsPage'
+import { ClassicAdminRolesPage } from './ClassicAdminRolesPage'
+import { ClassicAuthenticationProfilePage } from './ClassicAuthenticationProfilePage'
+import { ClassicUserIdentificationPage } from './ClassicUserIdentificationPage'
+import { ClassicLocalUsersPage } from './ClassicLocalUsersPage'
+import { ClassicIotDhcpLogPage } from './ClassicIotDhcpLogPage'
+import { ClassicDataRedistributionPage } from './ClassicDataRedistributionPage'
+import { ClassicVmInfoSourcePage } from './ClassicVmInfoSourcePage'
+import { ClassicLogSettingsPage } from './ClassicLogSettingsPage'
+import { ClassicSamlIdpProfilePage } from './ClassicSamlIdpProfilePage'
+import { ClassicMfaProfilePage } from './ClassicMfaProfilePage'
+import { ClassicScheduledLogExportPage } from './ClassicScheduledLogExportPage'
+import { ClassicMasterKeyPage } from './ClassicMasterKeyPage'
+import { ClassicDevicesPage } from './ClassicDevicesPage'
+import { ClassicHipObjectsPage } from './ClassicHipObjectsPage'
+import { ClassicSpywarePage } from './ClassicSpywarePage'
+import { ClassicVulnerabilityPage } from './ClassicVulnerabilityPage'
+import { ClassicDecryptionProfilePage } from './ClassicDecryptionProfilePage'
+import { ClassicSdwanProfilePage } from './ClassicSdwanProfilePage'
+import { ClassicSdwanSaasQualityProfilePage } from './ClassicSdwanSaasQualityProfilePage'
+import { ClassicSdwanDistProfilePage } from './ClassicSdwanDistProfilePage'
+import { ClassicSdwanErrorCorrectionProfilePage } from './ClassicSdwanErrorCorrectionProfilePage'
 import { ClassicInterfacesPage } from './ClassicInterfacesPage'
 import { ClassicAddressesPage } from './ClassicAddressesPage'
 import { ClassicAddressGroupsPage } from './ClassicAddressGroupsPage'
@@ -122,6 +156,40 @@ const CLASSIC_WEBUI_PAGES = new Set<string>([
   'device/certificate-management/ssl-decryption-exclusion',
   'device/certificate-management/ssh-service-profile',
   'device/block-pages',
+  'network/routing/routing-profiles/filters',
+  'network/secure-web-gateway',
+  'network/global-protect/clientless-app-groups',
+  'network/network-profiles/gp-app-ipsec-crypto',
+  'network/network-profiles/zone-protection',
+  'network/network-profiles/qos-profile',
+  'network/sdwan-interface-profile',
+  'objects/security-profiles/url-filtering',
+  'objects/security-profiles/dos-protection',
+  'objects/security-profiles/gtp-protection',
+  'objects/security-profiles/sctp-protection',
+  'device/high-availability',
+  'device/administrators',
+  'device/admin-roles',
+  'device/authentication-profile',
+  'device/user-identification',
+  'device/local-user-database/users',
+  'device/iot-security/dhcp-syslog-server',
+  'device/data-redistribution',
+  'device/vm-info-source',
+  'device/log-settings',
+  'device/server-profile/saml_idp',
+  'device/server-profile/mfa',
+  'device/scheduled-log-export',
+  'device/master-key',
+  'objects/devices',
+  'objects/global-protect/hip-objects',
+  'objects/custom-objects/spyware',
+  'objects/custom-objects/vulnerability',
+  'objects/decryption/decryption-profile',
+  'objects/sdwan/sdwan-profile',
+  'objects/sdwan/sdwan-saas-quality-profile',
+  'objects/sdwan/sdwan-dist-profile',
+  'objects/sdwan/sdwan-error-correction-profile',
   'objects/addresses',
   'objects/address-groups',
   'objects/service-groups',
@@ -209,6 +277,40 @@ export function ClassicWebUiConfigPage({ pageId }: { pageId: string }): JSX.Elem
   if (pageId === 'device/certificate-management/ssl-decryption-exclusion') return <ClassicSslDecryptionExclusionPage />
   if (pageId === 'device/certificate-management/ssh-service-profile') return <ClassicSshServiceProfilePage />
   if (pageId === 'device/block-pages') return <ClassicBlockPagesPage />
+  if (pageId === 'network/routing/routing-profiles/filters') return <ClassicRoutingFiltersPage />
+  if (pageId === 'network/secure-web-gateway') return <ClassicSecureWebGatewayPage />
+  if (pageId === 'network/global-protect/clientless-app-groups') return <ClassicClientlessAppGroupsPage />
+  if (pageId === 'network/network-profiles/gp-app-ipsec-crypto') return <ClassicGpAppIpsecCryptoPage />
+  if (pageId === 'network/network-profiles/zone-protection') return <ClassicZoneProtectionPage />
+  if (pageId === 'network/network-profiles/qos-profile') return <ClassicQosProfilePage />
+  if (pageId === 'network/sdwan-interface-profile') return <ClassicSdwanInterfaceProfilePage />
+  if (pageId === 'objects/security-profiles/url-filtering') return <ClassicUrlFilteringProfilePage />
+  if (pageId === 'objects/security-profiles/dos-protection') return <ClassicDosSecurityProfilePage />
+  if (pageId === 'objects/security-profiles/gtp-protection') return <ClassicGtpProtectionProfilePage />
+  if (pageId === 'objects/security-profiles/sctp-protection') return <ClassicSctpProtectionProfilePage />
+  if (pageId === 'device/high-availability') return <ClassicHighAvailabilityPage />
+  if (pageId === 'device/administrators') return <ClassicAdministratorsPage />
+  if (pageId === 'device/admin-roles') return <ClassicAdminRolesPage />
+  if (pageId === 'device/authentication-profile') return <ClassicAuthenticationProfilePage />
+  if (pageId === 'device/user-identification') return <ClassicUserIdentificationPage />
+  if (pageId === 'device/local-user-database/users') return <ClassicLocalUsersPage />
+  if (pageId === 'device/iot-security/dhcp-syslog-server') return <ClassicIotDhcpLogPage />
+  if (pageId === 'device/data-redistribution') return <ClassicDataRedistributionPage />
+  if (pageId === 'device/vm-info-source') return <ClassicVmInfoSourcePage />
+  if (pageId === 'device/log-settings') return <ClassicLogSettingsPage />
+  if (pageId === 'device/server-profile/saml_idp') return <ClassicSamlIdpProfilePage />
+  if (pageId === 'device/server-profile/mfa') return <ClassicMfaProfilePage />
+  if (pageId === 'device/scheduled-log-export') return <ClassicScheduledLogExportPage />
+  if (pageId === 'device/master-key') return <ClassicMasterKeyPage />
+  if (pageId === 'objects/devices') return <ClassicDevicesPage />
+  if (pageId === 'objects/global-protect/hip-objects') return <ClassicHipObjectsPage />
+  if (pageId === 'objects/custom-objects/spyware') return <ClassicSpywarePage />
+  if (pageId === 'objects/custom-objects/vulnerability') return <ClassicVulnerabilityPage />
+  if (pageId === 'objects/decryption/decryption-profile') return <ClassicDecryptionProfilePage />
+  if (pageId === 'objects/sdwan/sdwan-profile') return <ClassicSdwanProfilePage />
+  if (pageId === 'objects/sdwan/sdwan-saas-quality-profile') return <ClassicSdwanSaasQualityProfilePage />
+  if (pageId === 'objects/sdwan/sdwan-dist-profile') return <ClassicSdwanDistProfilePage />
+  if (pageId === 'objects/sdwan/sdwan-error-correction-profile') return <ClassicSdwanErrorCorrectionProfilePage />
   if (pageId === 'objects/addresses') return <ClassicAddressesPage />
   if (pageId === 'objects/address-groups') return <ClassicAddressGroupsPage />
   if (pageId === 'objects/service-groups') return <ClassicServiceGroupsPage />

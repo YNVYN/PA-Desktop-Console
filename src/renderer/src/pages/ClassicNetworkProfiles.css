@@ -1,0 +1,89 @@
+/* Detail styles for Network > Network Profiles > Zone Protection / QoS Profile / SD-WAN Interface Profile. */
+
+.cwui-auth-grid.cwui-zone-scan-grid {
+  min-width: 720px;
+}
+
+.cwui-auth-grid.cwui-qosprofile-grid {
+  min-width: 700px;
+}
+
+.cwui-qosprofile-classes {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  width: 100%;
+  min-width: 0;
+}
+
+.cwui-qosprofile-class-type {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  color: #4b565f;
+}
+
+.cwui-qosprofile-class-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.cwui-qos-priority-list {
+  line-height: 14px;
+  white-space: normal;
+}
+
+.cwui-qosprofile-classes .cwui-auth-grid-wrap {
+  max-height: 205px;
+}
+
+.cwui-zone-panel {
+  max-height: 54vh;
+  overflow: auto;
+  padding-right: 4px;
+}
+
+.cwui-zone-rate-row {
+  display: flex;
+  gap: 6px;
+  width: 100%;
+}
+
+.cwui-zone-rate-row .cwui-input {
+  flex: 1;
+  min-width: 0;
+}
+
+.cwui-zone-check-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 4px 14px;
+}
+
+.cwui-zone-list-row {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-bottom: 3px;
+}
+
+.cwui-zone-scan-grid {
+  margin-bottom: 6px;
+}
+
+.cwui-zone-protection-dialog .cwui-dialog-tabs {
+  flex-wrap: wrap;
+}
+
+.cwui-zone-preserve-note {
+  padding: 18px 8px;
+  color: #5d6870;
+  line-height: 1.65;
+}
+
+.cwui-zone-protection-page .cwui-grid-wrap .cwui-grid thead tr:nth-child(2) th,
+.cwui-zone-protection-page .cwui-grid-wrap .cwui-grid thead tr:nth-child(3) th {
+  white-space: normal;
+}
