@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [0.0.10] - 2026-12-28
+
 ### Added
 - Original Web UI now reuses a persistent per-device Chromium cache and can auto-fill saved Web UI usernames and passwords on the device login page. Saved Web UI credentials are encrypted with Electron safeStorage (DPAPI on Windows) and can be cleared from Settings or the login option.
 
