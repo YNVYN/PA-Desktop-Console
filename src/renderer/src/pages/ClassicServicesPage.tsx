@@ -22,7 +22,8 @@ import {
   CwDialog,
   CwFormRow,
   CwGrid,
-  CwSearchBar
+  CwSearchBar,
+  CwTagSelect
 } from './classic/CwKit'
 import './classic/cwui.css'
 
@@ -219,10 +220,6 @@ export function ClassicServicesPage(): JSX.Element {
     setDirty(true)
     setFormError('')
   }
-  const toggleTag = (name: string, checked: boolean): void => {
-    if (!editor) return
-    updateEditor({ tags: checked ? [...new Set([...editor.tags, name])].sort() : editor.tags.filter((tag) => tag !== name) })
-  }
   const requestClose = async (): Promise<void> => {
     if (saving) return
     if (dirty) {
@@ -392,11 +389,7 @@ export function ClassicServicesPage(): JSX.Element {
               </div>
             </CwFormRow>
             <CwFormRow label={isEnglish ? 'Tags' : '标记'}>
-              {tags.length === 0 ? <div className="cwui-form-note">{isEnglish ? 'No tags available.' : '没有可用标记。'}</div> : (
-                <div className="cwui-tag-box">
-                  {tags.map((tag) => <label key={tag} className="cwui-check"><input type="checkbox" checked={editor.tags.includes(tag)} onChange={(event) => toggleTag(tag, event.target.checked)} /><span>{tag}</span></label>)}
-                </div>
-              )}
+              <CwTagSelect value={editor.tags} onChange={(next) => updateEditor({ tags: next })} options={tags} isEnglish={isEnglish} inputId={`cw-${name}-tags`} />
             </CwFormRow>
             {formError ? <div className="cwui-form-error">{formError}</div> : null}
           </div>

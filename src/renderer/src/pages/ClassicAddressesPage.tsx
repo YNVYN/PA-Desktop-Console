@@ -23,7 +23,8 @@ import {
   CwDialog,
   CwFormRow,
   CwGrid,
-  CwSearchBar
+  CwSearchBar,
+  CwTagSelect
 } from './classic/CwKit'
 import './classic/cwui.css'
 
@@ -216,10 +217,6 @@ export function ClassicAddressesPage(): JSX.Element {
     setDirty(true)
     setFormError('')
   }
-  const toggleTag = (name: string, checked: boolean): void => {
-    if (!editor) return
-    updateEditor({ tags: checked ? [...new Set([...editor.tags, name])].sort() : editor.tags.filter((tag) => tag !== name) })
-  }
   const requestClose = async (): Promise<void> => {
     if (saving) return
     if (dirty) {
@@ -372,13 +369,7 @@ export function ClassicAddressesPage(): JSX.Element {
             </CwFormRow>
             <div className="cwui-address-help">{isEnglish ? 'Enter an IP address or a network using the slash notation (Ex. 192.168.80.150 or 192.168.80.0/24). You can also enter an IPv6 address or an IPv6 address with its prefix (Ex. 2001:db8:123:1::1 or 2001:db8:123:1::/64).' : '输入 IP 地址或使用斜线记法的网络（例如 192.168.80.150 或 192.168.80.0/24），也可输入 IPv6 地址或带前缀的 IPv6 地址（例如 2001:db8:123:1::1 或 2001:db8:123:1::/64）。'}</div>
             <CwFormRow label={isEnglish ? 'Tags' : '标记'}>
-              {tags.length === 0 ? <div className="cwui-form-note">{isEnglish ? 'No tags available.' : '没有可用标记。'}</div> : (
-                <div className="cwui-tag-box">
-                  {tags.map((tag) => (
-                    <label key={tag} className="cwui-check"><input type="checkbox" checked={editor.tags.includes(tag)} onChange={(event) => toggleTag(tag, event.target.checked)} /><span>{tag}</span></label>
-                  ))}
-                </div>
-              )}
+              <CwTagSelect value={editor.tags} onChange={(next) => updateEditor({ tags: next })} options={tags} isEnglish={isEnglish} inputId="cw-address-tags" />
             </CwFormRow>
             {formError ? <div className="cwui-form-error">{formError}</div> : null}
           </div>
