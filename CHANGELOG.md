@@ -17,6 +17,7 @@
 - Classic GlobalProtect portal Agent tab now uses the WebUI Configs / Trusted Root CA grids, Accept/Delete/Clone/Move toolbar, override-key confirmation, and a six-tab Configs detail dialog; gateway Agent keeps the seven WebUI sub-tabs.
 - Classic Certificates now reads predefined device certificates, has Device Certificates / Default Trusted Certificate Authorities tabs, WebUI columns and actions, certificate details, and Generate/Import/Revoke/Renew detail flows.
 - Classic Security Policy list restores the WebUI selection checkbox column while keeping default rules non-selectable.
+- Classic Interfaces detail now loads profile choices (Netflow, interface management, LLDP, SD-WAN) and exposes ARP entries and NDP Proxy in the Advanced tab; the default toolbar matches Add Subinterface / Add Aggregate Group / Delete / PDF-CSV.
 
 ## [0.0.9] - 2026-12-27
 

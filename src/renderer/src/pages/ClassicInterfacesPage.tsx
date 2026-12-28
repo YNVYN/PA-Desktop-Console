@@ -47,6 +47,7 @@ import {
   readVrMembers,
   readZoneMembers,
   saveInterfaceAssignments,
+  supportsArpNdp,
   usesLayer3Config,
   validateEditor,
   zoneKindForMode,
@@ -155,6 +156,10 @@ export function ClassicInterfacesPage(): JSX.Element {
   const [tree, setTree] = useState<XmlElement | null>(null)
   const [zones, setZones] = useState<ZoneRow[]>([])
   const [virtualRouters, setVirtualRouters] = useState<VrRow[]>([])
+  const [mgmtProfiles, setMgmtProfiles] = useState<string[]>([])
+  const [lldpProfiles, setLldpProfiles] = useState<string[]>([])
+  const [netflowProfiles, setNetflowProfiles] = useState<string[]>([])
+  const [sdwanProfiles, setSdwanProfiles] = useState<string[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
   const [reloadKey, setReloadKey] = useState(0)
@@ -214,7 +219,19 @@ export function ClassicInterfacesPage(): JSX.Element {
           { key: 'network' },
           { key: 'virtual-router' }
         ]
-        const [result, zoneResult, vrResult, hwResult, completionResult, vlanResult, vwireResult] = await Promise.all([
+        const fetchProfileNames = async (xpath: string, steps: PathStep[]): Promise<string[]> => {
+          try {
+            const response = await window.pa.executeRawApi({ action: 'get', xpath })
+            if (!response.ok) return []
+            const node = parseConfigResponse(response.data.raw, steps)
+            return (node?.children ?? [])
+              .filter((child) => child.tag === 'entry' && Boolean(child.attributes.name))
+              .map((child) => child.attributes.name ?? '')
+          } catch {
+            return []
+          }
+        }
+        const [result, zoneResult, vrResult, hwResult, completionResult, vlanResult, vwireResult, mgmtProfilesResult, lldpProfilesResult, netflowProfilesResult, sdwanProfilesResult] = await Promise.all([
           unwrap(window.pa.executeRawApi({ action: 'get', xpath: `/config/devices/entry[@name='${DEVICE_NAME}']/network/interface` })),
           window.pa
             .executeRawApi({ action: 'get', xpath: zoneBaseXPath })
@@ -239,7 +256,11 @@ export function ClassicInterfacesPage(): JSX.Element {
           window.pa
             .executeRawApi({ action: 'get', xpath: `/config/devices/entry[@name='${DEVICE_NAME}']/network/virtual-wire` })
             .then((response) => (response.ok ? response.data : null))
-            .catch(() => null)
+            .catch(() => null),
+          fetchProfileNames(`/config/devices/entry[@name='${DEVICE_NAME}']/network/profiles/interface-management-profile`, [{ key: 'devices' }, { key: 'entry', name: DEVICE_NAME }, { key: 'network' }, { key: 'profiles' }, { key: 'interface-management-profile' }]),
+          fetchProfileNames(`/config/devices/entry[@name='${DEVICE_NAME}']/network/profiles/lldp-profile`, [{ key: 'devices' }, { key: 'entry', name: DEVICE_NAME }, { key: 'network' }, { key: 'profiles' }, { key: 'lldp-profile' }]),
+          fetchProfileNames('/config/shared/server-profile/netflow', [{ key: 'shared' }, { key: 'server-profile' }, { key: 'netflow' }]),
+          fetchProfileNames(`/config/devices/entry[@name='${DEVICE_NAME}']/vsys/entry[@name='${vsysName}']/sdwan-interface-profile`, [{ key: 'devices' }, { key: 'entry', name: DEVICE_NAME }, { key: 'vsys' }, { key: 'entry', name: vsysName }, { key: 'sdwan-interface-profile' }])
         ])
         if (cancelled) return
         setTree(parseConfigResponse(result.raw, INTERFACE_STEPS))
@@ -264,6 +285,10 @@ export function ClassicInterfacesPage(): JSX.Element {
         } else {
           setVirtualRouters([])
         }
+        setMgmtProfiles(mgmtProfilesResult)
+        setLldpProfiles(lldpProfilesResult)
+        setNetflowProfiles(netflowProfilesResult)
+        setSdwanProfiles(sdwanProfilesResult)
         if (hwResult?.raw) {
           const hwTree = parseConfigResponse(hwResult.raw, [{ key: 'hw' }])
           const states: Record<string, string> = {}
@@ -500,6 +525,28 @@ export function ClassicInterfacesPage(): JSX.Element {
     setDirty(false)
     setFormError('')
   }
+  const updateArpEntry = (index: number, field: 'ip' | 'mac', value: string): void => {
+    const next = (editor?.arpEntries ?? []).map((item, itemIndex) => {
+      if (itemIndex !== index) return item
+      if (field === 'ip') return { ...item, attributes: { ...item.attributes, name: value } }
+      const children = item.children.filter((child) => child.tag !== 'hw-address')
+      if (value) {
+        const mac = emptyElement('hw-address')
+        mac.text = value
+        children.push(mac)
+      }
+      return { ...item, children }
+    })
+    updateEditor({ arpEntries: next })
+  }
+  const addArpEntry = (): void => {
+    updateEditor({ arpEntries: [...(editor?.arpEntries ?? []), emptyElement('entry', { name: '' })] })
+  }
+  const updateNdpAddress = (index: number, value: string): void => {
+    const next = (editor?.ndpProxyAddresses ?? []).map((item, itemIndex) => itemIndex === index ? { ...item, attributes: { ...item.attributes, name: value } } : item)
+    updateEditor({ ndpProxyAddresses: next })
+  }
+
   const save = async (): Promise<void> => {
     if (!editor || saving || offline) return
     const validation = validateEditor(editor)
@@ -610,9 +657,9 @@ export function ClassicInterfacesPage(): JSX.Element {
     { key: 'comment', label: isEnglish ? 'COMMENT' : '备注', width: 140, render: (row: InterfaceRow) => row.comment }
   ]
   const actions = [
-    { key: 'add', label: isEnglish ? 'Add Interface' : '添加接口', icon: <CirclePlus size={14} />, onClick: () => openCreate(activeTab === 'ethernet' ? 'ethernet' : activeTab), disabled: offline },
+    { key: 'add', label: activeTab === 'ethernet' ? (isEnglish ? 'Add Subinterface' : '添加子接口') : (isEnglish ? 'Add Interface' : '添加接口'), icon: <CirclePlus size={14} />, onClick: () => openCreate(activeTab === 'ethernet' ? 'ethernet' : activeTab), disabled: offline },
     ...(activeTab === 'ethernet' ? [{ key: 'aggregate', label: isEnglish ? 'Add Aggregate Group' : '添加聚合组', icon: <CirclePlus size={14} />, onClick: () => openCreate('aggregate-ethernet'), disabled: offline }] : []),
-    { key: 'clone', label: isEnglish ? 'Clone' : '克隆', icon: <Copy size={14} />, onClick: cloneSelected, disabled: offline || selectedRows.length !== 1 },
+    { key: 'clone', label: isEnglish ? 'Clone' : '克隆', icon: <Copy size={14} />, onClick: cloneSelected, disabled: offline || selectedRows.length !== 1, hidden: selectedRows.length !== 1 },
     { key: 'delete', label: isEnglish ? 'Delete' : '删除', icon: <CircleMinus size={14} />, onClick: () => void deleteSelected(), disabled: offline || !hasSelection },
     { key: 'export', label: 'PDF/CSV', icon: <FileDown size={14} />, onClick: exportCsv }
   ]
@@ -646,7 +693,7 @@ export function ClassicInterfacesPage(): JSX.Element {
       <CwActionBar actions={actions} />
       {creating && createDef ? (
         <CwDialog
-          title={isEnglish ? (creating.kind === 'aggregate-ethernet' ? 'Add Aggregate Group' : 'Add Interface') : (creating.kind === 'aggregate-ethernet' ? '添加聚合组' : '添加接口')}
+          title={isEnglish ? (creating.kind === 'aggregate-ethernet' ? 'Add Aggregate Group' : creating.kind === 'ethernet' ? 'Add Subinterface' : 'Add Interface') : (creating.kind === 'aggregate-ethernet' ? '添加聚合组' : creating.kind === 'ethernet' ? '添加子接口' : '添加接口')}
           isEnglish={isEnglish}
           onCancel={() => setCreating(null)}
           onConfirm={openEditorForCreation}
@@ -711,7 +758,11 @@ export function ClassicInterfacesPage(): JSX.Element {
               ) : null}
               {editor.kind !== 'sdwan' ? (
                 <CwFormRow label={isEnglish ? 'Netflow Profile' : 'Netflow 配置文件'}>
-                  <input id="cw-iface-netflow" className="cwui-input" value={editor.netflowProfile ?? ''} maxLength={63} spellCheck={false} onChange={(event) => updateEditor({ netflowProfile: event.target.value })} />
+                  <select id="cw-iface-netflow" className="cwui-select" value={editor.netflowProfile ?? ''} onChange={(event) => updateEditor({ netflowProfile: event.target.value })}>
+                    <option value="">{isEnglish ? 'None' : '无'}</option>
+                    {editor.netflowProfile && !netflowProfiles.includes(editor.netflowProfile) ? <option value={editor.netflowProfile}>{editor.netflowProfile}</option> : null}
+                    {netflowProfiles.map((name) => <option key={name} value={name}>{name}</option>)}
+                  </select>
                 </CwFormRow>
               ) : null}
               {editorDef.supportsMode ? <div className="cwui-form-note">{isEnglish ? 'Interface mode cannot be changed here after creation.' : '接口模式创建后不可在此修改。'}</div> : null}
@@ -895,7 +946,11 @@ export function ClassicInterfacesPage(): JSX.Element {
                     <label className="cwui-check"><input id="cw-iface-sdwan-link-ipv6" type="checkbox" checked={editor.sdwanLinkIpv6 ?? false} onChange={(event) => updateEditor({ sdwanLinkIpv6: event.target.checked })} /><span>IPv6</span></label>
                   </CwFormRow>
                   <CwFormRow label={isEnglish ? 'SD-WAN Interface Profile' : 'SD-WAN 接口配置文件'}>
-                    <input id="cw-iface-sdwan-link-profile" className="cwui-input" value={editor.sdwanLinkProfile ?? ''} maxLength={31} spellCheck={false} onChange={(event) => updateEditor({ sdwanLinkProfile: event.target.value })} />
+                    <select id="cw-iface-sdwan-link-profile" className="cwui-select" value={editor.sdwanLinkProfile ?? ''} onChange={(event) => updateEditor({ sdwanLinkProfile: event.target.value })}>
+                      <option value="">{isEnglish ? 'None' : '无'}</option>
+                      {editor.sdwanLinkProfile && !sdwanProfiles.includes(editor.sdwanLinkProfile) ? <option value={editor.sdwanLinkProfile}>{editor.sdwanLinkProfile}</option> : null}
+                      {sdwanProfiles.map((name) => <option key={name} value={name}>{name}</option>)}
+                    </select>
                   </CwFormRow>
                   <div className="cwui-form-note">{isEnglish ? 'SD-WAN link settings apply to Layer3 Ethernet and aggregate interfaces.' : 'SD-WAN 链路设置适用于 Layer3 以太网和聚合接口。'}</div>
                 </>
@@ -913,7 +968,11 @@ export function ClassicInterfacesPage(): JSX.Element {
                   </CwFormRow>
                   <div className="cwui-form-note">{isEnglish ? 'Optional, 576–9216.' : '可选，576–9216。'}</div>
                   <CwFormRow label={isEnglish ? 'Interface Mgmt Profile' : '接口管理配置文件'}>
-                    <input id="cw-iface-mgmt-profile" className="cwui-input" value={editor.interfaceMgmtProfile ?? ''} maxLength={31} spellCheck={false} onChange={(event) => updateEditor({ interfaceMgmtProfile: event.target.value })} />
+                    <select id="cw-iface-mgmt-profile" className="cwui-select" value={editor.interfaceMgmtProfile ?? ''} onChange={(event) => updateEditor({ interfaceMgmtProfile: event.target.value })}>
+                      <option value="">{isEnglish ? 'None' : '无'}</option>
+                      {editor.interfaceMgmtProfile && !mgmtProfiles.includes(editor.interfaceMgmtProfile) ? <option value={editor.interfaceMgmtProfile}>{editor.interfaceMgmtProfile}</option> : null}
+                      {mgmtProfiles.map((name) => <option key={name} value={name}>{name}</option>)}
+                    </select>
                   </CwFormRow>
                   {editor.kind === 'ethernet' || editor.kind === 'aggregate-ethernet' ? (
                     <>
@@ -922,7 +981,11 @@ export function ClassicInterfacesPage(): JSX.Element {
                       </CwFormRow>
                       {editor.lldpEnabled ? (
                         <CwFormRow label={isEnglish ? 'LLDP Profile' : 'LLDP 配置文件'}>
-                          <input id="cw-iface-lldp-profile" className="cwui-input" value={editor.lldpProfile ?? ''} maxLength={63} spellCheck={false} onChange={(event) => updateEditor({ lldpProfile: event.target.value })} />
+                          <select id="cw-iface-lldp-profile" className="cwui-select" value={editor.lldpProfile ?? ''} onChange={(event) => updateEditor({ lldpProfile: event.target.value })}>
+                            <option value="">{isEnglish ? 'None' : '无'}</option>
+                            {editor.lldpProfile && !lldpProfiles.includes(editor.lldpProfile) ? <option value={editor.lldpProfile}>{editor.lldpProfile}</option> : null}
+                            {lldpProfiles.map((name) => <option key={name} value={name}>{name}</option>)}
+                          </select>
                         </CwFormRow>
                       ) : null}
                     </>
@@ -948,6 +1011,49 @@ export function ClassicInterfacesPage(): JSX.Element {
                         <option value="down">Down</option>
                       </select>
                     </CwFormRow>
+                  ) : null}
+                  {editorDef && supportsArpNdp(editorDef) ? (
+                    <>
+                      <div className="cwui-section-title">{isEnglish ? 'ARP Entries' : 'ARP 条目'}</div>
+                      <div className="cwui-auth-grid-wrap">
+                        <table className="cwui-auth-grid cwui-iface-ip-grid">
+                          <thead><tr><th>{isEnglish ? 'IP ADDRESS' : 'IP 地址'}</th><th>{isEnglish ? 'MAC ADDRESS' : 'MAC 地址'}</th><th /></tr></thead>
+                          <tbody>
+                            {(editor.arpEntries ?? []).length === 0 ? <tr><td colSpan={3} className="cwui-auth-empty" /></tr> : (editor.arpEntries ?? []).map((item, index) => {
+                              const mac = readElementText(item, 'hw-address')
+                              return (
+                                <tr key={`arp-${index}`}>
+                                  <td><input className="cwui-input" value={item.attributes.name ?? ''} aria-label={isEnglish ? `ARP IP address ${index + 1}` : `ARP IP 地址 ${index + 1}`} placeholder="192.168.1.1" spellCheck={false} onChange={(event) => updateArpEntry(index, 'ip', event.target.value)} /></td>
+                                  <td><input className="cwui-input" value={mac} aria-label={isEnglish ? `ARP MAC address ${index + 1}` : `ARP MAC 地址 ${index + 1}`} placeholder="aa:bb:cc:dd:ee:ff" spellCheck={false} onChange={(event) => updateArpEntry(index, 'mac', event.target.value)} /></td>
+                                  <td><button type="button" className="cwui-icon-btn" title={isEnglish ? 'Remove' : '移除'} onClick={() => updateEditor({ arpEntries: (editor.arpEntries ?? []).filter((_, itemIndex) => itemIndex !== index) })}><Trash2 size={13} /></button></td>
+                                </tr>
+                              )
+                            })}
+                          </tbody>
+                        </table>
+                      </div>
+                      <button type="button" className="cwui-btn" id="cw-iface-add-arp" onClick={addArpEntry}><CirclePlus size={12} />{isEnglish ? 'Add ARP Entry' : '添加 ARP 条目'}</button>
+                      <div className="cwui-section-title">{isEnglish ? 'NDP Proxy' : 'NDP 代理'}</div>
+                      <CwFormRow label={isEnglish ? 'Enable NDP Proxy' : '启用 NDP 代理'}>
+                        <label className="cwui-check"><input id="cw-iface-ndp-enable" type="checkbox" checked={editor.ndpProxyEnabled ?? false} onChange={(event) => updateEditor({ ndpProxyEnabled: event.target.checked })} /><span>{isEnglish ? 'Enable NDP Proxy' : '启用 NDP 代理'}</span></label>
+                      </CwFormRow>
+                      {(editor.ndpProxyAddresses ?? []).length > 0 ? (
+                        <div className="cwui-auth-grid-wrap">
+                          <table className="cwui-auth-grid cwui-iface-ip-grid">
+                            <thead><tr><th>{isEnglish ? 'NDP PROXY ADDRESS' : 'NDP 代理地址'}</th><th /></tr></thead>
+                            <tbody>
+                              {(editor.ndpProxyAddresses ?? []).map((item, index) => (
+                                <tr key={`ndp-${index}`}>
+                                  <td><input className="cwui-input" value={item.attributes.name ?? ''} aria-label={isEnglish ? `NDP proxy address ${index + 1}` : `NDP 代理地址 ${index + 1}`} placeholder="2001:db8::/64" spellCheck={false} onChange={(event) => updateNdpAddress(index, event.target.value)} /></td>
+                                  <td><button type="button" className="cwui-icon-btn" title={isEnglish ? 'Remove' : '移除'} onClick={() => updateEditor({ ndpProxyAddresses: (editor.ndpProxyAddresses ?? []).filter((_, itemIndex) => itemIndex !== index) })}><Trash2 size={13} /></button></td>
+                                </tr>
+                              ))}
+                            </tbody>
+                          </table>
+                        </div>
+                      ) : null}
+                      <button type="button" className="cwui-btn" id="cw-iface-add-ndp" onClick={() => updateEditor({ ndpProxyAddresses: [...(editor.ndpProxyAddresses ?? []), emptyElement('entry', { name: '' })] })}><CirclePlus size={12} />{isEnglish ? 'Add NDP Proxy Address' : '添加 NDP 代理地址'}</button>
+                    </>
                   ) : null}
                 </>
               ) : (
