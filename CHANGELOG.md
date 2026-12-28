@@ -22,6 +22,9 @@
 - Security Policy detail labels/order now follow the WebUI (General, Source, Destination, Application, Service/URL Category, Actions), with WebUI-ordered action bar including disabled Override/Revert entries and Audit Comment Archive help entry.
 - Classic Addresses, Address Groups, Services, Service Groups and Dynamic User Groups now use the WebUI-style tag multi-select combobox in their detail dialogs instead of flat checkbox lists.
 - GlobalProtect Portal/Gateway non-Agent tabs now follow the WebUI details: Portal Authentication moves Certificate Profile after client authentication, Portal Data Collection exposes Registry Key/Value columns, Clientless VPN gains General/Applications/Crypto Settings/Proxy/Advanced Settings tabs, and Satellite labels are aligned.
+- Virtual Router detail now uses WebUI vertical tabs: Router Settings, Static Routes, Redistribution Profile, RIP, OSPF, OSPFv3, BGP and Multicast.
+- Classic DHCP now uses Unlimited/Timeout lease modes and side-by-side IP Pools / Reserved grids; DNS Proxy uses the WebUI two-column header and Static Entries tab; Zones uses the WebUI Log Setting label and hides fields absent in the reference UI while preserving serialization.
+- Classic QoS and PBF General tabs now match WebUI field order with tag combobox, Group Rules By Tag, Audit Comment and Archive; QoS/PBF use a WebUI Move menu (Top/Up/Down/Bottom).
 
 ## [0.0.9] - 2026-12-27
 

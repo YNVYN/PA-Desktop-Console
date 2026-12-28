@@ -1,8 +1,7 @@
 import type { JSX } from 'react'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import {
-  ArrowDown,
-  ArrowUp,
+  ArrowDownUp,
   CircleCheck,
   CircleMinus,
   CirclePlus,
@@ -27,9 +26,11 @@ import {
   CwFormRow,
   CwGrid,
   CwSearchBar,
-  CwTagInput
+  CwTagInput,
+  CwTagSelect
 } from './classic/CwKit'
 import './classic/cwui.css'
+import './ClassicPolicyDetail.css'
 
 const DEVICE_NAME = 'localhost.localdomain'
 const QOS_CLASSES = ['1', '2', '3', '4', '5', '6', '7', '8']
@@ -42,6 +43,8 @@ type QosRow = {
   index: number
   tags: string[]
   description: string
+  groupTag: string
+  auditComment: string
   from: string[]
   to: string[]
   source: string[]
@@ -66,6 +69,8 @@ type QosEditor = {
   name: string
   tags: string[]
   description: string
+  groupTag: string
+  auditComment: string
   from: string[]
   to: string[]
   source: string[]
@@ -89,7 +94,7 @@ type OptionKey = 'zone' | 'address' | 'service' | 'application' | 'tag' | 'sched
 type Options = Record<OptionKey, string[]>
 const EMPTY_OPTIONS: Options = { zone: ['any'], address: ['any'], service: ['any'], application: ['any'], tag: [], schedule: [] }
 const EMPTY_EDITOR: QosEditor = {
-  isNew: true, originalName: '', name: '', tags: [], description: '', from: ['any'], to: ['any'], source: ['any'], destination: ['any'], sourceUser: ['any'], sourceHip: ['any'], destinationHip: ['any'], application: ['any'], service: ['any'], category: ['any'], schedule: '', dscpMode: 'any', codepoints: [], qosClass: '1', disabled: false, negateSource: false, negateDestination: false, entry: null
+  isNew: true, originalName: '', name: '', tags: [], description: '', groupTag: '', auditComment: '', from: ['any'], to: ['any'], source: ['any'], destination: ['any'], sourceUser: ['any'], sourceHip: ['any'], destinationHip: ['any'], application: ['any'], service: ['any'], category: ['any'], schedule: '', dscpMode: 'any', codepoints: [], qosClass: '1', disabled: false, negateSource: false, negateDestination: false, entry: null
 }
 function childOf(parent: XmlElement | null | undefined, tag: string): XmlElement | null {
   return parent?.children.find((child) => child.tag === tag) ?? null
@@ -122,6 +127,8 @@ function readQos(entry: XmlElement, index: number): QosRow {
     entry, key: name, name, index,
     tags: readMembers(entry, 'tag', []),
     description: readText(entry, 'description'),
+    groupTag: readText(entry, 'group-tag'),
+    auditComment: entry.attributes['audit-comment'] ?? '',
     from: readMembers(entry, 'from', ['any']),
     to: readMembers(entry, 'to', ['any']),
     source: readMembers(entry, 'source', ['any']),
@@ -181,6 +188,10 @@ function applyQos(editor: QosEditor): XmlElement {
   setMembers(entry, 'category', editor.category.length > 0 ? editor.category : ['any'])
   setMembers(entry, 'tag', editor.tags)
   setLeaf(entry, 'description', editor.description.trim())
+  setLeaf(entry, 'group-tag', editor.groupTag.trim())
+  const auditComment = editor.auditComment.trim()
+  if (auditComment) entry.attributes['audit-comment'] = auditComment
+  else delete entry.attributes['audit-comment']
   setLeaf(entry, 'schedule', editor.schedule)
   setBool(entry, 'disabled', editor.disabled)
   setBool(entry, 'negate-source', editor.negateSource)
@@ -210,6 +221,39 @@ function applyQos(editor: QosEditor): XmlElement {
 }
 function validName(value: string): boolean {
   return /^[A-Za-z0-9._-]{1,63}$/.test(value)
+}
+
+function QosAuditArchiveLink({ isEnglish, ruleName, auditComment }: { isEnglish: boolean; ruleName: string; auditComment: string }): JSX.Element {
+  const [open, setOpen] = useState(false)
+  const title = isEnglish ? `Audit Comment Archive for ${ruleName.trim() || 'New Rule'}` : `${ruleName.trim() || '新规则'}的审核备注存档`
+  return (
+    <>
+      <button type="button" className="cwui-link" id="cw-qos-audit-comment-archive" onClick={() => setOpen(true)}>
+        {isEnglish ? 'Audit Comment Archive' : '审核备注存档'}
+      </button>
+      {open ? (
+        <CwDialog
+          title={title}
+          width={620}
+          isEnglish={isEnglish}
+          onCancel={() => setOpen(false)}
+          onConfirm={() => setOpen(false)}
+          footer={<button type="button" className="cwui-btn" onClick={() => setOpen(false)}>{isEnglish ? 'Close' : '关闭'}</button>}
+        >
+          <div className="cwui-form">
+            <div className="cwui-form-note">
+              {isEnglish
+                ? 'The audit comment archive is built from the device audit log. Historical archive entries are not loaded by this client; use the original Web UI to view the complete archive.'
+                : '审核备注存档来自设备审核日志；当前客户端暂未加载历史归档，请在原版 Web UI 中查看完整存档。'}
+            </div>
+            <CwFormRow label={isEnglish ? 'Current Audit Comment' : '当前审核备注'}>
+              <div>{auditComment.trim() || '—'}</div>
+            </CwFormRow>
+          </div>
+        </CwDialog>
+      ) : null}
+    </>
+  )
 }
 
 export function ClassicQosPolicyPage(): JSX.Element {
@@ -290,7 +334,7 @@ export function ClassicQosPolicyPage(): JSX.Element {
   const rows = useMemo(() => {
     const needle = query.trim().toLowerCase()
     if (!needle) return entries
-    return entries.filter((row) => [row.name, row.description, row.tags.join(' '), row.from.join(' '), row.to.join(' '), row.source.join(' '), row.destination.join(' '), row.sourceUser.join(' '), row.application.join(' '), row.service.join(' '), row.dscpMode === 'codepoints' ? row.codepoints.join(' ') : 'any', row.qosClass, row.schedule].join(' ').toLowerCase().includes(needle))
+    return entries.filter((row) => [row.name, row.description, row.groupTag, row.auditComment, row.tags.join(' '), row.from.join(' '), row.to.join(' '), row.source.join(' '), row.destination.join(' '), row.sourceUser.join(' '), row.application.join(' '), row.service.join(' '), row.dscpMode === 'codepoints' ? row.codepoints.join(' ') : 'any', row.qosClass, row.schedule].join(' ').toLowerCase().includes(needle))
   }, [entries, query])
   const selectedRows = useMemo(() => rows.filter((row) => selectedKeys.includes(row.key)), [rows, selectedKeys])
   const hasSelection = selectedRows.length > 0
@@ -351,6 +395,14 @@ export function ClassicQosPolicyPage(): JSX.Element {
       setFormError(isEnglish ? 'A QoS policy with this name already exists.' : '已存在同名 QoS 策略。')
       return
     }
+    if (editor.groupTag.trim().length > 127) {
+      setFormError(isEnglish ? 'Group tag may contain up to 127 characters.' : '组分组的标记最多 127 个字符。')
+      return
+    }
+    if (editor.auditComment.length > 256) {
+      setFormError(isEnglish ? 'Audit comment may contain up to 256 characters.' : '审核备注最多 256 个字符。')
+      return
+    }
     if (editor.from.length === 0 || editor.to.length === 0 || editor.source.length === 0 || editor.destination.length === 0 || editor.application.length === 0 || editor.service.length === 0) {
       setFormError(isEnglish ? 'Source/Destination Zone, Address, Application and Service need at least one value.' : '源/目的区域、地址、应用程序和服务至少需要一个值。')
       return
@@ -399,15 +451,19 @@ export function ClassicQosPolicyPage(): JSX.Element {
       notify(`${isEnglish ? 'Operation failed: ' : '操作失败：'}${messageOf(toggleError)}`, 'error')
     }
   }
-  const moveSelected = async (direction: 'up' | 'down'): Promise<void> => {
+  const moveSelected = async (direction: 'top' | 'up' | 'down' | 'bottom'): Promise<void> => {
     if (offline || selectedRows.length !== 1) return
     const row = selectedRows[0]
     const currentIndex = entries.findIndex((item) => item.key === row.key)
-    const target = entries[direction === 'up' ? currentIndex - 1 : currentIndex + 1]
-    if (currentIndex < 0 || !target) return
+    const target = direction === 'up' ? entries[currentIndex - 1] : direction === 'down' ? entries[currentIndex + 1] : undefined
+    if (currentIndex < 0 || ((direction === 'up' || direction === 'down') && !target)) return
     try {
-      await unwrap(window.pa.executeRawApi({ action: 'move', xpath: `${rulesBase}/entry[@name='${row.name.replace(/'/g, '&apos;')}']`, where: direction === 'up' ? 'before' : 'after', dst: target.name }))
-      notify(isEnglish ? `Moved QoS policy “${row.name}” ${direction}.` : `已将 QoS 策略“${row.name}”${direction === 'up' ? '上移' : '下移'}。`, 'success')
+      const xpath = `${rulesBase}/entry[@name='${row.name.replace(/'/g, '&apos;')}']`
+      const request = direction === 'top' || direction === 'bottom'
+        ? { action: 'move' as const, xpath, where: direction }
+        : { action: 'move' as const, xpath, where: direction === 'up' ? 'before' as const : 'after' as const, dst: target!.name }
+      await unwrap(window.pa.executeRawApi(request))
+      notify(isEnglish ? `Moved QoS policy “${row.name}” ${direction === 'top' || direction === 'bottom' ? `to the ${direction}` : direction}.` : `已将 QoS 策略“${row.name}”${direction === 'top' ? '移到顶部' : direction === 'bottom' ? '移到底部' : direction === 'up' ? '上移' : '下移'}。`, 'success')
       setSelectedKeys([])
       reload()
     } catch (moveError) {
@@ -470,14 +526,19 @@ export function ClassicQosPolicyPage(): JSX.Element {
     { label: isEnglish ? 'Destination' : '目的', columns: columns.slice(7, 10) },
     { columns: columns.slice(10) }
   ]
+  const moveIndex = selectedRows.length === 1 ? entries.findIndex((item) => item.key === selectedRows[0].key) : -1
   const actions = [
     { key: 'add', label: isEnglish ? 'Add' : '添加', icon: <CirclePlus size={14} />, onClick: openCreate, disabled: offline },
     { key: 'delete', label: isEnglish ? 'Delete' : '删除', icon: <CircleMinus size={14} />, onClick: () => void deleteSelected(), disabled: offline || !hasSelection },
     { key: 'clone', label: isEnglish ? 'Clone' : '克隆', icon: <Copy size={14} />, onClick: cloneSelected, disabled: offline || selectedRows.length !== 1 },
     { key: 'enable', label: isEnglish ? 'Enable' : '启用', icon: <CircleCheck size={14} />, onClick: () => void toggleSelected(false), disabled: offline || !hasSelection },
     { key: 'disable', label: isEnglish ? 'Disable' : '停用', icon: <CircleSlash size={14} />, onClick: () => void toggleSelected(true), disabled: offline || !hasSelection },
-    { key: 'up', label: isEnglish ? 'Move Up' : '上移', icon: <ArrowUp size={14} />, onClick: () => void moveSelected('up'), disabled: offline || selectedRows.length !== 1 },
-    { key: 'down', label: isEnglish ? 'Move Down' : '下移', icon: <ArrowDown size={14} />, onClick: () => void moveSelected('down'), disabled: offline || selectedRows.length !== 1 },
+    { key: 'move', label: isEnglish ? 'Move' : '移动', icon: <ArrowDownUp size={14} />, disabled: offline || selectedRows.length !== 1, menu: [
+      { key: 'top', label: isEnglish ? 'Top' : '顶部', onClick: () => void moveSelected('top'), disabled: moveIndex <= 0 },
+      { key: 'up', label: isEnglish ? 'Up' : '上移', onClick: () => void moveSelected('up'), disabled: moveIndex <= 0 },
+      { key: 'down', label: isEnglish ? 'Down' : '下移', onClick: () => void moveSelected('down'), disabled: moveIndex < 0 || moveIndex >= entries.length - 1 },
+      { key: 'bottom', label: isEnglish ? 'Bottom' : '底部', onClick: () => void moveSelected('bottom'), disabled: moveIndex < 0 || moveIndex >= entries.length - 1 }
+    ] },
     { key: 'export', label: 'PDF/CSV', icon: <FileDown size={14} />, onClick: exportCsv }
   ]
   const tabs: Array<{ key: TabKey; label: string }> = [
@@ -498,15 +559,27 @@ export function ClassicQosPolicyPage(): JSX.Element {
       <CwGrid groups={groups} rows={rows} rowKey={(row) => row.key} selectedKeys={selectedKeys} onSelectKeys={setSelectedKeys} loading={loading} isEnglish={isEnglish} />
       <CwActionBar actions={actions} />
       {editor ? (
-        <CwDialog title={isEnglish ? 'QoS Policy Rule' : 'QoS 策略规则'} isEnglish={isEnglish} onCancel={() => void requestClose()} onConfirm={() => void save()} confirmDisabled={okDisabled} width={800}>
+        <CwDialog title={isEnglish ? 'QoS Policy Rule' : 'QoS 策略规则'} isEnglish={isEnglish} className="cwui-policy-detail" onCancel={() => void requestClose()} onConfirm={() => void save()} confirmDisabled={okDisabled} width={800}>
           <div className="cwui-dialog-tabs" role="tablist">
             {tabs.map((tab) => <button key={tab.key} type="button" role="tab" aria-selected={dialogTab === tab.key} className={`cwui-dialog-tab ${dialogTab === tab.key ? 'is-active' : ''}`} onClick={() => setDialogTab(tab.key)}>{tab.label}</button>)}
           </div>
           {dialogTab === 'general' ? (
             <div className="cwui-form">
               <CwFormRow label={isEnglish ? 'Name' : '名称'}><input id="cw-qos-name" className={`cwui-input ${!editor.name.trim() ? 'is-invalid' : ''}`} value={editor.name} disabled={!editor.isNew} maxLength={63} spellCheck={false} autoComplete="off" onChange={(event) => updateEditor({ name: event.target.value })} /></CwFormRow>
-              <CwFormRow label={isEnglish ? 'Description' : '描述'}><input id="cw-qos-description" className="cwui-input" value={editor.description} spellCheck={false} onChange={(event) => updateEditor({ description: event.target.value })} /></CwFormRow>
-              <CwFormRow label={isEnglish ? 'Tags' : '标记'}><CwTagInput value={editor.tags} onChange={(tags) => updateEditor({ tags })} suggestions={options.tag} isEnglish={isEnglish} inputId="cw-qos-tags-input" /></CwFormRow>
+              <CwFormRow label={isEnglish ? 'Description' : '描述'}><textarea id="cw-qos-description" className="cwui-input cwui-textarea cwui-policy-description" value={editor.description} maxLength={1024} spellCheck={false} onChange={(event) => updateEditor({ description: event.target.value })} /></CwFormRow>
+              <CwFormRow label={isEnglish ? 'Tags' : '标记'}><CwTagSelect value={editor.tags} onChange={(tags) => updateEditor({ tags })} options={options.tag} isEnglish={isEnglish} inputId="cw-qos-tags-input" /></CwFormRow>
+              <CwFormRow label={isEnglish ? 'Group Rules By Tag' : '按标记对规则分组'}>
+                <select id="cw-qos-group-tag" className="cwui-select" value={editor.groupTag} onChange={(event) => updateEditor({ groupTag: event.target.value })}>
+                  <option value="">{isEnglish ? 'None' : '无'}</option>
+                  {[...new Set([...(editor.groupTag ? [editor.groupTag] : []), ...options.tag])].map((tag) => <option key={tag} value={tag}>{tag}</option>)}
+                </select>
+              </CwFormRow>
+              <CwFormRow label={isEnglish ? 'Audit Comment' : '审核备注'}>
+                <textarea id="cw-qos-audit-comment" className="cwui-input cwui-textarea cwui-policy-audit-comment" value={editor.auditComment} maxLength={256} spellCheck={false} onChange={(event) => updateEditor({ auditComment: event.target.value })} />
+              </CwFormRow>
+              <CwFormRow label="">
+                <QosAuditArchiveLink isEnglish={isEnglish} ruleName={editor.name} auditComment={editor.auditComment} />
+              </CwFormRow>
             </div>
           ) : null}
           {dialogTab === 'source' ? (

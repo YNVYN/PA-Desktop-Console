@@ -27,11 +27,11 @@ import {
   CwFormRow,
   CwGrid,
   CwSearchBar,
-  CwTagInput,
-  CwTagSelect
+  CwTagInput
 } from './classic/CwKit'
 import './classic/cwui.css'
 import './DnsProxyPage.css'
+import './classic-network-detail.css'
 
 const DEVICE_NAME = 'localhost.localdomain'
 const VSYS_NAME = 'vsys1'
@@ -109,6 +109,7 @@ export function ClassicDnsProxyPage(): JSX.Element {
   const [saving, setSaving] = useState(false)
   const [formError, setFormError] = useState('')
   const [dialogTab, setDialogTab] = useState<'rules' | 'static' | 'advanced'>('rules')
+  const [interfaceDraft, setInterfaceDraft] = useState('')
 
   const reload = useCallback((): void => setReloadKey((value) => value + 1), [])
 
@@ -196,6 +197,7 @@ export function ClassicDnsProxyPage(): JSX.Element {
   const openCreate = (): void => {
     setEditor({ isNew: true, originalName: '', name: '', ...defaultEditor('shared'), entry: null })
     setDialogTab('rules')
+    setInterfaceDraft('')
     setFormError('')
   }
 
@@ -208,6 +210,7 @@ export function ClassicDnsProxyPage(): JSX.Element {
       entry: cloneElement(row.entry)
     })
     setDialogTab('rules')
+    setInterfaceDraft('')
     setFormError('')
   }
 
@@ -398,89 +401,102 @@ export function ClassicDnsProxyPage(): JSX.Element {
     >
       <div className="cwui-dnsproxy-dialog">
         <div className="cwui-dnsproxy-grid cwui-dnsproxy-topgrid">
-          <CwFormRow label="">
-            <label className="cwui-check">
-              <input type="checkbox" checked={editor.enabled} onChange={(event) => updateEditor({ enabled: event.target.checked })} />
-              <span>{isEnglish ? 'Enable DNS Proxy' : '启用 DNS 代理'}</span>
-            </label>
-          </CwFormRow>
-          <CwFormRow label={isEnglish ? 'Listening Interfaces' : '监听接口'}>
-            <CwTagSelect
-              value={editor.interfaces}
-              onChange={(interfaces) => updateEditor({ interfaces })}
-              options={availableInterfaces.list}
-              isEnglish={isEnglish}
-              placeholder={isEnglish ? 'Select interfaces...' : '选择接口...'}
-              inputId="cw-dnsproxy-interfaces"
-            />
-          </CwFormRow>
-          <CwFormRow label={isEnglish ? 'Name' : '名称'}>
-            <input
-              id="cw-dnsproxy-name"
-              className="cwui-input"
-              value={editor.name}
-              disabled={!editor.isNew}
-              maxLength={31}
-              spellCheck={false}
-              autoComplete="off"
-              onChange={(event) => updateEditor({ name: event.target.value })}
-            />
-          </CwFormRow>
-          {multiVsys ? (
-            <CwFormRow label={isEnglish ? 'Location' : '位置'}>
-              <select
-                id="cw-dnsproxy-location"
-                className="cwui-select"
-                value={editor.location}
+          <div className="cwui-dnsproxy-top-left">
+            <CwFormRow label="">
+              <label className="cwui-check">
+                <input type="checkbox" checked={editor.enabled} onChange={(event) => updateEditor({ enabled: event.target.checked })} />
+                <span>{isEnglish ? 'Enable' : '启用'}</span>
+              </label>
+            </CwFormRow>
+            <CwFormRow label={isEnglish ? 'Name' : '名称'}>
+              <input
+                id="cw-dnsproxy-name"
+                className="cwui-input"
+                value={editor.name}
                 disabled={!editor.isNew}
-                onChange={(event) => updateEditor({ location: event.target.value === 'vsys' ? 'vsys' : 'shared', interfaces: [] })}
-              >
-                <option value="shared">{isEnglish ? 'Shared' : '共享'}</option>
-                <option value="vsys">{isEnglish ? `${VSYS_NAME} (Virtual System)` : `${VSYS_NAME}（虚拟系统）`}</option>
-              </select>
+                maxLength={31}
+                spellCheck={false}
+                autoComplete="off"
+                onChange={(event) => updateEditor({ name: event.target.value })}
+              />
             </CwFormRow>
-          ) : null}
-        </div>
-
-        {availableInterfaces.empty ? (
-          <div className="cwui-acl-help">
-            {isEnglish ? 'No interface is assigned to this virtual system. Assign interfaces to the virtual system before saving a virtual-system DNS Proxy entry.' : '当前虚拟系统尚未分配接口。保存虚拟系统 DNS 代理前，请先将接口分配到该虚拟系统。'}
+            {multiVsys ? (
+              <CwFormRow label={isEnglish ? 'Location' : '位置'}>
+                <select
+                  id="cw-dnsproxy-location"
+                  className="cwui-select"
+                  value={editor.location}
+                  disabled={!editor.isNew}
+                  onChange={(event) => updateEditor({ location: event.target.value === 'vsys' ? 'vsys' : 'shared', interfaces: [] })}
+                >
+                  <option value="shared">{isEnglish ? 'Shared' : '共享'}</option>
+                  <option value="vsys">{isEnglish ? `${VSYS_NAME} (Virtual System)` : `${VSYS_NAME}（虚拟系统）`}</option>
+                </select>
+              </CwFormRow>
+            ) : null}
+            {editor.location === 'shared' ? (
+              <>
+                <CwFormRow label={isEnglish ? 'Inheritance Source' : '继承来源'}>
+                  <select id="cw-dnsproxy-inherit-source" className="cwui-select" value={editor.inheritSource} onChange={(event) => updateEditor({ inheritSource: event.target.value })}>
+                    <option value="">{isEnglish ? 'None' : '无'}</option>
+                    {[...new Set([...(editor.inheritSource ? [editor.inheritSource] : []), ...availableInterfaces.list])]
+                      .sort((left, right) => left.localeCompare(right, undefined, { numeric: true }))
+                      .map((name) => <option key={name} value={name}>{name}</option>)}
+                  </select>
+                  <button type="button" className="cwui-link cwui-dnsproxy-inherit-link" disabled={!editor.inheritSource} onClick={() => notify(isEnglish ? 'Inheritance source status is available from the original Web UI.' : '继承来源状态请在原版 Web UI 中查看。', 'info')}>
+                    {isEnglish ? 'Check inheritance source status' : '检查继承来源状态'}
+                  </button>
+                </CwFormRow>
+                <CwFormRow label={isEnglish ? 'Primary' : '主 DNS'}>
+                  <input id="cw-dnsproxy-primary" className="cwui-input" value={editor.defaultPrimary} spellCheck={false} placeholder="8.8.8.8" onChange={(event) => updateEditor({ defaultPrimary: event.target.value })} />
+                </CwFormRow>
+                <CwFormRow label={isEnglish ? 'Secondary' : '备用 DNS'}>
+                  <input id="cw-dnsproxy-secondary" className="cwui-input" value={editor.defaultSecondary} spellCheck={false} placeholder="8.8.4.4" onChange={(event) => updateEditor({ defaultSecondary: event.target.value })} />
+                </CwFormRow>
+              </>
+            ) : (
+              <CwFormRow label={isEnglish ? 'Server Profile' : '服务器配置文件'}>
+                <input id="cw-dnsproxy-profile" className="cwui-input" list="cw-dnsproxy-profile-options" value={editor.serverProfile} spellCheck={false} placeholder={serverProfiles[0] ?? 'dns-profile'} onChange={(event) => updateEditor({ serverProfile: event.target.value })} />
+                <datalist id="cw-dnsproxy-profile-options">
+                  {serverProfiles.map((name) => <option key={name} value={name} />)}
+                </datalist>
+              </CwFormRow>
+            )}
           </div>
-        ) : null}
-
-        {editor.location === 'shared' ? (
-          <fieldset className="cwui-fieldset">
-            <legend>{isEnglish ? 'Default DNS Servers' : '默认 DNS 服务器'}</legend>
-            <CwFormRow label={isEnglish ? 'Inheritance Source' : '继承来源'}>
-              <select id="cw-dnsproxy-inherit-source" className="cwui-select" value={editor.inheritSource} onChange={(event) => updateEditor({ inheritSource: event.target.value })}>
-                <option value="">{isEnglish ? 'None' : '无'}</option>
-                {[...new Set([...(editor.inheritSource ? [editor.inheritSource] : []), ...availableInterfaces.list])]
-                  .sort((left, right) => left.localeCompare(right, undefined, { numeric: true }))
-                  .map((name) => <option key={name} value={name}>{name}</option>)}
-              </select>
-            </CwFormRow>
-            <CwFormRow label={isEnglish ? 'Primary DNS' : '主 DNS'}>
-              <input id="cw-dnsproxy-primary" className="cwui-input" value={editor.defaultPrimary} spellCheck={false} placeholder="8.8.8.8" onChange={(event) => updateEditor({ defaultPrimary: event.target.value })} />
-            </CwFormRow>
-            <CwFormRow label={isEnglish ? 'Secondary DNS' : '备用 DNS'}>
-              <input id="cw-dnsproxy-secondary" className="cwui-input" value={editor.defaultSecondary} spellCheck={false} placeholder="8.8.4.4" onChange={(event) => updateEditor({ defaultSecondary: event.target.value })} />
-            </CwFormRow>
-          </fieldset>
-        ) : (
-          <fieldset className="cwui-fieldset">
-            <legend>{isEnglish ? 'DNS Server Profile' : 'DNS 服务器配置文件'}</legend>
-            <CwFormRow label={isEnglish ? 'Server Profile' : '服务器配置文件'}>
-              <input id="cw-dnsproxy-profile" className="cwui-input" list="cw-dnsproxy-profile-options" value={editor.serverProfile} spellCheck={false} placeholder={serverProfiles[0] ?? 'dns-profile'} onChange={(event) => updateEditor({ serverProfile: event.target.value })} />
-              <datalist id="cw-dnsproxy-profile-options">
-                {serverProfiles.map((name) => <option key={name} value={name} />)}
-              </datalist>
-            </CwFormRow>
-          </fieldset>
-        )}
+          <div className="cwui-dnsproxy-top-right">
+            <div className="cwui-dnsproxy-interface-title">{isEnglish ? 'INTERFACE' : '接口'}</div>
+            <div className="cwui-dnsproxy-interface-body">
+              <div className="cwui-dnsproxy-interface-list" role="list">
+                {editor.interfaces.length === 0 ? (
+                  <div className="cwui-acl-empty">{isEnglish ? 'No interfaces selected.' : '尚未选择接口。'}</div>
+                ) : editor.interfaces.map((name) => (
+                  <div className="cwui-dnsproxy-interface-row" role="listitem" key={name}>
+                    <span>{name}</span>
+                    <button type="button" className="cwui-list-remove" aria-label={isEnglish ? `Remove ${name}` : `移除 ${name}`} onClick={() => updateEditor({ interfaces: editor.interfaces.filter((item) => item !== name) })}><X size={11} /></button>
+                  </div>
+                ))}
+              </div>
+              <div className="cwui-dnsproxy-interface-add">
+                <select id="cw-dnsproxy-interfaces" className="cwui-select" value={interfaceDraft} onChange={(event) => setInterfaceDraft(event.target.value)}>
+                  <option value="">{isEnglish ? 'Select interface' : '选择接口'}</option>
+                  {availableInterfaces.list.filter((name) => !editor.interfaces.includes(name)).map((name) => <option key={name} value={name}>{name}</option>)}
+                </select>
+                <button type="button" className="cwui-btn" disabled={!interfaceDraft} onClick={() => { if (!interfaceDraft) return; updateEditor({ interfaces: [...editor.interfaces, interfaceDraft] }); setInterfaceDraft('') }}>
+                  <CirclePlus size={12} />{isEnglish ? 'Add' : '添加'}
+                </button>
+              </div>
+              {availableInterfaces.empty ? (
+                <div className="cwui-acl-help">
+                  {isEnglish ? 'No interface is assigned to this virtual system. Assign interfaces to the virtual system before saving a virtual-system DNS Proxy entry.' : '当前虚拟系统尚未分配接口。保存虚拟系统 DNS 代理前，请先将接口分配到该虚拟系统。'}
+                </div>
+              ) : null}
+            </div>
+          </div>
+        </div>
 
         <div className="cwui-dialog-tabs" role="tablist">
           <button type="button" role="tab" aria-selected={dialogTab === 'rules'} className={`cwui-dialog-tab ${dialogTab === 'rules' ? 'is-active' : ''}`} onClick={() => setDialogTab('rules')}>{isEnglish ? 'DNS Proxy Rules' : 'DNS 代理规则'}</button>
-          <button type="button" role="tab" aria-selected={dialogTab === 'static'} className={`cwui-dialog-tab ${dialogTab === 'static' ? 'is-active' : ''}`} onClick={() => setDialogTab('static')}>{isEnglish ? 'Static DNS Entries' : '静态 DNS 条目'}</button>
+          <button type="button" role="tab" aria-selected={dialogTab === 'static'} className={`cwui-dialog-tab ${dialogTab === 'static' ? 'is-active' : ''}`} onClick={() => setDialogTab('static')}>{isEnglish ? 'Static Entries' : '静态条目'}</button>
           <button type="button" role="tab" aria-selected={dialogTab === 'advanced'} className={`cwui-dialog-tab ${dialogTab === 'advanced' ? 'is-active' : ''}`} onClick={() => setDialogTab('advanced')}>{isEnglish ? 'Advanced' : '高级'}</button>
         </div>
         {dialogTab === 'rules' ? (
@@ -492,13 +508,13 @@ export function ClassicDnsProxyPage(): JSX.Element {
                 <table className="dnsproxy-edit-table dnsproxy-rule-table">
                   <thead>
                     <tr>
-                      <th>{isEnglish ? 'Rule Name' : '规则名称'}</th>
-                      <th>{isEnglish ? 'Cache' : '缓存'}</th>
-                      <th>{isEnglish ? 'Domain Names' : '域名'}</th>
+                      <th>{isEnglish ? 'Name' : '名称'}</th>
+                      <th>{isEnglish ? 'Cacheable' : '可缓存'}</th>
+                      <th>{isEnglish ? 'Domain Name' : '域名'}</th>
                       {editor.location === 'shared' ? (
                         <>
-                          <th>{isEnglish ? 'Primary DNS' : '主 DNS'}</th>
-                          <th>{isEnglish ? 'Secondary DNS' : '备用 DNS'}</th>
+                          <th>{isEnglish ? 'Primary' : '主 DNS'}</th>
+                          <th>{isEnglish ? 'Secondary' : '备用 DNS'}</th>
                         </>
                       ) : <th>{isEnglish ? 'Server Profile' : '服务器配置文件'}</th>}
                       <th />
@@ -513,13 +529,13 @@ export function ClassicDnsProxyPage(): JSX.Element {
               <table className="dnsproxy-edit-table dnsproxy-rule-table">
                 <thead>
                   <tr>
-                    <th>{isEnglish ? 'Rule Name' : '规则名称'}</th>
-                    <th>{isEnglish ? 'Cache' : '缓存'}</th>
-                    <th>{isEnglish ? 'Domain Names' : '域名'}</th>
+                    <th>{isEnglish ? 'Name' : '名称'}</th>
+                    <th>{isEnglish ? 'Cacheable' : '可缓存'}</th>
+                    <th>{isEnglish ? 'Domain Name' : '域名'}</th>
                     {editor.location === 'shared' ? (
                       <>
-                        <th>{isEnglish ? 'Primary DNS' : '主 DNS'}</th>
-                        <th>{isEnglish ? 'Secondary DNS' : '备用 DNS'}</th>
+                        <th>{isEnglish ? 'Primary' : '主 DNS'}</th>
+                        <th>{isEnglish ? 'Secondary' : '备用 DNS'}</th>
                       </>
                     ) : <th>{isEnglish ? 'Server Profile' : '服务器配置文件'}</th>}
                     <th />
@@ -562,7 +578,7 @@ export function ClassicDnsProxyPage(): JSX.Element {
         ) : null}
         {dialogTab === 'static' ? (
         <fieldset className="cwui-fieldset">
-          <legend>{isEnglish ? 'Static DNS Entries' : '静态 DNS 条目'}</legend>
+          <legend>{isEnglish ? 'Static Entries' : '静态条目'}</legend>
           {editor.staticEntries.length === 0 ? (
             <>
               <div className="dnsproxy-table-wrap cwui-dnsproxy-tablewrap">

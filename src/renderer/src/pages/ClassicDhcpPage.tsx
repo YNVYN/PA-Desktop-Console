@@ -46,6 +46,7 @@ import {
 } from './classic/CwKit'
 import './classic/cwui.css'
 import './ClassicDhcpPage.css'
+import './classic-network-detail.css'
 
 const DEVICE_NAME = 'localhost.localdomain'
 
@@ -96,6 +97,7 @@ export function ClassicDhcpPage(): JSX.Element {
   const [saving, setSaving] = useState(false)
   const [formError, setFormError] = useState('')
   const [serverTab, setServerTab] = useState<'lease' | 'options'>('lease')
+  const [poolDraft, setPoolDraft] = useState('')
   const [allocation, setAllocation] = useState<{ interfaceName: string; rows: DhcpAllocationRow[]; message: string; loading: boolean; error: string } | null>(null)
   const showAdvanced = true
 
@@ -222,6 +224,7 @@ export function ClassicDhcpPage(): JSX.Element {
   const openCreateServer = (): void => {
     if (serverCandidates.length === 0) return
     setServerEditor(defaultServer(serverCandidates[0]))
+    setPoolDraft('')
     setRelayEditor(null)
     setServerTab('lease')
     setFormError('')
@@ -229,6 +232,7 @@ export function ClassicDhcpPage(): JSX.Element {
 
   const openEditServer = (entry: XmlElement, tab: 'lease' | 'options' = 'lease'): void => {
     setServerEditor(readServer(entry))
+    setPoolDraft('')
     setRelayEditor(null)
     setServerTab(tab)
     setFormError('')
@@ -752,57 +756,83 @@ export function ClassicDhcpPage(): JSX.Element {
           <>
             <label className="cwui-check">
               <input type="checkbox" checked={serverEditor.probeIp} onChange={(event) => updateServer({ probeIp: event.target.checked })} />
-              <span>{isEnglish ? 'Ping IP when allocating new IP' : '分配新 IP 时 Ping 探测'}</span>
+              <span>{isEnglish ? 'Ping IP when allocating new IP' : '分配新 IP 时 Ping IP'}</span>
             </label>
             <div className="cwui-dhcp-grid">
               <CwFormRow label={isEnglish ? 'Lease' : '租约'}>
-                <select className="cwui-select" value={serverEditor.leaseMode} onChange={(event) => updateServer({ leaseMode: event.target.value as LeaseMode })}>
-                  <option value="unlimited">{isEnglish ? 'Unlimited' : '永久'}</option>
-                  <option value="timeout">{isEnglish ? 'Timeout' : '超时'}</option>
-                </select>
+                <div className="cwui-dhcp-lease-options">
+                  <label className="cwui-radio">
+                    <input type="radio" name="cw-dhcp-lease-mode" checked={serverEditor.leaseMode === 'unlimited'} onChange={() => updateServer({ leaseMode: 'unlimited' as LeaseMode })} />
+                    <span>{isEnglish ? 'Unlimited' : '永久'}</span>
+                  </label>
+                  <label className="cwui-radio">
+                    <input type="radio" name="cw-dhcp-lease-mode" checked={serverEditor.leaseMode === 'timeout'} onChange={() => updateServer({ leaseMode: 'timeout' as LeaseMode })} />
+                    <span>{isEnglish ? 'Timeout' : '超时'}</span>
+                  </label>
+                  {serverEditor.leaseMode === 'timeout' ? (
+                    <input className="cwui-input cwui-dhcp-lease-timeout" aria-label={isEnglish ? 'Lease timeout in minutes' : '租约超时（分钟）'} value={serverEditor.leaseTimeout} inputMode="numeric" placeholder={isEnglish ? 'Minutes' : '分钟'} onChange={(event) => updateServer({ leaseTimeout: event.target.value.replace(/[^\d]/g, '') })} />
+                  ) : null}
+                </div>
               </CwFormRow>
-              {serverEditor.leaseMode === 'timeout' ? (
-                <CwFormRow label={isEnglish ? 'Lease Timeout (minutes)' : '租约超时（分钟）'}>
-                  <input className="cwui-input" value={serverEditor.leaseTimeout} inputMode="numeric" onChange={(event) => updateServer({ leaseTimeout: event.target.value.replace(/[^\d]/g, '') })} />
-                </CwFormRow>
-              ) : null}
             </div>
-        <fieldset className="cwui-fieldset">
-          <legend>{isEnglish ? 'Address Pools and Reservations' : '地址池与保留地址'}</legend>
-          <CwFormRow label={isEnglish ? 'IP Pools' : 'IP 地址池'}>
-            <CwTagInput value={serverEditor.pools} onChange={(pools) => updateServer({ pools })} isEnglish={isEnglish} placeholder="10.0.0.0/24, 10.0.0.10-10.0.0.20" />
-          </CwFormRow>
-          <div className="cwui-dhcp-reserved-head">
-            <span>{isEnglish ? 'Reserved Addresses' : '保留地址'}</span>
-            <button type="button" className="cwui-btn" onClick={() => updateServer({ reserved: [...serverEditor.reserved, { key: nextKey('reserved'), ip: '', mac: '', description: '' }] })}>
-              <CirclePlus size={12} />{isEnglish ? 'Add Reservation' : '添加保留地址'}
-            </button>
-          </div>
-          {serverEditor.reserved.length > 0 ? (
-            <table className="cwui-dhcp-reserved-table">
-              <thead>
-                <tr>
-                  <th>{isEnglish ? 'IP Address' : 'IP 地址'}</th>
-                  <th>{isEnglish ? 'MAC Address' : 'MAC 地址'}</th>
-                  <th>{isEnglish ? 'Description' : '描述'}</th>
-                  <th />
-                </tr>
-              </thead>
-              <tbody>
-                {serverEditor.reserved.map((row) => (
-                  <tr key={row.key}>
-                    <td><input className="cwui-input" value={row.ip} placeholder="192.168.1.50" spellCheck={false} onChange={(event) => updateServer({ reserved: serverEditor.reserved.map((item) => item.key === row.key ? { ...item, ip: event.target.value } : item) })} /></td>
-                    <td><input className="cwui-input" value={row.mac} placeholder="aa:bb:cc:dd:ee:ff" spellCheck={false} onChange={(event) => updateServer({ reserved: serverEditor.reserved.map((item) => item.key === row.key ? { ...item, mac: event.target.value } : item) })} /></td>
-                    <td><input className="cwui-input" value={row.description} placeholder={isEnglish ? 'Optional description' : '可选描述'} onChange={(event) => updateServer({ reserved: serverEditor.reserved.map((item) => item.key === row.key ? { ...item, description: event.target.value } : item) })} /></td>
-                    <td><button type="button" className="cwui-list-remove" aria-label={isEnglish ? 'Remove reservation' : '移除保留地址'} onClick={() => updateServer({ reserved: serverEditor.reserved.filter((item) => item.key !== row.key) })}><X size={11} /></button></td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          ) : (
-            <div className="cwui-acl-help">{isEnglish ? 'No reserved addresses.' : '尚未添加保留地址。'}</div>
-          )}
-        </fieldset>
+            <div className="cwui-dhcp-lease-grid">
+              <div className="cwui-dhcp-pool-panel">
+                <div className="cwui-dhcp-pool-title">
+                  <span>{isEnglish ? 'IP POOLS' : 'IP 地址池'}</span>
+                  <span className="cwui-dhcp-lease-hint">192.168.1.20, 192.168.1.0/24 or 192.168.1.10-192.168.1.20</span>
+                </div>
+                {serverEditor.pools.length > 0 ? (
+                  <div className="cwui-dhcp-pool-list">
+                    {serverEditor.pools.map((pool, index) => (
+                      <div className="cwui-dhcp-pool-row" key={`${pool}-${index}`}>
+                        <input className="cwui-input" value={pool} spellCheck={false} aria-label={isEnglish ? `IP pool ${index + 1}` : `IP 地址池 ${index + 1}`} placeholder="192.168.1.0/24" onChange={(event) => updateServer({ pools: serverEditor.pools.map((item, poolIndex) => poolIndex === index ? event.target.value : item) })} />
+                        <button type="button" className="cwui-list-remove" aria-label={isEnglish ? `Remove IP pool ${index + 1}` : `移除 IP 地址池 ${index + 1}`} onClick={() => updateServer({ pools: serverEditor.pools.filter((_, poolIndex) => poolIndex !== index) })}><X size={11} /></button>
+                      </div>
+                    ))}
+                  </div>
+                ) : (
+                  <div className="cwui-acl-help cwui-dhcp-empty-grid">{isEnglish ? 'No IP pools configured.' : '尚未配置 IP 地址池。'}</div>
+                )}
+                <div className="cwui-dhcp-subtable-add">
+                  <input className="cwui-input" value={poolDraft} spellCheck={false} placeholder="192.168.1.0/24" onChange={(event) => setPoolDraft(event.target.value)} />
+                  <button type="button" className="cwui-btn" disabled={!poolDraft.trim()} onClick={() => { const value = poolDraft.trim(); if (!value) return; updateServer({ pools: [...serverEditor.pools, value] }); setPoolDraft('') }}>
+                    <CirclePlus size={12} />{isEnglish ? 'Add' : '添加'}
+                  </button>
+                </div>
+              </div>
+              <div className="cwui-dhcp-reserved-panel">
+                <div className="cwui-dhcp-reserved-head">
+                  <span>{isEnglish ? 'RESERVED ADDRESS / MAC ADDRESS / DESCRIPTION' : '保留地址 / MAC 地址 / 描述'}</span>
+                  <button type="button" className="cwui-btn" onClick={() => updateServer({ reserved: [...serverEditor.reserved, { key: nextKey('reserved'), ip: '', mac: '', description: '' }] })}>
+                    <CirclePlus size={12} />{isEnglish ? 'Add' : '添加'}
+                  </button>
+                </div>
+                {serverEditor.reserved.length > 0 ? (
+                  <table className="cwui-dhcp-reserved-table">
+                    <thead>
+                      <tr>
+                        <th>{isEnglish ? 'RESERVED ADDRESS' : '保留地址'}</th>
+                        <th>{isEnglish ? 'MAC ADDRESS' : 'MAC 地址'}</th>
+                        <th>{isEnglish ? 'DESCRIPTION' : '描述'}</th>
+                        <th />
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {serverEditor.reserved.map((row) => (
+                        <tr key={row.key}>
+                          <td><input className="cwui-input" value={row.ip} placeholder="192.168.1.50" spellCheck={false} onChange={(event) => updateServer({ reserved: serverEditor.reserved.map((item) => item.key === row.key ? { ...item, ip: event.target.value } : item) })} /></td>
+                          <td><input className="cwui-input" value={row.mac} placeholder="aa:bb:cc:dd:ee:ff" spellCheck={false} onChange={(event) => updateServer({ reserved: serverEditor.reserved.map((item) => item.key === row.key ? { ...item, mac: event.target.value } : item) })} /></td>
+                          <td><input className="cwui-input" value={row.description} placeholder={isEnglish ? 'Optional description' : '可选描述'} onChange={(event) => updateServer({ reserved: serverEditor.reserved.map((item) => item.key === row.key ? { ...item, description: event.target.value } : item) })} /></td>
+                          <td><button type="button" className="cwui-list-remove" aria-label={isEnglish ? 'Remove reservation' : '移除保留地址'} onClick={() => updateServer({ reserved: serverEditor.reserved.filter((item) => item.key !== row.key) })}><X size={11} /></button></td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                ) : (
+                  <div className="cwui-acl-help cwui-dhcp-empty-grid">{isEnglish ? 'No reserved addresses.' : '尚未添加保留地址。'}</div>
+                )}
+              </div>
+            </div>
                       </>
         ) : null}
         {serverTab === 'options' ? (

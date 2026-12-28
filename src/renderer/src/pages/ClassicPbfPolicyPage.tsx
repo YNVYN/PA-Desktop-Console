@@ -1,8 +1,7 @@
 import type { JSX } from 'react'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import {
-  ArrowDown,
-  ArrowUp,
+  ArrowDownUp,
   CircleCheck,
   CircleMinus,
   CirclePlus,
@@ -27,9 +26,11 @@ import {
   CwFormRow,
   CwGrid,
   CwSearchBar,
-  CwTagInput
+  CwTagInput,
+  CwTagSelect
 } from './classic/CwKit'
 import './classic/cwui.css'
+import './ClassicPolicyDetail.css'
 
 const DEVICE_NAME = 'localhost.localdomain'
 const PBF_ACTIONS = ['forward', 'discard', 'no-pbf'] as const
@@ -43,6 +44,8 @@ type PbfRow = {
   index: number
   tags: string[]
   description: string
+  groupTag: string
+  auditComment: string
   sourceType: SourceType
   from: string[]
   source: string[]
@@ -69,6 +72,8 @@ type PbfEditor = {
   name: string
   tags: string[]
   description: string
+  groupTag: string
+  auditComment: string
   sourceType: SourceType
   from: string[]
   source: string[]
@@ -94,7 +99,7 @@ type OptionKey = 'zone' | 'interface' | 'address' | 'service' | 'application' | 
 type Options = Record<OptionKey, string[]>
 const EMPTY_OPTIONS: Options = { zone: ['any'], interface: [], address: ['any'], service: ['any'], application: ['any'], tag: [], schedule: [] }
 const EMPTY_EDITOR: PbfEditor = {
-  isNew: true, originalName: '', name: '', tags: [], description: '', sourceType: 'zone', from: ['any'], source: ['any'], sourceUser: ['any'], destination: ['any'], application: ['any'], service: ['any'], action: 'forward', egressInterface: '', nextHop: '', monitorProfile: '', disableIfUnreachable: false, monitorIp: '', enforceSymmetric: false, symmetricNextHops: [], schedule: '', disabled: false, negateSource: false, negateDestination: false, entry: null
+  isNew: true, originalName: '', name: '', tags: [], description: '', groupTag: '', auditComment: '', sourceType: 'zone', from: ['any'], source: ['any'], sourceUser: ['any'], destination: ['any'], application: ['any'], service: ['any'], action: 'forward', egressInterface: '', nextHop: '', monitorProfile: '', disableIfUnreachable: false, monitorIp: '', enforceSymmetric: false, symmetricNextHops: [], schedule: '', disabled: false, negateSource: false, negateDestination: false, entry: null
 }
 function childOf(parent: XmlElement | null | undefined, tag: string): XmlElement | null {
   return parent?.children.find((child) => child.tag === tag) ?? null
@@ -130,6 +135,8 @@ function readPbf(entry: XmlElement, index: number): PbfRow {
     entry, key: name, name, index,
     tags: readMembers(entry, 'tag', []),
     description: readText(entry, 'description'),
+    groupTag: readText(entry, 'group-tag'),
+    auditComment: entry.attributes['audit-comment'] ?? '',
     sourceType,
     from: from.length > 0 ? from : ['any'],
     source: readMembers(entry, 'source', ['any']),
@@ -191,6 +198,10 @@ function applyPbf(editor: PbfEditor): XmlElement {
   setMembers(entry, 'service', editor.service.length > 0 ? editor.service : ['any'])
   setMembers(entry, 'tag', editor.tags)
   setLeaf(entry, 'description', editor.description.trim())
+  setLeaf(entry, 'group-tag', editor.groupTag.trim())
+  const auditComment = editor.auditComment.trim()
+  if (auditComment) entry.attributes['audit-comment'] = auditComment
+  else delete entry.attributes['audit-comment']
   setLeaf(entry, 'schedule', editor.schedule)
   setBool(entry, 'disabled', editor.disabled)
   setBool(entry, 'negate-source', editor.negateSource)
@@ -238,6 +249,39 @@ function applyPbf(editor: PbfEditor): XmlElement {
   return entry
 }
 function validName(value: string): boolean { return /^[A-Za-z0-9._-]{1,63}$/.test(value) }
+
+function PbfAuditArchiveLink({ isEnglish, ruleName, auditComment }: { isEnglish: boolean; ruleName: string; auditComment: string }): JSX.Element {
+  const [open, setOpen] = useState(false)
+  const title = isEnglish ? `Audit Comment Archive for ${ruleName.trim() || 'New Rule'}` : `${ruleName.trim() || '新规则'}的审核备注存档`
+  return (
+    <>
+      <button type="button" className="cwui-link" id="cw-pbf-audit-comment-archive" onClick={() => setOpen(true)}>
+        {isEnglish ? 'Audit Comment Archive' : '审核备注存档'}
+      </button>
+      {open ? (
+        <CwDialog
+          title={title}
+          width={620}
+          isEnglish={isEnglish}
+          onCancel={() => setOpen(false)}
+          onConfirm={() => setOpen(false)}
+          footer={<button type="button" className="cwui-btn" onClick={() => setOpen(false)}>{isEnglish ? 'Close' : '关闭'}</button>}
+        >
+          <div className="cwui-form">
+            <div className="cwui-form-note">
+              {isEnglish
+                ? 'The audit comment archive is built from the device audit log. Historical archive entries are not loaded by this client; use the original Web UI to view the complete archive.'
+                : '审核备注存档来自设备审核日志；当前客户端暂未加载历史归档，请在原版 Web UI 中查看完整存档。'}
+            </div>
+            <CwFormRow label={isEnglish ? 'Current Audit Comment' : '当前审核备注'}>
+              <div>{auditComment.trim() || '—'}</div>
+            </CwFormRow>
+          </div>
+        </CwDialog>
+      ) : null}
+    </>
+  )
+}
 
 export function ClassicPbfPolicyPage(): JSX.Element {
   const { offline, language, notify, confirm, session } = useApp()
@@ -319,7 +363,7 @@ export function ClassicPbfPolicyPage(): JSX.Element {
   const rows = useMemo(() => {
     const needle = query.trim().toLowerCase()
     if (!needle) return entries
-    return entries.filter((row) => [row.name, row.description, row.tags.join(' '), row.from.join(' '), row.source.join(' '), row.sourceUser.join(' '), row.destination.join(' '), row.application.join(' '), row.service.join(' '), row.action, row.egressInterface, row.nextHop, row.monitorProfile, row.schedule].join(' ').toLowerCase().includes(needle))
+    return entries.filter((row) => [row.name, row.description, row.groupTag, row.auditComment, row.tags.join(' '), row.from.join(' '), row.source.join(' '), row.sourceUser.join(' '), row.destination.join(' '), row.application.join(' '), row.service.join(' '), row.action, row.egressInterface, row.nextHop, row.monitorProfile, row.schedule].join(' ').toLowerCase().includes(needle))
   }, [entries, query])
   const selectedRows = useMemo(() => rows.filter((row) => selectedKeys.includes(row.key)), [rows, selectedKeys])
   const hasSelection = selectedRows.length > 0
@@ -356,6 +400,8 @@ export function ClassicPbfPolicyPage(): JSX.Element {
     if (!name) { setFormError(isEnglish ? 'Enter a PBF rule name.' : '请输入策略路由名称。'); return }
     if (!validName(name)) { setFormError(isEnglish ? 'Name may contain up to 63 letters, numbers, dots, underscores or hyphens.' : '名称最多 63 个字符，仅支持字母、数字、点、下划线和短横线。'); return }
     if (editor.isNew && entries.some((row) => row.name.toLowerCase() === name.toLowerCase())) { setFormError(isEnglish ? 'A PBF policy with this name already exists.' : '已存在同名策略路由。'); return }
+    if (editor.groupTag.trim().length > 127) { setFormError(isEnglish ? 'Group tag may contain up to 127 characters.' : '组分组的标记最多 127 个字符。'); return }
+    if (editor.auditComment.length > 256) { setFormError(isEnglish ? 'Audit comment may contain up to 256 characters.' : '审核备注最多 256 个字符。'); return }
     if (editor.from.length === 0 || editor.source.length === 0 || editor.destination.length === 0 || editor.application.length === 0 || editor.service.length === 0) {
       setFormError(isEnglish ? 'Source, Destination, Application and Service need at least one value.' : '源、目的、应用程序和服务至少需要一个值。')
       return
@@ -397,15 +443,19 @@ export function ClassicPbfPolicyPage(): JSX.Element {
       notify(`${isEnglish ? 'Operation failed: ' : '操作失败：'}${messageOf(toggleError)}`, 'error')
     }
   }
-  const moveSelected = async (direction: 'up' | 'down'): Promise<void> => {
+  const moveSelected = async (direction: 'top' | 'up' | 'down' | 'bottom'): Promise<void> => {
     if (offline || selectedRows.length !== 1) return
     const row = selectedRows[0]
     const currentIndex = entries.findIndex((item) => item.key === row.key)
-    const target = entries[direction === 'up' ? currentIndex - 1 : currentIndex + 1]
-    if (currentIndex < 0 || !target) return
+    const target = direction === 'up' ? entries[currentIndex - 1] : direction === 'down' ? entries[currentIndex + 1] : undefined
+    if (currentIndex < 0 || ((direction === 'up' || direction === 'down') && !target)) return
     try {
-      await unwrap(window.pa.executeRawApi({ action: 'move', xpath: `${rulesBase}/entry[@name='${row.name.replace(/'/g, '&apos;')}']`, where: direction === 'up' ? 'before' : 'after', dst: target.name }))
-      notify(isEnglish ? `Moved PBF rule “${row.name}” ${direction}.` : `已将策略路由“${row.name}”${direction === 'up' ? '上移' : '下移'}。`, 'success')
+      const xpath = `${rulesBase}/entry[@name='${row.name.replace(/'/g, '&apos;')}']`
+      const request = direction === 'top' || direction === 'bottom'
+        ? { action: 'move' as const, xpath, where: direction }
+        : { action: 'move' as const, xpath, where: direction === 'up' ? 'before' as const : 'after' as const, dst: target!.name }
+      await unwrap(window.pa.executeRawApi(request))
+      notify(isEnglish ? `Moved PBF rule “${row.name}” ${direction === 'top' || direction === 'bottom' ? `to the ${direction}` : direction}.` : `已将策略路由“${row.name}”${direction === 'top' ? '移到顶部' : direction === 'bottom' ? '移到底部' : direction === 'up' ? '上移' : '下移'}。`, 'success')
       setSelectedKeys([])
       reload()
     } catch (moveError) {
@@ -473,14 +523,19 @@ export function ClassicPbfPolicyPage(): JSX.Element {
     { label: isEnglish ? 'Monitoring' : '监控', columns: columns.slice(13, 16) },
     { columns: columns.slice(16) }
   ]
+  const moveIndex = selectedRows.length === 1 ? entries.findIndex((item) => item.key === selectedRows[0].key) : -1
   const actions = [
     { key: 'add', label: isEnglish ? 'Add' : '添加', icon: <CirclePlus size={14} />, onClick: openCreate, disabled: offline },
     { key: 'delete', label: isEnglish ? 'Delete' : '删除', icon: <CircleMinus size={14} />, onClick: () => void deleteSelected(), disabled: offline || !hasSelection },
     { key: 'clone', label: isEnglish ? 'Clone' : '克隆', icon: <Copy size={14} />, onClick: cloneSelected, disabled: offline || selectedRows.length !== 1 },
     { key: 'enable', label: isEnglish ? 'Enable' : '启用', icon: <CircleCheck size={14} />, onClick: () => void toggleSelected(false), disabled: offline || !hasSelection },
     { key: 'disable', label: isEnglish ? 'Disable' : '停用', icon: <CircleSlash size={14} />, onClick: () => void toggleSelected(true), disabled: offline || !hasSelection },
-    { key: 'up', label: isEnglish ? 'Move Up' : '上移', icon: <ArrowUp size={14} />, onClick: () => void moveSelected('up'), disabled: offline || selectedRows.length !== 1 },
-    { key: 'down', label: isEnglish ? 'Move Down' : '下移', icon: <ArrowDown size={14} />, onClick: () => void moveSelected('down'), disabled: offline || selectedRows.length !== 1 },
+    { key: 'move', label: isEnglish ? 'Move' : '移动', icon: <ArrowDownUp size={14} />, disabled: offline || selectedRows.length !== 1, menu: [
+      { key: 'top', label: isEnglish ? 'Top' : '顶部', onClick: () => void moveSelected('top'), disabled: moveIndex <= 0 },
+      { key: 'up', label: isEnglish ? 'Up' : '上移', onClick: () => void moveSelected('up'), disabled: moveIndex <= 0 },
+      { key: 'down', label: isEnglish ? 'Down' : '下移', onClick: () => void moveSelected('down'), disabled: moveIndex < 0 || moveIndex >= entries.length - 1 },
+      { key: 'bottom', label: isEnglish ? 'Bottom' : '底部', onClick: () => void moveSelected('bottom'), disabled: moveIndex < 0 || moveIndex >= entries.length - 1 }
+    ] },
     { key: 'export', label: 'PDF/CSV', icon: <FileDown size={14} />, onClick: exportCsv }
   ]
   const tabs: Array<{ key: TabKey; label: string }> = [
@@ -498,15 +553,27 @@ export function ClassicPbfPolicyPage(): JSX.Element {
       <CwGrid groups={groups} rows={rows} rowKey={(row) => row.key} selectedKeys={selectedKeys} onSelectKeys={setSelectedKeys} loading={loading} isEnglish={isEnglish} />
       <CwActionBar actions={actions} />
       {editor ? (
-        <CwDialog title={isEnglish ? 'Policy Based Forwarding Rule' : '策略路由规则'} isEnglish={isEnglish} onCancel={() => void requestClose()} onConfirm={() => void save()} confirmDisabled={okDisabled} width={700}>
+        <CwDialog title={isEnglish ? 'Policy Based Forwarding Rule' : '策略路由规则'} isEnglish={isEnglish} className="cwui-policy-detail" onCancel={() => void requestClose()} onConfirm={() => void save()} confirmDisabled={okDisabled} width={700}>
           <div className="cwui-dialog-tabs" role="tablist">
             {tabs.map((tab) => <button key={tab.key} type="button" role="tab" aria-selected={dialogTab === tab.key} className={`cwui-dialog-tab ${dialogTab === tab.key ? 'is-active' : ''}`} onClick={() => setDialogTab(tab.key)}>{tab.label}</button>)}
           </div>
           {dialogTab === 'general' ? (
             <div className="cwui-form">
               <CwFormRow label={isEnglish ? 'Name' : '名称'}><input id="cw-pbf-name" className={`cwui-input ${!editor.name.trim() ? 'is-invalid' : ''}`} value={editor.name} disabled={!editor.isNew} maxLength={63} spellCheck={false} autoComplete="off" onChange={(event) => updateEditor({ name: event.target.value })} /></CwFormRow>
-              <CwFormRow label={isEnglish ? 'Description' : '描述'}><input id="cw-pbf-description" className="cwui-input" value={editor.description} spellCheck={false} onChange={(event) => updateEditor({ description: event.target.value })} /></CwFormRow>
-              <CwFormRow label={isEnglish ? 'Tags' : '标记'}><CwTagInput value={editor.tags} onChange={(tags) => updateEditor({ tags })} suggestions={options.tag} isEnglish={isEnglish} inputId="cw-pbf-tags-input" /></CwFormRow>
+              <CwFormRow label={isEnglish ? 'Description' : '描述'}><textarea id="cw-pbf-description" className="cwui-input cwui-textarea cwui-policy-description" value={editor.description} maxLength={1024} spellCheck={false} onChange={(event) => updateEditor({ description: event.target.value })} /></CwFormRow>
+              <CwFormRow label={isEnglish ? 'Tags' : '标记'}><CwTagSelect value={editor.tags} onChange={(tags) => updateEditor({ tags })} options={options.tag} isEnglish={isEnglish} inputId="cw-pbf-tags-input" /></CwFormRow>
+              <CwFormRow label={isEnglish ? 'Group Rules By Tag' : '按标记对规则分组'}>
+                <select id="cw-pbf-group-tag" className="cwui-select" value={editor.groupTag} onChange={(event) => updateEditor({ groupTag: event.target.value })}>
+                  <option value="">{isEnglish ? 'None' : '无'}</option>
+                  {[...new Set([...(editor.groupTag ? [editor.groupTag] : []), ...options.tag])].map((tag) => <option key={tag} value={tag}>{tag}</option>)}
+                </select>
+              </CwFormRow>
+              <CwFormRow label={isEnglish ? 'Audit Comment' : '审核备注'}>
+                <textarea id="cw-pbf-audit-comment" className="cwui-input cwui-textarea cwui-policy-audit-comment" value={editor.auditComment} maxLength={256} spellCheck={false} onChange={(event) => updateEditor({ auditComment: event.target.value })} />
+              </CwFormRow>
+              <CwFormRow label="">
+                <PbfAuditArchiveLink isEnglish={isEnglish} ruleName={editor.name} auditComment={editor.auditComment} />
+              </CwFormRow>
               <CwFormRow label=""><label className="cwui-check"><input id="cw-pbf-disabled" type="checkbox" checked={editor.disabled} onChange={(event) => updateEditor({ disabled: event.target.checked })} /><span>{isEnglish ? 'Disable this rule' : '停用此策略'}</span></label></CwFormRow>
             </div>
           ) : null}

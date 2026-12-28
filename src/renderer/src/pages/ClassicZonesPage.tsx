@@ -503,7 +503,7 @@ export function ClassicZonesPage(): JSX.Element {
                 <CwFormRow label={isEnglish ? 'Name' : '名称'}>
                   <input id="cw-zone-name" className={`cwui-input ${!editor.name.trim() ? 'is-invalid' : ''}`} value={editor.name} disabled={!editor.isNew} maxLength={31} spellCheck={false} autoComplete="off" onChange={(event) => updateEditor({ name: event.target.value })} />
                 </CwFormRow>
-                <CwFormRow label={isEnglish ? 'Log Forwarding' : '日志转发'}>
+                <CwFormRow label={isEnglish ? 'Log Setting' : '日志设置'}>
                   <select id="cw-zone-log" className="cwui-select" value={editor.logSetting} onChange={(event) => updateEditor({ logSetting: event.target.value })}>
                     <option value="">{isEnglish ? 'None' : '无'}</option>
                     {[...new Set([...(editor.logSetting ? [editor.logSetting] : []), ...logForwardingProfiles])]
@@ -555,7 +555,6 @@ export function ClassicZonesPage(): JSX.Element {
                     <label className="cwui-check"><input id="cw-zone-prenat-device" type="checkbox" checked={editor.preNatDeviceId} onChange={(event) => updateEditor({ preNatDeviceId: event.target.checked })} /><span>Device-ID</span></label>
                     <label className="cwui-check"><input id="cw-zone-prenat-source" type="checkbox" checked={editor.preNatSourceLookup} onChange={(event) => updateEditor({ preNatSourceLookup: event.target.checked })} /><span>{isEnglish ? 'Source Lookup' : '源查找'}</span></label>
                     <label className="cwui-check"><input id="cw-zone-prenat-original" type="checkbox" checked={editor.preNatOriginalIdDownstream} onChange={(event) => updateEditor({ preNatOriginalIdDownstream: event.target.checked })} /><span>{isEnglish ? 'Enable Original ID Downstream' : '启用原始 ID 下游'}</span></label>
-                    <label className="cwui-check"><input id="cw-zone-preserve-prenat-user-info" type="checkbox" checked={editor.preservePreNatUserInfo} onChange={(event) => updateEditor({ preservePreNatUserInfo: event.target.checked })} /><span>{isEnglish ? 'Enable Preserve Prenat User Info' : '启用保留 Prenat 用户信息'}</span></label>
                   </div>
                   <div className="cwui-acl-help">{isEnglish ? 'Select these options to apply policies based on identification and source established on upstream Security Processing Nodes.' : '选择这些选项可基于上游安全处理节点建立的识别与源信息应用策略。'}</div>
                 </fieldset>

@@ -1,0 +1,13 @@
+/* QoS Policy / Policy Based Forwarding general dialog sizing aligned to WebUI. */
+.cwui-policy-detail .cwui-policy-description {
+  height: 92px;
+  min-height: 92px;
+}
+
+.cwui-policy-detail .cwui-policy-audit-comment {
+  height: 30px;
+  min-height: 30px;
+  padding: 4px 6px;
+  resize: vertical;
+  overflow: auto;
+}
