@@ -61,6 +61,15 @@ import './ClassicGlobalProtectAgent.css'
 
 const DEVICE_NAME = 'localhost.localdomain'
 type PortalTab = 'general' | 'authentication' | 'data' | 'agent' | 'clientless' | 'satellite'
+type ClientlessTab = 'general' | 'applications' | 'crypto' | 'proxy' | 'advanced'
+const CLIENTLESS_TABS: Array<{ key: ClientlessTab; en: string; zh: string }> = [
+  { key: 'general', en: 'General', zh: '常规' },
+  { key: 'applications', en: 'Applications', zh: '应用程序' },
+  { key: 'crypto', en: 'Crypto Settings', zh: '加密设置' },
+  { key: 'proxy', en: 'Proxy', zh: '代理' },
+  { key: 'advanced', en: 'Advanced Settings', zh: '高级设置' }
+]
+
 const IP_FAMILIES = [
   { value: 'ipv4', en: 'IPv4 Only', zh: '仅 IPv4' },
   { value: 'ipv6', en: 'IPv6 Only', zh: '仅 IPv6' },
@@ -142,6 +151,7 @@ export function ClassicGlobalProtectPortalsPage(): JSX.Element {
   const [agentOverrideConfirm, setAgentOverrideConfirm] = useState('')
   const [activeTab, setActiveTab] = useState<PortalTab>('general')
   const [dataCheckTab, setDataCheckTab] = useState<'mac' | 'windows'>('mac')
+  const [clientlessSubTab, setClientlessSubTab] = useState<ClientlessTab>('general')
   const [authSelection, setAuthSelection] = useState<number[]>([])
   const [authEditor, setAuthEditor] = useState<{ index: number | null; row: GpClientAuthRow } | null>(null)
   const [authError, setAuthError] = useState('')
@@ -229,6 +239,7 @@ export function ClassicGlobalProtectPortalsPage(): JSX.Element {
   const openCreate = (): void => {
     setEditor({ isNew: true, originalName: '', name: '', ...defaultEditor(), entry: null })
     setDataCheckTab('mac')
+    setClientlessSubTab('general')
     setActiveTab('general')
     setAuthSelection([])
     setAuthEditor(null)
@@ -241,6 +252,7 @@ export function ClassicGlobalProtectPortalsPage(): JSX.Element {
   }
   const openEdit = (entry: XmlElement): void => {
     setDataCheckTab('mac')
+    setClientlessSubTab('general')
     const name = entry.attributes.name ?? ''
     setEditor({ isNew: false, originalName: name, name, ...readEditor(entry), entry: cloneElement(entry) })
     setActiveTab('general')
@@ -626,9 +638,6 @@ export function ClassicGlobalProtectPortalsPage(): JSX.Element {
             {sslOptions.map((name) => <option key={name} value={name}>{name}</option>)}
           </select>
         </CwFormRow>
-        <CwFormRow label={isEnglish ? 'Certificate Profile' : '证书配置文件'}>
-          <input id="cw-gp-portal-cert" className="cwui-input" value={editor.certProfile} spellCheck={false} onChange={(event) => updateEditor({ certProfile: event.target.value })} />
-        </CwFormRow>
       </fieldset>
       <div className="cwui-section-title">{isEnglish ? 'Client Authentication' : '客户端认证'}</div>
       <div className="cwui-auth-grid-wrap">
@@ -674,63 +683,100 @@ export function ClassicGlobalProtectPortalsPage(): JSX.Element {
         { key: 'up', label: isEnglish ? 'Move Up' : '上移', icon: <ArrowUp size={14} />, onClick: () => moveAuth(-1), disabled: authSelection.length !== 1 || authSelection[0] === 0 },
         { key: 'down', label: isEnglish ? 'Move Down' : '下移', icon: <ArrowDown size={14} />, onClick: () => moveAuth(1), disabled: authSelection.length !== 1 || authSelection[0] === editor.clientAuthRows.length - 1 }
       ]} />
+      <CwFormRow label={isEnglish ? 'Certificate Profile' : '证书配置文件'}>
+        <select id="cw-gp-portal-cert" className="cwui-select" value={editor.certProfile} onChange={(event) => updateEditor({ certProfile: event.target.value })}>
+          <option value="">{isEnglish ? 'None' : '无'}</option>
+          {certificateProfiles.map((name) => <option key={name} value={name}>{name}</option>)}
+          {editor.certProfile && !certificateProfiles.includes(editor.certProfile) ? <option value={editor.certProfile}>{editor.certProfile}</option> : null}
+        </select>
+      </CwFormRow>
     </>
   ) : null
 
   const clientlessTab = editor ? (
     <>
-      <fieldset className="cwui-fieldset">
-        <legend>{isEnglish ? 'Clientless VPN' : '无客户端 VPN'}</legend>
-        <div className="cwui-acl-help">{isEnglish ? 'Optional. Leave all fields blank to disable; when configured, a DNS Proxy object is required.' : '可选。所有字段留空表示禁用；启用时必须选择 DNS Proxy 对象。'}</div>
-        <CwFormRow label={isEnglish ? 'Hostname' : '主机名'}>
-          <input id="cw-gp-portal-clientless-hostname" className="cwui-input" value={editor.clientlessHostname} spellCheck={false} placeholder="clientless.example.com" onChange={(event) => updateEditor({ clientlessHostname: event.target.value })} />
-        </CwFormRow>
-        <CwFormRow label={isEnglish ? 'Security Zone' : '安全区域'}>
-          <select id="cw-gp-portal-clientless-zone" className="cwui-select" value={editor.clientlessZone} onChange={(event) => updateEditor({ clientlessZone: event.target.value })}>
-            <option value="">{isEnglish ? 'Not set (optional)' : '未设置（可选）'}</option>
-            {zones.map((name) => <option key={name} value={name}>{name}</option>)}
-            {editor.clientlessZone && !zones.includes(editor.clientlessZone) ? <option value={editor.clientlessZone}>{editor.clientlessZone}</option> : null}
-          </select>
-        </CwFormRow>
-        <CwFormRow label="DNS Proxy">
-          <select id="cw-gp-portal-clientless-dnsproxy" className="cwui-select" value={editor.clientlessDnsProxy} onChange={(event) => updateEditor({ clientlessDnsProxy: event.target.value })}>
-            <option value="">{isEnglish ? 'Select a DNS Proxy...' : '请选择 DNS Proxy...'}</option>
-            {dnsProxies.map((name) => <option key={name} value={name}>{name}</option>)}
-            {editor.clientlessDnsProxy && !dnsProxies.includes(editor.clientlessDnsProxy) ? <option value={editor.clientlessDnsProxy}>{editor.clientlessDnsProxy}</option> : null}
-          </select>
-        </CwFormRow>
-        <CwFormRow label={isEnglish ? 'Login Lifetime Unit' : '登录有效期单位'}>
-          <select id="cw-gp-portal-clientless-login-unit" className="cwui-select" value={editor.clientlessLoginUnit} onChange={(event) => updateEditor({ clientlessLoginUnit: event.target.value === 'minutes' ? 'minutes' : 'hours' })}>
-            <option value="hours">{isEnglish ? 'Hours' : '小时'}</option>
-            <option value="minutes">{isEnglish ? 'Minutes' : '分钟'}</option>
-          </select>
-        </CwFormRow>
-        <CwFormRow label={isEnglish ? 'Login Lifetime' : '登录有效期'}>
-          <input id="cw-gp-portal-clientless-login-value" className="cwui-input" value={editor.clientlessLoginValue} spellCheck={false} placeholder={editor.clientlessLoginUnit === 'hours' ? '3' : '180'} onChange={(event) => updateEditor({ clientlessLoginValue: event.target.value })} />
-        </CwFormRow>
-        <CwFormRow label={isEnglish ? 'Inactivity Timeout Unit' : '非活动注销单位'}>
-          <select id="cw-gp-portal-clientless-inactivity-unit" className="cwui-select" value={editor.clientlessInactivityUnit} onChange={(event) => updateEditor({ clientlessInactivityUnit: event.target.value === 'hours' ? 'hours' : 'minutes' })}>
-            <option value="minutes">{isEnglish ? 'Minutes' : '分钟'}</option>
-            <option value="hours">{isEnglish ? 'Hours' : '小时'}</option>
-          </select>
-        </CwFormRow>
-        <CwFormRow label={isEnglish ? 'Inactivity Timeout' : '非活动注销'}>
-          <input id="cw-gp-portal-clientless-inactivity-value" className="cwui-input" value={editor.clientlessInactivityValue} spellCheck={false} placeholder={editor.clientlessInactivityUnit === 'minutes' ? '30' : '1'} onChange={(event) => updateEditor({ clientlessInactivityValue: event.target.value })} />
-        </CwFormRow>
-        <CwFormRow label={isEnglish ? 'Max Users' : '最大用户数'}>
-          <input id="cw-gp-portal-clientless-maxuser" className="cwui-input" value={editor.clientlessMaxUser} spellCheck={false} placeholder="30000" onChange={(event) => updateEditor({ clientlessMaxUser: event.target.value })} />
-        </CwFormRow>
-        <CwFormRow label={isEnglish ? 'Excluded Domains' : '排除的域名'}>
-          <CwTagInput
-            value={editor.clientlessExcludedDomains}
-            onChange={(clientlessExcludedDomains) => updateEditor({ clientlessExcludedDomains })}
-            placeholder={isEnglish ? 'Type a domain and press Enter...' : '输入域名后按 Enter...'}
-            isEnglish={isEnglish}
-            inputId="cw-gp-portal-clientless-excluded-domains"
-          />
-        </CwFormRow>
-        {dnsProxies.length === 0 ? <div className="cwui-acl-help">{isEnglish ? 'No DNS Proxy objects were found. Create one under Network > DNS Proxy before enabling Clientless VPN.' : '尚未找到 DNS Proxy 对象；启用无客户端 VPN 前请先到 网络 > DNS 代理 创建。'}</div> : null}
-      </fieldset>
+      <div className="cwui-dialog-tabs" role="tablist">
+        {CLIENTLESS_TABS.map((tab) => (
+          <button
+            key={tab.key}
+            type="button"
+            role="tab"
+            aria-selected={clientlessSubTab === tab.key}
+            className={`cwui-dialog-tab ${clientlessSubTab === tab.key ? 'is-active' : ''}`}
+            onClick={() => setClientlessSubTab(tab.key)}
+          >
+            {isEnglish ? tab.en : tab.zh}
+          </button>
+        ))}
+      </div>
+      {clientlessSubTab === 'general' ? (
+        <fieldset className="cwui-fieldset">
+          <legend>{isEnglish ? 'General' : '常规'}</legend>
+          <div className="cwui-acl-help">{isEnglish ? 'Optional. Leave all fields blank to disable; when configured, a DNS Proxy object is required.' : '可选。所有字段留空表示禁用；启用时必须选择 DNS Proxy 对象。'}</div>
+          <CwFormRow label={isEnglish ? 'Hostname' : '主机名'}>
+            <input id="cw-gp-portal-clientless-hostname" className="cwui-input" value={editor.clientlessHostname} spellCheck={false} placeholder="clientless.example.com" onChange={(event) => updateEditor({ clientlessHostname: event.target.value })} />
+          </CwFormRow>
+          <CwFormRow label={isEnglish ? 'Security Zones' : '安全区域'}>
+            <select id="cw-gp-portal-clientless-zone" className="cwui-select" value={editor.clientlessZone} onChange={(event) => updateEditor({ clientlessZone: event.target.value })}>
+              <option value="">{isEnglish ? 'Not set (optional)' : '未设置（可选）'}</option>
+              {zones.map((name) => <option key={name} value={name}>{name}</option>)}
+              {editor.clientlessZone && !zones.includes(editor.clientlessZone) ? <option value={editor.clientlessZone}>{editor.clientlessZone}</option> : null}
+            </select>
+          </CwFormRow>
+          <CwFormRow label="DNS Proxy">
+            <select id="cw-gp-portal-clientless-dnsproxy" className="cwui-select" value={editor.clientlessDnsProxy} onChange={(event) => updateEditor({ clientlessDnsProxy: event.target.value })}>
+              <option value="">{isEnglish ? 'Select a DNS Proxy...' : '请选择 DNS Proxy...'}</option>
+              {dnsProxies.map((name) => <option key={name} value={name}>{name}</option>)}
+              {editor.clientlessDnsProxy && !dnsProxies.includes(editor.clientlessDnsProxy) ? <option value={editor.clientlessDnsProxy}>{editor.clientlessDnsProxy}</option> : null}
+            </select>
+          </CwFormRow>
+          <CwFormRow label={isEnglish ? 'Login Lifetime' : '登录有效期'}>
+            <div className="cwui-combo-pair">
+              <select id="cw-gp-portal-clientless-login-unit" className="cwui-select" value={editor.clientlessLoginUnit} onChange={(event) => updateEditor({ clientlessLoginUnit: event.target.value === 'minutes' ? 'minutes' : 'hours' })}>
+                <option value="hours">{isEnglish ? 'Hours' : '小时'}</option>
+                <option value="minutes">{isEnglish ? 'Minutes' : '分钟'}</option>
+              </select>
+              <input id="cw-gp-portal-clientless-login-value" className="cwui-input" value={editor.clientlessLoginValue} spellCheck={false} placeholder={editor.clientlessLoginUnit === 'hours' ? '3' : '180'} onChange={(event) => updateEditor({ clientlessLoginValue: event.target.value })} />
+            </div>
+          </CwFormRow>
+          <CwFormRow label={isEnglish ? 'Inactivity Timeout' : '非活动注销'}>
+            <div className="cwui-combo-pair">
+              <select id="cw-gp-portal-clientless-inactivity-unit" className="cwui-select" value={editor.clientlessInactivityUnit} onChange={(event) => updateEditor({ clientlessInactivityUnit: event.target.value === 'hours' ? 'hours' : 'minutes' })}>
+                <option value="minutes">{isEnglish ? 'Minutes' : '分钟'}</option>
+                <option value="hours">{isEnglish ? 'Hours' : '小时'}</option>
+              </select>
+              <input id="cw-gp-portal-clientless-inactivity-value" className="cwui-input" value={editor.clientlessInactivityValue} spellCheck={false} placeholder={editor.clientlessInactivityUnit === 'minutes' ? '30' : '1'} onChange={(event) => updateEditor({ clientlessInactivityValue: event.target.value })} />
+            </div>
+          </CwFormRow>
+          <CwFormRow label={isEnglish ? 'Max User' : '最大用户'}>
+            <input id="cw-gp-portal-clientless-maxuser" className="cwui-input" value={editor.clientlessMaxUser} spellCheck={false} placeholder="30000" onChange={(event) => updateEditor({ clientlessMaxUser: event.target.value })} />
+          </CwFormRow>
+          {dnsProxies.length === 0 ? <div className="cwui-acl-help">{isEnglish ? 'No DNS Proxy objects were found. Create one under Network > DNS Proxy before enabling Clientless VPN.' : '尚未找到 DNS Proxy 对象；启用无客户端 VPN 前请先到 网络 > DNS 代理 创建。'}</div> : null}
+        </fieldset>
+      ) : null}
+      {clientlessSubTab === 'applications' ? (
+        <div className="cwui-acl-help">{isEnglish ? 'Clientless application mappings are preserved as-is. Field-level editing for this WebUI section is not yet available in the classic editor.' : '无客户端应用的映射配置会原样保留；当前经典编辑器暂不支持逐字段编辑此 WebUI 分区。'}</div>
+      ) : null}
+      {clientlessSubTab === 'crypto' ? (
+        <div className="cwui-acl-help">{isEnglish ? 'Clientless VPN crypto settings are preserved as-is. Field-level editing for this WebUI section is not yet available in the classic editor.' : '无客户端 VPN 的加密设置会原样保留；当前经典编辑器暂不支持逐字段编辑此 WebUI 分区。'}</div>
+      ) : null}
+      {clientlessSubTab === 'proxy' ? (
+        <div className="cwui-acl-help">{isEnglish ? 'Clientless VPN proxy entries are preserved as-is. Field-level editing for this WebUI section is not yet available in the classic editor.' : '无客户端 VPN 的代理条目会原样保留；当前经典编辑器暂不支持逐字段编辑此 WebUI 分区。'}</div>
+      ) : null}
+      {clientlessSubTab === 'advanced' ? (
+        <fieldset className="cwui-fieldset">
+          <legend>{isEnglish ? 'Advanced Settings' : '高级设置'}</legend>
+          <CwFormRow label={isEnglish ? 'Excluded Domains' : '排除的域名'}>
+            <CwTagInput
+              value={editor.clientlessExcludedDomains}
+              onChange={(clientlessExcludedDomains) => updateEditor({ clientlessExcludedDomains })}
+              placeholder={isEnglish ? 'Type a domain and press Enter...' : '输入域名后按 Enter...'}
+              isEnglish={isEnglish}
+              inputId="cw-gp-portal-clientless-excluded-domains"
+            />
+          </CwFormRow>
+        </fieldset>
+      ) : null}
     </>
   ) : null
 
@@ -779,7 +825,7 @@ export function ClassicGlobalProtectPortalsPage(): JSX.Element {
   const satelliteTab = editor ? (
     <>
       <fieldset className="cwui-fieldset">
-        <legend>{isEnglish ? 'GlobalProtect Satellite' : 'GlobalProtect 卫星'}</legend>
+        <legend>{isEnglish ? 'Satellite' : '卫星'}</legend>
         <div className="cwui-acl-help">{isEnglish ? 'Optional. Configure trusted root CAs and client certificate issuance; satellite device configurations are preserved.' : '可选。配置受信任根 CA 与客户端证书签发；卫星设备配置会原样保留。'}</div>
         <CwFormRow label={isEnglish ? 'Trusted Root CAs' : '受信任根 CA'}>
           <CwTagInput
@@ -809,10 +855,10 @@ export function ClassicGlobalProtectPortalsPage(): JSX.Element {
             <CwFormRow label={isEnglish ? 'OCSP Responder' : 'OCSP 响应器'}>
               <input id="cw-gp-portal-satellite-ocsp" className="cwui-input" value={editor.satelliteOcspResponder} spellCheck={false} onChange={(event) => updateEditor({ satelliteOcspResponder: event.target.value })} />
             </CwFormRow>
-            <CwFormRow label={isEnglish ? 'Validity Period (Days)' : '证书有效期（天）'}>
+            <CwFormRow label={isEnglish ? 'Validity Period (days)' : '有效期（天）'}>
               <input id="cw-gp-portal-satellite-lifetime" className="cwui-input" value={editor.satelliteCertLifetime} spellCheck={false} placeholder="7" onChange={(event) => updateEditor({ satelliteCertLifetime: event.target.value })} />
             </CwFormRow>
-            <CwFormRow label={isEnglish ? 'Renewal Period (Days)' : '续订周期（天）'}>
+            <CwFormRow label={isEnglish ? 'Certificate Renewal Period (days)' : '证书续订周期（天）'}>
               <input id="cw-gp-portal-satellite-renewal" className="cwui-input" value={editor.satelliteCertRenewal} spellCheck={false} placeholder="3" onChange={(event) => updateEditor({ satelliteCertRenewal: event.target.value })} />
             </CwFormRow>
           </>
@@ -821,7 +867,7 @@ export function ClassicGlobalProtectPortalsPage(): JSX.Element {
             <CwFormRow label={isEnglish ? 'SCEP URL' : 'SCEP 地址'}>
               <input id="cw-gp-portal-satellite-scep" className="cwui-input" value={editor.satelliteScep} spellCheck={false} onChange={(event) => updateEditor({ satelliteScep: event.target.value })} />
             </CwFormRow>
-            <CwFormRow label={isEnglish ? 'Renewal Period (Days)' : '续订周期（天）'}>
+            <CwFormRow label={isEnglish ? 'Certificate Renewal Period (days)' : '证书续订周期（天）'}>
               <input id="cw-gp-portal-satellite-scep-renewal" className="cwui-input" value={editor.satelliteScepRenewal} spellCheck={false} placeholder="3" onChange={(event) => updateEditor({ satelliteScepRenewal: event.target.value })} />
             </CwFormRow>
           </>
@@ -1194,6 +1240,12 @@ export function ClassicGlobalProtectPortalsPage(): JSX.Element {
     else updateEditor({ customChecksWindows: editor.customChecksWindows.map((row) => row.key === key ? { ...row, value } : row) })
   }
 
+  const updateCustomCheckRowName = (kind: 'mac' | 'windows', key: string, name: string): void => {
+    if (!editor) return
+    if (kind === 'mac') updateEditor({ customChecksMac: editor.customChecksMac.map((row) => row.key === key ? { ...row, name } : row) })
+    else updateEditor({ customChecksWindows: editor.customChecksWindows.map((row) => row.key === key ? { ...row, name } : row) })
+  }
+
   const removeCustomCheckRow = (kind: 'mac' | 'windows', key: string): void => {
     if (!editor) return
     if (kind === 'mac') updateEditor({ customChecksMac: editor.customChecksMac.filter((row) => row.key !== key) })
@@ -1221,15 +1273,17 @@ export function ClassicGlobalProtectPortalsPage(): JSX.Element {
         <table className="cwui-auth-grid cwui-custom-check-grid">
           <thead>
             <tr>
+              {dataCheckTab === 'windows' ? <th>{isEnglish ? 'Registry Key' : '注册表键'}</th> : null}
               <th>{dataCheckTab === 'mac' ? (isEnglish ? 'Plist Key' : 'Plist 键') : (isEnglish ? 'Registry Value' : '注册表值')}</th>
               <th style={{ width: 70 }} />
             </tr>
           </thead>
           <tbody>
             {(dataCheckTab === 'mac' ? editor.customChecksMac : editor.customChecksWindows).length === 0 ? (
-              <tr><td colSpan={2} className="cwui-acl-help">{isEnglish ? 'No custom checks configured.' : '尚未配置自定义检查。'}</td></tr>
+              <tr><td colSpan={dataCheckTab === 'windows' ? 3 : 2} className="cwui-acl-help">{isEnglish ? 'No custom checks configured.' : '尚未配置自定义检查。'}</td></tr>
             ) : (dataCheckTab === 'mac' ? editor.customChecksMac : editor.customChecksWindows).map((row, index) => (
               <tr key={row.key}>
+                {dataCheckTab === 'windows' ? <td><input id={`cw-gp-portal-custom-${dataCheckTab}-key-${index}`} className="cwui-input" value={row.name} maxLength={255} spellCheck={false} onChange={(event) => updateCustomCheckRowName(dataCheckTab, row.key, event.target.value)} /></td> : null}
                 <td><input id={`cw-gp-portal-custom-${dataCheckTab}-${index}`} className="cwui-input" value={row.value} maxLength={1023} spellCheck={false} onChange={(event) => updateCustomCheckRow(dataCheckTab, row.key, event.target.value)} /></td>
                 <td><button type="button" className="cwui-btn" onClick={() => removeCustomCheckRow(dataCheckTab, row.key)}>{isEnglish ? 'Remove' : '移除'}</button></td>
               </tr>

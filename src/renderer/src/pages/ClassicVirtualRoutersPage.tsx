@@ -53,11 +53,24 @@ import {
   CwSearchBar
 } from './classic/CwKit'
 import './classic/cwui.css'
+import './classic-network-detail.css'
 
 const DEVICE_NAME = 'localhost.localdomain'
 const VR_BASE = `/config/devices/entry[@name='${DEVICE_NAME}']/network/virtual-router`
 const VR_STEPS: PathStep[] = [{ key: 'devices' }, { key: 'entry', name: DEVICE_NAME }, { key: 'network' }, { key: 'virtual-router' }]
 const IFACE_STEPS: PathStep[] = [{ key: 'devices' }, { key: 'entry', name: DEVICE_NAME }, { key: 'network' }, { key: 'interface' }]
+const VR_DETAIL_TABS: Array<{ key: VrDetailTab; en: string; zh: string }> = [
+  { key: 'router', en: 'Router Settings', zh: '路由器设置' },
+  { key: 'static', en: 'Static Routes', zh: '静态路由' },
+  { key: 'redist', en: 'Redistribution Profile', zh: '重分发配置文件' },
+  { key: 'rip', en: 'RIP', zh: 'RIP' },
+  { key: 'ospf', en: 'OSPF', zh: 'OSPF' },
+  { key: 'ospfv3', en: 'OSPFv3', zh: 'OSPFv3' },
+  { key: 'bgp', en: 'BGP', zh: 'BGP' },
+  { key: 'multicast', en: 'Multicast', zh: '组播' }
+]
+
+type VrDetailTab = 'router' | 'static' | 'redist' | 'rip' | 'ospf' | 'ospfv3' | 'bgp' | 'multicast'
 
 interface VrRow {
   key: string
@@ -81,6 +94,7 @@ export function ClassicVirtualRoutersPage(): JSX.Element {
   const [mcastGroupKey, setMcastGroupKey] = useState('')
   const [saving, setSaving] = useState(false)
   const [formError, setFormError] = useState('')
+  const [detailTab, setDetailTab] = useState<VrDetailTab>('router')
 
   const nextKey = useCallback((): string => `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`, [])
   const selectedMcastGroup = editor ? editor.multicastInterfaceGroups.find((group) => group.key === mcastGroupKey) ?? editor.multicastInterfaceGroups[0] ?? null : null
@@ -207,6 +221,7 @@ export function ClassicVirtualRoutersPage(): JSX.Element {
   const openCreate = (): void => {
     setEditor({ isNew: true, originalName: '', name: '', ...defaultVrEditorState(), entry: null })
     setPmRouteKey('')
+    setDetailTab('router')
     setFormError('')
   }
 
@@ -220,6 +235,7 @@ export function ClassicVirtualRoutersPage(): JSX.Element {
       entry: cloneElement(entry)
     })
     setPmRouteKey('')
+    setDetailTab('router')
     setFormError('')
   }
 
@@ -692,8 +708,18 @@ export function ClassicVirtualRoutersPage(): JSX.Element {
       confirmLabel={isEnglish ? 'Save Virtual Router' : '保存虚拟路由器'}
       cancelLabel={isEnglish ? 'Cancel' : '取消'}
       width={1240}
+      className="cwui-vr-detail-dialog"
     >
       <div className="cwui-vr-dialog">
+          <div className="cwui-vtabs cwui-vr-detail-tabs">
+            <div className="cwui-vtab-list" role="tablist" aria-label={isEnglish ? 'Virtual Router settings' : '虚拟路由器设置'}>
+              {VR_DETAIL_TABS.map((tab) => (
+                <button key={tab.key} type="button" role="tab" aria-selected={detailTab === tab.key} className={`cwui-vtab ${detailTab === tab.key ? 'is-active' : ''}`} onClick={() => setDetailTab(tab.key)}>{isEnglish ? tab.en : tab.zh}</button>
+              ))}
+            </div>
+            <div className="cwui-vtab-content">
+              {detailTab === 'router' ? (
+                <>
         <CwFormRow label={isEnglish ? 'Name' : '名称'}>
           <input id="cw-vr-name" className="cwui-input" value={editor.name} disabled={!editor.isNew} maxLength={63} spellCheck={false} autoComplete="off" onChange={(event) => updateEditor({ name: event.target.value })} />
         </CwFormRow>
@@ -707,63 +733,73 @@ export function ClassicVirtualRoutersPage(): JSX.Element {
               </label>
             ))}
           </div>
-          <div className="cwui-section-title">
-            {isEnglish ? 'BGP Import Policy' : 'BGP 导入策略'}
-            <button type="button" className="cwui-btn" onClick={addBgpImportRule}>{isEnglish ? 'Add Import Rule' : '添加导入规则'}</button>
-          </div>
-          {editor.bgpImportRules.length === 0 ? <div className="cwui-acl-help">{isEnglish ? 'No BGP import policy rules configured.' : '尚未配置 BGP 导入策略规则。'}</div> : (
-            <div className="cwui-auth-grid-wrap">
-              <table className="cwui-auth-grid cwui-vr-rip-grid">
-                <thead><tr><th>{isEnglish ? 'Name' : '名称'}</th><th>{isEnglish ? 'Enable' : '启用'}</th><th>{isEnglish ? 'Used By' : '应用对等体组'}</th><th>{isEnglish ? 'Route Table' : '路由表'}</th><th>{isEnglish ? 'Next Hops' : '下一跳'}</th><th>{isEnglish ? 'Match MED' : '匹配 MED'}</th><th>{isEnglish ? 'Action' : '动作'}</th><th>{isEnglish ? 'Local Pref' : '本地优先级'}</th><th>MED</th><th>{isEnglish ? 'Weight' : '权重'}</th><th /></tr></thead>
-                <tbody>
-                  {editor.bgpImportRules.map((rule, index) => (
-                    <tr key={rule.key}>
-                      <td><input id={`cw-vr-bgp-import-name-${index}`} className="cwui-input" value={rule.name} spellCheck={false} onChange={(event) => updateBgpImportRule(rule.key, { name: event.target.value })} /></td>
-                      <td><input id={`cw-vr-bgp-import-enable-${index}`} type="checkbox" checked={rule.enable} onChange={(event) => updateBgpImportRule(rule.key, { enable: event.target.checked })} /></td>
-                      <td><input id={`cw-vr-bgp-import-usedby-${index}`} className="cwui-input" value={rule.usedBy} spellCheck={false} onChange={(event) => updateBgpImportRule(rule.key, { usedBy: event.target.value })} /></td>
-                      <td><select id={`cw-vr-bgp-import-table-${index}`} className="cwui-select" value={rule.routeTable} onChange={(event) => updateBgpImportRule(rule.key, { routeTable: event.target.value === 'multicast' ? 'multicast' : event.target.value === 'both' ? 'both' : 'unicast' })}><option value="unicast">{isEnglish ? 'Unicast' : '单播'}</option><option value="multicast">{isEnglish ? 'Multicast' : '组播'}</option><option value="both">{isEnglish ? 'Both' : '两者'}</option></select></td>
-                      <td><input id={`cw-vr-bgp-import-nexthops-${index}`} className="cwui-input" value={rule.nexthops} spellCheck={false} onChange={(event) => updateBgpImportRule(rule.key, { nexthops: event.target.value })} /></td>
-                      <td><input id={`cw-vr-bgp-import-matchmed-${index}`} className="cwui-input" value={rule.matchMed} spellCheck={false} onChange={(event) => updateBgpImportRule(rule.key, { matchMed: event.target.value })} /></td>
-                      <td><select id={`cw-vr-bgp-import-action-${index}`} className="cwui-select" value={rule.action} onChange={(event) => updateBgpImportRule(rule.key, { action: event.target.value === 'deny' ? 'deny' : 'allow' })}><option value="allow">Allow</option><option value="deny">Deny</option></select></td>
-                      <td><input id={`cw-vr-bgp-import-localpref-${index}`} className="cwui-input" value={rule.localPreference} spellCheck={false} onChange={(event) => updateBgpImportRule(rule.key, { localPreference: event.target.value })} /></td>
-                      <td><input id={`cw-vr-bgp-import-med-${index}`} className="cwui-input" value={rule.med} spellCheck={false} onChange={(event) => updateBgpImportRule(rule.key, { med: event.target.value })} /></td>
-                      <td><input id={`cw-vr-bgp-import-weight-${index}`} className="cwui-input" value={rule.weight} spellCheck={false} onChange={(event) => updateBgpImportRule(rule.key, { weight: event.target.value })} /></td>
-                      <td><button type="button" className="cwui-btn" onClick={() => removeBgpImportRule(rule.key)}>{isEnglish ? 'Remove' : '移除'}</button></td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          )}
-          <div className="cwui-section-title">
-            {isEnglish ? 'BGP Export Policy' : 'BGP 导出策略'}
-            <button type="button" className="cwui-btn" onClick={addBgpExportRule}>{isEnglish ? 'Add Export Rule' : '添加导出规则'}</button>
-          </div>
-          {editor.bgpExportRules.length === 0 ? <div className="cwui-acl-help">{isEnglish ? 'No BGP export policy rules configured.' : '尚未配置 BGP 导出策略规则。'}</div> : (
-            <div className="cwui-auth-grid-wrap">
-              <table className="cwui-auth-grid cwui-vr-rip-grid">
-                <thead><tr><th>{isEnglish ? 'Name' : '名称'}</th><th>{isEnglish ? 'Enable' : '启用'}</th><th>{isEnglish ? 'Used By' : '应用对等体组'}</th><th>{isEnglish ? 'Route Table' : '路由表'}</th><th>{isEnglish ? 'Next Hops' : '下一跳'}</th><th>{isEnglish ? 'Match MED' : '匹配 MED'}</th><th>{isEnglish ? 'Action' : '动作'}</th><th>{isEnglish ? 'Local Pref' : '本地优先级'}</th><th>MED</th><th>{isEnglish ? 'Weight' : '权重'}</th><th /></tr></thead>
-                <tbody>
-                  {editor.bgpExportRules.map((rule, index) => (
-                    <tr key={rule.key}>
-                      <td><input id={`cw-vr-bgp-export-name-${index}`} className="cwui-input" value={rule.name} spellCheck={false} onChange={(event) => updateBgpExportRule(rule.key, { name: event.target.value })} /></td>
-                      <td><input id={`cw-vr-bgp-export-enable-${index}`} type="checkbox" checked={rule.enable} onChange={(event) => updateBgpExportRule(rule.key, { enable: event.target.checked })} /></td>
-                      <td><input id={`cw-vr-bgp-export-usedby-${index}`} className="cwui-input" value={rule.usedBy} spellCheck={false} onChange={(event) => updateBgpExportRule(rule.key, { usedBy: event.target.value })} /></td>
-                      <td><select id={`cw-vr-bgp-export-table-${index}`} className="cwui-select" value={rule.routeTable} onChange={(event) => updateBgpExportRule(rule.key, { routeTable: event.target.value === 'multicast' ? 'multicast' : event.target.value === 'both' ? 'both' : 'unicast' })}><option value="unicast">{isEnglish ? 'Unicast' : '单播'}</option><option value="multicast">{isEnglish ? 'Multicast' : '组播'}</option><option value="both">{isEnglish ? 'Both' : '两者'}</option></select></td>
-                      <td><input id={`cw-vr-bgp-export-nexthops-${index}`} className="cwui-input" value={rule.nexthops} spellCheck={false} onChange={(event) => updateBgpExportRule(rule.key, { nexthops: event.target.value })} /></td>
-                      <td><input id={`cw-vr-bgp-export-matchmed-${index}`} className="cwui-input" value={rule.matchMed} spellCheck={false} onChange={(event) => updateBgpExportRule(rule.key, { matchMed: event.target.value })} /></td>
-                      <td><select id={`cw-vr-bgp-export-action-${index}`} className="cwui-select" value={rule.action} onChange={(event) => updateBgpExportRule(rule.key, { action: event.target.value === 'deny' ? 'deny' : 'allow' })}><option value="allow">Allow</option><option value="deny">Deny</option></select></td>
-                      <td><input id={`cw-vr-bgp-export-localpref-${index}`} className="cwui-input" value={rule.localPreference} spellCheck={false} onChange={(event) => updateBgpExportRule(rule.key, { localPreference: event.target.value })} /></td>
-                      <td><input id={`cw-vr-bgp-export-med-${index}`} className="cwui-input" value={rule.med} spellCheck={false} onChange={(event) => updateBgpExportRule(rule.key, { med: event.target.value })} /></td>
-                      <td><input id={`cw-vr-bgp-export-weight-${index}`} className="cwui-input" value={rule.weight} spellCheck={false} onChange={(event) => updateBgpExportRule(rule.key, { weight: event.target.value })} /></td>
-                      <td><button type="button" className="cwui-btn" onClick={() => removeBgpExportRule(rule.key)}>{isEnglish ? 'Remove' : '移除'}</button></td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          )}
         </fieldset>
+        <fieldset className="cwui-fieldset">
+          <legend>ECMP</legend>
+          <CwFormRow label={isEnglish ? 'Enable' : '启用'}>
+            <div className="cwui-check-row">
+              <label className="cwui-check"><input id="cw-vr-ecmp-enable" type="checkbox" checked={editor.ecmpEnabled} onChange={(event) => updateEditor({ ecmpEnabled: event.target.checked })} /><span>{isEnglish ? 'Enable ECMP' : '启用 ECMP'}</span></label>
+              <label className="cwui-check"><input id="cw-vr-ecmp-symmetric" type="checkbox" checked={editor.ecmpSymmetricReturn} onChange={(event) => updateEditor({ ecmpSymmetricReturn: event.target.checked })} /><span>{isEnglish ? 'Symmetric Return' : '对称返回'}</span></label>
+              <label className="cwui-check"><input id="cw-vr-ecmp-strict" type="checkbox" checked={editor.ecmpStrictSourcePath} onChange={(event) => updateEditor({ ecmpStrictSourcePath: event.target.checked })} /><span>{isEnglish ? 'Strict Source Path' : '严格源路径'}</span></label>
+            </div>
+          </CwFormRow>
+          <CwFormRow label={isEnglish ? 'Maximum Paths' : '最大路径数'}>
+            <select id="cw-vr-ecmp-maxpath" className="cwui-select" value={editor.ecmpMaxPath} onChange={(event) => updateEditor({ ecmpMaxPath: event.target.value })}>
+              <option value="2">2</option>
+              <option value="3">3</option>
+              <option value="4">4</option>
+            </select>
+          </CwFormRow>
+          <CwFormRow label={isEnglish ? 'Load Balancing Method' : '负载均衡算法'}>
+            <select id="cw-vr-ecmp-algorithm" className="cwui-select" value={editor.ecmpAlgorithm} onChange={(event) => updateEditor({ ecmpAlgorithm: event.target.value as VrEditorState['ecmpAlgorithm'] })}>
+              {ECMP_ALGORITHMS.map((item) => <option key={item.id} value={item.id}>{isEnglish ? item.labelEn : item.label}</option>)}
+            </select>
+          </CwFormRow>
+          {editor.ecmpAlgorithm === 'ip-hash' ? (
+            <>
+              <CwFormRow label="">
+                <div className="cwui-check-row">
+                  <label className="cwui-check"><input id="cw-vr-ecmp-srconly" type="checkbox" checked={editor.ecmpHashSrcOnly} onChange={(event) => updateEditor({ ecmpHashSrcOnly: event.target.checked })} /><span>{isEnglish ? 'Use Source Address Only' : '仅使用源地址'}</span></label>
+                  <label className="cwui-check"><input id="cw-vr-ecmp-useport" type="checkbox" checked={editor.ecmpHashUsePort} onChange={(event) => updateEditor({ ecmpHashUsePort: event.target.checked })} /><span>{isEnglish ? 'Use Source/Destination Ports' : '使用源/目的端口'}</span></label>
+                </div>
+              </CwFormRow>
+              <CwFormRow label={isEnglish ? 'Hash Seed' : '哈希种子'}>
+                <input id="cw-vr-ecmp-seed" className="cwui-input" value={editor.ecmpHashSeed} spellCheck={false} placeholder="0" onChange={(event) => updateEditor({ ecmpHashSeed: event.target.value })} />
+              </CwFormRow>
+            </>
+          ) : null}
+          {editor.ecmpAlgorithm === 'weighted-round-robin' ? (
+            <CwFormRow label={isEnglish ? 'Interface Weights' : '接口权重'}>
+              <div className="cwui-vr-weights">
+                {editor.ecmpWeights.map((row, index) => (
+                  <div className="cwui-check-row" key={row.key}>
+                    <select id={`cw-vr-weight-iface-${index}`} className="cwui-select" value={row.iface} onChange={(event) => updateWeight(row.key, { iface: event.target.value })}>
+                      <option value="">{isEnglish ? 'Select an interface...' : '请选择接口...'}</option>
+                      {Array.from(new Set([...editor.members, row.iface].filter(Boolean))).map((name) => <option key={name} value={name}>{name}</option>)}
+                    </select>
+                    <input id={`cw-vr-weight-value-${index}`} className="cwui-input" value={row.weight} spellCheck={false} placeholder="100" onChange={(event) => updateWeight(row.key, { weight: event.target.value })} />
+                    <button type="button" className="cwui-btn" onClick={() => removeWeight(row.key)}>{isEnglish ? 'Remove' : '移除'}</button>
+                  </div>
+                ))}
+                <div><button type="button" className="cwui-btn" onClick={addWeight} disabled={editor.members.length === 0}>{isEnglish ? 'Add Interface Weight' : '添加接口权重'}</button></div>
+              </div>
+            </CwFormRow>
+          ) : null}
+        </fieldset>
+        <fieldset className="cwui-fieldset">
+          <legend>{isEnglish ? 'Administrative Distances' : '管理距离'}</legend>
+          <div className="cwui-check-grid">
+            {ADMIN_DIST_FIELDS.map((field) => (
+              <CwFormRow key={field.key} label={isEnglish ? field.labelEn : field.label}>
+                <input id={`cw-vr-admin-${field.key}`} className="cwui-input" value={editor.adminDists[field.key] ?? field.fallback} spellCheck={false} onChange={(event) => updateEditor({ adminDists: { ...editor.adminDists, [field.key]: event.target.value } })} />
+              </CwFormRow>
+            ))}
+          </div>
+        </fieldset>
+                </>
+              ) : null}
+              {detailTab === 'static' ? (
+                <>
         <div className="cwui-section-title">
           {isEnglish ? 'IPv4 / IPv6 Static Routes' : 'IPv4 / IPv6 静态路由'}
           <button type="button" className="cwui-btn" onClick={addRoute}>{isEnglish ? 'Add Route' : '添加路由'}</button>
@@ -877,68 +913,10 @@ export function ClassicVirtualRoutersPage(): JSX.Element {
             </>
           )}
         </fieldset>
-        <fieldset className="cwui-fieldset">
-          <legend>ECMP</legend>
-          <CwFormRow label={isEnglish ? 'Enable' : '启用'}>
-            <div className="cwui-check-row">
-              <label className="cwui-check"><input id="cw-vr-ecmp-enable" type="checkbox" checked={editor.ecmpEnabled} onChange={(event) => updateEditor({ ecmpEnabled: event.target.checked })} /><span>{isEnglish ? 'Enable ECMP' : '启用 ECMP'}</span></label>
-              <label className="cwui-check"><input id="cw-vr-ecmp-symmetric" type="checkbox" checked={editor.ecmpSymmetricReturn} onChange={(event) => updateEditor({ ecmpSymmetricReturn: event.target.checked })} /><span>{isEnglish ? 'Symmetric Return' : '对称返回'}</span></label>
-              <label className="cwui-check"><input id="cw-vr-ecmp-strict" type="checkbox" checked={editor.ecmpStrictSourcePath} onChange={(event) => updateEditor({ ecmpStrictSourcePath: event.target.checked })} /><span>{isEnglish ? 'Strict Source Path' : '严格源路径'}</span></label>
-            </div>
-          </CwFormRow>
-          <CwFormRow label={isEnglish ? 'Maximum Paths' : '最大路径数'}>
-            <select id="cw-vr-ecmp-maxpath" className="cwui-select" value={editor.ecmpMaxPath} onChange={(event) => updateEditor({ ecmpMaxPath: event.target.value })}>
-              <option value="2">2</option>
-              <option value="3">3</option>
-              <option value="4">4</option>
-            </select>
-          </CwFormRow>
-          <CwFormRow label={isEnglish ? 'Load Balancing Method' : '负载均衡算法'}>
-            <select id="cw-vr-ecmp-algorithm" className="cwui-select" value={editor.ecmpAlgorithm} onChange={(event) => updateEditor({ ecmpAlgorithm: event.target.value as VrEditorState['ecmpAlgorithm'] })}>
-              {ECMP_ALGORITHMS.map((item) => <option key={item.id} value={item.id}>{isEnglish ? item.labelEn : item.label}</option>)}
-            </select>
-          </CwFormRow>
-          {editor.ecmpAlgorithm === 'ip-hash' ? (
-            <>
-              <CwFormRow label="">
-                <div className="cwui-check-row">
-                  <label className="cwui-check"><input id="cw-vr-ecmp-srconly" type="checkbox" checked={editor.ecmpHashSrcOnly} onChange={(event) => updateEditor({ ecmpHashSrcOnly: event.target.checked })} /><span>{isEnglish ? 'Use Source Address Only' : '仅使用源地址'}</span></label>
-                  <label className="cwui-check"><input id="cw-vr-ecmp-useport" type="checkbox" checked={editor.ecmpHashUsePort} onChange={(event) => updateEditor({ ecmpHashUsePort: event.target.checked })} /><span>{isEnglish ? 'Use Source/Destination Ports' : '使用源/目的端口'}</span></label>
-                </div>
-              </CwFormRow>
-              <CwFormRow label={isEnglish ? 'Hash Seed' : '哈希种子'}>
-                <input id="cw-vr-ecmp-seed" className="cwui-input" value={editor.ecmpHashSeed} spellCheck={false} placeholder="0" onChange={(event) => updateEditor({ ecmpHashSeed: event.target.value })} />
-              </CwFormRow>
-            </>
-          ) : null}
-          {editor.ecmpAlgorithm === 'weighted-round-robin' ? (
-            <CwFormRow label={isEnglish ? 'Interface Weights' : '接口权重'}>
-              <div className="cwui-vr-weights">
-                {editor.ecmpWeights.map((row, index) => (
-                  <div className="cwui-check-row" key={row.key}>
-                    <select id={`cw-vr-weight-iface-${index}`} className="cwui-select" value={row.iface} onChange={(event) => updateWeight(row.key, { iface: event.target.value })}>
-                      <option value="">{isEnglish ? 'Select an interface...' : '请选择接口...'}</option>
-                      {Array.from(new Set([...editor.members, row.iface].filter(Boolean))).map((name) => <option key={name} value={name}>{name}</option>)}
-                    </select>
-                    <input id={`cw-vr-weight-value-${index}`} className="cwui-input" value={row.weight} spellCheck={false} placeholder="100" onChange={(event) => updateWeight(row.key, { weight: event.target.value })} />
-                    <button type="button" className="cwui-btn" onClick={() => removeWeight(row.key)}>{isEnglish ? 'Remove' : '移除'}</button>
-                  </div>
-                ))}
-                <div><button type="button" className="cwui-btn" onClick={addWeight} disabled={editor.members.length === 0}>{isEnglish ? 'Add Interface Weight' : '添加接口权重'}</button></div>
-              </div>
-            </CwFormRow>
-          ) : null}
-        </fieldset>
-        <fieldset className="cwui-fieldset">
-          <legend>{isEnglish ? 'Administrative Distances' : '管理距离'}</legend>
-          <div className="cwui-check-grid">
-            {ADMIN_DIST_FIELDS.map((field) => (
-              <CwFormRow key={field.key} label={isEnglish ? field.labelEn : field.label}>
-                <input id={`cw-vr-admin-${field.key}`} className="cwui-input" value={editor.adminDists[field.key] ?? field.fallback} spellCheck={false} onChange={(event) => updateEditor({ adminDists: { ...editor.adminDists, [field.key]: event.target.value } })} />
-              </CwFormRow>
-            ))}
-          </div>
-        </fieldset>
+                </>
+              ) : null}
+              {detailTab === 'redist' ? (
+                <>
         <fieldset className="cwui-fieldset">
           <legend>{isEnglish ? 'Redistribution Profiles' : '重分发配置文件'}</legend>
           <div className="cwui-section-title">
@@ -970,6 +948,10 @@ export function ClassicVirtualRoutersPage(): JSX.Element {
             </div>
           )}
         </fieldset>
+                </>
+              ) : null}
+              {detailTab === 'rip' ? (
+                <>
         <fieldset className="cwui-fieldset">
           <legend>RIP</legend>
           <div className="cwui-check-grid">
@@ -1054,6 +1036,10 @@ export function ClassicVirtualRoutersPage(): JSX.Element {
             </div>
           )}
         </fieldset>
+                </>
+              ) : null}
+              {detailTab === 'ospf' ? (
+                <>
         <fieldset className="cwui-fieldset">
           <legend>OSPF</legend>
           <div className="cwui-section-title">
@@ -1153,6 +1139,10 @@ export function ClassicVirtualRoutersPage(): JSX.Element {
             </fieldset>
           ))}
         </fieldset>
+                </>
+              ) : null}
+              {detailTab === 'ospfv3' ? (
+                <>
         <fieldset className="cwui-fieldset">
           <legend>OSPFv3</legend>
           <div className="cwui-section-title">
@@ -1253,6 +1243,10 @@ export function ClassicVirtualRoutersPage(): JSX.Element {
             </fieldset>
           ))}
         </fieldset>
+                </>
+              ) : null}
+              {detailTab === 'multicast' ? (
+                <>
         <fieldset className="cwui-fieldset">
           <legend>{isEnglish ? 'Multicast' : '组播'}</legend>
           <div className="cwui-check-grid">
@@ -1484,6 +1478,66 @@ export function ClassicVirtualRoutersPage(): JSX.Element {
             </>
           )}
         </fieldset>
+                </>
+              ) : null}
+              {detailTab === 'bgp' ? (
+                <>
+          <div className="cwui-section-title">
+            {isEnglish ? 'BGP Import Policy' : 'BGP 导入策略'}
+            <button type="button" className="cwui-btn" onClick={addBgpImportRule}>{isEnglish ? 'Add Import Rule' : '添加导入规则'}</button>
+          </div>
+          {editor.bgpImportRules.length === 0 ? <div className="cwui-acl-help">{isEnglish ? 'No BGP import policy rules configured.' : '尚未配置 BGP 导入策略规则。'}</div> : (
+            <div className="cwui-auth-grid-wrap">
+              <table className="cwui-auth-grid cwui-vr-rip-grid">
+                <thead><tr><th>{isEnglish ? 'Name' : '名称'}</th><th>{isEnglish ? 'Enable' : '启用'}</th><th>{isEnglish ? 'Used By' : '应用对等体组'}</th><th>{isEnglish ? 'Route Table' : '路由表'}</th><th>{isEnglish ? 'Next Hops' : '下一跳'}</th><th>{isEnglish ? 'Match MED' : '匹配 MED'}</th><th>{isEnglish ? 'Action' : '动作'}</th><th>{isEnglish ? 'Local Pref' : '本地优先级'}</th><th>MED</th><th>{isEnglish ? 'Weight' : '权重'}</th><th /></tr></thead>
+                <tbody>
+                  {editor.bgpImportRules.map((rule, index) => (
+                    <tr key={rule.key}>
+                      <td><input id={`cw-vr-bgp-import-name-${index}`} className="cwui-input" value={rule.name} spellCheck={false} onChange={(event) => updateBgpImportRule(rule.key, { name: event.target.value })} /></td>
+                      <td><input id={`cw-vr-bgp-import-enable-${index}`} type="checkbox" checked={rule.enable} onChange={(event) => updateBgpImportRule(rule.key, { enable: event.target.checked })} /></td>
+                      <td><input id={`cw-vr-bgp-import-usedby-${index}`} className="cwui-input" value={rule.usedBy} spellCheck={false} onChange={(event) => updateBgpImportRule(rule.key, { usedBy: event.target.value })} /></td>
+                      <td><select id={`cw-vr-bgp-import-table-${index}`} className="cwui-select" value={rule.routeTable} onChange={(event) => updateBgpImportRule(rule.key, { routeTable: event.target.value === 'multicast' ? 'multicast' : event.target.value === 'both' ? 'both' : 'unicast' })}><option value="unicast">{isEnglish ? 'Unicast' : '单播'}</option><option value="multicast">{isEnglish ? 'Multicast' : '组播'}</option><option value="both">{isEnglish ? 'Both' : '两者'}</option></select></td>
+                      <td><input id={`cw-vr-bgp-import-nexthops-${index}`} className="cwui-input" value={rule.nexthops} spellCheck={false} onChange={(event) => updateBgpImportRule(rule.key, { nexthops: event.target.value })} /></td>
+                      <td><input id={`cw-vr-bgp-import-matchmed-${index}`} className="cwui-input" value={rule.matchMed} spellCheck={false} onChange={(event) => updateBgpImportRule(rule.key, { matchMed: event.target.value })} /></td>
+                      <td><select id={`cw-vr-bgp-import-action-${index}`} className="cwui-select" value={rule.action} onChange={(event) => updateBgpImportRule(rule.key, { action: event.target.value === 'deny' ? 'deny' : 'allow' })}><option value="allow">Allow</option><option value="deny">Deny</option></select></td>
+                      <td><input id={`cw-vr-bgp-import-localpref-${index}`} className="cwui-input" value={rule.localPreference} spellCheck={false} onChange={(event) => updateBgpImportRule(rule.key, { localPreference: event.target.value })} /></td>
+                      <td><input id={`cw-vr-bgp-import-med-${index}`} className="cwui-input" value={rule.med} spellCheck={false} onChange={(event) => updateBgpImportRule(rule.key, { med: event.target.value })} /></td>
+                      <td><input id={`cw-vr-bgp-import-weight-${index}`} className="cwui-input" value={rule.weight} spellCheck={false} onChange={(event) => updateBgpImportRule(rule.key, { weight: event.target.value })} /></td>
+                      <td><button type="button" className="cwui-btn" onClick={() => removeBgpImportRule(rule.key)}>{isEnglish ? 'Remove' : '移除'}</button></td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+          <div className="cwui-section-title">
+            {isEnglish ? 'BGP Export Policy' : 'BGP 导出策略'}
+            <button type="button" className="cwui-btn" onClick={addBgpExportRule}>{isEnglish ? 'Add Export Rule' : '添加导出规则'}</button>
+          </div>
+          {editor.bgpExportRules.length === 0 ? <div className="cwui-acl-help">{isEnglish ? 'No BGP export policy rules configured.' : '尚未配置 BGP 导出策略规则。'}</div> : (
+            <div className="cwui-auth-grid-wrap">
+              <table className="cwui-auth-grid cwui-vr-rip-grid">
+                <thead><tr><th>{isEnglish ? 'Name' : '名称'}</th><th>{isEnglish ? 'Enable' : '启用'}</th><th>{isEnglish ? 'Used By' : '应用对等体组'}</th><th>{isEnglish ? 'Route Table' : '路由表'}</th><th>{isEnglish ? 'Next Hops' : '下一跳'}</th><th>{isEnglish ? 'Match MED' : '匹配 MED'}</th><th>{isEnglish ? 'Action' : '动作'}</th><th>{isEnglish ? 'Local Pref' : '本地优先级'}</th><th>MED</th><th>{isEnglish ? 'Weight' : '权重'}</th><th /></tr></thead>
+                <tbody>
+                  {editor.bgpExportRules.map((rule, index) => (
+                    <tr key={rule.key}>
+                      <td><input id={`cw-vr-bgp-export-name-${index}`} className="cwui-input" value={rule.name} spellCheck={false} onChange={(event) => updateBgpExportRule(rule.key, { name: event.target.value })} /></td>
+                      <td><input id={`cw-vr-bgp-export-enable-${index}`} type="checkbox" checked={rule.enable} onChange={(event) => updateBgpExportRule(rule.key, { enable: event.target.checked })} /></td>
+                      <td><input id={`cw-vr-bgp-export-usedby-${index}`} className="cwui-input" value={rule.usedBy} spellCheck={false} onChange={(event) => updateBgpExportRule(rule.key, { usedBy: event.target.value })} /></td>
+                      <td><select id={`cw-vr-bgp-export-table-${index}`} className="cwui-select" value={rule.routeTable} onChange={(event) => updateBgpExportRule(rule.key, { routeTable: event.target.value === 'multicast' ? 'multicast' : event.target.value === 'both' ? 'both' : 'unicast' })}><option value="unicast">{isEnglish ? 'Unicast' : '单播'}</option><option value="multicast">{isEnglish ? 'Multicast' : '组播'}</option><option value="both">{isEnglish ? 'Both' : '两者'}</option></select></td>
+                      <td><input id={`cw-vr-bgp-export-nexthops-${index}`} className="cwui-input" value={rule.nexthops} spellCheck={false} onChange={(event) => updateBgpExportRule(rule.key, { nexthops: event.target.value })} /></td>
+                      <td><input id={`cw-vr-bgp-export-matchmed-${index}`} className="cwui-input" value={rule.matchMed} spellCheck={false} onChange={(event) => updateBgpExportRule(rule.key, { matchMed: event.target.value })} /></td>
+                      <td><select id={`cw-vr-bgp-export-action-${index}`} className="cwui-select" value={rule.action} onChange={(event) => updateBgpExportRule(rule.key, { action: event.target.value === 'deny' ? 'deny' : 'allow' })}><option value="allow">Allow</option><option value="deny">Deny</option></select></td>
+                      <td><input id={`cw-vr-bgp-export-localpref-${index}`} className="cwui-input" value={rule.localPreference} spellCheck={false} onChange={(event) => updateBgpExportRule(rule.key, { localPreference: event.target.value })} /></td>
+                      <td><input id={`cw-vr-bgp-export-med-${index}`} className="cwui-input" value={rule.med} spellCheck={false} onChange={(event) => updateBgpExportRule(rule.key, { med: event.target.value })} /></td>
+                      <td><input id={`cw-vr-bgp-export-weight-${index}`} className="cwui-input" value={rule.weight} spellCheck={false} onChange={(event) => updateBgpExportRule(rule.key, { weight: event.target.value })} /></td>
+                      <td><button type="button" className="cwui-btn" onClick={() => removeBgpExportRule(rule.key)}>{isEnglish ? 'Remove' : '移除'}</button></td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
         <fieldset className="cwui-fieldset">
           <legend>BGP</legend>
           <div className="cwui-section-title">
@@ -1635,6 +1689,10 @@ export function ClassicVirtualRoutersPage(): JSX.Element {
             </div>
           )}
         </fieldset>
+                </>
+              ) : null}
+            </div>
+          </div>
         {formError ? <div className="cwui-form-error">{formError}</div> : null}
       </div>
     </CwDialog>

@@ -1,0 +1,46 @@
+/* Dedicated styles for classic Network detail dialogs (VR tabs and aligned fields). */
+
+.cwui-vr-detail-dialog .cwui-dialog-body {
+  padding: 0;
+  overflow: hidden;
+}
+
+.cwui-vr-detail-dialog .cwui-vr-dialog {
+  margin: 0;
+}
+
+.cwui-vr-detail-dialog .cwui-dialog-tabs {
+  margin: 0;
+}
+
+.cwui-vr-detail-dialog .cwui-vtabs {
+  display: flex;
+  align-items: stretch;
+  min-height: 0;
+  height: min(70vh, 640px);
+  margin: 0;
+}
+
+.cwui-vr-detail-dialog .cwui-vtab-list {
+  flex: 0 0 152px;
+  overflow: auto;
+  align-self: stretch;
+  padding: 8px 0;
+  background: #f3f4f5;
+}
+
+.cwui-vr-detail-dialog .cwui-vtab {
+  padding: 8px 12px;
+  line-height: 16px;
+}
+
+.cwui-vr-detail-dialog .cwui-vtab-content {
+  flex: 1;
+  min-width: 0;
+  overflow: auto;
+  padding: 10px 12px 14px;
+}
+
+.cwui-vr-detail-dialog .cwui-vtabs .cwui-vtab-content .cwui-fieldset:last-child {
+  margin-bottom: 0;
+}

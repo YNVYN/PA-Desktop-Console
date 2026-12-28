@@ -21,6 +21,7 @@
 - Device > Setup > Management now uses the real WebUI's 12-card two-column dashboard (General, Device Certificate, Authentication, Policy Rulebase, Logging/Reporting, SSH Management Profile, Accounting Server, Panorama, Secure Communication, Banners/Messages, Password Complexity, PAN-OS Edge Service); Service Route moved to Services and card edit affordance is gear-only.
 - Security Policy detail labels/order now follow the WebUI (General, Source, Destination, Application, Service/URL Category, Actions), with WebUI-ordered action bar including disabled Override/Revert entries and Audit Comment Archive help entry.
 - Classic Addresses, Address Groups, Services, Service Groups and Dynamic User Groups now use the WebUI-style tag multi-select combobox in their detail dialogs instead of flat checkbox lists.
+- GlobalProtect Portal/Gateway non-Agent tabs now follow the WebUI details: Portal Authentication moves Certificate Profile after client authentication, Portal Data Collection exposes Registry Key/Value columns, Clientless VPN gains General/Applications/Crypto Settings/Proxy/Advanced Settings tabs, and Satellite labels are aligned.
 
 ## [0.0.9] - 2026-12-27
 

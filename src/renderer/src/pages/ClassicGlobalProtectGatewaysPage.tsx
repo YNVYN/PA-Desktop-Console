@@ -679,12 +679,12 @@ export function ClassicGlobalProtectGatewaysPage(): JSX.Element {
             {sslOptions.map((name) => <option key={name} value={name}>{name}</option>)}
           </select>
         </CwFormRow>
-        <CwFormRow label={isEnglish ? 'Certificate Profile' : '证书配置文件'}>
-          <input id="cw-gpgw-cert" className="cwui-input" value={editor.certProfile} spellCheck={false} onChange={(event) => updateEditor({ certProfile: event.target.value })} />
-        </CwFormRow>
       </fieldset>
       <div className="cwui-section-title">{isEnglish ? 'Client Authentication' : '客户端认证'}</div>
       <GpAuthGrid rows={editor.clientAuthRows} authProfiles={authProfiles} showDefaultBrowser={false} onChange={(rows) => updateEditor({ clientAuthRows: rows })} isEnglish={isEnglish} />
+      <CwFormRow label={isEnglish ? 'Certificate Profile' : '证书配置文件'}>
+        <input id="cw-gpgw-cert" className="cwui-input" value={editor.certProfile} spellCheck={false} onChange={(event) => updateEditor({ certProfile: event.target.value })} />
+      </CwFormRow>
       <CwFormRow label="">
         <label className="cwui-check"><input type="checkbox" checked={editor.blockQuarantined} onChange={(event) => updateEditor({ blockQuarantined: event.target.checked })} /><span>{isEnglish ? 'Block login for quarantined devices' : '阻止隔离设备登录'}</span></label>
       </CwFormRow>
