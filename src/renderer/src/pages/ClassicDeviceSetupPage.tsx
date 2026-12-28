@@ -1,8 +1,8 @@
 import type { JSX } from 'react'
 import { useEffect, useMemo, useState } from 'react'
-import { Pencil } from 'lucide-react'
+import { Settings } from 'lucide-react'
 import { useApp } from '../lib/app-context'
-import { SETUP_TAB_GROUPS, setupDisplayLabel, setupGroupKey, setupPortlet } from '../lib/deviceSetupGroups'
+import { SETUP_MANAGEMENT_PORTLET_ORDER, SETUP_TAB_GROUPS, setupDisplayLabel, setupGroupKey, setupPortlet } from '../lib/deviceSetupGroups'
 import { findWebUiPage, schemaPathToSteps } from '../lib/webuiConfig'
 import { WebUiScopeEditor } from './WebUiScopeEditor'
 import { ClassicDeviceSetupInterfacesPanel } from './ClassicDeviceSetupInterfacesPanel'
@@ -10,9 +10,10 @@ import { ClassicDeviceOperationsPage } from './ClassicDeviceOperationsPage'
 import { ClassicDeviceCertificatePanel } from './ClassicDeviceCertificatePanel'
 import { CwPageTabs } from './classic/CwKit'
 import './classic/cwui.css'
+import './ClassicDeviceSetup.css'
 
 const SETUP_ROUTE_EXCLUSIONS: Record<string, string[]> = {
-  'devices.entry.deviceconfig.system': ['panorama', 'route', 'snmp-setting', 'ssh', 'device-telemetry', 'motd-and-banner', 'hsm-settings', 'ip-address', 'netmask', 'default-gateway', 'ipv6-address', 'ipv6-default-gateway', 'speed-duplex', 'mtu', 'permitted-ip', 'service', 'authentication-profile', 'non-ui-authentication-profile', 'certificate-profile'],
+  'devices.entry.deviceconfig.system': ['panorama', 'route', 'snmp-setting', 'ssh', 'device-telemetry', 'motd-and-banner', 'hsm-settings', 'accounting-server-profile', 'ip-address', 'netmask', 'default-gateway', 'ipv6-address', 'ipv6-default-gateway', 'speed-duplex', 'mtu', 'permitted-ip', 'service', 'authentication-profile', 'non-ui-authentication-profile', 'certificate-profile'],
   'devices.entry.deviceconfig.setting.management': ['secure-conn-server', 'secure-conn-client', 'rule-require-tag', 'rule-require-description', 'rule-require-audit-comment', 'rule-fail-commit', 'rule-audit-comment-regex', 'rule-hit-count', 'appusage-policy', 'wildcard-topdown-match-mode', 'admin-lockout', 'admin-session', 'idle-timeout', 'api', 'quota-settings', 'max-rows-in-pdf-report', 'max-rows-in-csv-export', 'max-audit-versions', 'traffic-stop-on-logdb-full', 'enable-log-high-dp-load', 'support-utf8-for-log-output', 'audit-tracking', 'hostname-type-in-syslog', 'log-revert-operations', 'threat-vault-access', 'report-run-time', 'report-expiration-period', 'disable-predefined-reports'],
   'devices.entry.deviceconfig.setting': [
     'nat', 'jumbo-frame', 'icmpv6-rate-limit', 'nat64', 'packet', 'util', 'pan-url-db', 'hawkeye',
@@ -68,13 +69,26 @@ export function ClassicDeviceSetupPage(): JSX.Element {
         ...system,
         label: interfaceLabel,
         displayLabel: interfaceLabel,
-        portletKey: 'management-interface',
-        portletLabel: interfaceLabel,
+        portletKey: 'general-settings',
+        portletLabel: isEnglish ? 'General Settings' : '常规设置',
         includeRootChildren: SETUP_MANAGEMENT_INTERFACE_FIELDS,
         excludeRootChildren: []
       })
     }
-    const managementInterface = base.find((scope) => scope.portletKey === 'management-interface')
+    const systemForAccounting = base.find((scope) => scope.schema === 'devices.entry.deviceconfig.system')
+    if (systemForAccounting) {
+      const accountingLabel = isEnglish ? 'Accounting Server Settings' : '计费服务器设置'
+      base.splice(base.indexOf(systemForAccounting) + 1, 0, {
+        ...systemForAccounting,
+        label: accountingLabel,
+        displayLabel: accountingLabel,
+        portletKey: 'accounting-server-settings',
+        portletLabel: accountingLabel,
+        includeRootChildren: ['accounting-server-profile'],
+        excludeRootChildren: []
+      })
+    }
+    const managementInterface = base.find((scope) => scope.schema === 'devices.entry.deviceconfig.system' && scope.includeRootChildren === SETUP_MANAGEMENT_INTERFACE_FIELDS)
     if (managementInterface) {
       const certificateLabel = isEnglish ? 'Device Certificate' : '设备证书'
       base.splice(base.indexOf(managementInterface) + 1, 0, {
@@ -115,7 +129,7 @@ export function ClassicDeviceSetupPage(): JSX.Element {
         includeRootChildren: SETUP_AUTH_MANAGEMENT_FIELDS,
         excludeRootChildren: []
       })
-      const loggingLabel = isEnglish ? 'Logging Settings' : '日志设置'
+      const loggingLabel = isEnglish ? 'Logging and Reporting Settings' : '记录和报告设置'
       base.splice(base.indexOf(management) + 1, 0, {
         ...management,
         label: loggingLabel,
@@ -162,7 +176,9 @@ export function ClassicDeviceSetupPage(): JSX.Element {
     const target = managementScopes.find((scope) => scope.schema.endsWith('snmp-setting'))
     if (!target) return
     const portletKey = target.portletKey ?? target.schema
+    const order = new Map(SETUP_MANAGEMENT_PORTLET_ORDER.map((key, index) => [key, index]))
     const portletKeys = [...new Set(managementScopes.map((scope) => scope.portletKey ?? scope.schema))]
+      .sort((left, right) => (order.get(left) ?? 999) - (order.get(right) ?? 999))
     const index = portletKeys.indexOf(portletKey)
     if (index < 0) return
     setSelectedGroup('management')
@@ -191,7 +207,8 @@ export function ClassicDeviceSetupPage(): JSX.Element {
       if (existing) existing.scopes.push(scope)
       else portlets.set(key, { key, label, scopes: [scope] })
     }
-    return [...portlets.values()]
+    const order = new Map(SETUP_MANAGEMENT_PORTLET_ORDER.map((key, index) => [key, index]))
+    return [...portlets.values()].sort((left, right) => (order.get(left.key) ?? 999) - (order.get(right.key) ?? 999))
   }, [visibleScopes])
   const activePortlet = isManagement && !isAllManagement
     ? managementPortlets[Math.min(selected, Math.max(managementPortlets.length - 1, 0))]
@@ -262,7 +279,7 @@ export function ClassicDeviceSetupPage(): JSX.Element {
               onClick={() => setSelected(index)}
             >
               <span className="cwui-setup-card-title">{portlet.label}</span>
-              <span className="cwui-setup-card-action"><Pencil size={11} aria-hidden="true" />{isEnglish ? 'Edit' : '编辑'}</span>
+              <span className="cwui-setup-card-action" title={isEnglish ? 'Edit' : '编辑'}><Settings size={14} aria-hidden="true" /></span>
             </button>
           ))}
         </div>

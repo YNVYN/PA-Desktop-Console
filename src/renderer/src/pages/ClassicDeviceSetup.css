@@ -1,0 +1,17 @@
+/* Device > Setup > Management: mirror the WebUI dashboard's two-column
+   card flow (seven cards in the left column, five in the right) while
+   keeping the compact card list used before a card is opened for editing. */
+.cwui-device-setup-page .cwui-setup-portal {
+  grid-template-rows: repeat(7, auto);
+  grid-auto-flow: column;
+}
+
+.cwui-device-setup-page .cwui-setup-card-title {
+  font-weight: 600;
+}
+
+.cwui-device-setup-page .cwui-setup-card-action svg {
+  color: #44525d;
+}
+
+.cwui-device-setup-page .cwui-setup-card-action { gap: 0; }

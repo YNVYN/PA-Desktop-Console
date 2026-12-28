@@ -18,6 +18,8 @@
 - Classic Certificates now reads predefined device certificates, has Device Certificates / Default Trusted Certificate Authorities tabs, WebUI columns and actions, certificate details, and Generate/Import/Revoke/Renew detail flows.
 - Classic Security Policy list restores the WebUI selection checkbox column while keeping default rules non-selectable.
 - Classic Interfaces detail now loads profile choices (Netflow, interface management, LLDP, SD-WAN) and exposes ARP entries and NDP Proxy in the Advanced tab; the default toolbar matches Add Subinterface / Add Aggregate Group / Delete / PDF-CSV.
+- Device > Setup > Management now uses the real WebUI's 12-card two-column dashboard (General, Device Certificate, Authentication, Policy Rulebase, Logging/Reporting, SSH Management Profile, Accounting Server, Panorama, Secure Communication, Banners/Messages, Password Complexity, PAN-OS Edge Service); Service Route moved to Services and card edit affordance is gear-only.
+- Security Policy detail labels/order now follow the WebUI (General, Source, Destination, Application, Service/URL Category, Actions), with WebUI-ordered action bar including disabled Override/Revert entries and Audit Comment Archive help entry.
 
 ## [0.0.9] - 2026-12-27
 

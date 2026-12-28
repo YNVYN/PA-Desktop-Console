@@ -12,6 +12,8 @@ import {
   Play,
   RotateCcw,
   Settings,
+  ShieldCheck,
+  Undo2,
   Users
 } from 'lucide-react'
 import type { PathStep, XmlElement } from '../lib/configSchema'
@@ -455,6 +457,39 @@ function validName(value: string): boolean {
 }
 function displayList(values: string[]): string {
   return values.join(', ')
+}
+
+function RuleAuditArchiveLink({ isEnglish, ruleName, auditComment }: { isEnglish: boolean; ruleName: string; auditComment: string }): JSX.Element {
+  const [open, setOpen] = useState(false)
+  const title = isEnglish ? `Audit Comment Archive for ${ruleName.trim() || 'New Rule'}` : `${ruleName.trim() || '新规则'}的审核备注存档`
+  return (
+    <>
+      <button type="button" className="cwui-link" id="cw-sp-audit-comment-archive" onClick={() => setOpen(true)}>
+        {isEnglish ? 'Audit Comment Archive' : '审核备注存档'}
+      </button>
+      {open ? (
+        <CwDialog
+          title={title}
+          width={620}
+          isEnglish={isEnglish}
+          onCancel={() => setOpen(false)}
+          onConfirm={() => setOpen(false)}
+          footer={<button type="button" className="cwui-btn" onClick={() => setOpen(false)}>{isEnglish ? 'Close' : '关闭'}</button>}
+        >
+          <div className="cwui-form">
+            <div className="cwui-form-note">
+              {isEnglish
+                ? 'The audit comment archive is built from the device audit log. Historical archive entries are not loaded by this client; use the original Web UI to view the complete archive.'
+                : '审核备注存档来自设备审核日志；当前客户端暂未加载历史归档，请在原版 Web UI 中查看完整存档。'}
+            </div>
+            <CwFormRow label={isEnglish ? 'Current Audit Comment' : '当前审核备注'}>
+              <div>{auditComment.trim() || '—'}</div>
+            </CwFormRow>
+          </div>
+        </CwDialog>
+      ) : null}
+    </>
+  )
 }
 
 export function ClassicSecurityPolicyPage(): JSX.Element {
@@ -1181,22 +1216,18 @@ export function ClassicSecurityPolicyPage(): JSX.Element {
     { key: 'add', label: isEnglish ? 'Add' : '添加', icon: <CirclePlus size={14} />, onClick: openCreate, disabled: offline },
     { key: 'delete', label: isEnglish ? 'Delete' : '删除', icon: <CircleMinus size={14} />, onClick: () => void deleteSelected(), disabled: offline || !hasCustomSelection },
     { key: 'clone', label: isEnglish ? 'Clone' : '克隆', icon: <Copy size={14} />, onClick: cloneSelected, disabled: offline || selectedCustom.length !== 1 },
+    { key: 'override', label: isEnglish ? 'Override' : '替代', icon: <ShieldCheck size={14} />, disabled: true },
+    { key: 'revert', label: isEnglish ? 'Revert' : '恢复', icon: <Undo2 size={14} />, disabled: true },
     { key: 'enable', label: isEnglish ? 'Enable' : '启用', icon: <CircleCheck size={14} />, onClick: () => void toggleSelected(false), disabled: offline || !hasCustomSelection },
-    { key: 'disable', label: isEnglish ? 'Disable' : '停用', icon: <CircleSlash size={14} />, onClick: () => void toggleSelected(true), disabled: offline || !hasCustomSelection },
+    { key: 'disable', label: isEnglish ? 'Disable' : '禁用', icon: <CircleSlash size={14} />, onClick: () => void toggleSelected(true), disabled: offline || !hasCustomSelection },
     { key: 'move', label: isEnglish ? 'Move' : '移动', icon: <ArrowDownUp size={14} />, disabled: offline || selectedCustom.length !== 1, menu: [
       { key: 'top', label: isEnglish ? 'Top' : '顶部', onClick: () => void moveSelected('top'), disabled: moveIndex <= 0 },
       { key: 'up', label: isEnglish ? 'Up' : '上移', onClick: () => void moveSelected('up'), disabled: moveIndex <= 0 },
       { key: 'down', label: isEnglish ? 'Down' : '下移', onClick: () => void moveSelected('down'), disabled: moveIndex < 0 || moveIndex >= customCount - 1 },
       { key: 'bottom', label: isEnglish ? 'Bottom' : '底部', onClick: () => void moveSelected('bottom'), disabled: moveIndex < 0 || moveIndex >= customCount - 1 }
     ] },
-    { key: 'group', label: isEnglish ? 'Group' : '组', icon: <Users size={14} />, disabled: offline || groupNames.length === 0, menu: [
-      { key: 'change-group', label: isEnglish ? 'Change Group of All Rules...' : '更改组内全部规则的组...', onClick: () => openGroupDialog('change') },
-      { key: 'move-group', label: isEnglish ? 'Move All Rules in Group...' : '移动组内全部规则...', onClick: () => openGroupDialog('move') },
-      { key: 'clone-group', label: isEnglish ? 'Clone All Rules in Group...' : '克隆组内全部规则...', onClick: () => openGroupDialog('clone') },
-      { key: 'delete-group', label: isEnglish ? 'Delete All Rules in Group...' : '删除组内全部规则...', onClick: () => openGroupDialog('delete') }
-    ] },
     { key: 'export', label: 'PDF/CSV', icon: <FileDown size={14} />, onClick: exportCsv },
-    { key: 'highlight-unused', label: isEnglish ? 'Highlight Unused Rules' : '高亮未使用规则', icon: <CircleSlash size={14} />, onClick: () => void toggleHighlightUnused(), disabled: offline || unusedLoading, active: highlightUnused },
+    { key: 'highlight-unused', label: isEnglish ? 'Highlight Unused Rules' : '突出显示未使用的规则', icon: <CircleSlash size={14} />, onClick: () => void toggleHighlightUnused(), disabled: offline || unusedLoading, active: highlightUnused },
     { key: 'view', label: viewMode === 'tags' ? (isEnglish ? 'Rulebase by Tags' : '按标记分组规则库') : viewMode === 'groups' ? (isEnglish ? 'Rulebase by Groups' : '按组分组规则库') : (isEnglish ? 'Default View' : '默认视图'), icon: <Eye size={14} />, menu: [
       { key: 'default', label: isEnglish ? 'Default View' : '默认视图', onClick: () => setViewMode('default') },
       { key: 'tags', label: isEnglish ? 'Rulebase by Tags' : '按标记分组规则库', onClick: () => setViewMode('tags') },
@@ -1205,6 +1236,12 @@ export function ClassicSecurityPolicyPage(): JSX.Element {
     { key: 'reset-hits', label: isEnglish ? 'Reset Rule Hit Counter' : '重置规则命中计数', icon: <RotateCcw size={14} />, menu: [
       { key: 'all', label: isEnglish ? 'Reset All' : '重置全部', onClick: () => void resetHitCounters(true), disabled: offline },
       { key: 'selected', label: isEnglish ? 'Reset Selected' : '重置所选', onClick: () => void resetHitCounters(false), disabled: offline || selectedCustom.length !== 1 }
+    ] },
+    { key: 'group', label: isEnglish ? 'Group' : '组', icon: <Users size={14} />, disabled: offline || groupNames.length === 0, menu: [
+      { key: 'change-group', label: isEnglish ? 'Change Group of All Rules...' : '更改组内全部规则的组...', onClick: () => openGroupDialog('change') },
+      { key: 'move-group', label: isEnglish ? 'Move All Rules in Group...' : '移动组内全部规则...', onClick: () => openGroupDialog('move') },
+      { key: 'clone-group', label: isEnglish ? 'Clone All Rules in Group...' : '克隆组内全部规则...', onClick: () => openGroupDialog('clone') },
+      { key: 'delete-group', label: isEnglish ? 'Delete All Rules in Group...' : '删除组内全部规则...', onClick: () => openGroupDialog('delete') }
     ] },
     { key: 'test-policy', label: isEnglish ? 'Test Policy Match' : '测试策略匹配', icon: <Play size={14} />, onClick: openPolicyMatch, disabled: offline },
   ]
@@ -1268,50 +1305,64 @@ export function ClassicSecurityPolicyPage(): JSX.Element {
                   {RULE_TYPES.map((type) => <option key={type} value={type}>{isEnglish ? (type === 'universal' ? 'universal (default)' : type) : (type === 'universal' ? '通用（默认）' : type)}</option>)}
                 </select>
               </CwFormRow>
-              <CwFormRow label={isEnglish ? 'Description' : '描述'}>
+              <CwFormRow label={isEnglish ? 'Description' : '说明'}>
                 <textarea id="cw-sp-description" className="cwui-input cwui-textarea" value={editor.description} maxLength={1024} spellCheck={false} onChange={(event) => updateEditor({ description: event.target.value })} />
-              </CwFormRow>
-              <CwFormRow label={isEnglish ? 'Audit Comment' : '审计注释'}>
-                <textarea id="cw-sp-audit-comment" className="cwui-input cwui-textarea" value={editor.auditComment} maxLength={256} spellCheck={false} onChange={(event) => updateEditor({ auditComment: event.target.value })} />
               </CwFormRow>
               <CwFormRow label={isEnglish ? 'Tags' : '标记'}>
                 <CwTagSelect value={editor.tags} onChange={(tags) => updateEditor({ tags })} options={options.tag} isEnglish={isEnglish} inputId="cw-sp-tags-input" />
               </CwFormRow>
-              <CwFormRow label={isEnglish ? 'Group Rules By Tag' : '按标记分组规则'}>
+              <CwFormRow label={isEnglish ? 'Group Rules By Tag' : '按标记对规则分组'}>
                 <select id="cw-sp-group-tag" className="cwui-select" value={editor.groupTag} onChange={(event) => updateEditor({ groupTag: event.target.value })}>
                   <option value="">{isEnglish ? 'None' : '无'}</option>
                   {[...new Set([...(editor.groupTag ? [editor.groupTag] : []), ...options.tag])].map((tag) => <option key={tag} value={tag}>{tag}</option>)}
                 </select>
               </CwFormRow>
+              <CwFormRow label={isEnglish ? 'Audit Comment' : '审核备注'}>
+                <textarea id="cw-sp-audit-comment" className="cwui-input cwui-textarea" value={editor.auditComment} maxLength={256} spellCheck={false} onChange={(event) => updateEditor({ auditComment: event.target.value })} />
+              </CwFormRow>
+              <CwFormRow label="">
+                <RuleAuditArchiveLink isEnglish={isEnglish} ruleName={editor.name} auditComment={editor.auditComment} />
+              </CwFormRow>
             </div>
           ) : null}
           {dialogTab === 'source' ? (
             <div className="cwui-form">
-              <CwFormRow label={isEnglish ? 'Zone' : '区域'}><CwTagInput value={editor.from} onChange={(from) => updateEditor({ from })} suggestions={options.zone} isEnglish={isEnglish} inputId="cw-sp-source-zone-input" /></CwFormRow>
-              <CwFormRow label={isEnglish ? 'Address' : '地址'}><CwTagInput value={editor.source} onChange={(source) => updateEditor({ source })} suggestions={options.address} isEnglish={isEnglish} inputId="cw-sp-source-address-input" /></CwFormRow>
-              <CwFormRow label={isEnglish ? 'User' : '用户'}><CwTagInput value={editor.sourceUser} onChange={(sourceUser) => updateEditor({ sourceUser })} suggestions={options.user} isEnglish={isEnglish} inputId="cw-sp-source-user-input" /></CwFormRow>
-              <CwFormRow label={isEnglish ? 'Device' : '设备'}><CwTagInput value={editor.sourceHip} onChange={(sourceHip) => updateEditor({ sourceHip })} suggestions={options.hip} isEnglish={isEnglish} inputId="cw-sp-source-device-input" /></CwFormRow>
+              <CwFormRow label={isEnglish ? 'Source Zone' : '源区域'}><CwTagInput value={editor.from} onChange={(from) => updateEditor({ from })} suggestions={options.zone} isEnglish={isEnglish} inputId="cw-sp-source-zone-input" /></CwFormRow>
+              <CwFormRow label={isEnglish ? 'Source Address' : '源地址'}><CwTagInput value={editor.source} onChange={(source) => updateEditor({ source })} suggestions={options.address} isEnglish={isEnglish} inputId="cw-sp-source-address-input" /></CwFormRow>
+              <CwFormRow label="">
+                <label className="cwui-check">
+                  <input id="cw-sp-negate-source" type="checkbox" checked={editor.negateSource} onChange={(event) => updateEditor({ negateSource: event.target.checked })} />
+                  <span>{isEnglish ? 'Negate' : '求反'}</span>
+                </label>
+              </CwFormRow>
+              <CwFormRow label={isEnglish ? 'Source User' : '源用户'}><CwTagInput value={editor.sourceUser} onChange={(sourceUser) => updateEditor({ sourceUser })} suggestions={options.user} isEnglish={isEnglish} inputId="cw-sp-source-user-input" /></CwFormRow>
+              <CwFormRow label={isEnglish ? 'Source Device' : '源设备'}><CwTagInput value={editor.sourceHip} onChange={(sourceHip) => updateEditor({ sourceHip })} suggestions={options.hip} isEnglish={isEnglish} inputId="cw-sp-source-device-input" /></CwFormRow>
               {gtpEnabled ? (
                 <fieldset className="cwui-fieldset">
                   <legend>{isEnglish ? 'GTP' : 'GTP'}</legend>
-                  <CwFormRow label={isEnglish ? 'Source IMSI' : '源 IMSI'}><CwTagInput value={editor.sourceImsi} onChange={(sourceImsi) => updateEditor({ sourceImsi })} suggestions={[]} isEnglish={isEnglish} inputId="cw-sp-source-imsi-input" /></CwFormRow>
-                  <CwFormRow label={isEnglish ? 'Source IMEI' : '源 IMEI'}><CwTagInput value={editor.sourceImei} onChange={(sourceImei) => updateEditor({ sourceImei })} suggestions={[]} isEnglish={isEnglish} inputId="cw-sp-source-imei-input" /></CwFormRow>
-                  <CwFormRow label={isEnglish ? 'Source Network Slice' : '源网络切片'}><CwTagInput value={editor.sourceNwSlice} onChange={(sourceNwSlice) => updateEditor({ sourceNwSlice })} suggestions={[]} isEnglish={isEnglish} inputId="cw-sp-source-nw-slice-input" /></CwFormRow>
+                  <CwFormRow label={isEnglish ? 'Source Subscriber' : '源订户'}><CwTagInput value={editor.sourceImsi} onChange={(sourceImsi) => updateEditor({ sourceImsi })} suggestions={[]} isEnglish={isEnglish} inputId="cw-sp-source-imsi-input" /></CwFormRow>
+                  <CwFormRow label={isEnglish ? 'Source Equipment' : '源设备'}><CwTagInput value={editor.sourceImei} onChange={(sourceImei) => updateEditor({ sourceImei })} suggestions={[]} isEnglish={isEnglish} inputId="cw-sp-source-imei-input" /></CwFormRow>
+                  <CwFormRow label={isEnglish ? 'Network Slice' : '网络切片'}><CwTagInput value={editor.sourceNwSlice} onChange={(sourceNwSlice) => updateEditor({ sourceNwSlice })} suggestions={[]} isEnglish={isEnglish} inputId="cw-sp-source-nw-slice-input" /></CwFormRow>
                 </fieldset>
               ) : null}
             </div>
           ) : null}
           {dialogTab === 'destination' ? (
             <div className="cwui-form">
-              <CwFormRow label={isEnglish ? 'Zone' : '区域'}><CwTagInput value={editor.to} onChange={(to) => updateEditor({ to })} suggestions={options.zone} isEnglish={isEnglish} inputId="cw-sp-destination-zone-input" /></CwFormRow>
-              <CwFormRow label={isEnglish ? 'Address' : '地址'}><CwTagInput value={editor.destination} onChange={(destination) => updateEditor({ destination })} suggestions={options.address} isEnglish={isEnglish} inputId="cw-sp-destination-address-input" /></CwFormRow>
-              <CwFormRow label={isEnglish ? 'Device' : '设备'}><CwTagInput value={editor.destinationHip} onChange={(destinationHip) => updateEditor({ destinationHip })} suggestions={options.hip} isEnglish={isEnglish} inputId="cw-sp-destination-device-input" /></CwFormRow>
+              <CwFormRow label={isEnglish ? 'Destination Zone' : '目标区域'}><CwTagInput value={editor.to} onChange={(to) => updateEditor({ to })} suggestions={options.zone} isEnglish={isEnglish} inputId="cw-sp-destination-zone-input" /></CwFormRow>
+              <CwFormRow label={isEnglish ? 'Destination Address' : '目标地址'}><CwTagInput value={editor.destination} onChange={(destination) => updateEditor({ destination })} suggestions={options.address} isEnglish={isEnglish} inputId="cw-sp-destination-address-input" /></CwFormRow>
+              <CwFormRow label="">
+                <label className="cwui-check">
+                  <input id="cw-sp-negate-destination" type="checkbox" checked={editor.negateDestination} onChange={(event) => updateEditor({ negateDestination: event.target.checked })} />
+                  <span>{isEnglish ? 'Negate' : '求反'}</span>
+                </label>
+              </CwFormRow>
+              <CwFormRow label={isEnglish ? 'Destination Device' : '目标设备'}><CwTagInput value={editor.destinationHip} onChange={(destinationHip) => updateEditor({ destinationHip })} suggestions={options.hip} isEnglish={isEnglish} inputId="cw-sp-destination-device-input" /></CwFormRow>
             </div>
           ) : null}
           {dialogTab === 'application' ? (
             <div className="cwui-form">
-              <CwFormRow label={isEnglish ? 'Application' : '应用程序'}><CwTagInput value={editor.application} onChange={(application) => updateEditor({ application })} suggestions={options.application} isEnglish={isEnglish} inputId="cw-sp-application-input" /></CwFormRow>
-              <div className="cwui-form-note">{isEnglish ? 'Only custom applications from this device are suggested; predefined applications can still be typed.' : '下拉仅建议设备上的自定义应用程序；预定义应用可直接输入。'}</div>
+              <CwFormRow label={isEnglish ? 'Applications' : '应用程序'}><CwTagInput value={editor.application} onChange={(application) => updateEditor({ application })} suggestions={options.application} isEnglish={isEnglish} inputId="cw-sp-application-input" /></CwFormRow>
             </div>
           ) : null}
           {dialogTab === 'service' ? (
@@ -1332,7 +1383,7 @@ export function ClassicSecurityPolicyPage(): JSX.Element {
                 <CwFormRow label="">
                   <label className="cwui-check">
                     <input id="cw-sp-icmp-unreachable" type="checkbox" checked={editor.icmpUnreachable && editor.action !== 'allow' && editor.action !== 'deny'} disabled={editor.action === 'allow' || editor.action === 'deny'} onChange={(event) => updateEditor({ icmpUnreachable: event.target.checked })} />
-                    <span>{isEnglish ? 'Send ICMP Unreachable' : '发送 ICMP 不可达'}</span>
+                    <span>{isEnglish ? 'Send ICMP Unreachable' : '发送 ICMP 无法访问'}</span>
                   </label>
                 </CwFormRow>
               </fieldset>
@@ -1340,8 +1391,8 @@ export function ClassicSecurityPolicyPage(): JSX.Element {
                 <legend>{isEnglish ? 'Log Setting' : '日志设置'}</legend>
                 <CwFormRow label="">
                   <div className="cwui-check-row">
-                    <label className="cwui-check"><input id="cw-sp-log-start" type="checkbox" checked={editor.logStart} onChange={(event) => updateEditor({ logStart: event.target.checked })} /><span>{isEnglish ? 'Log at Session Start' : '会话开始时记录日志'}</span></label>
-                    <label className="cwui-check"><input id="cw-sp-log-end" type="checkbox" checked={editor.logEnd} onChange={(event) => updateEditor({ logEnd: event.target.checked })} /><span>{isEnglish ? 'Log at Session End' : '会话结束时记录日志'}</span></label>
+                    <label className="cwui-check"><input id="cw-sp-log-start" type="checkbox" checked={editor.logStart} onChange={(event) => updateEditor({ logStart: event.target.checked })} /><span>{isEnglish ? 'Log at Session Start' : '在会话开始时记录'}</span></label>
+                    <label className="cwui-check"><input id="cw-sp-log-end" type="checkbox" checked={editor.logEnd} onChange={(event) => updateEditor({ logEnd: event.target.checked })} /><span>{isEnglish ? 'Log at Session End' : '在会话结束时记录'}</span></label>
                   </div>
                 </CwFormRow>
                 <CwFormRow label={isEnglish ? 'Log Forwarding' : '日志转发'}>
@@ -1355,7 +1406,7 @@ export function ClassicSecurityPolicyPage(): JSX.Element {
               </fieldset>
               <fieldset className="cwui-fieldset">
                 <legend>{isEnglish ? 'Other Settings' : '其他设置'}</legend>
-                <CwFormRow label={isEnglish ? 'Schedule' : '时间计划'}>
+                <CwFormRow label={isEnglish ? 'Schedule' : '计划'}>
                   <select id="cw-sp-schedule" className="cwui-select" value={editor.schedule} onChange={(event) => updateEditor({ schedule: event.target.value })}>
                     <option value="">{isEnglish ? 'None' : '无'}</option>
                     {[...new Set([...(editor.schedule ? [editor.schedule] : []), ...options.schedule])].map((name) => <option key={name} value={name}>{name}</option>)}
@@ -1384,14 +1435,12 @@ export function ClassicSecurityPolicyPage(): JSX.Element {
               </fieldset>
               <CwFormRow label="">
                 <div className="cwui-check-column">
-                  <label className="cwui-check"><input id="cw-sp-disabled" type="checkbox" checked={editor.disabled} onChange={(event) => updateEditor({ disabled: event.target.checked })} /><span>{isEnglish ? 'Disable this rule' : '停用此策略'}</span></label>
-                  <label className="cwui-check"><input id="cw-sp-negate-source" type="checkbox" checked={editor.negateSource} onChange={(event) => updateEditor({ negateSource: event.target.checked })} /><span>{isEnglish ? 'Negate source address' : '源地址取反'}</span></label>
-                  <label className="cwui-check"><input id="cw-sp-negate-destination" type="checkbox" checked={editor.negateDestination} onChange={(event) => updateEditor({ negateDestination: event.target.checked })} /><span>{isEnglish ? 'Negate destination address' : '目的地址取反'}</span></label>
+                  <label className="cwui-check"><input id="cw-sp-disabled" type="checkbox" checked={editor.disabled} onChange={(event) => updateEditor({ disabled: event.target.checked })} /><span>{isEnglish ? 'Disable this rule' : '禁用此规则'}</span></label>
                 </div>
               </CwFormRow>
               <fieldset className="cwui-fieldset">
                 <legend>{isEnglish ? 'Profile Setting' : '配置文件设置'}</legend>
-                <CwFormRow label={isEnglish ? 'Profile Setting' : '配置文件设置'}>
+                <CwFormRow label={isEnglish ? 'Profile Type' : '配置文件类型'}>
                   <select
                     id="cw-sp-profile-mode"
                     className="cwui-select"
