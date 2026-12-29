@@ -6,7 +6,6 @@ import { cloneElement, emptyElement, isMissingNodeError, parseConfigResponse, se
 import { useApp } from '../lib/app-context'
 import { messageOf, unwrap } from '../lib/api'
 import { CwActionBar, CwDialog, CwFormRow, CwGrid, CwSearchBar } from './classic/CwKit'
-import { ConfigSchemaPage } from './ConfigSchemaPage'
 import './classic/cwui.css'
 import './ClassicObjectsMisc.css'
 import './ClassicObjectsMisc2.css'
@@ -123,7 +122,6 @@ export function ClassicObjectsMiscPage({
   const [reloadKey, setReloadKey] = useState(0)
   const [query, setQuery] = useState('')
   const [selectedKeys, setSelectedKeys] = useState<string[]>([])
-  const [editor, setEditor] = useState<{ title: string; steps: PathStep[] } | null>(null)
   const [detailEditor, setDetailEditor] = useState<{ row: ObjectMiscRow | null; isNew: boolean; readOnly: boolean } | null>(null)
   const [cloneSource, setCloneSource] = useState<ObjectMiscRow | null>(null)
   const [cloneName, setCloneName] = useState('')
@@ -187,20 +185,13 @@ export function ClassicObjectsMiscPage({
   const singleCustom = selectedCustom.length === 1 && selectedRows.length === 1 ? selectedCustom[0] : null
 
   const openAdd = (): void => {
-    if (detail) {
-      setDetailEditor({ row: null, isNew: true, readOnly: false })
-      return
-    }
-    setEditor({ title: isEnglish ? `Add ${title}` : `新增${titleZh}`, steps })
+    if (!detail) return
+    setDetailEditor({ row: null, isNew: true, readOnly: false })
   }
 
   const openEdit = (row: ObjectMiscRow): void => {
-    if (detail) {
-      setDetailEditor({ row, isNew: false, readOnly: row.source !== 'vsys' })
-      return
-    }
-    if (row.source !== 'vsys') return
-    setEditor({ title: isEnglish ? `Edit ${title} — ${row.name}` : `编辑${titleZh} — ${row.name}`, steps: [...steps, { key: 'entry', name: row.name }] })
+    if (!detail) return
+    setDetailEditor({ row, isNew: false, readOnly: row.source !== 'vsys' })
   }
 
   const gridGroups = detail
@@ -216,11 +207,6 @@ export function ClassicObjectsMiscPage({
           : column)
       }))
     : reusable
-
-  const closeEditor = (): void => {
-    setEditor(null)
-    reload()
-  }
 
   const entryXPath = useCallback((name: string): string => `${baseXPath}/entry[@name='${name.replace(/'/g, '&apos;')}']`, [baseXPath])
 
@@ -291,7 +277,7 @@ export function ClassicObjectsMiscPage({
   }
 
   const actionDefs = [
-    actions.includes('add') ? { key: 'add', label: isEnglish ? 'Add' : '添加', icon: <CirclePlus size={14} />, onClick: openAdd, disabled: offline || loading } : null,
+    actions.includes('add') ? { key: 'add', label: isEnglish ? 'Add' : '添加', icon: <CirclePlus size={14} />, onClick: openAdd, disabled: offline || loading || !detail } : null,
     actions.includes('delete') ? { key: 'delete', label: isEnglish ? 'Delete' : '删除', icon: <CircleMinus size={14} />, onClick: () => void removeSelected(), disabled: offline || deleting || !selectedCustomOnly || selectedCustom.length === 0 } : null,
     actions.includes('clone') ? { key: 'clone', label: isEnglish ? 'Clone' : '克隆', icon: <Copy size={14} />, onClick: openClone, disabled: offline || !singleCustom } : null,
     actions.includes('export') ? { key: 'export', label: 'PDF/CSV', icon: <FileDown size={14} />, onClick: exportCsv } : null
@@ -323,24 +309,6 @@ export function ClassicObjectsMiscPage({
         canSelect={() => true}
       />
       {actionDefs.length > 0 ? <CwActionBar actions={actionDefs} /> : null}
-      {editor ? (
-        <CwDialog
-          title={editor.title}
-          isEnglish={isEnglish}
-          width={1040}
-          className="cwui-object-misc-editor"
-          onCancel={closeEditor}
-          onConfirm={closeEditor}
-          footer={<button type="button" className="cwui-btn" onClick={closeEditor}>{isEnglish ? 'Close' : '关闭'}</button>}
-        >
-          <ConfigSchemaPage
-            initialSteps={editor.steps}
-            rootLabel={isEnglish ? title : titleZh}
-            embedded
-            onSaved={() => { setEditor(null); reload() }}
-          />
-        </CwDialog>
-      ) : null}
       {cloneSource ? (
         <CwDialog
           title={isEnglish ? `Clone ${title}` : `克隆${titleZh}`}

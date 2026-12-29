@@ -190,6 +190,26 @@ export const SETUP_TAB_PORTLET_ORDER: Record<string, string[]> = {
   dlp: ['dlp-file-based', 'dlp-non-file-based', 'dlp-settings']
 }
 
+export interface SetupCardLayout {
+  /** Number of independent card columns shown by the WebUI for this tab. */
+  columns: number
+  /** Cards in each column; defaults to ceil(cards / columns). */
+  rows?: number
+}
+
+/** WebUI card-column layout for each Device Setup tab. */
+export const SETUP_TAB_CARD_LAYOUTS: Record<string, SetupCardLayout> = {
+  management: { columns: 2, rows: 7 },
+  services: { columns: 1 },
+  telemetry: { columns: 2, rows: 2 },
+  'content-id': { columns: 2, rows: 6 },
+  wildfire: { columns: 2, rows: 2 },
+  session: { columns: 2, rows: 3 },
+  hsm: { columns: 1 },
+  ace: { columns: 1 },
+  dlp: { columns: 3, rows: 1 }
+}
+
 export interface SetupPlaceholderCard {
   groupKey: string
   key: string

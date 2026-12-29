@@ -2,12 +2,11 @@ import type { JSX } from 'react'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { CircleMinus, CirclePlus, Copy, FileDown } from 'lucide-react'
 import type { PathStep, XmlElement } from '../lib/configSchema'
-import { cloneElement, emptyElement, isMissingNodeError, parseConfigResponse, serializeElement } from '../lib/configSchema'
+import { cloneElement, emptyElement, findElementAtPath, isMissingNodeError, parseConfigResponse, removeElementsAtPath, serializeElement, setElementTextAtPath } from '../lib/configSchema'
 import { useApp } from '../lib/app-context'
 import { messageOf, unwrap } from '../lib/api'
 import { uniqueCopyName } from '../lib/copyName'
 import { CwActionBar, CwDialog, CwFormRow, CwGrid, CwSearchBar } from './classic/CwKit'
-import { ConfigSchemaPage } from './ConfigSchemaPage'
 import './classic/cwui.css'
 import './ClassicDeviceAdmin.css'
 
@@ -73,6 +72,76 @@ const AUTH_METHOD_FIELDS: Record<string, AuthMethodField[]> = {
   ]
 }
 
+function readAtPath(root: XmlElement, path: string[]): string {
+  return (findElementAtPath(root, path)?.text ?? '').trim()
+}
+
+function setTextOrRemove(root: XmlElement, path: string[], value: string): void {
+  if (value.trim()) setElementTextAtPath(root, path, value.trim())
+  else removeElementsAtPath(root, path)
+}
+
+function setMemberArray(root: XmlElement, tag: string, values: string[]): void {
+  removeElementsAtPath(root, [tag])
+  const cleaned = values.map((value) => value.trim()).filter(Boolean)
+  if (cleaned.length === 0) return
+  const array = emptyElement(tag)
+  array.children.push(...cleaned.map((value) => {
+    const member = emptyElement('member')
+    member.text = value
+    return member
+  }))
+  root.children.push(array)
+}
+
+function readMembers(root: XmlElement, tag: string): string[] {
+  return (findElementAtPath(root, [tag])?.children ?? [])
+    .filter((child) => child.tag === 'member')
+    .map((child) => (child.text ?? '').trim())
+    .filter(Boolean)
+}
+
+function buildMethodElement(type: string, fields: Record<string, string | boolean>): XmlElement {
+  const method = emptyElement('method')
+  const branch = emptyElement(AUTH_METHODS.includes(type) ? type : 'none')
+  for (const field of AUTH_METHOD_FIELDS[type] ?? []) {
+    const value = fields[field.name]
+    const path = field.xmlPath ?? [field.name]
+    if (field.kind === 'checkbox') {
+      if (value === true) setElementTextAtPath(branch, path, 'yes')
+    } else if (typeof value === 'string' && value.trim()) {
+      setElementTextAtPath(branch, path, value.trim())
+    }
+  }
+  method.children.push(branch)
+  return method
+}
+
+function readEditState(entry: XmlElement): EditState {
+  const type = methodOf(entry)
+  const methodFields = defaultMethodFields(type)
+  for (const field of AUTH_METHOD_FIELDS[type] ?? []) {
+    const value = readAtPath(entry, ['method', type, ...(field.xmlPath ?? [field.name])])
+    methodFields[field.name] = field.kind === 'checkbox' ? value === 'yes' : value
+  }
+  const mfa = childOf(entry, 'multi-factor-auth')
+  return {
+    name: entry.attributes.name ?? '',
+    entry,
+    type,
+    userDomain: textOf(entry, 'user-domain'),
+    usernameModifier: readMembers(entry, 'username-modifier').join(', '),
+    kerberosRealm: textOf(childOf(entry, 'single-sign-on'), 'realm'),
+    kerberosKeytab: textOf(childOf(entry, 'single-sign-on'), 'kerberos-keytab'),
+    failedAttempts: textOf(childOf(entry, 'lockout'), 'failed-attempts'),
+    lockoutTime: textOf(childOf(entry, 'lockout'), 'lockout-time'),
+    enableFactors: textOf(mfa, 'mfa-enable') === 'yes',
+    factors: readMembers(mfa ?? emptyElement('multi-factor-auth'), 'factors'),
+    allowList: readMembers(entry, 'allow-list').join(', '),
+    methodFields
+  }
+}
+
 function defaultMethodFields(type: string): Record<string, string | boolean> {
   const fields = AUTH_METHOD_FIELDS[type] ?? []
   return Object.fromEntries(fields.map((field) => [field.name, field.kind === 'checkbox' ? false : (field.defaultValue ?? '')]))
@@ -103,6 +172,22 @@ type CreateState = {
   enableFactors: boolean
   methodFields: Record<string, string | boolean>
 } | null
+type EditState = {
+  name: string
+  entry: XmlElement
+  type: string
+  userDomain: string
+  usernameModifier: string
+  kerberosRealm: string
+  kerberosKeytab: string
+  failedAttempts: string
+  lockoutTime: string
+  enableFactors: boolean
+  factors: string[]
+  allowList: string
+  methodFields: Record<string, string | boolean>
+}
+
 
 function childOf(parent: XmlElement | null | undefined, tag: string): XmlElement | null {
   return parent?.children.find((child) => child.tag === tag) ?? null
@@ -212,7 +297,9 @@ export function ClassicAuthenticationProfilePage(): JSX.Element {
   const [reloadKey, setReloadKey] = useState(0)
   const [query, setQuery] = useState('')
   const [selectedKeys, setSelectedKeys] = useState<string[]>([])
-  const [detailName, setDetailName] = useState<string | null>(null)
+  const [editState, setEditState] = useState<EditState | null>(null)
+  const [editTab, setEditTab] = useState<'authentication' | 'factors' | 'advanced'>('authentication')
+  const [savingEdit, setSavingEdit] = useState(false)
   const [createState, setCreateState] = useState<CreateState>(null)
   const [createError, setCreateError] = useState('')
   const [createTab, setCreateTab] = useState<'authentication' | 'factors' | 'advanced'>('authentication')
@@ -264,6 +351,10 @@ export function ClassicAuthenticationProfilePage(): JSX.Element {
   }, [query, rows])
   const selectedRows = useMemo(() => visibleRows.filter((row) => selectedKeys.includes(row.key)), [selectedKeys, visibleRows])
   const hasSelection = selectedRows.length > 0
+  const openEdit = (row: AuthProfileRow): void => {
+    setEditState(readEditState(cloneElement(row.entry)))
+    setEditTab('authentication')
+  }
   const openCreate = (mode: 'add' | 'clone'): void => {
     const source = mode === 'clone' ? selectedRows[0] : null
     if (mode === 'clone' && !source) return
@@ -285,6 +376,71 @@ export function ClassicAuthenticationProfilePage(): JSX.Element {
     setCreateError('')
   }
   const requestCloseCreate = (): void => { if (creating) return; setCreateState(null); setCreateError('') }
+  const saveEdit = async (): Promise<void> => {
+    if (!editState || savingEdit || offline) return
+    setSavingEdit(true)
+    try {
+      const updated = cloneElement(editState.entry)
+      setTextOrRemove(updated, ['user-domain'], editState.userDomain)
+      setMemberArray(updated, 'username-modifier', editState.usernameModifier.split(/[,\n]/))
+      if (editState.kerberosRealm.trim() || editState.kerberosKeytab.trim()) {
+        setTextOrRemove(updated, ['single-sign-on', 'realm'], editState.kerberosRealm)
+        setTextOrRemove(updated, ['single-sign-on', 'kerberos-keytab'], editState.kerberosKeytab)
+      } else {
+        removeElementsAtPath(updated, ['single-sign-on'])
+      }
+      if (editState.failedAttempts.trim() || editState.lockoutTime.trim()) {
+        setTextOrRemove(updated, ['lockout', 'failed-attempts'], editState.failedAttempts)
+        setTextOrRemove(updated, ['lockout', 'lockout-time'], editState.lockoutTime)
+      } else {
+        removeElementsAtPath(updated, ['lockout'])
+      }
+      const currentType = methodOf(updated)
+      const existingMethod = childOf(updated, 'method')
+      const existingBranch = existingMethod?.children.find((child) => child.tag === editState.type)
+      if (currentType !== editState.type || !existingMethod || !existingBranch) {
+        const next = buildMethodElement(editState.type, editState.methodFields)
+        if (existingMethod) {
+          const index = updated.children.indexOf(existingMethod)
+          updated.children[index] = next
+        } else {
+          updated.children.push(next)
+        }
+      } else {
+        for (const field of AUTH_METHOD_FIELDS[editState.type] ?? []) {
+          const value = editState.methodFields[field.name]
+          const path = ['method', editState.type, ...(field.xmlPath ?? [field.name])]
+          if (field.kind === 'checkbox') {
+            if (value === true) setElementTextAtPath(updated, path, 'yes')
+            else removeElementsAtPath(updated, path)
+          } else {
+            setTextOrRemove(updated, path, String(value ?? ''))
+          }
+        }
+      }
+      let mfa = childOf(updated, 'multi-factor-auth')
+      if (editState.enableFactors || editState.factors.length > 0) {
+        if (!mfa) {
+          mfa = emptyElement('multi-factor-auth')
+          updated.children.push(mfa)
+        }
+        setTextOrRemove(mfa, ['mfa-enable'], editState.enableFactors ? 'yes' : 'no')
+        setMemberArray(mfa, 'factors', editState.factors)
+      } else if (mfa) {
+        removeElementsAtPath(mfa, ['mfa-enable'])
+        removeElementsAtPath(mfa, ['factors'])
+      }
+      setMemberArray(updated, 'allow-list', editState.allowList.split(/[,\n]/))
+      await unwrap(window.pa.executeRawApi({ action: 'edit', xpath: `${BASE}/entry[@name='${editState.name.replace(/'/g, '&apos;')}']`, element: serializeElement(updated) }))
+      notify(isEnglish ? `Authentication profile “${editState.name}” saved (not yet committed).` : `已保存身份验证配置文件“${editState.name}”（尚未提交）。`, 'success')
+      setEditState(null)
+      reload()
+    } catch (saveError) {
+      notify(`${isEnglish ? 'Save failed: ' : '保存失败：'}${messageOf(saveError)}`, 'error')
+    } finally {
+      setSavingEdit(false)
+    }
+  }
   const createProfile = async (): Promise<void> => {
     if (!createState || creating || offline) return
     const name = createState.name.trim()
@@ -302,7 +458,6 @@ export function ClassicAuthenticationProfilePage(): JSX.Element {
       setCreateState(null)
       setSelectedKeys([])
       reload()
-      setDetailName(name)
     } catch (creationError) {
       setCreateError(`${isEnglish ? 'Creation failed: ' : '创建失败：'}${messageOf(creationError)}`)
     } finally { setCreating(false) }
@@ -338,7 +493,7 @@ export function ClassicAuthenticationProfilePage(): JSX.Element {
     URL.revokeObjectURL(url)
   }
   const columns = [
-    { key: 'name', label: isEnglish ? 'NAME' : '名称', width: 170, render: (row: AuthProfileRow) => <button type="button" className="cwui-link" title={row.name} onClick={(event) => { event.stopPropagation(); setDetailName(row.name) }}>{row.name}</button> },
+    { key: 'name', label: isEnglish ? 'NAME' : '名称', width: 170, render: (row: AuthProfileRow) => <button type="button" className="cwui-link" title={row.name} onClick={(event) => { event.stopPropagation(); openEdit(row) }}>{row.name}</button> },
     { key: 'location', label: isEnglish ? 'LOCATION' : '位置', width: 110, render: () => 'shared' },
     { key: 'failed', label: isEnglish ? 'FAILED ATTEMPTS (#)' : '失败尝试次数', width: 110, render: (row: AuthProfileRow) => row.failedAttempts || '—' },
     { key: 'lockout', label: isEnglish ? 'LOCKOUT TIME (MIN)' : '锁定时间（分钟）', width: 120, render: (row: AuthProfileRow) => row.lockoutTime || '—' },
@@ -462,27 +617,107 @@ export function ClassicAuthenticationProfilePage(): JSX.Element {
             ) : (
               <div className="cwui-form-note">{isEnglish ? 'Copies all settings from the selected profile.' : '将复制所选配置文件的全部设置。'}</div>
             )}
-            <div className="cwui-form-note">{isEnglish ? 'After creation the full profile editor opens so you can configure the remaining fields.' : '创建后将打开完整配置文件编辑器，可继续配置其余字段。'}</div>
+            <div className="cwui-form-note">{isEnglish ? 'After creation, click the profile name to edit the remaining fields.' : '创建后可点击配置文件名称继续编辑其余字段。'}</div>
             {createError ? <div className="cwui-form-error">{createError}</div> : null}
           </div>
         </CwDialog>
       ) : null}
-      {detailName ? (
+      {editState ? (
         <CwDialog
-          title={isEnglish ? `Authentication Profile — ${detailName}` : `身份验证配置文件 — ${detailName}`}
+          title={isEnglish ? `Authentication Profile — ${editState.name}` : `身份验证配置文件 — ${editState.name}`}
           isEnglish={isEnglish}
-          onCancel={() => setDetailName(null)}
-          onConfirm={() => setDetailName(null)}
-          width={900}
-          footer={<button type="button" className="cwui-btn" onClick={() => setDetailName(null)}>{isEnglish ? 'Close' : '关闭'}</button>}
+          onCancel={() => setEditState(null)}
+          onConfirm={() => void saveEdit()}
+          confirmDisabled={savingEdit}
+          confirmLabel={isEnglish ? 'Save' : '保存'}
+          width={680}
         >
-          <div className="cwui-device-admin-embed">
-            <ConfigSchemaPage
-              initialSteps={[{ key: 'shared' }, { key: 'authentication-profile' }, { key: 'entry', name: detailName }]}
-              rootLabel={isEnglish ? `Authentication Profile — ${detailName}` : `身份验证配置文件 — ${detailName}`}
-              embedded
-              onSaved={() => { reload(); }}
-            />
+          <div className="cwui-form cwui-authprofile-create">
+            <div className="cwui-dialog-tabs cwui-authprofile-create-tabs" role="tablist">
+              <button type="button" role="tab" aria-selected={editTab === 'authentication'} className={`cwui-dialog-tab ${editTab === 'authentication' ? 'is-active' : ''}`} onClick={() => setEditTab('authentication')}>{isEnglish ? 'Authentication' : '认证'}</button>
+              <button type="button" role="tab" aria-selected={editTab === 'factors'} className={`cwui-dialog-tab ${editTab === 'factors' ? 'is-active' : ''}`} onClick={() => setEditTab('factors')}>{isEnglish ? 'Factors' : '因素'}</button>
+              <button type="button" role="tab" aria-selected={editTab === 'advanced'} className={`cwui-dialog-tab ${editTab === 'advanced' ? 'is-active' : ''}`} onClick={() => setEditTab('advanced')}>{isEnglish ? 'Advanced' : '高级'}</button>
+            </div>
+            {editTab === 'authentication' ? (
+              <div className="cwui-form">
+                <CwFormRow label={isEnglish ? 'Name' : '名称'}>
+                  <input className="cwui-input" value={editState.name} disabled />
+                </CwFormRow>
+                <CwFormRow label={isEnglish ? 'Type' : '类型'}>
+                  <select id="cw-authprofile-edit-type" className="cwui-select" value={editState.type} onChange={(event) => {
+                    const nextType = event.target.value
+                    setEditState((current) => current ? { ...current, type: nextType, methodFields: defaultMethodFields(nextType) } : current)
+                  }}>
+                    {AUTH_METHODS.map((method) => <option key={method} value={method}>{isEnglish ? AUTH_METHOD_LABELS[method].en : AUTH_METHOD_LABELS[method].zh}</option>)}
+                  </select>
+                </CwFormRow>
+                <CwFormRow label={isEnglish ? 'User Domain' : '用户域'}>
+                  <input id="cw-authprofile-edit-user-domain" className="cwui-input" value={editState.userDomain} maxLength={255} spellCheck={false} onChange={(event) => setEditState((current) => current ? { ...current, userDomain: event.target.value } : current)} />
+                </CwFormRow>
+                <CwFormRow label={isEnglish ? 'Username Modifier' : '用户名修饰符'}>
+                  <input id="cw-authprofile-edit-username-modifier" className="cwui-input" value={editState.usernameModifier} maxLength={255} spellCheck={false} onChange={(event) => setEditState((current) => current ? { ...current, usernameModifier: event.target.value } : current)} />
+                </CwFormRow>
+                {(AUTH_METHOD_FIELDS[editState.type] ?? []).map((field) => (
+                  <CwFormRow key={field.name} label={isEnglish ? field.en : field.zh}>
+                    {field.kind === 'checkbox' ? (
+                      <label className="cwui-check">
+                        <input id={`cw-authprofile-edit-method-${field.name}`} type="checkbox" checked={Boolean(editState.methodFields[field.name])} onChange={(event) => setEditState((current) => current ? { ...current, methodFields: { ...current.methodFields, [field.name]: event.target.checked } } : current)} />
+                        <span>{isEnglish ? field.en : field.zh}</span>
+                      </label>
+                    ) : (
+                      <input id={`cw-authprofile-edit-method-${field.name}`} className="cwui-input" type={field.kind === 'number' ? 'number' : 'text'} value={String(editState.methodFields[field.name] ?? '')} maxLength={255} spellCheck={false} onChange={(event) => setEditState((current) => current ? { ...current, methodFields: { ...current.methodFields, [field.name]: event.target.value } } : current)} />
+                    )}
+                  </CwFormRow>
+                ))}
+                <fieldset className="cwui-fieldset">
+                  <legend>{isEnglish ? 'Single Sign On' : '单点登录'}</legend>
+                  <CwFormRow label={isEnglish ? 'Kerberos Realm' : 'Kerberos 域'}>
+                    <input id="cw-authprofile-edit-kerberos-realm" className="cwui-input" value={editState.kerberosRealm} maxLength={255} spellCheck={false} onChange={(event) => setEditState((current) => current ? { ...current, kerberosRealm: event.target.value } : current)} />
+                  </CwFormRow>
+                  <CwFormRow label={isEnglish ? 'Kerberos Keytab' : 'Kerberos Keytab'}>
+                    <input id="cw-authprofile-edit-kerberos-keytab" className="cwui-input" value={editState.kerberosKeytab} maxLength={4096} spellCheck={false} onChange={(event) => setEditState((current) => current ? { ...current, kerberosKeytab: event.target.value } : current)} />
+                  </CwFormRow>
+                </fieldset>
+                <div className="cwui-form-note">{isEnglish ? 'Fields not shown here are preserved unchanged.' : '未在此显示的字段会原样保留。'}</div>
+              </div>
+            ) : null}
+            {editTab === 'factors' ? (
+              <div className="cwui-form">
+                <CwFormRow label={isEnglish ? 'Additional Authentication Factors' : '额外身份验证因素'}>
+                  <label className="cwui-check">
+                    <input id="cw-authprofile-edit-enable-factors" type="checkbox" checked={editState.enableFactors} onChange={(event) => setEditState((current) => current ? { ...current, enableFactors: event.target.checked } : current)} />
+                    <span>{isEnglish ? 'Enable Additional Authentication Factors' : '启用额外身份验证因素'}</span>
+                  </label>
+                </CwFormRow>
+                <div className="cwui-authprofile-factors">
+                  {editState.factors.map((factor, index) => (
+                    <div className="cwui-authprofile-factor-row" key={`factor-${index}`}>
+                      <input className="cwui-input" value={factor} maxLength={63} spellCheck={false} aria-label={isEnglish ? `Authentication factor ${index + 1}` : `认证因素 ${index + 1}`} placeholder={isEnglish ? 'Factor profile name' : '因素配置文件名称'} onChange={(event) => setEditState((current) => current ? { ...current, factors: current.factors.map((item, itemIndex) => itemIndex === index ? event.target.value : item) } : current)} />
+                      <button type="button" className="cwui-btn" onClick={() => setEditState((current) => current ? { ...current, factors: current.factors.filter((_, itemIndex) => itemIndex !== index) } : current)}>{isEnglish ? 'Remove' : '移除'}</button>
+                    </div>
+                  ))}
+                </div>
+                <button type="button" className="cwui-btn" id="cw-authprofile-edit-add-factor" disabled={editState.factors.length >= 3} onClick={() => setEditState((current) => current ? { ...current, factors: [...current.factors, ''] } : current)}>{isEnglish ? 'Add Factor' : '添加因素'}</button>
+                <div className="cwui-form-note">{isEnglish ? 'Authentication factors are used only for Authentication Policy.' : '认证因素仅用于身份验证策略。'}</div>
+              </div>
+            ) : null}
+            {editTab === 'advanced' ? (
+              <div className="cwui-form">
+                <CwFormRow label={isEnglish ? 'Allow List' : '允许列表'}>
+                  <textarea id="cw-authprofile-edit-allow-list" className="cwui-input cwui-textarea" value={editState.allowList} spellCheck={false} placeholder={isEnglish ? 'One IP address or subnet per line' : '每行一个 IP 地址或子网'} onChange={(event) => setEditState((current) => current ? { ...current, allowList: event.target.value } : current)} />
+                </CwFormRow>
+                <fieldset className="cwui-fieldset">
+                  <legend>{isEnglish ? 'Account Lockout' : '账号锁定'}</legend>
+                  <CwFormRow label={isEnglish ? 'Failed Attempts' : '失败尝试次数'}>
+                    <input id="cw-authprofile-edit-failed-attempts" className="cwui-input" type="number" min={0} max={65535} value={editState.failedAttempts} onChange={(event) => setEditState((current) => current ? { ...current, failedAttempts: event.target.value } : current)} />
+                  </CwFormRow>
+                  <CwFormRow label={isEnglish ? 'Lockout Time (min)' : '锁定时间（分钟）'}>
+                    <input id="cw-authprofile-edit-lockout-time" className="cwui-input" type="number" min={0} max={65535} value={editState.lockoutTime} onChange={(event) => setEditState((current) => current ? { ...current, lockoutTime: event.target.value } : current)} />
+                  </CwFormRow>
+                </fieldset>
+                <div className="cwui-form-note">{isEnglish ? 'Fields not shown here are preserved unchanged.' : '未在此显示的字段会原样保留。'}</div>
+              </div>
+            ) : null}
           </div>
         </CwDialog>
       ) : null}

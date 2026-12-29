@@ -1,16 +1,12 @@
 import type { JSX } from 'react'
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Settings } from 'lucide-react'
 import { useApp } from '../lib/app-context'
 import { messageOf, unwrap } from '../lib/api'
-import { findWebUiPage, schemaPathToSteps } from '../lib/webuiConfig'
-import { WebUiScopeEditor } from './WebUiScopeEditor'
 import { CwDialog, CwFormRow } from './classic/CwKit'
 import './classic/cwui.css'
 import './ClassicDeviceMisc.css'
 
-const PAGE_ID = 'device/master-key'
-const PATH = 'devices.entry.deviceconfig.setting.management.common-criteria.self-test-schedule'
 interface MasterKeyInfo {
   onHsm: boolean
   autoRenew: string
@@ -45,19 +41,13 @@ function parseMasterKey(raw: string): MasterKeyInfo {
 }
 
 export function ClassicMasterKeyPage(): JSX.Element {
-  const { language, session, offline } = useApp()
+  const { language, offline } = useApp()
   const isEnglish = language === 'en'
-  const vsys = (session.vsys ?? '').trim() || 'vsys1'
   const [info, setInfo] = useState<MasterKeyInfo | null>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
   const [dialogOpen, setDialogOpen] = useState(false)
   const [reloadKey, setReloadKey] = useState(0)
-  const steps = useMemo(() => {
-    const page = findWebUiPage(PAGE_ID)
-    const scope = page?.scopes?.find((item) => item.schema === PATH)
-    return schemaPathToSteps(scope?.schema ?? PATH, vsys)
-  }, [vsys])
   useEffect(() => {
     let cancelled = false
     setLoading(true)
@@ -105,8 +95,6 @@ export function ClassicMasterKeyPage(): JSX.Element {
         </div>
       </section>
       {error ? <div className="cwui-device-misc-note">{isEnglish ? `Master key status could not be read: ${error}` : `主密钥状态读取失败：${error}`}</div> : null}
-      <div className="cwui-redistribution-section-title">{isEnglish ? 'Scheduled Self-Tests' : '计划自检'}</div>
-      {steps ? <WebUiScopeEditor pageId={PAGE_ID} scopeLabel={isEnglish ? 'Scheduled Self-Tests' : '计划自检'} steps={steps} classic /> : null}
       {dialogOpen ? (
         <CwDialog
           title={isEnglish ? 'Master Key' : '主密钥'}

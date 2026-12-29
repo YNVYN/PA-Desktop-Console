@@ -1,31 +1,19 @@
 import type { JSX } from 'react'
-import { useMemo, useState } from 'react'
+import { useState } from 'react'
 import { ChevronDown, FileUp, RefreshCw, Upload } from 'lucide-react'
 import { useApp } from '../lib/app-context'
-import { findWebUiPage, schemaPathToSteps } from '../lib/webuiConfig'
-import { ConfigSchemaPage } from './ConfigSchemaPage'
-import { CwActionBar, CwDialog, CwSearchBar } from './classic/CwKit'
+import { CwActionBar, CwSearchBar } from './classic/CwKit'
 import './classic/cwui.css'
 
-const PAGE_ID = 'device/dynamic-updates'
-
 /**
- * The real Dynamic Updates page is a grouped operational grid, not the raw
- * update-schedule schema form. Keep the schedule editor behind the group
- * schedule link and present the same top-level content groups as the WebUI.
+ * The real Dynamic Updates page is a grouped operational grid. Content groups
+ * mirror the WebUI; the update-schedule schema is not exposed in the current
+ * WebUI page and is preserved untouched when this view makes no changes.
  */
 export function ClassicDynamicUpdatesPage(): JSX.Element {
-  const { language, session, notify } = useApp()
+  const { language, notify } = useApp()
   const isEnglish = language === 'en'
   const [query, setQuery] = useState('')
-  const [scheduleOpen, setScheduleOpen] = useState(false)
-
-  const scheduleSteps = useMemo(() => {
-    const page = findWebUiPage(PAGE_ID)
-    const scope = page?.scopes?.find((item) => item.schema.endsWith('update-schedule')) ?? page?.scopes?.[0]
-    const vsys = (session.vsys ?? '').trim() || 'vsys1'
-    return scope ? schemaPathToSteps(scope.schema, vsys) : null
-  }, [session.vsys])
 
   const groups = [
     { key: 'content', en: 'Applications and Threats', zh: '应用程序和威胁' },
@@ -80,15 +68,6 @@ export function ClassicDynamicUpdatesPage(): JSX.Element {
                     <div className="cwui-du-group-inner">
                       <ChevronDown size={13} className="cwui-du-group-chevron" aria-hidden="true" />
                       <span className="cwui-du-group-name">{isEnglish ? group.en : group.zh}</span>
-                      {scheduleSteps ? (
-                        <button
-                          type="button"
-                          className="cwui-link cwui-du-schedule-link"
-                          onClick={() => setScheduleOpen(true)}
-                        >
-                          {isEnglish ? 'Update Schedule' : '更新调度'}
-                        </button>
-                      ) : null}
                     </div>
                   </td>
                 </tr>
@@ -102,28 +81,6 @@ export function ClassicDynamicUpdatesPage(): JSX.Element {
         { key: 'upload', label: isEnglish ? 'Upload' : '上传', icon: <Upload size={14} />, onClick: () => unavailable(isEnglish ? 'Upload' : '上传') },
         { key: 'install', label: isEnglish ? 'Install From File' : '从文件安装', icon: <FileUp size={14} />, onClick: () => unavailable(isEnglish ? 'Install From File' : '从文件安装') }
       ]} />
-      {scheduleOpen && scheduleSteps ? (
-        <CwDialog
-          title={isEnglish ? 'Dynamic Updates - Update Schedule' : '动态更新 - 更新调度'}
-          width={900}
-          isEnglish={isEnglish}
-          className="cwui-du-schedule-dialog"
-          onCancel={() => setScheduleOpen(false)}
-          onConfirm={() => setScheduleOpen(false)}
-          footer={(
-            <button type="button" className="cwui-btn" onClick={() => setScheduleOpen(false)}>
-              {isEnglish ? 'Close' : '关闭'}
-            </button>
-          )}
-        >
-          <ConfigSchemaPage
-            initialSteps={scheduleSteps}
-            rootLabel={isEnglish ? 'Update Schedule' : '更新调度'}
-            embedded
-            onSaved={() => setScheduleOpen(false)}
-          />
-        </CwDialog>
-      ) : null}
     </div>
   )
 }

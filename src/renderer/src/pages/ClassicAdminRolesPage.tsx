@@ -1,13 +1,12 @@
 import type { JSX } from 'react'
 import { useCallback, useEffect, useMemo, useState } from 'react'
-import { CircleMinus, CirclePlus, Copy, FileDown } from 'lucide-react'
-import type { PathStep, XmlElement } from '../lib/configSchema'
-import { cloneElement, emptyElement, isMissingNodeError, parseConfigResponse, serializeElement } from '../lib/configSchema'
+import { Check, CircleMinus, CirclePlus, Copy, FileDown, Minus, X } from 'lucide-react'
+import type { PathStep, SchemaNode, XmlElement } from '../lib/configSchema'
+import { cloneElement, emptyElement, findElementAtPath, isMissingNodeError, localizedFieldLabel, parseConfigResponse, setElementTextAtPath, serializeElement } from '../lib/configSchema'
 import { useApp } from '../lib/app-context'
 import { messageOf, unwrap } from '../lib/api'
 import { uniqueCopyName } from '../lib/copyName'
 import { CwActionBar, CwDialog, CwFormRow, CwGrid, CwSearchBar } from './classic/CwKit'
-import { ConfigSchemaPage } from './ConfigSchemaPage'
 import './classic/cwui.css'
 import './ClassicDeviceAdmin.css'
 
@@ -26,6 +25,14 @@ type RoleRow = {
   predefined: boolean
 }
 type CreateState = { mode: 'add' | 'clone'; name: string; template: string } | null
+type EditRoleState = { name: string; entry: XmlElement; description: string; dirty: boolean }
+type RolePermissionTab = 'webui' | 'xmlapi' | 'cli' | 'restapi'
+const ROLE_PERMISSION_TABS: Array<{ key: RolePermissionTab; en: string; zh: string }> = [
+  { key: 'webui', en: 'Web UI', zh: 'Web UI' },
+  { key: 'xmlapi', en: 'XML API', zh: 'XML API' },
+  { key: 'cli', en: 'Command Line', zh: '命令行' },
+  { key: 'restapi', en: 'REST API', zh: 'REST API' }
+]
 
 function childOf(parent: XmlElement | null | undefined, tag: string): XmlElement | null {
   return parent?.children.find((child) => child.tag === tag) ?? null
@@ -47,12 +54,27 @@ export function ClassicAdminRolesPage(): JSX.Element {
   const [reloadKey, setReloadKey] = useState(0)
   const [query, setQuery] = useState('')
   const [selectedKeys, setSelectedKeys] = useState<string[]>([])
-  const [detailName, setDetailName] = useState<string | null>(null)
+  const [editRole, setEditRole] = useState<EditRoleState | null>(null)
+  const [permissionSchema, setPermissionSchema] = useState<SchemaNode | null>(null)
+  const [permissionTab, setPermissionTab] = useState<RolePermissionTab>('webui')
+  const [savingDetail, setSavingDetail] = useState(false)
   const [createState, setCreateState] = useState<CreateState>(null)
   const [createError, setCreateError] = useState('')
   const [creating, setCreating] = useState(false)
 
   const reload = useCallback((): void => setReloadKey((value) => value + 1), [])
+  useEffect(() => {
+    let cancelled = false
+    void import('../assets/panos-schema.json').then((module) => {
+      if (cancelled) return
+      const data = ((module as { default?: unknown }).default ?? module) as Record<string, unknown>
+      const shared = data?.shared as Record<string, unknown> | undefined
+      const roleNode = (((shared?.['admin-role'] as Record<string, unknown> | undefined)?.entry as Record<string, unknown> | undefined)?.role as Record<string, unknown> | undefined)
+      const device = roleNode?.device as SchemaNode | undefined
+      setPermissionSchema(device ?? null)
+    }).catch(() => { if (!cancelled) setPermissionSchema(null) })
+    return () => { cancelled = true }
+  }, [])
   useEffect(() => {
     let cancelled = false
     setLoading(true)
@@ -107,7 +129,8 @@ export function ClassicAdminRolesPage(): JSX.Element {
       notify(isEnglish ? 'Predefined admin roles are read-only here. Use Clone to create an editable copy.' : '预定义管理角色在此为只读。请使用“克隆”创建可编辑副本。', 'info')
       return
     }
-    setDetailName(row.name)
+    setEditRole({ name: row.name, entry: cloneElement(row.entry), description: textOf(row.entry, 'description'), dirty: false })
+    setPermissionTab('webui')
   }
   const openCreate = (mode: 'add' | 'clone'): void => {
     const source = mode === 'clone' ? selectedRows[0] : rows[0]
@@ -118,6 +141,32 @@ export function ClassicAdminRolesPage(): JSX.Element {
       template: source.name
     })
     setCreateError('')
+  }
+  const closeDetail = (): void => { if (savingDetail) return; setEditRole(null) }
+  const updateRole = (mutator: (draft: XmlElement) => void): void => {
+    setEditRole((current) => {
+      if (!current) return current
+      const draft = cloneElement(current.entry)
+      mutator(draft)
+      return { ...current, entry: draft, dirty: true }
+    })
+  }
+  const saveRole = async (): Promise<void> => {
+    if (!editRole || savingDetail || offline) return
+    setSavingDetail(true)
+    try {
+      const updated = cloneElement(editRole.entry)
+      if (editRole.description.trim()) setElementTextAtPath(updated, ['description'], editRole.description.trim())
+      else { const index = updated.children.findIndex((child) => child.tag === 'description'); if (index >= 0) updated.children.splice(index, 1) }
+      await unwrap(window.pa.executeRawApi({ action: 'edit', xpath: `${SHARED_BASE}/entry[@name='${editRole.name.replace(/'/g, '&apos;')}']`, element: serializeElement(updated) }))
+      notify(isEnglish ? `Admin role “${editRole.name}” saved (not yet committed).` : `已保存管理角色“${editRole.name}”（尚未提交）。`, 'success')
+      setEditRole(null)
+      reload()
+    } catch (saveError) {
+      notify(`${isEnglish ? 'Save failed: ' : '保存失败：'}${messageOf(saveError)}`, 'error')
+    } finally {
+      setSavingDetail(false)
+    }
   }
   const requestCloseCreate = (): void => { if (creating) return; setCreateState(null); setCreateError('') }
   const createRole = async (): Promise<void> => {
@@ -138,7 +187,6 @@ export function ClassicAdminRolesPage(): JSX.Element {
       setCreateState(null)
       setSelectedKeys([])
       reload()
-      setDetailName(name)
     } catch (creationError) {
       setCreateError(`${isEnglish ? 'Creation failed: ' : '创建失败：'}${messageOf(creationError)}`)
     } finally { setCreating(false) }
@@ -189,6 +237,75 @@ export function ClassicAdminRolesPage(): JSX.Element {
     { key: 'export', label: 'PDF/CSV', icon: <FileDown size={14} />, onClick: exportCsv }
   ]
 
+  const permissionIcon = (value: string): JSX.Element => {
+    if (value === 'enable') return <Check size={14} />
+    if (value === 'read-only') return <Minus size={14} />
+    if (value === 'disable') return <X size={14} />
+    return <Minus size={14} />
+  }
+  const renderPermissionNode = (node: SchemaNode, key: string, path: string[], depth: number): JSX.Element | null => {
+    const attr = (node['@attr'] ?? {}) as Record<string, unknown>
+    if (attr.hidden === 'yes' || attr.internal === 'yes') return null
+    const nodeType = attr['node-type']
+    const label = localizedFieldLabel(node, key)
+    if (nodeType === 'sequence' || nodeType === 'choice') {
+      const children = Object.entries(node)
+        .filter(([childKey]) => !childKey.startsWith('@'))
+        .map(([childKey, value]) => (value && typeof value === 'object') ? renderPermissionNode(value as SchemaNode, childKey, [...path, childKey], depth + 1) : null)
+        .filter((child): child is JSX.Element => child !== null)
+      if (children.length === 0) return null
+      return (
+        <div className={`cwui-role-perm-group cwui-role-perm-depth-${Math.min(depth, 4)}`} key={path.join('/')}>
+          <div className="cwui-role-perm-group-title">{label}</div>
+          <div className="cwui-role-perm-children">{children}</div>
+        </div>
+      )
+    }
+    if (nodeType !== 'element' && nodeType !== 'enum' && nodeType !== 'bool') return null
+    const enumValues = Array.isArray(attr.enum)
+      ? (attr.enum as Array<Record<string, unknown>>).map((item) => String(item?.value ?? '')).filter(Boolean)
+      : nodeType === 'bool' ? ['yes', 'no'] : []
+    const current = (editRole ? findElementAtPath(editRole.entry, ['role', 'device', permissionTab, ...path])?.text?.trim() : '') || (typeof attr.default === 'string' ? attr.default : '') || enumValues[0] || ''
+    const setValue = (value: string): void => updateRole((draft) => setElementTextAtPath(draft, ['role', 'device', permissionTab, ...path], value))
+    const triState = enumValues.length > 0 && enumValues.every((value) => ['enable', 'disable', 'read-only'].includes(value))
+    if (triState) {
+      const next = enumValues[(enumValues.indexOf(current) + 1) % enumValues.length] ?? enumValues[0]
+      return (
+        <div className="cwui-role-perm-leaf" key={path.join('/')} title={`${label}: ${current}`}>
+          <button type="button" className={`cwui-role-perm-toggle is-${current}`} aria-label={`${label}: ${current}`} onClick={() => setValue(next)}>{permissionIcon(current)}</button>
+          <span>{label}</span>
+        </div>
+      )
+    }
+    return (
+      <CwFormRow key={path.join('/')} label={label}>
+        {enumValues.length > 0 ? (
+          <select className="cwui-select" value={current} onChange={(event) => setValue(event.target.value)}>
+            {enumValues.map((option) => <option key={option} value={option}>{option === 'deviceadmin' ? (isEnglish ? 'Device Admin' : '设备管理员') : option === 'devicereader' ? (isEnglish ? 'Device Reader' : '设备只读') : option === 'superuser' ? 'Superuser' : option === 'superreader' ? 'Superreader' : option}</option>)}
+          </select>
+        ) : (
+          <input className="cwui-input" value={current} spellCheck={false} onChange={(event) => setValue(event.target.value)} />
+        )}
+      </CwFormRow>
+    )
+  }
+  const renderPermissionTab = (): JSX.Element => {
+    if (!permissionSchema) return <div className="cwui-form-note">{isEnglish ? 'Loading permission schema…' : '正在加载权限 schema…'}</div>
+    const tabSchema = permissionSchema[permissionTab]
+    if (!tabSchema || typeof tabSchema !== 'object') return <div className="cwui-form-note">{isEnglish ? 'Permissions are not available for this tab.' : '当前页签没有可用的权限定义。'}</div>
+    const tabNode = tabSchema as SchemaNode
+    const tabType = ((tabNode['@attr'] ?? {}) as Record<string, unknown>)['node-type']
+    if (tabType === 'element' || tabType === 'enum' || tabType === 'bool') {
+      const leaf = renderPermissionNode(tabNode, permissionTab, [], 1)
+      return leaf ? <div className="cwui-role-perm-tree">{leaf}</div> : <div className="cwui-form-note">{isEnglish ? 'No permissions in this tab.' : '此页签没有权限项。'}</div>
+    }
+    const children = Object.entries(tabSchema as SchemaNode)
+      .filter(([childKey]) => !childKey.startsWith('@'))
+      .map(([childKey, value]) => (value && typeof value === 'object') ? renderPermissionNode(value as SchemaNode, childKey, [childKey], 1) : null)
+      .filter((child): child is JSX.Element => child !== null)
+    return children.length > 0 ? <div className="cwui-role-perm-tree">{children}</div> : <div className="cwui-form-note">{isEnglish ? 'No permissions in this tab.' : '此页签没有权限项。'}</div>
+  }
+
   return (
     <div className="cwui-page cwui-adminroles-page">
       {offline ? <div className="cwui-banner cwui-banner-warn">{isEnglish ? 'Offline: editing is disabled.' : '当前离线：管理角色编辑已禁用。'}</div> : null}
@@ -216,27 +333,38 @@ export function ClassicAdminRolesPage(): JSX.Element {
                 {templates.map((name) => <option key={name} value={name}>{name}</option>)}
               </select>
             </CwFormRow>
-            <div className="cwui-form-note">{isEnglish ? 'This creates the role with the selected template permissions, then opens the full permission editor.' : '将按所选模板权限创建角色，随后打开完整权限编辑器。'}</div>
+            <div className="cwui-form-note">{isEnglish ? 'This creates the role with the selected template permissions. After creation, click the role name to edit its permissions.' : '将按所选模板权限创建角色。创建后可点击角色名称编辑权限。'}</div>
             {createError ? <div className="cwui-form-error">{createError}</div> : null}
           </div>
         </CwDialog>
       ) : null}
-      {detailName ? (
+      {editRole ? (
         <CwDialog
-          title={isEnglish ? `Admin Role — ${detailName}` : `管理角色 — ${detailName}`}
+          title={isEnglish ? 'Admin Role Profile' : '管理角色配置'}
           isEnglish={isEnglish}
-          onCancel={() => setDetailName(null)}
-          onConfirm={() => setDetailName(null)}
+          onCancel={closeDetail}
+          onConfirm={() => void saveRole()}
+          confirmDisabled={savingDetail || !editRole.dirty}
+          confirmLabel={isEnglish ? 'OK' : '确定'}
+          cancelLabel={isEnglish ? 'Cancel' : '取消'}
           width={980}
-          footer={<button type="button" className="cwui-btn" onClick={() => setDetailName(null)}>{isEnglish ? 'Close' : '关闭'}</button>}
+          help
         >
-          <div className="cwui-device-admin-embed">
-            <ConfigSchemaPage
-              initialSteps={[{ key: 'shared' }, { key: 'admin-role' }, { key: 'entry', name: detailName }]}
-              rootLabel={isEnglish ? `Admin Role — ${detailName}` : `管理角色 — ${detailName}`}
-              embedded
-              onSaved={() => { reload(); }}
-            />
+          <div className="cwui-form cwui-role-editor">
+            <CwFormRow label={isEnglish ? 'Name' : '名称'}>
+              <input className="cwui-input" value={editRole.name} disabled />
+            </CwFormRow>
+            <CwFormRow label={isEnglish ? 'Description' : '描述'}>
+              <input id="cw-role-description" className="cwui-input" value={editRole.description} maxLength={255} spellCheck={false} onChange={(event) => setEditRole((current) => current ? { ...current, description: event.target.value, dirty: true } : current)} />
+            </CwFormRow>
+            <div className="cwui-dialog-tabs" role="tablist">
+              {ROLE_PERMISSION_TABS.map((tab) => (
+                <button key={tab.key} type="button" role="tab" aria-selected={permissionTab === tab.key} className={`cwui-dialog-tab ${permissionTab === tab.key ? 'is-active' : ''}`} onClick={() => setPermissionTab(tab.key)}>{isEnglish ? tab.en : tab.zh}</button>
+              ))}
+            </div>
+            {renderPermissionTab()}
+            {permissionTab !== 'cli' ? <div className="cwui-role-perm-legend"><span><i className="is-enable"><Check size={13} /></i>{isEnglish ? 'Enable' : '启用'}</span><span><i className="is-read-only"><Minus size={13} /></i>{isEnglish ? 'Read Only' : '只读'}</span><span><i className="is-disable"><X size={13} /></i>{isEnglish ? 'Disable' : '禁用'}</span></div> : null}
+            <div className="cwui-form-note">{isEnglish ? 'Permissions are stored in the same role/device XML branches; unshown fields are preserved on save. Changes are written to candidate configuration only.' : '权限写入原有 role/device XML 分支，未显示的字段保存时会保留；仅写入候选配置。'}</div>
           </div>
         </CwDialog>
       ) : null}

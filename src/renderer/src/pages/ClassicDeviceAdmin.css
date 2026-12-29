@@ -100,3 +100,202 @@
 .cwui-authprofile-create-tabs {
   margin: 4px 0 2px;
 }
+
+/* User Identification tables and inline editors. */
+.cwui-userid-table {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  min-width: 0;
+  margin-top: 2px;
+}
+
+.cwui-userid-table .cwui-auth-grid-wrap {
+  flex: 1 1 auto;
+  min-width: 0;
+  max-height: 210px;
+}
+
+.cwui-userid-table-actions {
+  display: flex;
+  flex: 0 0 auto;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.cwui-userid-grid {
+  min-width: 0;
+  table-layout: auto;
+}
+
+.cwui-userid-grid th:last-child,
+.cwui-userid-grid td:last-child {
+  width: 64px;
+  text-align: right;
+}
+
+.cwui-userid-grid td .cwui-input,
+.cwui-userid-grid td .cwui-select {
+  width: 100%;
+  min-width: 56px;
+  height: 22px;
+  padding: 1px 4px;
+}
+
+.cwui-userid-grid td input[type='checkbox'] {
+  margin: 0;
+}
+
+/* Admin role permission tabs. */
+.cwui-role-editor .cwui-dialog-tabs {
+  margin-top: 6px;
+}
+
+.cwui-role-editor .cwui-form-row {
+  min-height: 27px;
+}
+
+.cwui-role-perm-panel {
+  max-height: 54vh;
+  margin-top: 4px;
+  padding-right: 4px;
+  overflow: auto;
+}
+
+.cwui-role-perm-section {
+  margin: 4px 0;
+  padding: 3px 8px 5px;
+}
+
+.cwui-role-perm-section .cwui-role-perm-section {
+  margin-left: 10px;
+}
+
+.cwui-role-perm-depth-3,
+.cwui-role-perm-depth-4 {
+  border-color: #e1e5e8;
+}
+
+/* Authentication profile factor rows. */
+.cwui-authprofile-factors {
+  display: grid;
+  gap: 5px;
+  margin: 4px 0 2px;
+}
+
+.cwui-authprofile-factor-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.cwui-authprofile-factor-row .cwui-input {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+/* WebUI-style admin role permission tree. */
+.cwui-role-perm-tree {
+  max-height: 54vh;
+  margin-top: 4px;
+  padding: 6px 10px;
+  overflow: auto;
+  border: 1px solid #cfd4d8;
+  border-radius: 2px;
+  background: #fff;
+}
+
+.cwui-role-perm-group {
+  margin: 0;
+}
+
+.cwui-role-perm-group-title {
+  color: #2f3b45;
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 19px;
+}
+
+.cwui-role-perm-children {
+  margin-left: 18px;
+}
+
+.cwui-role-perm-leaf {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 19px;
+  color: #2f3b45;
+  font-size: 11px;
+  line-height: 19px;
+}
+
+.cwui-role-perm-toggle {
+  display: inline-flex;
+  flex: 0 0 16px;
+  align-items: center;
+  justify-content: center;
+  width: 16px;
+  height: 16px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+}
+
+.cwui-role-perm-toggle.is-enable { color: #2f9d32; }
+.cwui-role-perm-toggle.is-read-only { color: #2f7ed8; }
+.cwui-role-perm-toggle.is-disable { color: #d43a3a; }
+.cwui-role-perm-toggle:hover { filter: brightness(0.82); }
+
+.cwui-role-perm-legend {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin: 6px 0 2px;
+  color: #2f3b45;
+  font-size: 11px;
+}
+
+.cwui-role-perm-legend span {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.cwui-role-perm-legend i {
+  display: inline-flex;
+  align-items: center;
+}
+
+.cwui-role-perm-legend i.is-enable { color: #2f9d32; }
+.cwui-role-perm-legend i.is-read-only { color: #2f7ed8; }
+.cwui-role-perm-legend i.is-disable { color: #d43a3a; }
+
+/* HA cluster members table. */
+.cwui-ha-cards > .cwui-admin-card:only-child {
+  grid-column: 1 / -1;
+}
+
+.cwui-table-wrap {
+  max-height: 280px;
+  overflow: auto;
+  border: 1px solid #d5d9dd;
+  background: #fff;
+}
+
+.cwui-ha-cluster-grid {
+  min-width: 980px;
+}
+
+.cwui-ha-cluster-grid td .cwui-input {
+  width: 100%;
+  height: 22px;
+  padding: 1px 4px;
+}
+
+.cwui-table-actions {
+  display: flex;
+  gap: 6px;
+  margin-top: 6px;
+}

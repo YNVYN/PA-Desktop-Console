@@ -23,9 +23,7 @@ import {
   readBool,
   readText,
   setText,
-  type TimerField
 } from './RoutingTimerProfilesPage'
-import { WebUiScopeEditor } from './WebUiScopeEditor'
 import {
   CwActionBar,
   CwDialog,
@@ -46,23 +44,233 @@ interface ClassicTimerEditor {
   entry: XmlElement | null
 }
 
-function defaultValues(fields: TimerField[]): Record<string, string> {
+interface ClassicTimerFieldOption {
+  value: string
+  en: string
+  zh: string
+}
+
+interface ClassicTimerField {
+  key: string
+  zh: string
+  en: string
+  min?: number
+  max?: number
+  def: string
+  kind?: 'int' | 'bool' | 'text' | 'password' | 'enum'
+  path?: string[]
+  options?: ClassicTimerFieldOption[]
+  optional?: boolean
+  secret?: boolean
+}
+
+function timerFieldPath(field: ClassicTimerField): string[] {
+  return field.path && field.path.length > 0 ? field.path : field.key.split('.')
+}
+
+function readTimerLeaf(node: XmlElement | null, path: string[]): string {
+  let current = node
+  for (const tag of path) current = current?.children.find((child) => child.tag === tag) ?? null
+  return current?.text?.trim() ?? ''
+}
+
+function setTimerLeaf(node: XmlElement, path: string[], value: string): void {
+  let current = node
+  for (const tag of path.slice(0, -1)) {
+    let next = current.children.find((child) => child.tag === tag)
+    if (!next) {
+      next = emptyElement(tag)
+      current.children.push(next)
+    }
+    current = next
+  }
+  const tag = path[path.length - 1]
+  current.children = current.children.filter((child) => child.tag !== tag)
+  const trimmed = value.trim()
+  if (trimmed !== '') {
+    const leaf = emptyElement(tag)
+    leaf.text = trimmed
+    current.children.push(leaf)
+  }
+}
+
+const TIMER_TYPE_OPTIONS: ClassicTimerFieldOption[] = [
+  { value: 'type-1', en: 'Type-1', zh: '类型 1' },
+  { value: 'type-2', en: 'Type-2', zh: '类型 2' }
+]
+
+const ORF_OPTIONS: ClassicTimerFieldOption[] = [
+  { value: 'none', en: 'None', zh: '无' },
+  { value: 'both', en: 'Both', zh: '发送和接收' },
+  { value: 'receive', en: 'Receive', zh: '接收' },
+  { value: 'send', en: 'Send', zh: '发送' }
+]
+
+function timerBool(key: string, en: string, zh: string, def = 'no'): ClassicTimerField {
+  return { key, en, zh, def, kind: 'bool', min: 0, max: 1 }
+}
+
+function timerInt(key: string, en: string, zh: string, def: string, optional = false, min = 0, max = 2147483647): ClassicTimerField {
+  return { key, en, zh, def, kind: 'int', optional, min, max }
+}
+
+function timerText(key: string, en: string, zh: string, secret = false): ClassicTimerField {
+  return { key, en, zh, def: '', kind: secret ? 'password' : 'text', optional: true, secret }
+}
+
+function timerEnum(key: string, en: string, zh: string, def: string, options: ClassicTimerFieldOption[]): ClassicTimerField {
+  return { key, en, zh, def, kind: 'enum', options }
+}
+
+interface RedistProtocolDef {
+  key: string
+  en: string
+  zh: string
+  metricType?: boolean
+  always?: boolean
+  routeMap?: boolean
+}
+
+function redistFields(prefix: string[], protocols: RedistProtocolDef[]): ClassicTimerField[] {
+  const out: ClassicTimerField[] = []
+  for (const protocol of protocols) {
+    const base = [...prefix, protocol.key]
+    const baseKey = base.join('.')
+    out.push(timerBool(`${baseKey}.enable`, `${protocol.en} Enable`, `${protocol.zh}启用`, 'yes'))
+    if (protocol.always) out.push(timerBool(`${baseKey}.always`, `${protocol.en} Always`, `${protocol.zh}始终`, 'yes'))
+    out.push(timerInt(`${baseKey}.metric`, `${protocol.en} Metric`, `${protocol.zh}度量`, '', true, 0, 65535))
+    if (protocol.metricType) out.push(timerEnum(`${baseKey}.metric-type`, `${protocol.en} Metric-Type`, `${protocol.zh}度量类型`, 'type-2', TIMER_TYPE_OPTIONS))
+    if (protocol.routeMap) out.push(timerText(`${baseKey}.route-map`, `${protocol.en} Route-Map`, `${protocol.zh}路由映射`))
+  }
+  return out
+}
+
+function afiFields(prefix: string[], labelEn: string, labelZh: string): ClassicTimerField[] {
+  return [
+    timerBool(`${prefix}.enable`, `${labelEn} Enable`, `${labelZh}启用`, 'no'),
+    timerBool(`${prefix}.soft-reconfig-with-stored-info`, `${labelEn} Soft Reconfiguration`, `${labelZh}软重配置`, 'yes'),
+    timerBool(`${prefix}.add-path.tx-all-paths`, `${labelEn} Add-Path TX All Paths`, `${labelZh} Add-Path 发送全部路径`, 'no'),
+    timerBool(`${prefix}.add-path.tx-bestpath-per-AS`, `${labelEn} Add-Path TX Bestpath Per AS`, `${labelZh} Add-Path 每 AS 最优路径`, 'no'),
+    timerInt(`${prefix}.allowas-in.choice.occurrence`, `${labelEn} AllowAS-In Occurrences`, `${labelZh}允许 AS 出现次数`, '1', false, 1, 10),
+    timerBool(`${prefix}.as-override`, `${labelEn} AS Override`, `${labelZh} AS 覆盖`, 'no'),
+    timerBool(`${prefix}.default-originate`, `${labelEn} Default Originate`, `${labelZh}默认发起`, 'no'),
+    timerInt(`${prefix}.maximum-prefix.num_prefixes`, `${labelEn} Maximum Prefixes`, `${labelZh}最大前缀数`, '1000', false, 1, 2147483647),
+    timerInt(`${prefix}.maximum-prefix.threshold`, `${labelEn} Maximum Prefix Threshold`, `${labelZh}最大前缀阈值`, '100', false, 1, 100),
+    timerInt(`${prefix}.maximum-prefix.action.choice.restart.interval`, `${labelEn} Max-Prefix Restart Interval (min)`, `${labelZh}最大前缀重启间隔（分钟）`, '1', false, 1, 65535),
+    timerBool(`${prefix}.route-reflector-client`, `${labelEn} Route Reflector Client`, `${labelZh}路由反射器客户端`, 'no'),
+    timerEnum(`${prefix}.orf.orf-prefix-list`, `${labelEn} ORF List`, `${labelZh} ORF 列表`, 'none', ORF_OPTIONS),
+    timerText(`${prefix}.default-originate-map`, `${labelEn} Default Originate Route-Map`, `${labelZh}默认发起路由映射`)
+  ]
+}
+
+function bgpFilterFields(prefix: string[], labelEn: string, labelZh: string): ClassicTimerField[] {
+  return [
+    timerText(`${prefix}.filter-list.inbound`, `${labelEn} Incoming AS-Path Access-List`, `${labelZh}入站 AS-Path 访问列表`),
+    timerText(`${prefix}.filter-list.outbound`, `${labelEn} Outgoing AS-Path Access-List`, `${labelZh}出站 AS-Path 访问列表`),
+    timerText(`${prefix}.inbound-network-filters.distribute-list`, `${labelEn} Incoming Access-List`, `${labelZh}入站访问列表`),
+    timerText(`${prefix}.inbound-network-filters.prefix-list`, `${labelEn} Incoming Prefix-List`, `${labelZh}入站前缀列表`),
+    timerText(`${prefix}.outbound-network-filters.distribute-list`, `${labelEn} Outgoing Access-List`, `${labelZh}出站访问列表`),
+    timerText(`${prefix}.outbound-network-filters.prefix-list`, `${labelEn} Outgoing Prefix-List`, `${labelZh}出站前缀列表`),
+    timerText(`${prefix}.route-maps.inbound`, `${labelEn} Incoming Route-Map`, `${labelZh}入站路由映射`),
+    timerText(`${prefix}.route-maps.outbound`, `${labelEn} Outgoing Route-Map`, `${labelZh}出站路由映射`),
+    timerText(`${prefix}.unsuppress-map`, `${labelEn} Unsuppress Route-Map`, `${labelZh}取消抑制路由映射`)
+  ]
+}
+
+const BGP_REDIST_V4 = redistFields(['choice', 'ipv4', 'choice', 'unicast'], [
+  { key: 'static', en: 'IPv4 Static', zh: 'IPv4 静态', routeMap: true },
+  { key: 'connected', en: 'IPv4 Connected', zh: 'IPv4 直连', routeMap: true },
+  { key: 'ospf', en: 'IPv4 OSPF', zh: 'IPv4 OSPF', routeMap: true },
+  { key: 'rip', en: 'IPv4 RIP', zh: 'IPv4 RIP', routeMap: true }
+])
+const BGP_REDIST_V6 = redistFields(['choice', 'ipv6', 'choice', 'unicast'], [
+  { key: 'static', en: 'IPv6 Static', zh: 'IPv6 静态', routeMap: true },
+  { key: 'connected', en: 'IPv6 Connected', zh: 'IPv6 直连', routeMap: true },
+  { key: 'ospfv3', en: 'IPv6 OSPFv3', zh: 'IPv6 OSPFv3', routeMap: true }
+])
+const OSPF_REDIST = redistFields([], [
+  { key: 'static', en: 'Static', zh: '静态', metricType: true, routeMap: true },
+  { key: 'connected', en: 'Connected', zh: '直连', metricType: true, routeMap: true },
+  { key: 'bgp', en: 'BGP', zh: 'BGP', metricType: true, routeMap: true },
+  { key: 'default-route', en: 'Default Route', zh: '默认路由', metricType: true, always: true, routeMap: false },
+  { key: 'rip', en: 'RIP', zh: 'RIP', metricType: true, routeMap: true }
+])
+const OSPFV3_REDIST = redistFields([], [
+  { key: 'static', en: 'Static', zh: '静态', metricType: true, routeMap: true },
+  { key: 'connected', en: 'Connected', zh: '直连', metricType: true, routeMap: true },
+  { key: 'bgp', en: 'BGP', zh: 'BGP', metricType: true, routeMap: true },
+  { key: 'default-route', en: 'Default Route', zh: '默认路由', metricType: true, always: true, routeMap: false }
+])
+const RIP_REDIST = redistFields([], [
+  { key: 'static', en: 'Static', zh: '静态', routeMap: true },
+  { key: 'connected', en: 'Connected', zh: '直连', routeMap: true },
+  { key: 'bgp', en: 'BGP', zh: 'BGP', routeMap: true },
+  { key: 'ospf', en: 'OSPF', zh: 'OSPF', routeMap: true }
+])
+
+const EXTRA_TIMER_SCOPES: Record<string, ClassicTimerField[]> = {
+  'devices.entry.network.routing-profile.bgp.auth-profile': [
+    timerText('secret', 'Shared Secret', '共享密钥', true)
+  ],
+  'devices.entry.network.routing-profile.bgp.address-family-profile': [
+    ...afiFields(['choice', 'ipv4', 'unicast'], 'IPv4 Unicast', 'IPv4 单播'),
+    ...afiFields(['choice', 'ipv4', 'multicast'], 'IPv4 Multicast', 'IPv4 组播'),
+    ...afiFields(['choice', 'ipv6', 'unicast'], 'IPv6 Unicast', 'IPv6 单播')
+  ],
+  'devices.entry.network.routing-profile.bgp.dampening-profile': [
+    timerText('description', 'Description', '描述'),
+    timerInt('half-life', 'Half-Life (min)', '半衰期（分钟）', '15', false, 1, 65535),
+    timerInt('reuse-limit', 'Reuse Limit', '重用阈值', '750', false, 1, 2147483647),
+    timerInt('suppress-limit', 'Suppress Limit', '抑制阈值', '2000', false, 1, 2147483647),
+    timerInt('max-suppress-limit', 'Max Suppress Limit (min)', '最大抑制时间（分钟）', '60', false, 1, 65535)
+  ],
+  'devices.entry.network.routing-profile.bgp.redistribution-profile': [...BGP_REDIST_V4, ...BGP_REDIST_V6],
+  'devices.entry.network.routing-profile.bgp.filtering-profile': [
+    timerText('description', 'Description', '描述'),
+    ...bgpFilterFields(['choice', 'ipv4', 'unicast'], 'IPv4 Unicast', 'IPv4 单播'),
+    ...bgpFilterFields(['choice', 'ipv4', 'multicast'], 'IPv4 Multicast', 'IPv4 组播'),
+    ...bgpFilterFields(['choice', 'ipv6', 'unicast'], 'IPv6 Unicast', 'IPv6 单播')
+  ],
+  'devices.entry.network.routing-profile.ospf.auth-profile': [
+    timerText('choice.password', 'Password', '密码', true)
+  ],
+  'devices.entry.network.routing-profile.ospf.redistribution-profile': OSPF_REDIST,
+  'devices.entry.network.routing-profile.ospfv3.auth-profile': [
+    timerText('spi', 'SPI', 'SPI')
+  ],
+  'devices.entry.network.routing-profile.ospfv3.redistribution-profile': OSPFV3_REDIST,
+  'devices.entry.network.routing-profile.rip.auth-profile': [
+    timerText('choice.password', 'Password', '密码', true)
+  ],
+  'devices.entry.network.routing-profile.rip.redistribution-profile': RIP_REDIST,
+  'devices.entry.network.routing-profile.multicast.msdp-auth-profile': [
+    timerText('secret', 'Shared Secret', '共享密钥', true)
+  ],
+  'devices.entry.network.routing-profile.multicast.msdp-timer-profile': [
+    timerInt('keep-alive-interval', 'Keep-Alive Interval (sec)', 'Keep-Alive 间隔（秒）', '60', false, 1, 65535),
+    timerInt('message-timeout', 'Message Timeout (sec)', '消息超时（秒）', '75', false, 1, 65535),
+    timerInt('connection-retry-interval', 'Connection Retry Interval (sec)', '连接重试间隔（秒）', '30', false, 1, 65535)
+  ]
+}
+
+function defaultValues(fields: ClassicTimerField[]): Record<string, string> {
   const values: Record<string, string> = {}
-  for (const field of fields) values[field.key] = field.def
+  for (const field of fields) values[field.key] = field.secret ? '' : field.def
   return values
 }
 
-function readValues(entry: XmlElement, fields: TimerField[]): Record<string, string> {
+function readValues(entry: XmlElement, fields: ClassicTimerField[]): Record<string, string> {
   const values: Record<string, string> = {}
   for (const field of fields) {
-    values[field.key] = field.kind === 'bool'
-      ? (readBool(entry, field.key) ? 'yes' : 'no')
-      : (readText(entry, field.key) || field.def)
+    const raw = readTimerLeaf(entry, timerFieldPath(field))
+    if (field.kind === 'bool') values[field.key] = raw === 'yes' ? 'yes' : raw === 'no' ? 'no' : (field.def === 'yes' ? 'yes' : 'no')
+    else if (field.secret) values[field.key] = ''
+    else values[field.key] = raw || field.def
   }
   return values
 }
 
-function ClassicTimerPanel({ steps, fields, isEnglish, keyId }: { steps: PathStep[]; fields: TimerField[]; isEnglish: boolean; keyId: string }): JSX.Element {
+function ClassicTimerPanel({ steps, fields, isEnglish, keyId }: { steps: PathStep[]; fields: ClassicTimerField[]; isEnglish: boolean; keyId: string }): JSX.Element {
   const { offline, notify, confirm } = useApp()
   const baseXPath = useMemo(
     () => `/config${steps.map((step) => `/${step.key}${step.name !== undefined ? `[@name='${step.name}']` : ''}`).join('')}`,
@@ -177,10 +385,22 @@ function ClassicTimerPanel({ steps, fields, isEnglish, keyId }: { steps: PathSte
       return
     }
     for (const field of fields) {
-      if (field.kind === 'bool') continue
       const value = (editor.values[field.key] ?? '').trim()
-      if (!/^\d+$/.test(value) || Number(value) < field.min || Number(value) > field.max) {
-        setFormError(isEnglish ? `Value must be within the allowed range (${field.min}–${field.max}).` : `数值超出允许范围（${field.min}–${field.max}）。`)
+      if (field.secret && value === '') continue
+      if (field.kind === 'bool') continue
+      if (field.kind === 'text' || field.kind === 'password') continue
+      if (field.kind === 'enum') {
+        if (value !== '' && field.options && !field.options.some((option) => option.value === value)) {
+          setFormError(isEnglish ? `${field.en} has an invalid value.` : `${field.zh}取值无效。`)
+          return
+        }
+        continue
+      }
+      if (value === '' && field.optional) continue
+      const min = field.min ?? 0
+      const max = field.max ?? 2147483647
+      if (!/^\d+$/.test(value) || Number(value) < min || Number(value) > max) {
+        setFormError(isEnglish ? `${field.en} must be within the allowed range (${min}–${max}).` : `${field.zh}数值超出允许范围（${min}–${max}）。`)
         return
       }
     }
@@ -190,8 +410,16 @@ function ClassicTimerPanel({ steps, fields, isEnglish, keyId }: { steps: PathSte
       const entry = editor.isNew ? emptyElement('entry', { name }) : cloneElement(editor.entry ?? emptyElement('entry', { name: editor.originalName }))
       entry.attributes.name = name
       for (const field of fields) {
-        if (field.kind === 'bool') setText(entry, field.key, editor.values[field.key] === 'yes' ? 'yes' : 'no')
-        else setText(entry, field.key, (editor.values[field.key] ?? field.def).trim())
+        const path = timerFieldPath(field)
+        const rawValue = (editor.values[field.key] ?? '').trim()
+        if (field.kind === 'bool') setTimerLeaf(entry, path, rawValue === 'yes' ? 'yes' : 'no')
+        else if (field.secret && rawValue === '') continue
+        else if (field.kind === 'int' || !field.kind) {
+          if (rawValue === '') {
+            if (field.optional) setTimerLeaf(entry, path, '')
+            else setTimerLeaf(entry, path, field.def)
+          } else setTimerLeaf(entry, path, rawValue)
+        } else setTimerLeaf(entry, path, rawValue)
       }
       await unwrap(window.pa.executeRawApi(editor.isNew
         ? { action: 'set', xpath: baseXPath, element: serializeElement(entry) }
@@ -262,7 +490,7 @@ function ClassicTimerPanel({ steps, fields, isEnglish, keyId }: { steps: PathSte
       const name = entry.attributes.name ?? ''
       return <button type="button" className="cwui-link" title={name} onClick={(event) => { event.stopPropagation(); openEdit(entry) }}>{name}</button>
     } },
-    ...fields.map((field) => ({
+    ...(fields.length > 6 ? fields.slice(0, 6) : fields).map((field) => ({
       key: field.key,
       label: isEnglish ? field.en.toUpperCase() : field.zh,
       width: 150,
@@ -319,16 +547,49 @@ function ClassicTimerPanel({ steps, fields, isEnglish, keyId }: { steps: PathSte
             <CwFormRow label={isEnglish ? 'Profile Name' : '配置文件名称'}>
               <input id={`cw-${keyId}-name`} className="cwui-input" value={editor.name} autoFocus={editor.isNew} disabled={!editor.isNew} maxLength={63} spellCheck={false} autoComplete="off" placeholder={isEnglish ? 'for example OSPF-TIMER' : '例如 OSPF-TIMER'} onChange={(event) => updateEditor({ name: event.target.value })} />
             </CwFormRow>
-            {fields.map((field) => field.kind === 'bool' ? (
-              <CwFormRow key={field.key} label="">
-                <label className="cwui-check"><input id={`cw-${keyId}-${field.key}`} type="checkbox" checked={editor.values[field.key] === 'yes'} onChange={(event) => updateValue(field.key, event.target.checked ? 'yes' : 'no')} /><span>{isEnglish ? field.en : field.zh}</span></label>
-              </CwFormRow>
-            ) : (
-              <CwFormRow key={field.key} label={isEnglish ? field.en : field.zh}>
-                <input id={`cw-${keyId}-${field.key}`} className="cwui-input" value={editor.values[field.key] ?? ''} inputMode="numeric" aria-label={field.key} onChange={(event) => updateValue(field.key, event.target.value.replace(/[^\d]/g, ''))} />
-                <div className="cwui-form-note">{field.min}–{field.max}{isEnglish ? `; default ${field.def}.` : `，默认 ${field.def}。`}</div>
-              </CwFormRow>
-            ))}
+            {fields.map((field) => {
+              const fieldId = `cw-${keyId}-${field.key.replace(/[^a-z0-9]+/gi, '-')}`
+              if (field.kind === 'bool') {
+                return (
+                  <CwFormRow key={field.key} label="">
+                    <label className="cwui-check"><input id={fieldId} type="checkbox" checked={editor.values[field.key] === 'yes'} onChange={(event) => updateValue(field.key, event.target.checked ? 'yes' : 'no')} /><span>{isEnglish ? field.en : field.zh}</span></label>
+                  </CwFormRow>
+                )
+              }
+              if (field.kind === 'enum') {
+                return (
+                  <CwFormRow key={field.key} label={isEnglish ? field.en : field.zh}>
+                    <select id={fieldId} className="cwui-select" value={editor.values[field.key] ?? field.def} onChange={(event) => updateValue(field.key, event.target.value)}>
+                      {field.options?.map((option) => <option key={option.value} value={option.value}>{isEnglish ? option.en : option.zh}</option>)}
+                    </select>
+                  </CwFormRow>
+                )
+              }
+              if (field.kind === 'text' || field.kind === 'password') {
+                const hasExistingSecret = Boolean(field.secret && editor.entry && readTimerLeaf(editor.entry, timerFieldPath(field)))
+                return (
+                  <CwFormRow key={field.key} label={isEnglish ? field.en : field.zh}>
+                    <input
+                      id={fieldId}
+                      className="cwui-input"
+                      type={field.kind === 'password' ? 'password' : 'text'}
+                      value={editor.values[field.key] ?? ''}
+                      maxLength={1023}
+                      spellCheck={false}
+                      autoComplete={field.kind === 'password' ? 'new-password' : 'off'}
+                      placeholder={hasExistingSecret ? (isEnglish ? 'Set; leave blank to keep current value' : '已设置；留空保持当前值') : undefined}
+                      onChange={(event) => updateValue(field.key, event.target.value)}
+                    />
+                  </CwFormRow>
+                )
+              }
+              return (
+                <CwFormRow key={field.key} label={isEnglish ? field.en : field.zh}>
+                  <input id={fieldId} className="cwui-input" value={editor.values[field.key] ?? ''} inputMode="numeric" aria-label={field.key} placeholder={field.optional ? (isEnglish ? 'Optional' : '可选') : undefined} onChange={(event) => updateValue(field.key, event.target.value.replace(/[^\d]/g, ''))} />
+                  <div className="cwui-form-note">{field.min ?? 0}–{field.max ?? 2147483647}{field.def ? (isEnglish ? `; default ${field.def}.` : `，默认 ${field.def}。`) : ''}</div>
+                </CwFormRow>
+              )
+            })}
             {formError ? <div className="cwui-form-error">{formError}</div> : null}
           </div>
         </CwDialog>
@@ -349,7 +610,7 @@ export function ClassicRoutingTimerProfilesPage({ pageId }: { pageId: string }):
       label: language === 'en' ? scope.label : scope.labelZh || scope.label,
       schema: scope.schema,
       steps: schemaPathToSteps(scope.schema, vsys),
-      fields: config?.timerScopes[scope.schema]
+      fields: config?.timerScopes[scope.schema] ?? EXTRA_TIMER_SCOPES[scope.schema]
     }))
   }, [config, language, page, vsys])
   const [selected, setSelected] = useState(0)
@@ -365,13 +626,8 @@ export function ClassicRoutingTimerProfilesPage({ pageId }: { pageId: string }):
       <CwPageTabs items={scopes.map((scope, index) => ({ key: String(index), label: scope.label }))} active={String(selected)} onChange={(key) => setSelected(Number(key))} />
       {active.fields && active.steps ? (
         <ClassicTimerPanel key={`${pageId}:${active.schema}`} steps={active.steps} fields={active.fields} isEnglish={isEnglish} keyId={active.schema.replace(/[^a-z0-9]+/gi, '-')} />
-      ) : active.steps ? (
-        <div className="cwui-fallback-note">
-          <div className="cwui-banner cwui-banner-warn">{isEnglish ? 'This tab has not been migrated to the independent classic WebUI layout yet; it is temporarily using the shared generic editor.' : '该页签尚未迁移到经典模式独立 WebUI 布局，暂用共享通用编辑器。'}</div>
-          <WebUiScopeEditor pageId={`${pageId}:${active.schema}`} scopeLabel={active.label} steps={active.steps} classic />
-        </div>
       ) : (
-        <div className="cwui-banner cwui-banner-error">{isEnglish ? 'Unable to resolve the schema path for this section.' : '无法解析该页签的 schema 路径。'}</div>
+        <div className="cwui-banner cwui-banner-error">{isEnglish ? 'This tab has no dedicated field definition yet.' : '该页签尚未配置专用字段定义。'}</div>
       )}
     </div>
   )

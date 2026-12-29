@@ -1,14 +1,14 @@
 import type { JSX } from 'react'
 import { useEffect, useMemo, useState } from 'react'
-import { Settings } from 'lucide-react'
 import { useApp } from '../lib/app-context'
-import { SETUP_MANAGEMENT_PORTLET_ORDER, SETUP_PLACEHOLDER_CARDS, SETUP_TAB_GROUPS, SETUP_TAB_PORTLET_ORDER, setupDisplayLabel, setupGroupKey, setupPortlet } from '../lib/deviceSetupGroups'
+import { SETUP_MANAGEMENT_PORTLET_ORDER, SETUP_PLACEHOLDER_CARDS, SETUP_TAB_CARD_LAYOUTS, SETUP_TAB_GROUPS, SETUP_TAB_PORTLET_ORDER, setupDisplayLabel, setupGroupKey, setupPortlet } from '../lib/deviceSetupGroups'
 import { findWebUiPage, schemaPathToSteps } from '../lib/webuiConfig'
 import { WebUiScopeEditor } from './WebUiScopeEditor'
 import { ClassicDeviceSetupInterfacesPanel } from './ClassicDeviceSetupInterfacesPanel'
 import { ClassicDeviceOperationsPage } from './ClassicDeviceOperationsPage'
 import { ClassicDeviceCertificatePanel } from './ClassicDeviceCertificatePanel'
-import { CwPageTabs } from './classic/CwKit'
+import { ClassicSetupCard, invalidateSetupCardCache, type ClassicSetupCardData } from './ClassicDeviceSetupCards'
+import { CwDialog, CwPageTabs } from './classic/CwKit'
 import './classic/cwui.css'
 import './ClassicDeviceSetup.css'
 import './ClassicDeviceSetupTabs.css'
@@ -289,36 +289,27 @@ export function ClassicDeviceSetupPage(): JSX.Element {
     return base
   }, [scopes])
   const [selectedGroup, setSelectedGroup] = useState('management')
-  const [selected, setSelected] = useState(0)
-  const [managementExpanded, setManagementExpanded] = useState(false)
+  const [editingCard, setEditingCard] = useState<ClassicSetupCardData | null>(null)
+  const [refreshToken, setRefreshToken] = useState(0)
+  const [pendingEditKey, setPendingEditKey] = useState<string | null>(null)
+
   useEffect(() => {
     if (intent?.name !== 'snmp-setup') return
     const managementScopes = scopes.filter((scope) => scope.groupKey === 'management')
     const target = managementScopes.find((scope) => scope.schema.endsWith('snmp-setting'))
     if (!target) return
-    const portletKey = target.portletKey ?? target.schema
-    const order = new Map(SETUP_MANAGEMENT_PORTLET_ORDER.map((key, index) => [key, index]))
-    const portletKeys = [...new Set(managementScopes.map((scope) => scope.portletKey ?? scope.schema))]
-      .sort((left, right) => (order.get(left) ?? 999) - (order.get(right) ?? 999))
-    const index = portletKeys.indexOf(portletKey)
-    if (index < 0) return
     setSelectedGroup('management')
-    setManagementExpanded(false)
-    setSelected(index)
+    setPendingEditKey(target.portletKey ?? target.schema)
   }, [intent, scopes])
 
   useEffect(() => {
     if (groups.length > 0 && !groups.some((group) => group.key === selectedGroup)) {
       setSelectedGroup(groups[0].key)
-      setSelected(0)
     }
   }, [groups, selectedGroup])
 
   const activeGroup = groups.find((group) => group.key === selectedGroup) ?? groups[0]
   const visibleScopes = activeGroup?.scopes ?? []
-  const active = visibleScopes[Math.min(selected, Math.max(visibleScopes.length - 1, 0))]
-  const isManagement = activeGroup?.key === 'management'
-  const isAllManagement = isManagement && visibleScopes.length > 1 && managementExpanded
   const isInterfaces = activeGroup?.key === 'interfaces'
   const isOperations = activeGroup?.key === 'operations'
   const tabPortlets = useMemo(() => {
@@ -345,10 +336,30 @@ export function ClassicDeviceSetupPage(): JSX.Element {
     const order = new Map(orderKeys.map((key, index) => [key, index]))
     return [...portlets.values()].sort((left, right) => (order.get(left.key) ?? 999) - (order.get(right.key) ?? 999))
   }, [activeGroup?.key, isEnglish, visibleScopes])
-  const activePortlet = !isAllManagement
-    ? tabPortlets[Math.min(selected, Math.max(tabPortlets.length - 1, 0))]
-    : null
-  if (!page || (!active && tabPortlets.length === 0 && !isInterfaces && !isOperations)) {
+
+  useEffect(() => {
+    if (!pendingEditKey) return
+    const card = tabPortlets.find((portlet) => portlet.key === pendingEditKey)
+    if (!card) return
+    setEditingCard(card as ClassicSetupCardData)
+    setPendingEditKey(null)
+  }, [pendingEditKey, tabPortlets])
+
+  const cardColumns = useMemo(() => {
+    const layout = SETUP_TAB_CARD_LAYOUTS[activeGroup?.key ?? ''] ?? { columns: 2 }
+    const count = Math.max(1, layout.columns)
+    const rows = layout.rows ?? Math.ceil(tabPortlets.length / count)
+    return Array.from({ length: count }, (_, index) => tabPortlets.slice(index * rows, (index + 1) * rows))
+      .filter((column) => column.length > 0)
+  }, [activeGroup?.key, tabPortlets])
+
+  const closeEditor = (): void => {
+    setEditingCard(null)
+    invalidateSetupCardCache()
+    setRefreshToken((value) => value + 1)
+  }
+
+  if (!page || (!isInterfaces && !isOperations && tabPortlets.length === 0)) {
     return (
       <div className="cwui-page cwui-device-setup-page">
         <div className="cwui-banner cwui-banner-error">
@@ -363,123 +374,71 @@ export function ClassicDeviceSetupPage(): JSX.Element {
       <CwPageTabs
         items={groups.map((group) => ({ key: group.key, label: isEnglish ? group.title : group.titleZh }))}
         active={activeGroup?.key ?? selectedGroup}
-        onChange={(key) => { setSelectedGroup(key); setSelected(0) }}
+        onChange={(key) => setSelectedGroup(key)}
       />
-      {isManagement && visibleScopes.length > 1 ? (
-        <div className="cwui-setup-toolbar">
-          <button type="button" className="cwui-btn" onClick={() => setManagementExpanded((value) => !value)}>
-            {managementExpanded ? (isEnglish ? 'Compact Sections' : '紧凑视图') : (isEnglish ? 'Show All Sections' : '展开全部分区')}
-          </button>
-        </div>
-      ) : null}
-      {isAllManagement ? (
-        <div className="cwui-setup-allgrid">
-          {tabPortlets.map((portlet) => (
-            <section className="cwui-setup-sectionscope" key={`${page.id}:${portlet.key}:all`}>
-              <div className="cwui-section-title">{portlet.label}</div>
-              {portlet.scopes.map((scope) => (
-                scope.custom === 'device-certificate' ? (
-                  <ClassicDeviceCertificatePanel key={`${page.id}:${scope.portletKey}:all`} />
-                ) : (
-                  <WebUiScopeEditor
-                    key={`${page.id}:${scope.schema}:all`}
-                    pageId={`${page.id}:${scope.schema}:all`}
-                    scopeLabel={scope.displayLabel}
-                    steps={scope.steps}
-                    excludeRootChildren={scope.excludeRootChildren}
-                    includeRootChildren={scope.includeRootChildren}
-                    showRootLeaves={scope.showRootLeaves}
-                    checkboxBooleans={scope.checkboxBooleans}
-                    hideRootTitle
-                    inlineRootLabels={scope.inlineRootLabels}
-                    classic
-                  />
-                )
-              ))}
-            </section>
-          ))}
-        </div>
-      ) : null}
-      {!isAllManagement && !isInterfaces && !isOperations && tabPortlets.length > 0 ? (
-        activeGroup?.key === 'management' ? (
-          <div className="cwui-setup-portal" role="tablist" aria-label={isEnglish ? 'Management sections' : '管理分区'}>
-            {tabPortlets.map((portlet, index) => (
-              <button
-                key={portlet.key}
-                type="button"
-                role="tab"
-                aria-selected={selected === index}
-                className={`cwui-setup-card ${selected === index ? 'is-active' : ''}`}
-                onClick={() => setSelected(index)}
-              >
-                <span className="cwui-setup-card-title">{portlet.label}</span>
-                <span className="cwui-setup-card-action" title={isEnglish ? 'Edit' : '编辑'}><Settings size={14} aria-hidden="true" /></span>
-              </button>
-            ))}
-          </div>
-        ) : (
-          <div className="cwui-setup-tabcards" role="tablist" aria-label={isEnglish ? `${activeGroup?.title ?? 'Setup'} sections` : `${activeGroup?.titleZh ?? '设置'}分区`}>
-            {tabPortlets.map((portlet, index) => (
-              <button
-                key={portlet.key}
-                type="button"
-                role="tab"
-                aria-selected={selected === index}
-                className={`cwui-setup-tabcard ${selected === index ? 'is-active' : ''}`}
-                onClick={() => setSelected(index)}
-              >
-                <span className="cwui-setup-tabcard-title">{portlet.label}</span>
-                <span className="cwui-setup-tabcard-action" title={isEnglish ? 'Open' : '打开'}><Settings size={14} aria-hidden="true" /></span>
-              </button>
-            ))}
-          </div>
-        )
-      ) : null}
       {isInterfaces ? (
         <ClassicDeviceSetupInterfacesPanel />
       ) : isOperations ? (
         <ClassicDeviceOperationsPage />
-      ) : !isAllManagement && activePortlet ? (
-        <>
-          {activePortlet.scopes.map((scope) => (
-            scope.custom === 'device-certificate' ? (
-              <ClassicDeviceCertificatePanel key={`${page.id}:${scope.portletKey}:compact`} />
-            ) : (
-              <WebUiScopeEditor
-                key={`${page.id}:${scope.schema}:compact`}
-                pageId={`${page.id}:${scope.schema}:compact`}
-                scopeLabel={scope.displayLabel}
-                steps={scope.steps}
-                excludeRootChildren={scope.excludeRootChildren}
-                includeRootChildren={scope.includeRootChildren}
-                showRootLeaves={scope.showRootLeaves}
-                checkboxBooleans={scope.checkboxBooleans}
-                hideRootTitle
-                inlineRootLabels={scope.inlineRootLabels}
-                classic
-              />
-            )
+      ) : (
+        <div className="cwui-setup-dashboard" data-setup-group={activeGroup?.key ?? ''} data-columns={cardColumns.length}>
+          {cardColumns.map((column, columnIndex) => (
+            <div className="cwui-setup-dashboard-col" key={`setup-column-${columnIndex}`}>
+              {column.map((portlet) => {
+                const customCertificate = portlet.scopes.some((scope) => scope.custom === 'device-certificate')
+                return (
+                  <ClassicSetupCard
+                    key={portlet.key}
+                    card={portlet as ClassicSetupCardData}
+                    isEnglish={isEnglish}
+                    refreshToken={refreshToken}
+                    onEdit={(card) => setEditingCard(card)}
+                    customBody={customCertificate ? <ClassicDeviceCertificatePanel /> : undefined}
+                    hideGear={customCertificate}
+                  />
+                )
+              })}
+            </div>
           ))}
-          {activePortlet.scopes.length === 0 && activePortlet.note ? (
-            <fieldset className="cwui-fieldset cwui-setup-placeholder">
-              <legend>{activePortlet.label}</legend>
-              <div className="cwui-acl-help">{activePortlet.note}</div>
-            </fieldset>
-          ) : null}
-        </>
-      ) : !isAllManagement && active ? (
-        <WebUiScopeEditor
-          key={`${page.id}:${active.schema}`}
-          pageId={`${page.id}:${active.schema}`}
-          scopeLabel={active.displayLabel}
-          steps={active.steps}
-          excludeRootChildren={active.excludeRootChildren}
-          includeRootChildren={active.includeRootChildren}
-          showRootLeaves={active.showRootLeaves}
-          checkboxBooleans={active.checkboxBooleans}
-          inlineRootLabels={active.inlineRootLabels}
-          classic
-        />
+        </div>
+      )}
+      {editingCard ? (
+        <CwDialog
+          title={editingCard.label}
+          isEnglish={isEnglish}
+          onCancel={closeEditor}
+          onConfirm={closeEditor}
+          width={920}
+          className="cwui-setup-edit-dialog"
+          footer={(
+            <button type="button" className="cwui-btn" onClick={closeEditor}>
+              {isEnglish ? 'Close' : '关闭'}
+            </button>
+          )}
+        >
+          <div className="cwui-setup-edit-body">
+            {editingCard.scopes.length === 0 ? (
+              <div className="cwui-acl-help">{editingCard.note ?? (isEnglish ? 'No editable fields are mapped for this card.' : '此卡片没有映射的可编辑字段。')}</div>
+            ) : editingCard.scopes.map((scope, index) => (
+              scope.custom === 'device-certificate' ? (
+                <ClassicDeviceCertificatePanel key={`${scope.schema}:certificate:${index}`} />
+              ) : (
+                <WebUiScopeEditor
+                  key={`${scope.schema}:editor:${index}`}
+                  pageId={`${page.id}:${scope.schema}:${index}`}
+                  scopeLabel={scope.displayLabel ?? editingCard.label}
+                  steps={scope.steps}
+                  excludeRootChildren={scope.excludeRootChildren}
+                  includeRootChildren={scope.includeRootChildren}
+                  showRootLeaves={scope.showRootLeaves}
+                  checkboxBooleans={scope.checkboxBooleans}
+                  inlineRootLabels={scope.inlineRootLabels}
+                  classic
+                />
+              )
+            ))}
+          </div>
+        </CwDialog>
       ) : null}
     </div>
   )

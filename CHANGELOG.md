@@ -4,6 +4,8 @@
 
 ### Added
 - New dedicated classic pages replace schema-generic pages for VLAN, Virtual Wires, LLDP, network QoS, GlobalProtect MDM and Clientless Apps.
+- Device Setup card view now matches the WebUI dashboard style: gray card headers, read-only field labels/values, blue boolean indicators, card-specific layouts, and gear buttons that open edit dialogs. Inline schema forms below the card grid were removed.
+- Removed visible Schema/Scope fallback editors from Applications extra scopes, Routing Filters, Secure Web Gateway, Routing Timer Profiles, Admin Roles, Authentication Profile, High Availability, User Identification, Master Key, Dynamic Updates, HIP Objects and Devices, replacing them with dedicated WebUI-style fields, trees, tables and dialogs.
 - Deep detail alignment for remaining Objects pages: HIP Objects (10 WebUI tabs), Custom Spyware/Vulnerability signature dialogs, Decryption Profile SSL/SSH sections, Device Object dialog, and dedicated Path Quality/SaaS Quality/Traffic Distribution/Error Correction profile dialogs.
 - Deep detail alignment for Device misc pages: Data Redistribution Agents/Collector/Include-Exclude grids, VM Information Source list/detail, Log Settings stacked sections, Master Key status card, and IoT DHCP log ingestion.
 - Device Setup Services now owns update server, DNS, proxy and NTP settings; Services Features owns Service Route; Operations follows Configuration Management / Device Operations / Miscellaneous with WebUI-style link actions.

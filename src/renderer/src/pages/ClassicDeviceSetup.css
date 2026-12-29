@@ -15,3 +15,91 @@
 }
 
 .cwui-device-setup-page .cwui-setup-card-action { gap: 0; }
+
+/* WebUI-style read-only Setup dashboard cards. */
+.cwui-setup-dashboard {
+  display: grid;
+  gap: 10px 14px;
+  align-items: start;
+  margin: 8px 0 12px;
+  padding-bottom: 14px;
+}
+.cwui-setup-dashboard[data-columns="1"] { grid-template-columns: minmax(0, 1fr); }
+.cwui-setup-dashboard[data-columns="2"] { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.cwui-setup-dashboard[data-columns="3"] { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.cwui-setup-dashboard[data-setup-group="services"] { max-width: 510px; }
+.cwui-setup-dashboard[data-setup-group="hsm"] { max-width: 850px; }
+.cwui-setup-dashboard[data-setup-group="ace"] { max-width: 460px; }
+.cwui-setup-dashboard-col { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.cwui-setup-panel {
+  min-width: 0;
+  border: 1px solid #d5d9dd;
+  background: #fff;
+  box-shadow: 0 0 2px rgba(26, 37, 46, 0.12);
+}
+.cwui-setup-panel-head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 30px;
+  padding: 0 7px 0 12px;
+  border-bottom: 1px solid #d5d9dd;
+  background: #e6e8e9;
+}
+.cwui-setup-panel-title {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  color: #32393f;
+  font: 700 12px/30px Lato, "Segoe UI", "Microsoft YaHei", Arial, sans-serif;
+  overflow-wrap: anywhere;
+}
+.cwui-setup-panel-gear {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: 0;
+  border-radius: 2px;
+  background: transparent;
+  color: #4f5d67;
+  cursor: pointer;
+}
+.cwui-setup-panel-gear:hover { background: #d7dde2; color: #1e2b35; }
+.cwui-setup-panel-gear:focus-visible { outline: 1px solid #5197c8; outline-offset: 1px; }
+.cwui-setup-panel-body { padding: 8px 14px 14px; }
+.cwui-setup-field-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.35fr);
+  column-gap: 8px;
+  align-items: start;
+  color: #35414a;
+  font: 400 11px/16px Lato, "Segoe UI", "Microsoft YaHei", Arial, sans-serif;
+}
+.cwui-setup-field-row + .cwui-setup-field-row { margin-top: 1px; }
+.cwui-setup-field-label { text-align: right; overflow-wrap: anywhere; }
+.cwui-setup-field-value { min-height: 16px; color: #1f2830; overflow-wrap: anywhere; }
+.cwui-setup-bool {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 13px;
+  height: 13px;
+  margin-top: 1px;
+  border: 1px solid #abb5bd;
+  border-radius: 1px;
+  background: #fff;
+  color: transparent;
+  vertical-align: top;
+}
+.cwui-setup-bool.is-checked { border-color: #56a5dd; background: #56a5dd; color: #fff; }
+.cwui-setup-card-note { color: #6b767e; font: 400 11px/16px Lato, "Segoe UI", "Microsoft YaHei", Arial, sans-serif; }
+.cwui-setup-card-error { color: #b64232; font: 400 11px/16px Lato, "Segoe UI", "Microsoft YaHei", Arial, sans-serif; margin-bottom: 4px; }
+.cwui-setup-edit-body { display: flex; flex-direction: column; gap: 10px; min-height: 180px; padding-bottom: 6px; }
+.cwui-setup-edit-body > .cwui-classic-scope { display: block; }
+@media (max-width: 1100px) {
+  .cwui-setup-dashboard[data-setup-group] { grid-template-columns: minmax(0, 1fr) !important; max-width: none !important; }
+}
