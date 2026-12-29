@@ -1,4 +1,4 @@
-import type { JSX, ReactNode } from 'react'
+import type { CSSProperties, JSX, ReactNode } from 'react'
 import { useEffect, useRef, useState } from 'react'
 import {
   Activity,
@@ -464,6 +464,7 @@ export function AppShell({ children }: { children: ReactNode }): JSX.Element {
       <div
         className={`nav-subgroup nav-depth-${Math.min(depth, 4)} ${collapsed ? 'is-collapsed' : ''}`}
         key={entry.id}
+        style={{ '--nav-depth': depth } as CSSProperties}
       >
         <button
           type="button"

@@ -523,7 +523,7 @@ export function SettingsPage(): JSX.Element {
               <p>
                 {session.hasSavedWebUiCredential
                   ? '使用 Windows DPAPI（Electron safeStorage）加密保存，仅在主进程解密用于登录页填充。'
-                  : '登录时勾选“保存加密 Web UI 账号密码”即可启用自动填充。'}
+                  : '在登录页或原版 Web UI 顶部勾选“保存加密 Web UI 账号密码”即可启用自动填充。'}
               </p>
             </div>
           </div>

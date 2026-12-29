@@ -1218,7 +1218,7 @@ summary:focus-visible {
 }
 
 .nav-subgroup .nav-item {
-  padding-left: 22px;
+  padding-left: 34px;
 }
 
 .nav-subgroup .nav-item .nav-icon {
@@ -3916,6 +3916,13 @@ summary:focus-visible {
   font-size: 11px;
   line-height: 1.25;
   text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.webui-save-check {
+  flex-shrink: 0;
+  color: #56636c;
+  font-size: 11px;
   white-space: nowrap;
 }
 
@@ -6680,29 +6687,11 @@ summary:focus-visible {
 }
 
 /* Nested WebUI configuration navigation */
-.nav-subgroup.nav-depth-1 > .nav-subgroup-title,
-.nav-subgroup.nav-depth-2 > .nav-subgroup-title,
-.nav-subgroup.nav-depth-3 > .nav-subgroup-title,
-.nav-subgroup.nav-depth-4 > .nav-subgroup-title {
-  padding-left: 22px;
+.nav-subgroup > .nav-subgroup-title {
+  padding-left: calc(22px + var(--nav-depth, 0) * 12px);
 }
-.nav-subgroup.nav-depth-2 > .nav-subgroup-title { padding-left: 34px; }
-.nav-subgroup.nav-depth-3 > .nav-subgroup-title { padding-left: 46px; }
-.nav-subgroup.nav-depth-4 > .nav-subgroup-title { padding-left: 58px; }
-.nav-subgroup .nav-subgroup-body .nav-item {
-  padding-left: 22px;
-}
-.nav-subgroup .nav-subgroup-body .nav-subgroup-body .nav-item {
-  padding-left: 34px;
-}
-.nav-subgroup .nav-subgroup-body .nav-subgroup-body .nav-subgroup-body .nav-item {
-  padding-left: 46px;
-}
-.nav-subgroup .nav-subgroup-body .nav-subgroup-body .nav-subgroup-body .nav-subgroup-body .nav-item {
-  padding-left: 58px;
-}
-.nav-subgroup .nav-subgroup-body .nav-subgroup-body .nav-subgroup-body .nav-subgroup-body .nav-subgroup-body .nav-item {
-  padding-left: 70px;
+.nav-subgroup > .nav-subgroup-body > .nav-item {
+  padding-left: calc(34px + var(--nav-depth, 0) * 12px);
 }
 
 /* ---------- v0.0.5 native shell: PDC brand, full-height sidebar, device switcher ---------- */

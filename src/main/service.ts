@@ -1050,6 +1050,23 @@ export class PaService extends EventEmitter {
     return this.sessionProfile(this.profile)
   }
 
+  /**
+   * Main-process only: called when the embedded Web UI login form is submitted
+   * with the save-credentials option enabled. The password stays in the main
+   * process and is stored using safeStorage protection.
+   */
+  async saveWebUiCredentialFromLogin(
+    profileId: string,
+    username: string,
+    password: string
+  ): Promise<SessionProfile> {
+    if (!this.profile || this.profile.id !== profileId) {
+      throw new PaError('OFFLINE', 'Web UI 会话已失效，请重新连接设备')
+    }
+    await this.store.saveWebUiCredential(profileId, username, password)
+    return this.sessionProfile(this.profile)
+  }
+
   async executeRawApi(request: RawApiRequest): Promise<RawApiResult> {
     const client = this.requireClient()
     const started = Date.now()

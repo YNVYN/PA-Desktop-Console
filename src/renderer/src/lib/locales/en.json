@@ -1725,7 +1725,7 @@
     "设备设置分类": "Device Setup Categories",
     "请输入条目名称。": "Enter an entry name.",
     "读取条目失败：": "Failed to read entries:",
-    "账号密码仅用于向防火墙换取 API 密钥，不会保存；后续操作使用 API 密钥。": "The username and password are used only to exchange for an API key from the firewall and are not saved; subsequent requests use the API key.",
+    "账号密码用于向防火墙换取 API 密钥；勾选“保存加密 Web UI 账号密码”时还会加密保存，供原版 Web UI 自动填充。后续操作使用 API 密钥。": "The username and password are used to exchange for an API key; when the Web UI credential option is checked, they are also stored encrypted for autofill in the embedded Web UI. Subsequent requests use the API key.",
     "返回 PA Desktop Console 原生样式": "Return to PA Desktop Console Native Style",
     "还没有条目": "No Entries Yet",
     "选择每次打开应用时默认进入的界面风格。": "Choose the interface style to open by default each time the app starts.",

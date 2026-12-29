@@ -10,7 +10,15 @@ export default defineConfig({
     plugins: [externalizeDepsPlugin()]
   },
   preload: {
-    plugins: [externalizeDepsPlugin()]
+    plugins: [externalizeDepsPlugin()],
+    build: {
+      rollupOptions: {
+        input: {
+          index: resolve(__dirname, 'src/preload/index.ts'),
+          webUi: resolve(__dirname, 'src/preload/webUi.ts')
+        }
+      }
+    }
   },
   renderer: {
     resolve: {

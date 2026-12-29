@@ -376,7 +376,7 @@ export function LoginScreen({
 
           <div className="login-footer">
             {authMode === 'password'
-              ? '账号密码仅用于向防火墙换取 API 密钥，不会保存；后续操作使用 API 密钥。'
+              ? '账号密码用于向防火墙换取 API 密钥；勾选“保存加密 Web UI 账号密码”时还会加密保存，供原版 Web UI 自动填充。后续操作使用 API 密钥。'
               : '仅使用 API 密钥访问防火墙 /api/；无需输入管理员密码。'}
             <br />
             同一管理员可同时持有多把有效 API 密钥；重新获取新密钥不会使已保存密钥失效。

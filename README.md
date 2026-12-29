@@ -18,9 +18,9 @@ PA Desktop Console（PDC）是面向 Windows 的 Palo Alto Networks PAN-OS 防�
 | **经典风格** | 同样由 XML API 驱动，复刻 PAN-OS Web UI 的顶部导航、侧栏、工具栏和配色 | 习惯原版 Web UI 布局的用户 |
 | **原版 Web UI** | 在应用窗口内嵌设备自带的 Web UI | 需要设备版本的全部页面与表单 |
 
-- 原生界面支持“管理员账号 + 密码”和 **API Key** 两种登录方式；账号密码用于换取 API Key，应用默认不保存管理员密码。若在登录时勾选“保存加密 Web UI 账号密码”，该凭据将使用系统安全存储加密保存，仅用于原版 Web UI 登录页自动填充。
+- 原生界面支持“管理员账号 + 密码”和 **API Key** 两种登录方式；账号密码用于换取 API Key，应用默认不保存管理员密码。若在登录页勾选“保存加密 Web UI 账号密码”，或在原版 Web UI 顶栏勾选同一选项后登录，该凭据将使用系统安全存储加密保存，仅用于原版 Web UI 登录页自动填充。
 - 原生侧栏底部可切换经典风格、刷新与设备；“原版 Web UI”入口位于原生侧栏 `工具 → 原版 Web UI`。侧栏顶部提供“收起”按钮，可一键收起全部已展开的导航分组与子分组。
-- 原版 Web UI 由设备页面处理登录；保存的账号密码会自动填充。Web UI 按设备使用持久缓存与会话，后续打开更快。
+- 原版 Web UI 由设备页面处理登录；顶栏可勾选“保存加密 Web UI 账号密码”，勾选后登录成功会加密保存并在下次自动填充，未勾选时不会保存。Web UI 按设备使用持久缓存与会话，后续打开更快。
 - 原生界面的顶栏已融入左侧栏：左侧栏通栏显示，底部集中放置风格切换、刷新、连接状态与设备切换；经典风格底部、PA Desktop Console 设置页和登录页均提供语言切换。
 
 ## 语言支持
@@ -43,7 +43,7 @@ PA Desktop Console（PDC）是面向 Windows 的 Palo Alto Networks PAN-OS 防�
 - **非配置/运营页（不纳入原生配置菜单）**：Software、GlobalProtect Client、Plugins、VM-Series、OpenConfig、Licenses、Support、Policy Recommendation（IoT / SaaS）、Config Audit、Device Quarantine、Troubleshooting 共 12 页仍可使用原版 Web UI 或对应 API 工具。
 - **工具**：终端（含 SSH 登录与串口 Console 访问）、原版 Web UI、API 工作台、API 工具。
 - **PA Desktop Console**：提交变更、操作记录、PA Desktop Console 设置（应用自有功能单独归类）。
-- **导航体验**：所有大类默认收起；收起时大类字号与菜单项一致，展开后切换为小号分组标题；原生风格每个菜单项使用独立图标，经典风格使用 WebUI 对应的原始菜单图标。
+- **导航体验**：所有大类默认收起；收起时大类字号与菜单项一致，展开后切换为小号分组标题；原生风格每个菜单项使用独立图标，经典风格使用 WebUI 对应的原始菜单图标；多级目录按层级递增缩进，父级与子项的视觉层级清晰。
 
 ### 原生界面
 
@@ -206,6 +206,6 @@ npm run check:secrets # 上传前敏感信息扫描
 
 ## 版本与许可
 
-- 当前版本：`0.0.10`。
+- 当前版本：`0.0.11`。
 - 采用 [GPL-3.0-only](LICENSE) 许可。
 - 变更记录见 [CHANGELOG.md](CHANGELOG.md)，安全问题报告方式见 [SECURITY.md](SECURITY.md)。

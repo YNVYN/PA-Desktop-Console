@@ -137,6 +137,7 @@ const api: PaBridge = {
   reloadWebUi: () => invoke<void>('webui:reload'),
   clearWebUiSession: () => invoke<void>('webui:clear-session'),
   clearWebUiCredentials: () => invoke<SessionProfile>('webui:credentials:clear'),
+  setWebUiSaveCredentials: (enabled: boolean) => invoke<void>('webui:save-credentials', enabled),
   onPendingEditsUpdated: (callback: (edits: PendingEdit[]) => void) => {
     const listener = (_event: Electron.IpcRendererEvent, payload: PendingEdit[]): void => {
       callback(payload)
@@ -160,6 +161,12 @@ const api: PaBridge = {
       callback(payload)
     }
     ipcRenderer.on('webui:status', listener)
+  },
+  onWebUiCredentialsUpdated: (callback: (profile: SessionProfile) => void) => {
+    const listener = (_event: Electron.IpcRendererEvent, payload: SessionProfile): void => {
+      callback(payload)
+    }
+    ipcRenderer.on('webui:credentials-updated', listener)
   },
   getProxySettings: () => invoke<ProxySettings>('proxy:get'),
   saveProxySettings: (input: ProxySettingsInput) => invoke<ProxySettings>('proxy:set', input),

@@ -1,5 +1,5 @@
 import type { JSX, ReactNode } from 'react'
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import type { Language } from '@shared/types'
 import {
   AppWindow,
@@ -88,6 +88,7 @@ export function PanosShell({ children }: { children: ReactNode }): JSX.Element {
     logout
   } = useApp()
   const [toolsOpen, setToolsOpen] = useState(false)
+  const toolsRef = useRef<HTMLDivElement>(null)
   const [langOpen, setLangOpen] = useState(false)
   const [langDraft, setLangDraft] = useState<Language>(language)
 
@@ -119,6 +120,15 @@ export function PanosShell({ children }: { children: ReactNode }): JSX.Element {
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
   }, [toolsOpen, langOpen])
+
+  useEffect(() => {
+    if (!toolsOpen) return
+    const onPointerDown = (event: PointerEvent): void => {
+      if (!toolsRef.current?.contains(event.target as Node)) setToolsOpen(false)
+    }
+    document.addEventListener('pointerdown', onPointerDown)
+    return () => document.removeEventListener('pointerdown', onPointerDown)
+  }, [toolsOpen])
 
   const webUiGroups = getMappedWebUiNavigationGroups()
   const webUiClassicIcon = (id: string): JSX.Element => {
@@ -250,7 +260,7 @@ export function PanosShell({ children }: { children: ReactNode }): JSX.Element {
           >
             <RefreshCw size={16} className={refreshing ? 'spin' : ''} />
           </button>
-          <div className="panos-tools" onMouseLeave={() => setToolsOpen(false)}>
+          <div className="panos-tools" ref={toolsRef}>
             <button
               type="button"
               className={`panos-icon-button ${toolsActive ? 'is-active' : ''}`}

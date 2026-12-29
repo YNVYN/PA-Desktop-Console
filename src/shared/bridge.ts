@@ -107,10 +107,12 @@ export interface PaBridge {
   reloadWebUi(): Promise<IpcResult<void>>
   clearWebUiSession(): Promise<IpcResult<void>>
   clearWebUiCredentials(): Promise<IpcResult<SessionProfile>>
+  setWebUiSaveCredentials(enabled: boolean): Promise<IpcResult<void>>
   onDataUpdated(callback: (event: DatasetUpdatedEvent) => void): void
   onPendingEditsUpdated(callback: (edits: PendingEdit[]) => void): void
   onCommitProgress(callback: (event: CommitProgressEvent) => void): void
   onWebUiStatus(callback: (status: WebUiStatus) => void): void
+  onWebUiCredentialsUpdated(callback: (profile: SessionProfile) => void): void
   getProxySettings(): Promise<IpcResult<ProxySettings>>
   saveProxySettings(input: ProxySettingsInput): Promise<IpcResult<ProxySettings>>
   getUpdateState(): Promise<IpcResult<UpdateState>>

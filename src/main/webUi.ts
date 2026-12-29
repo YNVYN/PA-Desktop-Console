@@ -1,4 +1,5 @@
 import { app, BrowserWindow, WebContentsView, session, shell, type WebContents } from 'electron'
+import { join } from 'node:path'
 import type { WebUiStatus } from '../shared/types'
 import { PaError } from './errors'
 import type { PaService } from './service'
@@ -17,6 +18,9 @@ interface WebUiTarget {
 interface WebUiEntry {
   view: WebContentsView
   target: WebUiTarget
+  captureCredentials: boolean
+  pendingCredentials: { username: string; password: string } | null
+  status: WebUiStatus
   onResize: () => void
 }
 
@@ -35,11 +39,17 @@ interface WebUiEntry {
  */
 export class WebUiController {
   private entries = new Map<number, WebUiEntry>()
+  private capturePreferences = new Map<number, boolean>()
 
   constructor(private readonly service: PaService) {}
 
   private sendStatus(win: BrowserWindow, status: WebUiStatus): void {
     if (!win.isDestroyed()) win.webContents.send('webui:status', status)
+  }
+
+  private updateStatus(win: BrowserWindow, entry: WebUiEntry, status: WebUiStatus): void {
+    entry.status = status
+    this.sendStatus(win, status)
   }
 
   private bounds(win: BrowserWindow): { x: number; y: number; width: number; height: number } {
@@ -60,6 +70,14 @@ export class WebUiController {
         parsed.hostname === target.host &&
         Number(parsed.port || 443) === target.port
       )
+    } catch {
+      return false
+    }
+  }
+
+  private isLoginPage(url: string): boolean {
+    try {
+      return /\/login(?:\.php)?$/i.test(new URL(url).pathname)
     } catch {
       return false
     }
@@ -125,9 +143,11 @@ export class WebUiController {
 
   private createEntry(win: BrowserWindow, target: WebUiTarget): WebUiEntry {
     const partition = this.webUiPartition(target.profileId)
+    const targetUrl = `https://${target.host}:${target.port}/`
     const view = new WebContentsView({
       webPreferences: {
         partition,
+        preload: join(__dirname, '../preload/webUi.js'),
         contextIsolation: true,
         nodeIntegration: false,
         sandbox: true,
@@ -136,6 +156,16 @@ export class WebUiController {
       }
     })
     const contents = view.webContents
+    const entry: WebUiEntry = {
+      view,
+      target,
+      captureCredentials: this.capturePreferences.get(win.id) ?? false,
+      pendingCredentials: null,
+      status: { state: 'loading', url: targetUrl },
+      onResize: () => {
+        if (this.entries.get(win.id) === entry) this.layout(win, entry)
+      }
+    }
     const webSession = contents.session
     webSession.setCertificateVerifyProc((request, callback) => {
       const trustedTarget = !target.tlsVerify && request.hostname === target.host
@@ -162,23 +192,28 @@ export class WebUiController {
       event.preventDefault()
       if (/^https?:\/\//i.test(url)) void shell.openExternal(url)
     })
-    contents.on('did-start-loading', () => {
-      if (win.isDestroyed()) return
-      this.sendStatus(win, { state: 'loading', url: contents.getURL() })
+    contents.on('did-start-navigation', (_event, url, isInPlace, isMainFrame) => {
+      if (!isMainFrame || isInPlace || win.isDestroyed()) return
+      this.updateStatus(win, entry, { state: 'loading', url })
     })
-    contents.on('did-stop-loading', () => {
+    contents.on('did-navigate', (_event, url) => {
       if (win.isDestroyed()) return
-      this.sendStatus(win, { state: 'ready', url: contents.getURL() })
+      this.updateStatus(win, entry, { state: 'ready', url })
+      const pending = entry.pendingCredentials
+      if (!pending || this.isLoginPage(url)) return
+      entry.pendingCredentials = null
+      void this.saveCapturedCredentials(win, entry, pending)
     })
     contents.on('did-fail-load', (_event, errorCode, errorDescription, validatedURL, isMainFrame) => {
       if (!isMainFrame || errorCode === -3) return
-      this.sendStatus(win, {
+      this.updateStatus(win, entry, {
         state: 'failed',
         url: validatedURL,
         message: `${errorDescription}（${errorCode}）`
       })
     })
     contents.on('dom-ready', () => {
+      this.updateStatus(win, entry, { state: 'ready', url: contents.getURL() })
       this.fillLogin(contents)
     })
     contents.on('login', (event, _details, authInfo, callback) => {
@@ -189,26 +224,18 @@ export class WebUiController {
     })
     contents.on('render-process-gone', (_event, details) => {
       if (win.isDestroyed()) return
-      this.sendStatus(win, {
+      this.updateStatus(win, entry, {
         state: 'failed',
         url: contents.getURL(),
         message: `Web UI 渲染进程退出：${details.reason}`
       })
     })
 
-    const targetUrl = `https://${target.host}:${target.port}/`
     win.contentView.addChildView(view)
-    const entry: WebUiEntry = {
-      view,
-      target,
-      onResize: () => {
-        if (this.entries.get(win.id) === entry) this.layout(win, entry)
-      }
-    }
     win.on('resize', entry.onResize)
     win.once('closed', () => this.disposeWindow(win.id))
     this.layout(win, entry)
-    this.sendStatus(win, { state: 'loading', url: targetUrl })
+    this.sendStatus(win, entry.status)
     void this.configureSessionProxy(webSession, target)
       .catch((error: unknown) => {
         console.error('Failed to apply Web UI proxy', error)
@@ -217,7 +244,7 @@ export class WebUiController {
         if (contents.isDestroyed()) return
         void contents.loadURL(targetUrl).catch((error: unknown) => {
           if (win.isDestroyed()) return
-          this.sendStatus(win, {
+          this.updateStatus(win, entry, {
             state: 'failed',
             url: targetUrl,
             message: error instanceof Error ? error.message : 'Web UI 加载失败'
@@ -250,19 +277,70 @@ export class WebUiController {
     entry.view.setVisible(true)
     entry.view.webContents.focus()
     this.fillLogin(entry.view.webContents)
+    this.sendStatus(win, entry.status)
   }
 
   hide(win: BrowserWindow): void {
     const entry = this.entries.get(win.id)
-    if (entry) entry.view.setVisible(false)
+    if (entry) {
+      entry.view.setVisible(false)
+      entry.pendingCredentials = null
+    }
     this.sendStatus(win, { state: 'hidden' })
     if (!win.isDestroyed()) win.webContents.focus()
   }
 
   reload(win: BrowserWindow): void {
     const entry = this.entries.get(win.id)
-    if (entry) entry.view.webContents.reload()
-    else this.show(win)
+    if (entry) {
+      this.updateStatus(win, entry, {
+        state: 'loading',
+        url: entry.view.webContents.getURL()
+      })
+      entry.view.webContents.reload()
+    } else this.show(win)
+  }
+
+  setCaptureCredentials(win: BrowserWindow, enabled: boolean): void {
+    this.capturePreferences.set(win.id, enabled)
+    const entry = this.entries.get(win.id)
+    if (entry) entry.captureCredentials = enabled
+  }
+
+  captureLoginCredentials(sender: WebContents, payload: unknown): void {
+    let entry: WebUiEntry | null = null
+    for (const candidate of this.entries.values()) {
+      if (candidate.view.webContents === sender) {
+        entry = candidate
+        break
+      }
+    }
+    if (!entry || !entry.captureCredentials) return
+    if (!payload || typeof payload !== 'object') return
+    const { username, password } = payload as { username?: unknown; password?: unknown }
+    if (typeof username !== 'string' || typeof password !== 'string') return
+    const name = username.trim()
+    if (!name || !password || name.length > 256 || password.length > 1024) return
+    entry.pendingCredentials = { username: name, password }
+  }
+
+  private async saveCapturedCredentials(
+    win: BrowserWindow,
+    entry: WebUiEntry,
+    credentials: { username: string; password: string }
+  ): Promise<void> {
+    try {
+      const profile = await this.service.saveWebUiCredentialFromLogin(
+        entry.target.profileId,
+        credentials.username,
+        credentials.password
+      )
+      if (!win.isDestroyed()) {
+        win.webContents.send('webui:credentials-updated', profile)
+      }
+    } catch {
+      console.error('Failed to save Web UI login credential')
+    }
   }
 
   private disposeEntry(win: BrowserWindow, entry: WebUiEntry): void {
@@ -282,6 +360,7 @@ export class WebUiController {
   }
 
   disposeWindow(windowId: number): void {
+    this.capturePreferences.delete(windowId)
     const entry = this.entries.get(windowId)
     if (!entry) return
     this.entries.delete(windowId)

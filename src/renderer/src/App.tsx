@@ -372,6 +372,12 @@ export function App(): JSX.Element {
   }, [])
 
   useEffect(() => {
+    window.pa.onWebUiCredentialsUpdated((profile) => {
+      rememberProfile(profile)
+    })
+  }, [rememberProfile])
+
+  useEffect(() => {
     window.pa.onCommitProgress((event: CommitProgressEvent) => {
       setCommitState((current) => ({
         ...current,

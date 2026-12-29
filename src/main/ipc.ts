@@ -491,6 +491,16 @@ export function registerIpc(
       webUi.reload(windowFor(event.sender))
     })
   )
+  ipcMain.handle('webui:save-credentials', (event, enabled) =>
+    runIpc(() => {
+      if (!webUi) throw new PaError('OFFLINE', 'Web UI 模式不可用')
+      webUi.setCaptureCredentials(windowFor(event.sender), enabled === true)
+    })
+  )
+  ipcMain.on('webui:login-submit', (event, payload) => {
+    if (!webUi) return
+    webUi.captureLoginCredentials(event.sender, payload)
+  })
   ipcMain.handle('webui:clear-session', (event) =>
     runIpc(async () => {
       const target = service.getWebUiTarget()

@@ -1,8 +1,9 @@
 # Changelog
 
-## [Unreleased]
+## [0.0.11] - 2026-12-29
 
 ### Added
+- Original Web UI top bar now shows a “保存加密 Web UI 账号密码” checkbox. When checked, credentials submitted on the device login form are encrypted by the main process after successful navigation and auto-filled next time; when unchecked, credentials are not written.
 - New dedicated classic pages replace schema-generic pages for VLAN, Virtual Wires, LLDP, network QoS, GlobalProtect MDM and Clientless Apps.
 - Setup gear edit dialogs now use a dedicated WebUI-style field editor (text, enum, boolean, sensitive, nested sequence/array fields) instead of WebUiScopeEditor/ConfigSchemaPage; all classic dedicated pages are now free of generic Schema/Scope editor references. The unmapped-route fallback no longer renders a schema editor.
 - Device Setup card view now matches the WebUI dashboard style: gray card headers, read-only field labels/values, blue boolean indicators, card-specific layouts, and gear buttons that open edit dialogs. Inline schema forms below the card grid were removed.
@@ -12,11 +13,18 @@
 - Device Setup Services now owns update server, DNS, proxy and NTP settings; Services Features owns Service Route; Operations follows Configuration Management / Device Operations / Miscellaneous with WebUI-style link actions.
 - Deep detail alignment for Virtual Router: inner WebUI tabs for Router Settings/ECMP, Static Routes IPv4/IPv6, Redistribution IPv4/IPv6, RIP, OSPF, OSPFv3, BGP (General/Advanced/Peer Group/Import/Export/Aggregate/Redist Rules) and Multicast.
 - Deep detail alignment for HA, Authentication Profile and User Identification cards/tabs; Secure Web Gateway now defaults to a proxy enablement card with gear dialog and shows only enabled proxy subviews; GlobalProtect Portal Clientless VPN Applications/Crypto/Proxy and Satellite grids are now modeled and editable.
-- Classic coverage documentation refreshed to 120 dedicated pages and zero generic config pages for current main; README and release notes scripts prepared for the next release.
+- Classic coverage documentation refreshed to 120 dedicated pages and zero generic config pages; README and release notes updated for 0.0.11.
 - Remaining 34 schema-generic pages now have dedicated classic pages/routes, covering URL Filtering, DoS/GTP/SCTP security profiles, routing filters, proxy, clientless app groups, GP IPSec crypto, zone protection, QoS profile, SD-WAN interface profile, high availability, administrators, admin roles, authentication profile, user identification, local users, IoT DHCP log ingestion, data redistribution, VM info sources, log settings, SAML IdP, MFA, scheduled log export, master key, devices, HIP objects, custom spyware/vulnerability, decryption profile and the four SD-WAN profiles.
 - Classic mode now routes all 120 WebUI-mapped pages to dedicated classic pages or existing route interceptors; no mapped config page falls back to the generic schema page.
 - New dedicated classic pages for SCEP, SSL Decryption Exclusion, SSH Service Profile and Response Pages.
 - New dedicated classic pages for Applications, Application Filters, Antivirus, Anti-Spyware and Vulnerability Protection, with WebUI-style list columns, action bars, search/selection, and detail dialogs/tabs.
+
+### Fixed
+- Classic mode's top-right wrench dropdown no longer closes when the pointer moves from the wrench toward a menu item; it now closes on selection, outside click, Escape or route change.
+- Native mode sidebar hierarchy now indents first-level directory titles and every nested item one level deeper, so parent groups, directories and child items are visually distinct.
+- Original Web UI loading state no longer stays on top of a loaded page: the top-bar spinner follows main-frame navigation and document readiness, restores the real state when re-entering Web UI, and ignores subframe/background loading noise.
+- Login and Settings copy now explains that Web UI credentials are saved only when the option is checked and that the checkbox is also available in the original Web UI top bar.
+
 ## [0.0.10] - 2026-12-28
 
 ### Added
