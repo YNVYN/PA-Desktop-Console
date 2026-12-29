@@ -214,6 +214,6 @@ npm run check:secrets # 上传前敏感信息扫描
 
 ## 版本与许可
 
-- 当前版本：`0.0.11`。
+- 当前版本：`0.0.12`。
 - 采用 [GPL-3.0-only](LICENSE) 许可。
 - 变更记录见 [CHANGELOG.md](CHANGELOG.md)，安全问题报告方式见 [SECURITY.md](SECURITY.md)。

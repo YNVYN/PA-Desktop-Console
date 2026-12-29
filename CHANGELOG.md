@@ -1,6 +1,6 @@
 # Changelog
 
-## [Unreleased]
+## [0.0.12] - 2026-12-29
 
 ### Added
 - Native mode now renders every one of the 117 WebUI-mapped configuration pages with its own native React page built from the native `components/ui` controls. The native route table no longer imports any Classic component or `NativeClassicWebUiPage`; unknown page ids show a native “page unavailable” notice instead of falling back to the classic WebUI renderer. The rewrite preserves each page’s config paths, validations, candidate-config writes and unknown XML fields.
