@@ -61,7 +61,7 @@ export function invalidateSetupCardCache(): void {
   xmlCache.clear()
 }
 
-function loadSchemaRoot(): Promise<SchemaNode> {
+export function loadSetupSchemaRoot(): Promise<SchemaNode> {
   if (!schemaRootPromise) {
     schemaRootPromise = import('../assets/panos-schema.json')
       .then((module) => {
@@ -228,7 +228,7 @@ async function loadCardRows(scopes: ClassicSetupCardScope[]): Promise<{ rows: Se
   if (scopes.length === 0) return { rows, errors }
   let schema: SchemaNode
   try {
-    schema = await loadSchemaRoot()
+    schema = await loadSetupSchemaRoot()
   } catch (error) {
     return { rows, errors: [messageOf(error)] }
   }

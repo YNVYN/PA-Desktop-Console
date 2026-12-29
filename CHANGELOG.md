@@ -4,6 +4,7 @@
 
 ### Added
 - New dedicated classic pages replace schema-generic pages for VLAN, Virtual Wires, LLDP, network QoS, GlobalProtect MDM and Clientless Apps.
+- Setup gear edit dialogs now use a dedicated WebUI-style field editor (text, enum, boolean, sensitive, nested sequence/array fields) instead of WebUiScopeEditor/ConfigSchemaPage; all classic dedicated pages are now free of generic Schema/Scope editor references. The unmapped-route fallback no longer renders a schema editor.
 - Device Setup card view now matches the WebUI dashboard style: gray card headers, read-only field labels/values, blue boolean indicators, card-specific layouts, and gear buttons that open edit dialogs. Inline schema forms below the card grid were removed.
 - Removed visible Schema/Scope fallback editors from Applications extra scopes, Routing Filters, Secure Web Gateway, Routing Timer Profiles, Admin Roles, Authentication Profile, High Availability, User Identification, Master Key, Dynamic Updates, HIP Objects and Devices, replacing them with dedicated WebUI-style fields, trees, tables and dialogs.
 - Deep detail alignment for remaining Objects pages: HIP Objects (10 WebUI tabs), Custom Spyware/Vulnerability signature dialogs, Decryption Profile SSL/SSH sections, Device Object dialog, and dedicated Path Quality/SaaS Quality/Traffic Distribution/Error Correction profile dialogs.

@@ -1,6 +1,6 @@
 # 经典模式（真实 PAN-OS WebUI 风格）迁移状态
 
-- 状态：已完成 120 个专属 v2 页面（117 个 config 页 + 3 个 existing 原生路由拦截）；0 个 config 页仍使用经典通用页的 schema 通用表单。
+- 状态：已完成 120 个专属 v2 页面（117 个 config 页 + 3 个 existing 原生路由拦截）；0 个 config 页仍使用经典通用页的 schema 通用表单。所有经典专属页面中已无 `WebUiScopeEditor` / `ConfigSchemaPage` 引用；Setup 采用 WebUI 风格只读卡片 + 专用齿轮编辑弹窗。
 - 发布版本：0.0.10（2026-12-28）；当前 main 后续提交已覆盖全部 120 个映射页面；0.0.10 按 WebUI 详情弹窗逐项对齐 Setup、接口、虚拟路由器、GP Agent、证书、安全/策略/对象等，并继续移除 MSI 发布链路；0.0.9 增加原生菜单一键收起、Web UI 账号密码自动填充与持久缓存；0.0.8 将自动更新改为 NSIS + electron-updater；0.0.7 为页面与版本兼容版本。
 
 ## 覆盖范围

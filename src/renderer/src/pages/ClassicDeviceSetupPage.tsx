@@ -3,12 +3,12 @@ import { useEffect, useMemo, useState } from 'react'
 import { useApp } from '../lib/app-context'
 import { SETUP_MANAGEMENT_PORTLET_ORDER, SETUP_PLACEHOLDER_CARDS, SETUP_TAB_CARD_LAYOUTS, SETUP_TAB_GROUPS, SETUP_TAB_PORTLET_ORDER, setupDisplayLabel, setupGroupKey, setupPortlet } from '../lib/deviceSetupGroups'
 import { findWebUiPage, schemaPathToSteps } from '../lib/webuiConfig'
-import { WebUiScopeEditor } from './WebUiScopeEditor'
 import { ClassicDeviceSetupInterfacesPanel } from './ClassicDeviceSetupInterfacesPanel'
 import { ClassicDeviceOperationsPage } from './ClassicDeviceOperationsPage'
 import { ClassicDeviceCertificatePanel } from './ClassicDeviceCertificatePanel'
 import { ClassicSetupCard, invalidateSetupCardCache, type ClassicSetupCardData } from './ClassicDeviceSetupCards'
-import { CwDialog, CwPageTabs } from './classic/CwKit'
+import { ClassicSetupEditDialog } from './ClassicDeviceSetupEditor'
+import { CwPageTabs } from './classic/CwKit'
 import './classic/cwui.css'
 import './ClassicDeviceSetup.css'
 import './ClassicDeviceSetupTabs.css'
@@ -403,42 +403,12 @@ export function ClassicDeviceSetupPage(): JSX.Element {
         </div>
       )}
       {editingCard ? (
-        <CwDialog
-          title={editingCard.label}
+        <ClassicSetupEditDialog
+          key={editingCard.key}
+          card={editingCard}
           isEnglish={isEnglish}
-          onCancel={closeEditor}
-          onConfirm={closeEditor}
-          width={920}
-          className="cwui-setup-edit-dialog"
-          footer={(
-            <button type="button" className="cwui-btn" onClick={closeEditor}>
-              {isEnglish ? 'Close' : '关闭'}
-            </button>
-          )}
-        >
-          <div className="cwui-setup-edit-body">
-            {editingCard.scopes.length === 0 ? (
-              <div className="cwui-acl-help">{editingCard.note ?? (isEnglish ? 'No editable fields are mapped for this card.' : '此卡片没有映射的可编辑字段。')}</div>
-            ) : editingCard.scopes.map((scope, index) => (
-              scope.custom === 'device-certificate' ? (
-                <ClassicDeviceCertificatePanel key={`${scope.schema}:certificate:${index}`} />
-              ) : (
-                <WebUiScopeEditor
-                  key={`${scope.schema}:editor:${index}`}
-                  pageId={`${page.id}:${scope.schema}:${index}`}
-                  scopeLabel={scope.displayLabel ?? editingCard.label}
-                  steps={scope.steps}
-                  excludeRootChildren={scope.excludeRootChildren}
-                  includeRootChildren={scope.includeRootChildren}
-                  showRootLeaves={scope.showRootLeaves}
-                  checkboxBooleans={scope.checkboxBooleans}
-                  inlineRootLabels={scope.inlineRootLabels}
-                  classic
-                />
-              )
-            ))}
-          </div>
-        </CwDialog>
+          onClose={closeEditor}
+        />
       ) : null}
     </div>
   )
