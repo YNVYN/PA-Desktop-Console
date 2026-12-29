@@ -1,0 +1,35 @@
+.ssl-exclusion-page > .notice {
+  margin-bottom: 12px;
+}
+
+.ssl-exclusion-page .ssl-exclusion-selection-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding: 10px 16px;
+  border-bottom: 1px solid var(--border);
+  background: #f8fafb;
+  color: var(--muted);
+  font-size: 11.5px;
+}
+
+.ssl-exclusion-page .ssl-exclusion-selection-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.ssl-exclusion-page .ssl-exclusion-footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+}
+
+.ssl-exclusion-page .ssl-exclusion-editor {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}

@@ -1,0 +1,168 @@
+/* ---------- QoS profiles ---------- */
+.nqp-toolbar {
+  align-items: center;
+  gap: 12px;
+}
+
+.nqp-toolbar .search-input {
+  flex: 1;
+  max-width: 430px;
+}
+
+.nqp-toolbar-meta {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-left: auto;
+}
+
+.nqp-retry {
+  margin-left: 8px;
+}
+
+.nqp-table {
+  min-width: 860px;
+}
+
+.nqp-table th:nth-child(1) { width: 24%; }
+.nqp-table th:nth-child(2) { width: 17%; }
+.nqp-table th:nth-child(3) { width: 17%; }
+.nqp-table th:nth-child(4) { width: 28%; }
+.nqp-table th:nth-child(5) { width: 132px; }
+
+.nqp-priority-list {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  color: #566b78;
+  font-size: 11px;
+  line-height: 1.4;
+}
+
+.nqp-editor {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.nqp-editor-footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  width: 100%;
+}
+
+.nqp-section {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 14px 15px;
+  border: 1px solid #e1e9ee;
+  border-radius: 9px;
+  background: #fff;
+}
+
+.nqp-section-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.nqp-section-head h3 {
+  margin: 0;
+  color: #273743;
+  font-size: 12.5px;
+}
+
+.nqp-section-head p {
+  margin: 3px 0 0;
+  color: #7c8b95;
+  font-size: 10.5px;
+  line-height: 1.5;
+}
+
+.nqp-form-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 10px;
+}
+
+.nqp-class-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 10px;
+}
+
+.nqp-bandwidth-type {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  color: #5e6d78;
+  font-size: 10.5px;
+}
+
+.nqp-bandwidth-type .select {
+  min-width: 120px;
+  height: 30px;
+  font-size: 11.5px;
+}
+
+.nqp-class-table {
+  min-width: 680px;
+}
+
+.nqp-class-table td {
+  padding: 6px 8px;
+}
+
+.nqp-class-table .input,
+.nqp-class-table .select {
+  height: 30px;
+  padding: 4px 8px;
+  font-size: 11.5px;
+}
+
+.nqp-class-empty {
+  padding: 14px;
+  text-align: center;
+  color: #8b99a3;
+  font-size: 11.5px;
+}
+
+.nqp-class-remove-col {
+  width: 44px;
+  text-align: center;
+}
+
+.nqp-editor-note {
+  color: #8b99a3;
+  font-size: 10.5px;
+  line-height: 1.5;
+}
+
+@media (max-width: 900px) {
+  .nqp-toolbar {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .nqp-toolbar .search-input {
+    max-width: none;
+  }
+
+  .nqp-toolbar-meta {
+    justify-content: space-between;
+    margin-left: 0;
+  }
+
+  .nqp-form-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .nqp-section-head {
+    flex-direction: column;
+    align-items: stretch;
+  }
+}

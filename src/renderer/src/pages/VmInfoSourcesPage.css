@@ -1,0 +1,59 @@
+/* ---------- VM Information Sources ---------- */
+.vm-sources-page > .notice {
+  margin-bottom: 12px;
+}
+
+.vm-toolbar {
+  align-items: center;
+  gap: 12px;
+}
+
+.vm-toolbar .search-input {
+  flex: 1;
+  max-width: 430px;
+}
+
+.vm-toolbar-meta {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-left: auto;
+}
+
+.vm-retry {
+  margin-left: 8px;
+}
+
+.vm-table {
+  min-width: 980px;
+}
+
+.vm-type-section {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 14px;
+  border: 1px solid #e1e9ee;
+  border-radius: 9px;
+  background: #fbfdfe;
+}
+
+.vm-type-section .field {
+  margin: 0;
+}
+
+@media (max-width: 900px) {
+  .vm-toolbar {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .vm-toolbar .search-input {
+    max-width: none;
+  }
+
+  .vm-toolbar-meta {
+    justify-content: space-between;
+    margin-left: 0;
+  }
+}

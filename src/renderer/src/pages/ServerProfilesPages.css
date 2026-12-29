@@ -1,0 +1,153 @@
+/* Shared native styling for the device server-profile pages (syslog, email, HTTP, NetFlow, SNMP trap). */
+
+.sp-toolbar-meta {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-left: auto;
+}
+
+.sp-toolbar-meta > span {
+  color: var(--muted);
+  font-size: 11.5px;
+}
+
+.sp-retry {
+  margin-left: 8px;
+}
+
+.sp-profile-link {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  vertical-align: bottom;
+}
+
+.sp-editor {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.sp-section {
+  padding: 14px 15px;
+  border: 1px solid #e1e9ee;
+  border-radius: 9px;
+  background: #fff;
+}
+
+.sp-section-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+.sp-section-head h3 {
+  margin: 0;
+  color: #273743;
+  font-size: 12.5px;
+}
+
+.sp-section-head p {
+  margin: 3px 0 0;
+  color: #7c8b95;
+  font-size: 10.5px;
+  line-height: 1.5;
+}
+
+.sp-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.sp-grid-3 {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.sp-note {
+  margin-top: 8px;
+  color: #7c8b95;
+  font-size: 11px;
+  line-height: 1.5;
+}
+
+.sp-tabs-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.sp-subtable {
+  min-width: 0;
+  table-layout: auto;
+}
+
+.sp-subtable th {
+  position: static;
+  padding: 8px 6px;
+  font-size: 9.5px;
+}
+
+.sp-subtable td {
+  padding: 6px;
+}
+
+.sp-subtable .input,
+.sp-subtable .select {
+  height: 30px;
+  padding: 0 8px;
+  font-size: 12px;
+}
+
+.sp-subtable-actions {
+  width: 44px;
+  text-align: right;
+  white-space: nowrap;
+}
+
+.sp-inline-actions {
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0;
+}
+
+.sp-add-server {
+  margin-top: 10px;
+}
+
+.sp-check-line {
+  display: flex;
+  align-items: center;
+  min-height: 30px;
+}
+
+.sp-footer {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.sp-format-section-title {
+  margin-top: 16px;
+}
+
+@media (max-width: 720px) {
+  .sp-grid,
+  .sp-grid-3 {
+    grid-template-columns: 1fr;
+  }
+
+  .sp-toolbar-meta {
+    width: 100%;
+    margin-left: 0;
+  }
+}

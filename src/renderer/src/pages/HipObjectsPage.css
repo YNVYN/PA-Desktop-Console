@@ -1,0 +1,374 @@
+/* ---------- HIP Objects ---------- */
+
+.hip-toolbar {
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+
+.hip-toolbar .search-input {
+  flex: 1;
+  max-width: 460px;
+}
+
+.hip-toolbar-meta {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px 8px;
+  margin-left: auto;
+}
+
+.data-table.bulk-table.hip-main-table {
+  min-width: 1120px;
+}
+
+.hip-cell-wrap {
+  display: block;
+  overflow-wrap: anywhere;
+  color: #4d5e6b;
+  font-size: 11.5px;
+  line-height: 1.45;
+}
+
+.hip-vendor-cell {
+  display: block;
+  max-width: 180px;
+  overflow: hidden;
+  color: #4d5e6b;
+  font-size: 11.5px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.hip-predefined-name {
+  color: #5c6974;
+  font-weight: 600;
+}
+
+/* ---------- Editor ---------- */
+
+.hip-editor {
+  display: grid;
+  grid-template-columns: 196px minmax(0, 1fr);
+  gap: 18px;
+  align-items: start;
+}
+
+.hip-editor-tabs {
+  position: sticky;
+  top: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 5px;
+  border: 1px solid #e0e8ee;
+  border-radius: 8px;
+  background: #f6f9fb;
+}
+
+.hip-editor-tab {
+  padding: 8px 10px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: #55646f;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  text-align: left;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.hip-editor-tab:hover:not(:disabled) {
+  background: #eaf2f7;
+  color: #273743;
+}
+
+.hip-editor-tab.is-active {
+  background: #fff;
+  color: #0b7fa9;
+  box-shadow: 0 1px 2px rgba(22, 52, 73, 0.14);
+}
+
+.hip-editor-tab:focus-visible {
+  outline: 2px solid #7cc4e0;
+  outline-offset: 1px;
+}
+
+.hip-editor-content {
+  min-width: 0;
+}
+
+.hip-editor-error {
+  margin-top: 12px;
+}
+
+.hip-section {
+  margin-bottom: 14px;
+  padding: 14px 15px;
+  border: 1px solid #e1e9ee;
+  border-radius: 9px;
+  background: #fff;
+}
+
+.hip-section:last-child {
+  margin-bottom: 0;
+}
+
+.hip-section-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 14px;
+  margin-bottom: 12px;
+}
+
+.hip-section-head h3 {
+  margin: 0;
+  color: #273743;
+  font-size: 12.5px;
+  font-weight: 800;
+}
+
+.hip-section-head p {
+  margin: 3px 0 0;
+  color: #7c8b95;
+  font-size: 10.5px;
+  line-height: 1.5;
+}
+
+.hip-section-head .checkbox {
+  color: #2c3c48;
+  font-weight: 700;
+}
+
+.hip-section-note {
+  margin: 11px 0 0;
+  color: #7c8b95;
+  font-size: 10.5px;
+  line-height: 1.55;
+}
+
+.hip-fieldset {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.hip-fieldset:disabled {
+  opacity: 0.58;
+}
+
+/* ---------- Criteria rows ---------- */
+
+.hip-criteria {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.hip-criterion-row {
+  display: grid;
+  grid-template-columns: 168px minmax(120px, 190px) minmax(0, 1fr);
+  gap: 8px;
+  align-items: center;
+}
+
+.hip-criterion-row.is-single {
+  grid-template-columns: 168px minmax(0, 1fr);
+}
+
+.hip-criterion-row.is-network {
+  grid-template-columns: 168px 130px 148px minmax(0, 1fr);
+}
+
+.hip-criterion-label {
+  color: #43525e;
+  font-size: 11.5px;
+  font-weight: 600;
+  line-height: 1.35;
+}
+
+.hip-flow-value {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.hip-flow-value .input {
+  max-width: 112px;
+}
+
+.hip-flow-value .select {
+  max-width: 132px;
+}
+
+.hip-flags-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+
+.hip-flags-right {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.hip-inline-field {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: #43525e;
+  font-size: 11.5px;
+  font-weight: 600;
+}
+
+.hip-inline-field .select {
+  min-width: 134px;
+}
+
+.hip-inline-check {
+  margin-top: 4px;
+}
+
+/* ---------- Sections inside a category ---------- */
+
+.hip-subtabs {
+  margin-bottom: 12px;
+}
+
+.hip-subtab-body {
+  min-width: 0;
+}
+
+.hip-subsection {
+  margin-top: 12px;
+  padding: 12px;
+  border: 1px solid #e7edf2;
+  border-radius: 8px;
+  background: #fbfdfe;
+}
+
+.hip-subsection:first-child {
+  margin-top: 0;
+}
+
+.hip-subsection-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+
+.hip-subsection-head h4 {
+  margin: 0;
+  color: #34434f;
+  font-size: 11.5px;
+  font-weight: 800;
+}
+
+.hip-table-section {
+  margin-top: 12px;
+}
+
+.hip-table-label {
+  margin-bottom: 6px;
+  color: #4c5c68;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.hip-table-wrap {
+  overflow-x: auto;
+  border: 1px solid #e5ecf1;
+  border-radius: 7px;
+  background: #fff;
+}
+
+.data-table.hip-subtable {
+  width: 100%;
+  min-width: 0;
+  table-layout: auto;
+}
+
+.hip-subtable th {
+  padding: 8px 10px;
+  font-size: 9.5px;
+}
+
+.hip-subtable td {
+  padding: 7px 10px;
+  font-size: 11.5px;
+}
+
+.hip-subtable th.bulk-select-col,
+.hip-subtable td.bulk-select-col {
+  width: 38px;
+  padding-right: 0;
+  padding-left: 10px;
+}
+
+.hip-table-empty {
+  padding: 14px 10px !important;
+  text-align: center;
+}
+
+.hip-table-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding-top: 9px;
+}
+
+.hip-nested-row > td {
+  padding: 4px 10px 11px 38px;
+  background: #fbfdfe;
+}
+
+.data-table.hip-nested-table {
+  margin-bottom: 2px;
+  border: 1px solid #e8eef3;
+  border-radius: 6px;
+}
+
+.hip-nested-row .hip-table-actions {
+  padding-top: 7px;
+}
+
+/* ---------- Responsive ---------- */
+
+@media (max-width: 980px) {
+  .hip-editor {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .hip-editor-tabs {
+    position: static;
+    flex-direction: row;
+    flex-wrap: wrap;
+  }
+
+  .hip-criterion-row,
+  .hip-criterion-row.is-single {
+    grid-template-columns: 140px minmax(0, 1fr);
+  }
+
+  .hip-criterion-row > :nth-child(3) {
+    grid-column: 2;
+  }
+
+  .hip-criterion-row.is-network {
+    grid-template-columns: 140px minmax(0, 1fr);
+  }
+}

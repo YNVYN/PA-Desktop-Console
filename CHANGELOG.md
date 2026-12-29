@@ -3,13 +3,16 @@
 ## [Unreleased]
 
 ### Added
-- Native mode now renders every WebUI-mapped configuration page with a dedicated graphical editor instead of the generic Schema/Scope form. Pages without a standalone native implementation reuse the matching dedicated editor inside a native page header and frame, so no native navigation route mounts `WebUiScopeEditor` or `ConfigSchemaPage`.
+- Native mode now renders every one of the 117 WebUI-mapped configuration pages with its own native React page built from the native `components/ui` controls. The native route table no longer imports any Classic component or `NativeClassicWebUiPage`; unknown page ids show a native “page unavailable” notice instead of falling back to the classic WebUI renderer. The rewrite preserves each page’s config paths, validations, candidate-config writes and unknown XML fields.
+- Update Schedule editors (classic and native) now mirror the real PAN-OS WebUI per-content-type options: Antivirus/GlobalProtect hourly-daily-weekly, Applications and Threats every-30-minutes through weekly, WF-Private every-5-minutes through hourly, and WildFire real-time/every-minute/every-15/30-minutes/hourly; thresholds, new App-ID threshold, Disable new apps and action choices follow the WebUI and are verified against `.94`.
+- Service Route Configuration (classic and native Setup) now mirrors the WebUI dialog: Use Management Interface for all / Customize, IPv4 / IPv6 / Destination grids, the 31 WebUI service IDs, Set Selected Service Routes source editor, interface suggestions and management-address auto-fill. Saves preserve unknown service/destination entries and can be tested on `.94` with full restore.
 - Device > Licenses is available from the Device menu and provides a read-only license table fetched with `request license info`; activation, deactivation and retrieval remain in the original Web UI.
 - Classic mode's device chip now opens a saved-device switcher with switch, add-device and logout actions while remaining in classic style.
 - Classic Objects/Policies pages expose `批量导入` and `文本示例` in their bottom action bar. The bulk importer accepts one or more `<entry>` XML entries, supports pages with multiple scopes, writes entries to the candidate configuration via `set`, rejects existing names, and reports partial failures. Examples are page/scope-specific and list required and optional fields with copy support.
 - Device > Dynamic Updates `立即检查` now sends the device's content-update check request and displays returned versions or the actual device/network error. Long-running check requests use a bounded 90-second timeout. The page's `更新调度` action opens a dedicated graphical schedule editor instead of relying on the removed generic Schema/Scope page.
 
 ### Changed
+- Native navigation no longer has a classic fallback layer: Dynamic Updates now opens a native grouped content grid with native per-type Update Schedule dialogs, and Device Setup opens a native tabbed page with a native Service Route Configuration dialog. Native and classic modes share the same WebUI-aligned update-schedule/service-route metadata and XML preservation behavior.
 - Native sidebar direct items under every group (including Dashboard, Monitor, Policies, Tools and PA Desktop Console) are indented one level below the group title; first-level directories and their children continue to step inward.
 - Classic mode's top-right device chip is now clickable and lists all saved firewalls for switching.
 

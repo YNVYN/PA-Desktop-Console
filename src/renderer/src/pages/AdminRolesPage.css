@@ -1,0 +1,121 @@
+/* ---------- Admin Roles ---------- */
+.admin-role-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.admin-role-perm-tree {
+  max-height: 54vh;
+  margin-top: 4px;
+  padding: 10px 12px;
+  overflow: auto;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: #fbfcfd;
+}
+
+.admin-role-perm-group {
+  margin: 0;
+}
+
+.admin-role-perm-group-title {
+  color: #42505b;
+  font-size: 11.5px;
+  font-weight: 700;
+  line-height: 20px;
+}
+
+.admin-role-perm-children {
+  margin-left: 16px;
+}
+
+.admin-role-perm-leaf {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 22px;
+  padding: 1px 0;
+  color: #40515e;
+  font-size: 11.5px;
+  line-height: 20px;
+}
+
+.admin-role-perm-leaf > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.admin-role-perm-toggle.icon-btn {
+  flex: 0 0 auto;
+  width: 22px;
+  height: 22px;
+  border: 1px solid #e0e8ee;
+  border-radius: 5px;
+  background: #fff;
+  color: #6f7f8a;
+}
+
+.admin-role-perm-toggle.icon-btn.is-enable {
+  border-color: #cde8cf;
+  color: #2f9d32;
+}
+
+.admin-role-perm-toggle.icon-btn.is-read-only {
+  border-color: #cfe2f8;
+  color: #2f7ed8;
+}
+
+.admin-role-perm-toggle.icon-btn.is-disable {
+  border-color: #f2d4d4;
+  color: #d43a3a;
+}
+
+.admin-role-perm-toggle.icon-btn:hover:not(:disabled) {
+  background: #fff;
+  filter: brightness(0.92);
+}
+
+.admin-role-perm-field {
+  margin: 3px 0;
+}
+
+.admin-role-perm-note {
+  padding: 8px 0;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.admin-role-perm-legend {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 14px;
+  color: #4a5b67;
+  font-size: 11.5px;
+}
+
+.admin-role-perm-legend span {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.admin-role-perm-legend i {
+  display: inline-flex;
+  align-items: center;
+  font-style: normal;
+}
+
+.admin-role-perm-legend i.is-enable {
+  color: #2f9d32;
+}
+
+.admin-role-perm-legend i.is-read-only {
+  color: #2f7ed8;
+}
+
+.admin-role-perm-legend i.is-disable {
+  color: #d43a3a;
+}

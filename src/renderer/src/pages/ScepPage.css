@@ -1,0 +1,57 @@
+.scep-page > .notice {
+  margin-bottom: 12px;
+}
+
+.scep-page .scep-selection-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding: 10px 16px;
+  border-bottom: 1px solid var(--border);
+  background: #f8fafb;
+  color: var(--muted);
+  font-size: 11.5px;
+}
+
+.scep-page .scep-selection-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.scep-page .scep-footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+}
+
+.scep-page .scep-editor {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.scep-page .scep-section {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px;
+  border: 1px solid #e2ebf0;
+  border-radius: 8px;
+  background: #fff;
+}
+
+.scep-page .scep-section h3 {
+  margin: 0;
+  color: #24333e;
+  font-size: 13px;
+}
+
+.scep-page .scep-checks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 18px;
+}

@@ -1,0 +1,315 @@
+/* ---------- Native routing protocol profile pages (BGP/OSPF/OSPFv3/RIPv2/Multicast) ---------- */
+.rprofile-page {
+  min-width: 0;
+}
+
+.rprofile-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin: 0 0 12px;
+  padding: 8px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--panel);
+  box-shadow: var(--shadow-sm);
+}
+
+.rprofile-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 6px 10px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--text-soft);
+  font: inherit;
+  font-size: 12px;
+  line-height: 1.3;
+  cursor: pointer;
+}
+
+.rprofile-tab:hover {
+  border-color: var(--border);
+  background: var(--bg);
+}
+
+.rprofile-tab.is-active {
+  border-color: var(--blue);
+  background: var(--blue-soft);
+  color: var(--blue-dark);
+  font-weight: 700;
+}
+
+.rprofile-tab-mark {
+  color: #e4a700;
+  font-size: 10px;
+}
+
+.rprofile-panel {
+  min-width: 0;
+}
+
+.rprofile-toolbar {
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.rprofile-toolbar .search-input {
+  flex: 1;
+  max-width: 360px;
+}
+
+.rprofile-toolbar-meta {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-left: auto;
+}
+
+.rprofile-toolbar-meta > span {
+  color: var(--text-soft);
+  font-size: 11px;
+  white-space: nowrap;
+}
+
+.rprofile-retry {
+  margin-left: 8px;
+}
+
+.rprofile-table {
+  min-width: 760px;
+}
+
+.rprofile-table th.rprofile-col-select,
+.rprofile-table td.rprofile-col-select {
+  width: 38px;
+  padding-right: 0;
+}
+
+.rprofile-name {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-width: 0;
+}
+
+.rprofile-name-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  width: 28px;
+  height: 28px;
+  border-radius: 7px;
+  background: #eef6f5;
+  color: #2f8b81;
+}
+
+.rprofile-name-link {
+  max-width: 100%;
+  overflow: hidden;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: #24333e;
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 700;
+  text-align: left;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.rprofile-name-link:hover {
+  color: var(--blue-dark);
+  text-decoration: underline;
+}
+
+.rprofile-summary {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 3px 14px;
+  color: #586e7c;
+  font-size: 10.5px;
+  line-height: 1.5;
+}
+
+.rprofile-summary-item em {
+  margin-right: 4px;
+  color: #8b99a3;
+  font-style: normal;
+}
+
+.rprofile-editor {
+  display: flex;
+  flex-direction: column;
+  gap: 13px;
+}
+
+.rprofile-section {
+  padding: 14px 15px;
+  border: 1px solid #e1e9ee;
+  border-radius: 9px;
+  background: #fff;
+}
+
+.rprofile-section-head h3 {
+  margin: 0;
+  color: #273743;
+  font-size: 12.5px;
+}
+
+.rprofile-section-head p {
+  margin: 4px 0 0;
+  color: #8b99a3;
+  font-size: 10.5px;
+  line-height: 1.5;
+}
+
+.rprofile-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px 12px;
+  align-items: start;
+  margin-top: 11px;
+}
+
+.rprofile-grid .input,
+.rprofile-grid .select,
+.rprofile-grid .textarea {
+  font-size: 11px;
+}
+
+.rprofile-field-span {
+  grid-column: 1 / -1;
+}
+
+.rprofile-bool {
+  min-height: 31px;
+  display: flex;
+  align-items: center;
+  padding-top: 18px;
+}
+
+.rprofile-bool .checkbox {
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.rprofile-subtabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  padding: 4px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: #f2f5f8;
+}
+
+.rprofile-subtab {
+  display: inline-flex;
+  align-items: center;
+  padding: 5px 9px;
+  border: 1px solid transparent;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--text-soft);
+  font: inherit;
+  font-size: 11px;
+  line-height: 1.3;
+  cursor: pointer;
+}
+
+.rprofile-subtab:hover {
+  background: #fff;
+}
+
+.rprofile-subtab.is-active {
+  border-color: var(--border);
+  background: #fff;
+  color: var(--blue-dark);
+  font-weight: 700;
+  box-shadow: var(--shadow-sm);
+}
+
+.rprofile-nested-table {
+  width: 100%;
+  margin-top: 8px;
+}
+
+.rprofile-nested-table th {
+  font-size: 10px;
+  white-space: nowrap;
+}
+
+.rprofile-nested-table td {
+  vertical-align: middle;
+  padding-top: 6px;
+  padding-bottom: 6px;
+}
+
+.rprofile-nested-table .input,
+.rprofile-nested-table .select {
+  height: 29px;
+  min-width: 96px;
+  font-size: 10.5px;
+}
+
+.rprofile-nested-table .checkbox {
+  margin: 0;
+}
+
+.rprofile-cell-row {
+  color: #273743;
+  font-size: 11.5px;
+  white-space: nowrap;
+}
+
+.rprofile-muted {
+  color: #a0adb6;
+}
+
+.rprofile-editor .notice {
+  padding: 8px 10px;
+  font-size: 10.5px;
+}
+
+.rprofile-editor-note {
+  color: #8b99a3;
+  font-size: 10.5px;
+  line-height: 1.5;
+}
+
+.rprofile-editor-footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  width: 100%;
+}
+
+@media (max-width: 900px) {
+  .rprofile-toolbar {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .rprofile-toolbar .search-input {
+    max-width: none;
+  }
+
+  .rprofile-toolbar-meta {
+    justify-content: space-between;
+    margin-left: 0;
+  }
+
+  .rprofile-grid {
+    grid-template-columns: 1fr;
+  }
+}

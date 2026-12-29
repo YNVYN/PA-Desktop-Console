@@ -1,0 +1,84 @@
+/* ---------- GlobalProtect MDM ---------- */
+.gp-mdm-page > .notice {
+  margin-bottom: 12px;
+}
+
+.gp-mdm-retry {
+  margin-left: 8px;
+}
+
+.gp-mdm-table {
+  min-width: 880px;
+}
+
+.gp-mdm-table th:nth-child(1) {
+  width: 24%;
+}
+
+.gp-mdm-table th:nth-child(2) {
+  width: 13%;
+}
+
+.gp-mdm-table th:nth-child(3) {
+  width: 32%;
+}
+
+.gp-mdm-table th:nth-child(4) {
+  width: 24%;
+}
+
+.gp-mdm-table .link-cell:disabled {
+  color: #7d8a94;
+  cursor: not-allowed;
+}
+
+.gp-mdm-section {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.gp-mdm-rootca {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.gp-mdm-rootca-wrap {
+  border: 1px solid var(--border);
+  border-radius: 8px;
+}
+
+.gp-mdm-rootca-table {
+  min-width: 0;
+  table-layout: auto;
+}
+
+.gp-mdm-rootca-table th {
+  padding: 8px 11px;
+}
+
+.gp-mdm-rootca-table td {
+  padding: 7px 11px;
+}
+
+.gp-mdm-check-col {
+  width: 44px;
+  text-align: center;
+}
+
+.gp-mdm-check-col .checkbox {
+  justify-content: center;
+}
+
+.gp-mdm-empty-cell {
+  padding: 16px 12px !important;
+  color: #7b8892;
+  font-size: 11.5px;
+  text-align: center;
+}
+
+.gp-mdm-rootca-toolbar {
+  display: flex;
+  gap: 8px;
+}

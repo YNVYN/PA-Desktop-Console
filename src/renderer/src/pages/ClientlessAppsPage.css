@@ -1,0 +1,46 @@
+/* ---------- GlobalProtect Clientless Apps ---------- */
+.gp-clientless-page > .notice {
+  margin-bottom: 12px;
+}
+
+.gp-clientless-retry {
+  margin-left: 8px;
+}
+
+.gp-clientless-table {
+  min-width: 880px;
+}
+
+.gp-clientless-table th:nth-child(1) {
+  width: 22%;
+}
+
+.gp-clientless-table th:nth-child(2) {
+  width: 12%;
+}
+
+.gp-clientless-table th:nth-child(3) {
+  width: 47%;
+}
+
+.gp-clientless-url-cell {
+  overflow-wrap: anywhere;
+  color: #566b78;
+  font-size: 12px;
+}
+
+.gp-clientless-table .link-cell:disabled {
+  color: #7d8a94;
+  cursor: not-allowed;
+}
+
+.gp-clientless-icon-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.gp-clientless-icon-row .input {
+  flex: 1;
+  min-width: 0;
+}

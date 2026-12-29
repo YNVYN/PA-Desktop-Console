@@ -1,0 +1,83 @@
+/* ---------- Authentication profiles ---------- */
+.auth-profile-page > .notice {
+  margin-bottom: 12px;
+}
+
+.auth-profile-toolbar .search-input {
+  flex: 1;
+  max-width: 430px;
+}
+
+.auth-profile-toolbar-meta {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.auth-profile-retry {
+  margin-left: 8px;
+}
+
+.auth-profile-table {
+  min-width: 1560px;
+}
+
+.auth-profile-select {
+  text-align: center;
+}
+
+.auth-profile-table th.auth-profile-select,
+.auth-profile-table td.auth-profile-select {
+  text-align: center;
+  padding-right: 4px;
+  padding-left: 10px;
+}
+
+.auth-profile-editor {
+  gap: 14px;
+}
+
+.auth-profile-tabs {
+  align-self: flex-start;
+}
+
+.auth-profile-fieldset {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin: 0;
+  padding: 12px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+}
+
+.auth-profile-fieldset > legend {
+  padding: 0 6px;
+  color: var(--muted);
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.auth-profile-factors {
+  display: grid;
+  gap: 8px;
+}
+
+.auth-profile-factor-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.auth-profile-factor-row .input {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.auth-profile-note {
+  color: var(--muted);
+  font-size: 11.5px;
+  line-height: 1.45;
+}

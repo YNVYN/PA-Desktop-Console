@@ -1,0 +1,145 @@
+/* ---------- URL categories ---------- */
+.url-category-toolbar {
+  align-items: center;
+  gap: 12px;
+}
+
+.url-category-toolbar .search-input {
+  flex: 1;
+  max-width: 430px;
+}
+
+.url-category-toolbar-meta {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-left: auto;
+}
+
+.url-category-retry {
+  margin-left: 8px;
+}
+
+.url-category-table {
+  min-width: 860px;
+}
+
+.url-category-table th:nth-child(1) { width: 26%; }
+.url-category-table th:nth-child(2) { width: 12%; }
+.url-category-table th:nth-child(3) { width: 16%; }
+
+.url-category-name-cell {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-width: 0;
+}
+
+.url-category-name-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 29px;
+  height: 29px;
+  flex-shrink: 0;
+  border-radius: 7px;
+  background: #eef5fb;
+  color: #3475a8;
+}
+
+.url-category-name-cell .link-cell {
+  min-width: 0;
+}
+
+.url-category-match {
+  display: block;
+  overflow: hidden;
+  color: #566b78;
+  font-size: 11.5px;
+  line-height: 1.45;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.url-category-editor {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.url-category-section {
+  padding: 14px 15px;
+  border: 1px solid #e1e9ee;
+  border-radius: 9px;
+  background: #fff;
+}
+
+.url-category-section-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+.url-category-section-head h3 {
+  margin: 0;
+  color: #273743;
+  font-size: 12.5px;
+  line-height: 1.45;
+}
+
+.url-category-section-head p {
+  margin: 3px 0 0;
+  color: #7c8b95;
+  font-size: 10.5px;
+  line-height: 1.55;
+}
+
+.url-category-section > .field + .field {
+  margin-top: 13px;
+}
+
+.url-category-count {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 22px;
+  height: 22px;
+  padding: 0 6px;
+  border-radius: 11px;
+  background: #e8f4fb;
+  color: #1f7099;
+  font-size: 11px;
+  font-weight: 800;
+}
+
+.url-category-note {
+  color: #8b99a3;
+  font-size: 10.5px;
+  line-height: 1.5;
+}
+
+.url-category-footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  width: 100%;
+}
+
+@media (max-width: 900px) {
+  .url-category-toolbar {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .url-category-toolbar .search-input {
+    max-width: none;
+  }
+
+  .url-category-toolbar-meta {
+    flex-wrap: wrap;
+    justify-content: space-between;
+    margin-left: 0;
+  }
+}

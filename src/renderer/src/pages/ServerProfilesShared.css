@@ -1,0 +1,144 @@
+/* ---------- Shared device server-profile pages ---------- */
+.server-profile-toolbar .search-input {
+  flex: 1;
+  max-width: 430px;
+}
+
+.server-profile-toolbar-meta {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-left: auto;
+}
+
+.server-profile-retry {
+  margin-left: 8px;
+}
+
+.server-profile-actionbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 16px;
+  border-bottom: 1px solid var(--border);
+  background: #fbfcfd;
+}
+
+.server-profile-table .col-select {
+  width: 46px;
+  padding-left: 14px;
+  padding-right: 2px;
+}
+
+.server-profile-table .col-select .checkbox {
+  display: inline-flex;
+  margin: 0;
+}
+
+.server-profile-table .server-profile-name {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.server-profile-cell {
+  overflow-wrap: anywhere;
+  color: #566b78;
+  font-size: 11.5px;
+  line-height: 1.45;
+}
+
+.server-profile-editor {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.server-profile-section {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px;
+  border: 1px solid #e2ebf0;
+  border-radius: 8px;
+  background: #fff;
+}
+
+.server-profile-section-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.server-profile-section-head h3 {
+  margin: 0;
+  color: #24333e;
+  font-size: 13px;
+}
+
+.server-profile-checks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 18px;
+}
+
+.server-profile-servers {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.server-profile-servers th {
+  padding: 6px 8px;
+  background: #f4f8fa;
+  color: #607784;
+  font-size: 11px;
+  font-weight: 600;
+  text-align: left;
+  border-bottom: 1px solid #e2ebf0;
+}
+
+.server-profile-servers td {
+  padding: 6px 8px;
+  border-bottom: 1px solid #eef3f6;
+  vertical-align: middle;
+}
+
+.server-profile-servers td:last-child {
+  width: 42px;
+  text-align: right;
+}
+
+.server-profile-empty {
+  color: #6b7d88;
+  font-size: 12px;
+}
+
+.server-profile-note {
+  color: #7c8b95;
+  font-size: 11px;
+  line-height: 1.5;
+}
+
+.server-profile-editor-note {
+  padding: 8px 10px;
+  border-radius: 7px;
+  background: #f5f9fc;
+  color: #6e7f8b;
+  font-size: 11px;
+  line-height: 1.5;
+}
+
+.server-profile-footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+}
+
+.server-profile-check-field {
+  display: flex;
+  align-items: center;
+  min-height: 36px;
+}

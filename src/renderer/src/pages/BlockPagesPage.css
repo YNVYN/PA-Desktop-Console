@@ -1,0 +1,39 @@
+.block-pages-page > .notice {
+  margin-bottom: 12px;
+}
+
+.block-pages-page .block-pages-footer {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.block-pages-page .block-pages-type-dialog {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.block-pages-page .block-pages-locations {
+  min-width: 0;
+}
+
+.block-pages-page .block-pages-help {
+  margin: 0;
+  color: var(--muted);
+  font-size: 11.5px;
+}
+
+.block-pages-page .block-pages-content-dialog {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.block-pages-page .block-pages-content-input {
+  min-height: 320px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 12px;
+  line-height: 1.5;
+}

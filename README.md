@@ -51,7 +51,7 @@ PA Desktop Console（PDC）是面向 Windows 的 Palo Alto Networks PAN-OS 防�
 - **设备概览**：型号、PAN-OS 版本、运行时间、管理地址、CPU/内存、应用与威胁库版本、待提交变更；概览卡片与快捷入口可在设置中自由选择；快捷入口覆盖全部 120 个可导航配置页面，支持搜索和多选。
 - **对象与策略管理**：地址、地址组、服务组、服务、标签、安全策略、NAT、接口、安全域、虚拟路由器、计划及安全配置文件等高频对象提供专用图形化页面；所有可新增条目均支持复制，数组配置页统一提供搜索、分页、批量删除与编辑抽屉。
 - **策略与路由**：10 个策略页面各自独立，安全策略与默认规则分标签页；虚拟路由器支持接口成员、IPv4 静态路由快速添加与批量导入。
-- **图形化配置**：核心高频对象使用专属图形化表单；经典模式与原生模式的 WebUI 映射页面均不再回退到通用 Schema/Scope 编辑器。原生模式中没有独立原生实现的页面复用已对齐的专用图形编辑器，并置于原生页头和原生框架中；字段与新增名称均带本地化与格式校验。经典模式当前已为全部 120 个 WebUI 映射页面提供专属页面或专属路由（含 3 个既有路由拦截），不再回退到通用 Schema 表单页；页面详情、Setup 卡片摘要与齿轮编辑弹窗也不再使用通用 Schema/Scope 编辑器；经典列表页的底部操作栏固定在页面底部，各页面保留自己的操作项。本版本进一步按真实 WebUI 详情弹窗、页签、字段顺序与校验对齐了 Setup 卡片、接口、虚拟路由器、GP 门户/网关 Agent、证书、安全、NAT/QoS/PBF、策略与对象等详情，并修复了表单横向挤压问题。详细适配清单见 [docs/webui-graphical-pages.md](docs/webui-graphical-pages.md)，当前覆盖范围与已知差异见 [docs/classic-webui-status.md](docs/classic-webui-status.md)。
+- **图形化配置**：核心高频对象使用专属图形化表单；经典模式与原生模式的 WebUI 映射页面均不再回退到通用 Schema/Scope 编辑器。原生模式已将全部 117 个 WebUI 配置页逐页重写为独立的原生 React 页面，统一使用原生控件，不再复用或包装经典编辑器；字段与新增名称均带本地化与格式校验。经典模式当前已为全部 120 个 WebUI 映射页面提供专属页面或专属路由（含 3 个既有路由拦截），不再回退到通用 Schema 表单页；页面详情、Setup 卡片摘要与齿轮编辑弹窗也不再使用通用 Schema/Scope 编辑器；经典列表页的底部操作栏固定在页面底部，各页面保留自己的操作项。本版本进一步按真实 WebUI 详情弹窗、页签、字段顺序与校验对齐了 Setup 卡片、接口、虚拟路由器、GP 门户/网关 Agent、证书、安全、NAT/QoS/PBF、策略与对象等详情，并修复了表单横向挤压问题。详细适配清单见 [docs/webui-graphical-pages.md](docs/webui-graphical-pages.md)，当前覆盖范围与已知差异见 [docs/classic-webui-status.md](docs/classic-webui-status.md)。
 - **多设备管理**：支持保存多个防火墙、快速切换设备与独立缓存，添加设备不会覆盖当前设备配置。
 - **日志查询**：系统、流量、威胁、配置、URL、WildFire、HIP Match、GlobalProtect、数据过滤、关联事件（含详情/类别）、User-ID、认证、GTP、外部、IP 标签、解密日志；支持查询条件、条数、`skip` 与 `dir`。
 - **提交**：完整提交、强制提交（`force`）与部分提交（`action=partial`，支持排除共享对象、排除设备与网络配置及按管理员提交）；提交页支持“恢复到运行配置”，确认后调用 `type=op` 的 `<revert><config/></revert>` 丢弃候选配置中未提交的更改，不改变运行配置。
@@ -70,7 +70,7 @@ PA Desktop Console（PDC）是面向 Windows 的 Palo Alto Networks PAN-OS 防�
 
 ### WebUI 配置页覆盖（每页独立原生页面）
 
-- **页面范围**：132 个 WebUI 菜单叶页面全部有明确处理：**117 个**专用配置页，**3 个**复用原有精细原生页（Addresses、Address Groups、Service Groups），**12 个**为运营/状态页并在文档中列出原因。Device > Licenses 虽属于运营页，也在 Device 菜单提供只读许可证页面。
+- **页面范围**：132 个 WebUI 菜单叶页面全部有明确处理：**117 个**专用配置页，**3 个**复用原有精细原生页（Addresses、Address Groups、Service Groups），**12 个**为运营/状态页并在文档中列出原因。Device > Licenses 虽属于运营页，也在 Device 菜单提供只读许可证页面。原生模式已为全部 117 个配置页提供独立原生页面，不再使用 `NativeClassicWebUiPage` 经典回退或通用 Schema 表单。
 - **页面结构**：每个页面有独立路由、标题、WebUI 面包屑和标签页；页面直接定位到该功能的配置节点。大多数列表页（策略规则、地址、服务、BGP 配置文件、日志匹配列表等）直接显示条目列表；复合页（Interfaces、Setup、Routing Profiles、Server Profiles 等）按 WebUI 标签显示多个配置作用域。
 - **字段覆盖**：由设备 WebUI 的完整 schema 快照生成，共 **204 个作用域**（含合并的等价标签页）；支持 `sequence` 对象表单、`array` 条目列表（新增/删除/进入）、成员列表、`choice` 分支与 `union` 字段，以及布尔、枚举、范围整数、文本、IP/地址等字段类型。
 - **字段本地化**：字段标签、帮助文字与枚举提示优先使用 PAN-OS WebUI 官方中文语言包，英文模式保留 schema 原始英文；标签、帮助与动态提示均有中英处理。

@@ -1,0 +1,94 @@
+/* ---------- Authentication sequences ---------- */
+.auth-seq-page > .notice {
+  margin-bottom: 12px;
+}
+
+.auth-seq-toolbar .search-input {
+  flex: 1;
+  max-width: 430px;
+}
+
+.auth-seq-toolbar-meta {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.auth-seq-retry {
+  margin-left: 8px;
+}
+
+.auth-seq-table {
+  min-width: 900px;
+}
+
+.auth-seq-select {
+  width: 44px;
+  text-align: center;
+}
+
+.auth-seq-table th.auth-seq-select,
+.auth-seq-table td.auth-seq-select {
+  text-align: center;
+  padding-right: 4px;
+  padding-left: 10px;
+}
+
+.auth-seq-editor {
+  gap: 14px;
+}
+
+.auth-seq-fieldset {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 0;
+  padding: 10px 12px 12px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+}
+
+.auth-seq-fieldset > legend {
+  padding: 0 6px;
+}
+
+.auth-seq-fieldset > legend .checkbox {
+  font-weight: 600;
+}
+
+.auth-seq-profile-block {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.auth-seq-table-wrap {
+  max-height: 260px;
+  overflow: auto;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+}
+
+.auth-seq-profile-table {
+  min-width: 0;
+}
+
+.auth-seq-empty {
+  padding: 28px 12px !important;
+  color: var(--muted) !important;
+  text-align: center;
+}
+
+.auth-seq-profile-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.auth-seq-profile-toolbar .select {
+  flex: 1 1 180px;
+  max-width: 280px;
+  height: 32px;
+  min-width: 140px;
+}

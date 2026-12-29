@@ -1,0 +1,238 @@
+/* ---------- Network Profiles / Zone Protection ---------- */
+.gp-zone-page > .notice {
+  margin-bottom: 12px;
+}
+
+.gp-zone-retry {
+  margin-left: 8px;
+}
+
+.gp-zone-table {
+  min-width: 1520px;
+}
+
+.gp-zone-table th {
+  position: static;
+}
+
+.gp-zone-table thead tr:first-child th {
+  background: #f3f7fa;
+  color: #4d5f6c;
+  text-align: center;
+  vertical-align: middle;
+}
+
+.gp-zone-table .gp-zone-name-col {
+  width: 168px;
+  text-align: left;
+}
+
+.gp-zone-table .gp-zone-group-head {
+  border-left: 1px solid var(--border);
+  text-align: center;
+}
+
+.gp-zone-table .gp-zone-col {
+  width: 112px;
+  min-width: 102px;
+  font-size: 9.5px;
+  text-align: center;
+  white-space: normal;
+}
+
+.gp-zone-table thead tr:nth-child(2) th:nth-child(7),
+.gp-zone-table tbody td:nth-child(7) {
+  border-left: 1px solid var(--border);
+}
+
+.gp-zone-table tbody td {
+  padding: 10px 10px;
+}
+
+.gp-zone-table tbody td:not(:first-child):not(.col-actions) {
+  color: #4f6270;
+  font-size: 11px;
+  text-align: center;
+}
+
+.gp-zone-table thead th.col-actions {
+  vertical-align: bottom;
+}
+
+.gp-zone-table .link-cell:disabled {
+  color: #7d8a94;
+  cursor: not-allowed;
+}
+
+.gp-zone-editor {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-width: 0;
+}
+
+.gp-zone-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin-bottom: 14px;
+  padding: 6px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: #f7f9fb;
+}
+
+.gp-zone-tab {
+  min-height: 30px;
+  padding: 5px 10px;
+  border: 1px solid transparent;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--text-soft);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.gp-zone-tab:hover {
+  border-color: var(--border);
+  background: #fff;
+}
+
+.gp-zone-tab.is-active {
+  border-color: var(--blue);
+  background: var(--blue-soft);
+  color: var(--blue-dark);
+}
+
+.gp-zone-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.gp-zone-section {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 14px 15px;
+  border: 1px solid #e1e9ee;
+  border-radius: 9px;
+  background: #fff;
+}
+
+.gp-zone-section-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.gp-zone-section-head h3 {
+  margin: 0;
+  color: #24333e;
+  font-size: 12.5px;
+  font-weight: 800;
+}
+
+.gp-zone-page .form-grid-3 {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.gp-zone-check-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 9px 16px;
+}
+
+.gp-zone-rate-row {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.gp-zone-table-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.gp-zone-table-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.gp-zone-edit-wrap {
+  border: 1px solid var(--border);
+  border-radius: 8px;
+}
+
+.gp-zone-edit-table {
+  min-width: 700px;
+  table-layout: auto;
+}
+
+.gp-zone-scan-table {
+  min-width: 840px;
+}
+
+.gp-zone-edit-table th {
+  position: static;
+  padding: 8px 10px;
+}
+
+.gp-zone-edit-table td {
+  padding: 7px 10px;
+}
+
+.gp-zone-edit-table .input,
+.gp-zone-edit-table .select {
+  height: 32px;
+  padding: 5px 8px;
+  font-size: 12px;
+}
+
+.gp-zone-icon-col {
+  width: 46px;
+  text-align: center;
+}
+
+.gp-zone-check-cell {
+  width: 70px;
+  text-align: center;
+}
+
+.gp-zone-empty-cell {
+  padding: 16px 12px !important;
+  color: #7b8892;
+  font-size: 11.5px;
+  text-align: center;
+}
+
+.gp-zone-whitelist {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.gp-zone-list-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.gp-zone-list-row .input {
+  flex: 1;
+  min-width: 0;
+}
+
+@media (max-width: 1100px) {
+  .gp-zone-page .form-grid-3 {
+    grid-template-columns: 1fr;
+  }
+}

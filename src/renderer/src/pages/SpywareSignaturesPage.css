@@ -1,0 +1,79 @@
+/* ---------- Custom threat signatures (spyware / vulnerability) ---------- */
+.threat-toolbar .search-input {
+  flex: 1;
+  max-width: 430px;
+}
+
+.threat-toolbar-meta {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.threat-retry {
+  margin-left: 8px;
+}
+
+.threat-table {
+  min-width: 1120px;
+}
+
+.threat-table-vulnerability {
+  min-width: 1260px;
+}
+
+.threat-id {
+  color: #4d697b;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 12px;
+}
+
+.threat-body {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.threat-section {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 14px 15px;
+  border: 1px solid #e1e9ee;
+  border-radius: 9px;
+  background: #fff;
+}
+
+.threat-section h3 {
+  margin: 0;
+  color: #273743;
+  font-size: 12.5px;
+}
+
+.threat-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: start;
+  gap: 12px 16px;
+}
+
+.threat-span {
+  grid-column: 1 / -1;
+}
+
+.threat-note {
+  margin: 0;
+  color: #61717c;
+  font-size: 12px;
+  line-height: 1.6;
+}
+
+@media (max-width: 720px) {
+  .threat-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .threat-span {
+    grid-column: auto;
+  }
+}

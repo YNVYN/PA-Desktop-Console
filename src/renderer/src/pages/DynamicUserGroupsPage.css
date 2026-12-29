@@ -1,0 +1,154 @@
+/* ---------- Dynamic user groups ---------- */
+.dug-toolbar {
+  align-items: center;
+  gap: 12px;
+}
+
+.dug-toolbar .search-input {
+  flex: 1;
+  max-width: 430px;
+}
+
+.dug-toolbar-meta {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-left: auto;
+}
+
+.dug-retry {
+  margin-left: 8px;
+}
+
+.dug-table {
+  min-width: 760px;
+}
+
+.dug-table th:nth-child(1) {
+  width: 36%;
+}
+
+.dug-table th:nth-child(2) {
+  width: 16%;
+}
+
+.dug-table th:nth-child(3) {
+  width: 32%;
+}
+
+.dug-name-cell {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-width: 0;
+}
+
+.dug-name-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 29px;
+  height: 29px;
+  flex-shrink: 0;
+  border-radius: 7px;
+  background: #eef5fb;
+  color: #3475a8;
+}
+
+.dug-name-cell .link-cell {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.dug-editor {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.dug-section {
+  padding: 14px 15px;
+  border: 1px solid #e1e9ee;
+  border-radius: 9px;
+  background: #fff;
+}
+
+.dug-section-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+.dug-section-head h3 {
+  margin: 0;
+  color: #273743;
+  font-size: 12.5px;
+}
+
+.dug-section-head p {
+  margin: 3px 0 0;
+  color: #7c8b95;
+  font-size: 10.5px;
+  line-height: 1.5;
+}
+
+.dug-section > .field + .field,
+.dug-section > .field + .btn,
+.dug-section > .field + .text-link {
+  margin-top: 12px;
+}
+
+.dug-section > .field + .dug-note {
+  margin-top: 8px;
+}
+
+.dug-section > .btn + .dug-note {
+  margin-top: 8px;
+}
+
+.dug-count {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 22px;
+  height: 22px;
+  padding: 0 6px;
+  border-radius: 11px;
+  background: #e8f4fb;
+  color: #1f7099;
+  font-size: 11px;
+  font-weight: 800;
+}
+
+.dug-note {
+  color: #8b99a3;
+  font-size: 10.5px;
+  line-height: 1.5;
+}
+
+.dug-footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  width: 100%;
+}
+
+@media (max-width: 900px) {
+  .dug-toolbar {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .dug-toolbar .search-input {
+    max-width: none;
+  }
+
+  .dug-toolbar-meta {
+    flex-wrap: wrap;
+    justify-content: space-between;
+    margin-left: 0;
+  }
+}

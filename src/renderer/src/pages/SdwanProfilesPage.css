@@ -1,0 +1,190 @@
+/* ---------- SD-WAN link management profiles ---------- */
+.sdwan-profile-toolbar {
+  align-items: center;
+  gap: 12px;
+}
+
+.sdwan-profile-toolbar .search-input {
+  flex: 1;
+  max-width: 430px;
+}
+
+.sdwan-profile-toolbar-meta {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-left: auto;
+}
+
+.sdwan-profile-retry {
+  margin-left: 8px;
+}
+
+.sdwan-profile-table {
+  min-width: 760px;
+}
+
+.sdwan-profile-table td {
+  word-break: break-word;
+}
+
+.sdwan-detail-form {
+  gap: 18px;
+}
+
+.sdwan-section {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 14px 15px;
+  border: 1px solid #e1e9ee;
+  border-radius: 9px;
+  background: #fff;
+}
+
+.sdwan-section-head {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.sdwan-section-head h3 {
+  margin: 0;
+  color: #273743;
+  font-size: 12.5px;
+}
+
+.sdwan-section-head p {
+  margin: 0;
+  color: #7c8b95;
+  font-size: 10.5px;
+  line-height: 1.5;
+}
+
+.sdwan-field-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.sdwan-metric-table-wrap {
+  overflow-x: auto;
+}
+
+.sdwan-metric-table {
+  width: 100%;
+  min-width: 520px;
+  table-layout: fixed;
+  border-collapse: collapse;
+  font-size: 12.5px;
+}
+
+.sdwan-metric-table thead th {
+  padding: 9px 10px;
+  border-bottom: 1px solid #e3e9ee;
+  background: #f8fafb;
+  color: #65727d;
+  font-size: 10px;
+  font-weight: 900;
+  letter-spacing: 0.055em;
+  text-align: left;
+  text-transform: uppercase;
+}
+
+.sdwan-metric-table tbody th {
+  width: 110px;
+  padding: 9px 10px;
+  border-bottom: 1px solid #edf1f4;
+  color: #4a5a66;
+  font-size: 11px;
+  font-weight: 700;
+  text-align: left;
+}
+
+.sdwan-metric-table tbody td {
+  padding: 9px 10px;
+  border-bottom: 1px solid #edf1f4;
+  vertical-align: middle;
+}
+
+.sdwan-metric-table tbody tr:last-child th,
+.sdwan-metric-table tbody tr:last-child td {
+  border-bottom: none;
+}
+
+.sdwan-metric-table .select,
+.sdwan-metric-table .input {
+  height: 32px;
+  font-size: 12px;
+}
+
+.sdwan-metric-table .unit-input {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.sdwan-metric-table .unit-input span {
+  flex-shrink: 0;
+  min-width: 18px;
+  color: #7c8b95;
+  font-size: 11px;
+}
+
+.data-table.sdwan-inline-table {
+  min-width: 0;
+  table-layout: fixed;
+}
+
+.data-table.sdwan-inline-table th {
+  padding: 8px 10px;
+  font-size: 10px;
+}
+
+.data-table.sdwan-inline-table td {
+  padding: 7px 8px;
+}
+
+.sdwan-inline-table .input {
+  height: 32px;
+  font-size: 12px;
+}
+
+.sdwan-inline-action {
+  width: 64px;
+  text-align: right;
+  white-space: nowrap;
+}
+
+.data-table.sdwan-inline-table td.sdwan-inline-empty {
+  padding: 14px 10px;
+  color: #81909a;
+  font-size: 11px;
+  text-align: center;
+}
+
+.sdwan-inline-table-wrap {
+  overflow: hidden;
+  border: 1px solid #e3e9ee;
+  border-radius: 8px;
+}
+
+@media (max-width: 900px) {
+  .sdwan-profile-toolbar {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .sdwan-profile-toolbar .search-input {
+    max-width: none;
+  }
+
+  .sdwan-profile-toolbar-meta {
+    justify-content: space-between;
+    margin-left: 0;
+  }
+
+  .sdwan-field-grid {
+    grid-template-columns: 1fr;
+  }
+}

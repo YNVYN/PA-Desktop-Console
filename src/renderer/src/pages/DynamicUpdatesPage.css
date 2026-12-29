@@ -1,0 +1,90 @@
+.dynamic-updates-page {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.du-toolbar .search-input {
+  flex: 1 1 300px;
+  max-width: 460px;
+}
+
+.du-toolbar-meta {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-left: auto;
+  color: var(--muted);
+  font-size: 11.5px;
+}
+
+.du-last-checked {
+  color: #52606b;
+}
+
+.du-table {
+  min-width: 1180px;
+  table-layout: fixed;
+}
+
+.du-table td {
+  padding-top: 9px;
+  padding-bottom: 9px;
+  overflow-wrap: anywhere;
+  vertical-align: top;
+}
+
+.du-group-row td {
+  padding-top: 8px;
+  padding-bottom: 8px;
+  border-top: 1px solid var(--border);
+  border-bottom: 1px solid var(--border);
+  background: #f6f8fa;
+}
+
+.du-group-inner {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  color: #2c3c47;
+  font-size: 12px;
+}
+
+.du-group-inner span {
+  color: var(--muted);
+  font-weight: 600;
+}
+
+.du-filename {
+  color: #40515e;
+}
+
+.du-sha {
+  color: #68757f;
+  font-family: var(--font-mono);
+  font-size: 11px;
+}
+
+.du-doc-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  white-space: nowrap;
+}
+
+.du-no-results {
+  padding: 24px;
+  color: var(--muted);
+  text-align: center;
+}
+
+@media (max-width: 980px) {
+  .du-toolbar .search-input {
+    max-width: none;
+  }
+
+  .du-toolbar-meta {
+    margin-left: 0;
+  }
+}
