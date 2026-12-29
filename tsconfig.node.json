@@ -33,6 +33,7 @@
     "src/main/**/*.ts",
     "src/preload/**/*.ts",
     "src/shared/**/*.ts",
+    "src/renderer/src/env.d.ts",
     "scripts/**/*.ts",
     "tests/**/*.ts"
   ]

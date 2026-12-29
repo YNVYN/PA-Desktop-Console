@@ -1,5 +1,6 @@
 import type { JSX } from 'react'
 import { useEffect, useMemo, useState } from 'react'
+import { Route as RouteIcon } from 'lucide-react'
 import { useApp } from '../lib/app-context'
 import { SETUP_MANAGEMENT_PORTLET_ORDER, SETUP_PLACEHOLDER_CARDS, SETUP_TAB_CARD_LAYOUTS, SETUP_TAB_GROUPS, SETUP_TAB_PORTLET_ORDER, setupDisplayLabel, setupGroupKey, setupPortlet } from '../lib/deviceSetupGroups'
 import { findWebUiPage, schemaPathToSteps } from '../lib/webuiConfig'
@@ -8,9 +9,11 @@ import { ClassicDeviceOperationsPage } from './ClassicDeviceOperationsPage'
 import { ClassicDeviceCertificatePanel } from './ClassicDeviceCertificatePanel'
 import { ClassicSetupCard, invalidateSetupCardCache, type ClassicSetupCardData } from './ClassicDeviceSetupCards'
 import { ClassicSetupEditDialog } from './ClassicDeviceSetupEditor'
+import { ClassicServiceRouteDialog } from './ClassicServiceRouteDialog'
 import { CwPageTabs } from './classic/CwKit'
 import './classic/cwui.css'
 import './ClassicDeviceSetup.css'
+import './ClassicServiceRoute.css'
 import './ClassicDeviceSetupTabs.css'
 
 const SETUP_ROUTE_EXCLUSIONS: Record<string, string[]> = {
@@ -292,6 +295,7 @@ export function ClassicDeviceSetupPage(): JSX.Element {
   const [editingCard, setEditingCard] = useState<ClassicSetupCardData | null>(null)
   const [refreshToken, setRefreshToken] = useState(0)
   const [pendingEditKey, setPendingEditKey] = useState<string | null>(null)
+  const [serviceRouteOpen, setServiceRouteOpen] = useState(false)
 
   useEffect(() => {
     if (intent?.name !== 'snmp-setup') return
@@ -339,6 +343,11 @@ export function ClassicDeviceSetupPage(): JSX.Element {
 
   useEffect(() => {
     if (!pendingEditKey) return
+    if (pendingEditKey === 'services-features') {
+      setServiceRouteOpen(true)
+      setPendingEditKey(null)
+      return
+    }
     const card = tabPortlets.find((portlet) => portlet.key === pendingEditKey)
     if (!card) return
     setEditingCard(card as ClassicSetupCardData)
@@ -386,6 +395,7 @@ export function ClassicDeviceSetupPage(): JSX.Element {
             <div className="cwui-setup-dashboard-col" key={`setup-column-${columnIndex}`}>
               {column.map((portlet) => {
                 const customCertificate = portlet.scopes.some((scope) => scope.custom === 'device-certificate')
+                const isServiceFeatures = activeGroup?.key === 'services' && portlet.key === 'services-features'
                 return (
                   <ClassicSetupCard
                     key={portlet.key}
@@ -393,8 +403,23 @@ export function ClassicDeviceSetupPage(): JSX.Element {
                     isEnglish={isEnglish}
                     refreshToken={refreshToken}
                     onEdit={(card) => setEditingCard(card)}
-                    customBody={customCertificate ? <ClassicDeviceCertificatePanel /> : undefined}
-                    hideGear={customCertificate}
+                    customBody={
+                      customCertificate
+                        ? <ClassicDeviceCertificatePanel />
+                        : isServiceFeatures
+                          ? (
+                            <button
+                              type="button"
+                              className="cwui-service-route-link"
+                              onClick={() => setServiceRouteOpen(true)}
+                            >
+                              <RouteIcon size={14} aria-hidden="true" />
+                              <span>{isEnglish ? 'Service Route Configuration' : '服务路由配置'}</span>
+                            </button>
+                          )
+                          : undefined
+                    }
+                    hideGear={customCertificate || isServiceFeatures}
                   />
                 )
               })}
@@ -408,6 +433,15 @@ export function ClassicDeviceSetupPage(): JSX.Element {
           card={editingCard}
           isEnglish={isEnglish}
           onClose={closeEditor}
+        />
+      ) : null}
+      {serviceRouteOpen ? (
+        <ClassicServiceRouteDialog
+          onClose={() => {
+            setServiceRouteOpen(false)
+            invalidateSetupCardCache()
+            setRefreshToken((value) => value + 1)
+          }}
         />
       ) : null}
     </div>

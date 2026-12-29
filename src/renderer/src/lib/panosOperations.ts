@@ -129,9 +129,17 @@ function firstVersionsContainer(node: XmlElement | null): XmlElement | null {
 
 export function parseContentUpdates(raw: string): ContentUpdateInfo {
   const root = parseConfigResponse(raw, [])
-  const container = firstVersionsContainer(root)
-  const versions = child(container, 'versions') ?? (root ? descendants(root, 'versions')[0] ?? null : null)
-  const entries = directChildEntries(versions)
+  const versionContainer = firstVersionsContainer(root)
+  const contentContainer =
+    versionContainer ?? (root ? descendants(root, 'content-updates')[0] ?? null : null)
+  const container = versionContainer ?? contentContainer
+  const versions =
+    child(versionContainer, 'versions') ??
+    (root ? descendants(root, 'versions')[0] ?? null : null)
+  // The firewall returns a single content list directly under
+  // <content-updates> on newer releases, while some responses wrap entries in
+  // <versions>. Support both shapes instead of silently showing an empty list.
+  const entries = directChildEntries(versions ?? container)
   const lastUpdatedAt =
     container?.attributes['last-updated-at'] ??
     versions?.attributes['last-updated-at'] ??
@@ -145,7 +153,7 @@ export function parseContentUpdates(raw: string): ContentUpdateInfo {
       const featureText = featuresNode
         ? text(featuresNode)
         : value(entry, 'feature')
-      const type = value(entry, 'type')
+      const type = value(entry, 'type') || value(entry, 'update-type')
       const filename = value(entry, 'filename')
       const search = `${featureText} ${type} ${filename}`.toLowerCase()
       return {

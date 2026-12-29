@@ -1,9 +1,13 @@
 import type { JSX } from 'react'
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { ChevronDown, FileUp, RefreshCw, Settings2, Upload } from 'lucide-react'
 import { useApp } from '../lib/app-context'
 import { messageOf } from '../lib/api'
-import { schemaPathToSteps } from '../lib/webuiConfig'
+import {
+  UPDATE_SCHEDULE_TYPES,
+  scheduleTypeMenuLabel,
+  type UpdateScheduleTypeMeta
+} from '../lib/updateSchedule'
 import {
   CONTENT_CHECK_COMMAND,
   CONTENT_INFO_COMMAND,
@@ -12,22 +16,19 @@ import {
   type ContentUpdateEntry
 } from '../lib/panosOperations'
 import { CwActionBar, CwSearchBar } from './classic/CwKit'
-import { ClassicSetupEditDialog } from './ClassicDeviceSetupEditor'
-import type { ClassicSetupCardData } from './ClassicDeviceSetupCards'
+import { ClassicUpdateScheduleDialog } from './ClassicUpdateScheduleDialog'
 import './classic/cwui.css'
-import './ClassicDeviceSetup.css'
 
 /**
  * The real Dynamic Updates page is a grouped operational grid. Content groups
- * mirror the WebUI; the update-schedule schema is preserved untouched. Check
- * Now triggers the device's content-update check and displays the versions it
- * reports (including device/network errors such as an unreachable update
- * server).
+ * mirror the WebUI. Check Now triggers the device's content-update check and
+ * displays the versions it reports (including device/network errors such as an
+ * unreachable update server). Update schedules are edited per content type
+ * through dialogs that expose the same recurrence/action choices as the WebUI.
  */
 export function ClassicDynamicUpdatesPage(): JSX.Element {
-  const { language, notify, offline, session } = useApp()
+  const { language, notify, offline } = useApp()
   const isEnglish = language === 'en'
-  const vsys = (session.vsys ?? '').trim() || 'vsys1'
   const [query, setQuery] = useState('')
   const [entries, setEntries] = useState<ContentUpdateEntry[]>([])
   const [lastUpdatedAt, setLastUpdatedAt] = useState('')
@@ -35,28 +36,7 @@ export function ClassicDynamicUpdatesPage(): JSX.Element {
   const [loading, setLoading] = useState(true)
   const [checking, setChecking] = useState(false)
   const [error, setError] = useState('')
-  const [scheduleOpen, setScheduleOpen] = useState(false)
-
-  const updateScheduleCard = useMemo<ClassicSetupCardData | null>(() => {
-    const steps = schemaPathToSteps('devices.entry.deviceconfig.system.update-schedule', vsys)
-    if (!steps) return null
-    const label = isEnglish ? 'Update Schedule' : '更新调度'
-    return {
-      key: 'update-schedule',
-      label,
-      scopes: [
-        {
-          schema: 'devices.entry.deviceconfig.system.update-schedule',
-          steps,
-          label,
-          displayLabel: label,
-          showRootLeaves: true,
-          checkboxBooleans: true,
-          inlineRootLabels: true
-        }
-      ]
-    }
-  }, [isEnglish, vsys])
+  const [scheduleMeta, setScheduleMeta] = useState<UpdateScheduleTypeMeta | null>(null)
 
   const applyInfo = (raw: string): void => {
     const info = parseContentUpdates(raw)
@@ -224,14 +204,22 @@ export function ClassicDynamicUpdatesPage(): JSX.Element {
         },
         { key: 'upload', label: isEnglish ? 'Upload' : '上传', icon: <Upload size={14} />, onClick: () => unavailable(isEnglish ? 'Upload' : '上传') },
         { key: 'install', label: isEnglish ? 'Install From File' : '从文件安装', icon: <FileUp size={14} />, onClick: () => unavailable(isEnglish ? 'Install From File' : '从文件安装') },
-        { key: 'schedule', label: isEnglish ? 'Update Schedule' : '更新调度', icon: <Settings2 size={14} />, onClick: () => setScheduleOpen(true), disabled: !updateScheduleCard || offline }
+        {
+          key: 'schedule',
+          label: isEnglish ? 'Update Schedule' : '更新调度',
+          icon: <Settings2 size={14} />,
+          menu: UPDATE_SCHEDULE_TYPES.map((meta) => ({
+            key: meta.type,
+            label: scheduleTypeMenuLabel(meta, isEnglish),
+            onClick: () => setScheduleMeta(meta)
+          }))
+        }
       ]} />
-      {scheduleOpen && updateScheduleCard ? (
-        <ClassicSetupEditDialog
-          key={updateScheduleCard.key}
-          card={updateScheduleCard}
-          isEnglish={isEnglish}
-          onClose={() => setScheduleOpen(false)}
+      {scheduleMeta ? (
+        <ClassicUpdateScheduleDialog
+          key={scheduleMeta.type}
+          meta={scheduleMeta}
+          onClose={() => setScheduleMeta(null)}
         />
       ) : null}
     </div>

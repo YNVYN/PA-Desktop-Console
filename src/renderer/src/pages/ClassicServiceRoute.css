@@ -1,0 +1,108 @@
+.cwui-service-route-form {
+  min-height: 300px;
+}
+
+.cwui-service-route-modes {
+  padding-bottom: 4px;
+}
+
+.cwui-service-route-note {
+  padding: 18px 10px;
+  color: #6d757b;
+  font-size: 11px;
+  text-align: center;
+}
+
+.cwui-service-route-grid-wrap {
+  max-height: 330px;
+  overflow: auto;
+  border: 1px solid #d5d9dd;
+  background: #fff;
+}
+
+.cwui-service-route-grid {
+  min-width: 760px;
+  table-layout: fixed;
+}
+
+.cwui-service-route-grid th,
+.cwui-service-route-grid td {
+  height: 25px;
+  padding: 4px 7px;
+  border-right: 1px solid #e4e8eb;
+  border-bottom: 1px solid #e8ecef;
+  font-size: 11px;
+  text-align: left;
+}
+
+.cwui-service-route-grid th {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  height: 27px;
+  border-bottom-color: #c8cdd2;
+  background: #ededee;
+  color: #32393f;
+  font-weight: 600;
+  text-transform: none;
+}
+
+.cwui-service-route-grid th:first-child,
+.cwui-service-route-grid td:first-child {
+  width: 31px;
+  padding: 0;
+  text-align: center;
+}
+
+.cwui-service-route-grid th:nth-child(2),
+.cwui-service-route-grid td:nth-child(2) {
+  width: 285px;
+}
+
+.cwui-service-route-grid th:nth-child(3),
+.cwui-service-route-grid td:nth-child(3) {
+  width: 210px;
+}
+
+.cwui-service-route-grid th:last-child,
+.cwui-service-route-grid td:last-child {
+  border-right: 0;
+}
+
+.cwui-service-route-grid tbody tr:hover td {
+  background: #eef6fb;
+}
+
+.cwui-service-route-grid .cwui-service-route-empty {
+  height: 90px;
+  color: #7d8790;
+  text-align: center;
+}
+
+.cwui-service-route-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding-top: 6px;
+}
+
+.cwui-service-route-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: #0d6efd;
+  font: inherit;
+  font-size: 11px;
+  cursor: pointer;
+}
+
+.cwui-service-route-link:hover {
+  text-decoration: underline;
+}
+
+.cwui-service-route-link svg {
+  color: #5a7e9c;
+}
