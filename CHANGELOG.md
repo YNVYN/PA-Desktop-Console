@@ -1,5 +1,22 @@
 # Changelog
 
+## [Unreleased]
+
+### Added
+- Native mode now renders every WebUI-mapped configuration page with a dedicated graphical editor instead of the generic Schema/Scope form. Pages without a standalone native implementation reuse the matching dedicated editor inside a native page header and frame, so no native navigation route mounts `WebUiScopeEditor` or `ConfigSchemaPage`.
+- Device > Licenses is available from the Device menu and provides a read-only license table fetched with `request license info`; activation, deactivation and retrieval remain in the original Web UI.
+- Classic mode's device chip now opens a saved-device switcher with switch, add-device and logout actions while remaining in classic style.
+- Classic Objects/Policies pages expose `批量导入` and `文本示例` in their bottom action bar. The bulk importer accepts one or more `<entry>` XML entries, supports pages with multiple scopes, writes entries to the candidate configuration via `set`, rejects existing names, and reports partial failures. Examples are page/scope-specific and list required and optional fields with copy support.
+- Device > Dynamic Updates `立即检查` now sends the device's content-update check request and displays returned versions or the actual device/network error. Long-running check requests use a bounded 90-second timeout.
+
+### Changed
+- Native sidebar direct items under every group (including Dashboard, Monitor, Policies, Tools and PA Desktop Console) are indented one level below the group title; first-level directories and their children continue to step inward.
+- Classic mode's top-right device chip is now clickable and lists all saved firewalls for switching.
+
+### Fixed
+- Classic Objects/Policies pages without a `CwActionBar` now receive a fallback bottom bar so bulk import and text-example actions are available on every one of the 47 pages.
+- Native mode no longer falls back to the generic Schema/Scope editor for objects, policies, network, and device configuration pages.
+
 ## [0.0.11] - 2026-12-29
 
 ### Added

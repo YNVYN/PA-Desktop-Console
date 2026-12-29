@@ -47,9 +47,12 @@ import { LogsPage } from './pages/LogsPage'
 import { WebUiConfigPage } from './pages/WebUiConfigPage'
 import { ClassicWebUiConfigPage, isClassicWebUiPage } from './pages/ClassicWebUiConfigPage'
 import { ClassicGenericWebUiPage } from './pages/ClassicGenericWebUiPage'
+import { LicensesPage } from './pages/LicensesPage'
+import { ClassicLicensesPage } from './pages/ClassicLicensesPage'
 import { ClassicAddressesPage } from './pages/ClassicAddressesPage'
 import { ClassicAddressGroupsPage } from './pages/ClassicAddressGroupsPage'
 import { ClassicServiceGroupsPage } from './pages/ClassicServiceGroupsPage'
+import { CwBulkImportProvider } from './pages/classic/CwBulkImportProvider'
 import { findWebUiPage, isWebUiRoute, pageIdFromWebUiRoute } from './lib/webuiConfig'
 import {
   loadDashboardPreferences,
@@ -933,6 +936,8 @@ export function App(): JSX.Element {
         return <DeviceSettingsPage />
       case 'logs':
         return <LogsPage />
+      case 'licenses':
+        return <LicensesPage />
     }
     return <DashboardPage />
   }
@@ -946,6 +951,9 @@ export function App(): JSX.Element {
     }
     if (route === 'serviceGroups') {
       return <ClassicServiceGroupsPage />
+    }
+    if (route === 'licenses') {
+      return <ClassicLicensesPage />
     }
     if (isWebUiRoute(route)) {
       const pageId = pageIdFromWebUiRoute(route)
@@ -1011,7 +1019,9 @@ export function App(): JSX.Element {
   return (
     <AppContext.Provider value={contextValue}>
       {uiStyle === 'panos' ? (
-        <PanosShell>{renderClassicRoute()}</PanosShell>
+        <PanosShell>
+          <CwBulkImportProvider>{renderClassicRoute()}</CwBulkImportProvider>
+        </PanosShell>
       ) : (
         <AppShell>{renderRoute()}</AppShell>
       )}

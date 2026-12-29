@@ -1,0 +1,17 @@
+.license-table td {
+  vertical-align: top;
+}
+
+.license-page .toolbar-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+.license-table .license-fallback {
+  margin-top: 2px;
+  color: #6c7882;
+  font-size: 11px;
+  line-height: 1.35;
+}

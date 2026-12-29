@@ -43,6 +43,7 @@ export type Route =
   | 'staticRoutes'
   | 'deviceSettings'
   | 'logs'
+  | 'licenses'
   | WebUiRoute
 
 export type UiStyle = 'console' | 'panos'

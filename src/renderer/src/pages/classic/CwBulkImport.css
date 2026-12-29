@@ -1,0 +1,181 @@
+/* Classic Objects/Policies bulk XML import dialogs and fallback action bar. */
+.cwui-bulk-page-title {
+  padding-top: 2px;
+  color: #32393f;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.cwui-bulk-xpath {
+  display: block;
+  padding: 4px 6px;
+  border: 1px solid #dfe3e6;
+  border-radius: 2px;
+  background: #f6f8fa;
+  color: #1f2328;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 10.5px;
+  line-height: 1.4;
+  word-break: break-all;
+}
+
+.cwui-bulk-note {
+  margin: 2px 0 4px;
+  padding: 6px 8px;
+  border: 1px solid #cfe0ef;
+  border-radius: 2px;
+  background: #f3f8fc;
+  color: #31536b;
+  font-size: 11px;
+  line-height: 1.45;
+}
+
+.cwui-bulk-note.is-warn {
+  border-color: #e7d39b;
+  background: #fdf8e8;
+  color: #7a5b13;
+}
+
+.cwui-bulk-textarea {
+  height: 220px;
+  min-height: 220px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 11px;
+  line-height: 1.45;
+  tab-size: 2;
+  white-space: pre;
+  overflow: auto;
+}
+
+.cwui-bulk-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 6px 12px;
+  padding: 0 0 4px 8px;
+}
+
+.cwui-bulk-count {
+  flex: 1;
+  min-width: 180px;
+  padding-top: 3px;
+  color: #6d757b;
+  font-size: 11px;
+  line-height: 1.4;
+}
+
+.cwui-bulk-count.is-error {
+  color: #b3261e;
+}
+
+.cwui-bulk-meta-actions {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 6px;
+}
+
+.cwui-bulk-example-panel {
+  margin: 4px 0 4px;
+  padding: 6px 8px 8px;
+  border: 1px solid #dfe3e6;
+  border-radius: 3px;
+  background: #fbfcfd;
+}
+
+.cwui-bulk-example-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin: 2px 0 5px;
+  color: #32393f;
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.cwui-bulk-example-head .cwui-btn {
+  min-width: 56px;
+  height: 22px;
+  padding: 0 10px;
+}
+
+.cwui-bulk-example-code {
+  margin: 0;
+  max-height: 240px;
+  padding: 8px 10px;
+  overflow: auto;
+  border: 1px solid #dfe3e6;
+  border-radius: 2px;
+  background: #f6f8fa;
+  color: #1f2328;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 11px;
+  line-height: 1.5;
+  white-space: pre;
+  tab-size: 2;
+}
+
+.cwui-bulk-example-panel .cwui-bulk-example-code {
+  max-height: 180px;
+}
+
+.cwui-bulk-fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  margin: 8px 0 0;
+}
+
+.cwui-bulk-fields-block {
+  min-width: 0;
+  padding: 6px 8px;
+  border: 1px solid #e1e4e7;
+  border-radius: 2px;
+  background: #fafbfc;
+}
+
+.cwui-bulk-fields-title {
+  margin-bottom: 3px;
+  color: #32393f;
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.cwui-bulk-fields-text {
+  margin: 0;
+  color: #56606a;
+  font-size: 11px;
+  line-height: 1.45;
+  word-break: break-word;
+}
+
+.cwui-bulk-explain {
+  margin: 8px 0 0;
+  color: #56606a;
+  font-size: 11px;
+  line-height: 1.5;
+}
+
+.cwui-bulk-import-form,
+.cwui-bulk-example-form {
+  padding-bottom: 4px;
+}
+
+/* Shared pages (SD-WAN profiles) render no CwActionBar when they expose no
+ * page actions. Wrap them in the same page-sized flex column so the fallback
+ * bar sits in the normal bottom action area instead of below the fold. */
+.cwui-bulk-fallback-layout {
+  display: flex;
+  flex-direction: column;
+  min-height: calc(100vh - 116px);
+  margin: -10px -12px -32px;
+  background: #fff;
+}
+
+.cwui-bulk-fallback-layout > .cwui-page {
+  flex: 1;
+  min-height: 0;
+  margin: 0;
+}

@@ -144,7 +144,8 @@ export const ROUTE_TITLES: Partial<Record<Route, string>> = {
   virtualRouters: '虚拟路由器',
   staticRoutes: '静态路由',
   deviceSettings: '设备设置',
-  logs: '日志查询'
+  logs: '日志查询',
+  licenses: '许可证'
 }
 
 export function AppShell({ children }: { children: ReactNode }): JSX.Element {
@@ -234,7 +235,16 @@ export function AppShell({ children }: { children: ReactNode }): JSX.Element {
       id: `webui-${group.id}`,
       title: language === 'en' ? group.title : group.titleZh,
       icon: groupIconFor(group.id),
-      entries: mapWebUiNodes(group.nodes)
+      entries: group.id === 'device'
+        ? [
+            ...mapWebUiNodes(group.nodes),
+            {
+              route: 'licenses',
+              label: language === 'en' ? 'Licenses' : '许可证',
+              icon: <ShieldCheck size={18} />
+            }
+          ]
+        : mapWebUiNodes(group.nodes)
     })),
     {
       id: 'tools',

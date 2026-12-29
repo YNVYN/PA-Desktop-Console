@@ -1,15 +1,4 @@
 import type { JSX } from 'react'
-import { useEffect, useMemo, useState } from 'react'
-import { ChevronRight, FileCog } from 'lucide-react'
-import { useApp } from '../lib/app-context'
-import {
-  findWebUiPage,
-  schemaPathToSteps,
-  type WebUiConfigPage as WebUiConfigPageDef
-} from '../lib/webuiConfig'
-import { Badge, Button, Notice, PageHeader } from '../components/ui'
-import { WebUiScopeEditor } from './WebUiScopeEditor'
-import { SETUP_TAB_GROUPS, setupGroupKey } from '../lib/deviceSetupGroups'
 import { InterfacesPage } from './InterfacesPage'
 import { PbfPoliciesPage } from './PbfPoliciesPage'
 import { ApplicationOverridePage } from './ApplicationOverridePage'
@@ -51,21 +40,14 @@ import { IkeGatewaysPage } from './IkeGatewaysPage'
 import { IpsecTunnelsPage } from './IpsecTunnelsPage'
 import { GlobalProtectGatewaysPage } from './GlobalProtectGatewaysPage'
 import { GlobalProtectPortalsPage } from './GlobalProtectPortalsPage'
-import { RoutingTimerProfilesPage } from './RoutingTimerProfilesPage'
 import { TunnelMonitorProfilesPage } from './TunnelMonitorProfilesPage'
 import { LogicalRoutersPage } from './LogicalRoutersPage'
 import { GreTunnelsPage } from './GreTunnelsPage'
+import { NativeClassicWebUiPage } from './NativeClassicWebUiPage'
 import './WebUiConfigPage.css'
 
 interface WebUiConfigPageProps {
   pageId: string
-}
-
-interface ReadyScope {
-  label: string
-  schema: string
-  steps: NonNullable<ReturnType<typeof schemaPathToSteps>>
-  groupKey?: string
 }
 
 export function WebUiConfigPage(props: WebUiConfigPageProps): JSX.Element {
@@ -102,7 +84,6 @@ export function WebUiConfigPage(props: WebUiConfigPageProps): JSX.Element {
   if (props.pageId === 'network/ipsec-tunnels') return <IpsecTunnelsPage />
   if (props.pageId === 'network/global-protect/gateways') return <GlobalProtectGatewaysPage />
   if (props.pageId === 'network/global-protect/portals') return <GlobalProtectPortalsPage />
-  if (['network/routing/routing-profiles/ospf', 'network/routing/routing-profiles/ospfv3', 'network/routing/routing-profiles/ripv2', 'network/routing/routing-profiles/multicast', 'network/routing/routing-profiles/bgp'].includes(props.pageId)) return <RoutingTimerProfilesPage pageId={props.pageId} />
   if (props.pageId === 'network/network-profiles/tunnel-monitor') return <TunnelMonitorProfilesPage />
   if (props.pageId === 'network/routing/logical-routers') return <LogicalRoutersPage />
   if (props.pageId === 'network/gre-tunnels') return <GreTunnelsPage />
@@ -116,175 +97,5 @@ export function WebUiConfigPage(props: WebUiConfigPageProps): JSX.Element {
   if (props.pageId === 'policies/dos-rulebase') return <DosProtectionPolicyPage />
   if (props.pageId === 'policies/sdwan-rulebase') return <SdwanPolicyPage />
   if (props.pageId === 'policies/tunnel-inspect-rulebase') return <TunnelInspectionPolicyPage />
-  return <GenericWebUiConfigPage {...props} />
-}
-
-function GenericWebUiConfigPage({ pageId }: WebUiConfigPageProps): JSX.Element {
-  const { session, language, navigate, offline } = useApp()
-  const vsys = (session.vsys ?? '').trim() || 'vsys1'
-  const page: WebUiConfigPageDef | undefined = useMemo(() => findWebUiPage(pageId), [pageId])
-  const [selected, setSelected] = useState(0)
-  const [selectedGroup, setSelectedGroup] = useState('management')
-
-  useEffect(() => {
-    setSelected(0)
-    setSelectedGroup('management')
-  }, [pageId])
-
-  const scopes = useMemo<ReadyScope[]>(() => {
-    if (!page || page.handling !== 'config' || !page.scopes) return []
-    const ready: ReadyScope[] = []
-    for (const scope of page.scopes) {
-      const steps = schemaPathToSteps(scope.schema, vsys)
-      if (!steps) continue
-      ready.push({
-        label: language === 'en' ? scope.label : scope.labelZh || scope.label,
-        schema: scope.schema,
-        steps,
-        groupKey: page.id === 'device/setup' ? setupGroupKey(scope.label) : undefined
-      })
-    }
-    return ready
-  }, [language, page, vsys])
-
-  const isGrouped = page?.id === 'device/setup'
-  const groups = useMemo(() => {
-    if (!isGrouped) return []
-    return SETUP_TAB_GROUPS.map((group) => ({
-      ...group,
-      scopes: scopes.filter((scope) => scope.groupKey === group.key)
-    })).filter((group) => group.scopes.length > 0)
-  }, [isGrouped, scopes])
-
-  useEffect(() => {
-    if (!isGrouped || groups.length === 0) return
-    if (!groups.some((group) => group.key === selectedGroup)) {
-      setSelectedGroup(groups[0].key)
-    }
-  }, [groups, isGrouped, selectedGroup])
-
-  if (!page) {
-    return (
-      <div className="page webui-feature-page">
-        <Notice tone="warning">
-          未找到对应的 WebUI 配置页面：<code>{pageId}</code>
-        </Notice>
-      </div>
-    )
-  }
-
-  if (page.handling === 'existing' && page.route) {
-    return (
-      <div className="page webui-feature-page">
-        <PageHeader
-          eyebrow={language === 'en' ? page.path : page.pathZh}
-          title={language === 'en' ? page.title : page.titleZh}
-          description="该页面由现有的原生专用页面提供。"
-        />
-        <Notice tone="info">
-          此 WebUI 页面已映射到原生页面。
-        </Notice>
-        <div className="webui-feature-actions">
-          <Button variant="secondary" icon={<FileCog size={15} />} onClick={() => navigate(page.route as never)}>
-            打开
-          </Button>
-        </div>
-      </div>
-    )
-  }
-
-  if (page.handling === 'exclude' || scopes.length === 0) {
-    return (
-      <div className="page webui-feature-page">
-        <PageHeader
-          eyebrow={language === 'en' ? page.path : page.pathZh}
-          title={language === 'en' ? page.title : page.titleZh}
-          description="该 WebUI 页面不对应可直接编辑的 PAN-OS 候选配置。"
-        />
-        <Notice tone="info">{page.reason || page.notes || '此页面不是 XML 配置表单。'}</Notice>
-      </div>
-    )
-  }
-
-  const activeGroup = isGrouped
-    ? groups.find((group) => group.key === selectedGroup) ?? groups[0]
-    : null
-  const visibleScopes = activeGroup ? activeGroup.scopes : scopes
-  const active = visibleScopes[Math.min(selected, visibleScopes.length - 1)]
-
-  return (
-    <div className="page webui-feature-page">
-      <PageHeader
-        eyebrow={language === 'en' ? page.path : page.pathZh}
-        title={language === 'en' ? page.title : page.titleZh}
-        description="修改写入 PAN-OS 候选配置，提交后生效。"
-        actions={
-          <div className="webui-feature-badges">
-            {offline ? <Badge tone="amber">离线</Badge> : null}
-            <Badge tone="blue">Web UI</Badge>
-          </div>
-        }
-      />
-
-      {isGrouped ? (
-        <div className="webui-group-tabs" role="tablist" aria-label="设备设置分类">
-          {groups.map((group) => {
-            const isActive = group.key === selectedGroup
-            const title = language === 'en' ? group.title : group.titleZh
-            return (
-              <button
-                key={group.key}
-                type="button"
-                role="tab"
-                aria-selected={isActive}
-                className={`webui-group-tab ${isActive ? 'is-active' : ''}`}
-                onClick={() => {
-                  setSelectedGroup(group.key)
-                  setSelected(0)
-                }}
-              >
-                {title}
-                <span className="webui-group-tab-count">{group.scopes.length}</span>
-              </button>
-            )
-          })}
-        </div>
-      ) : null}
-
-      {visibleScopes.length > 1 ? (
-        <div className={`webui-scope-tabs ${isGrouped ? 'is-subtabs' : ''}`} role="tablist" aria-label="配置子页面">
-          {visibleScopes.map((scope, index) => {
-            const isActive = scope === active
-            return (
-              <button
-                key={`${scope.schema}-${scope.label}`}
-                type="button"
-                role="tab"
-                aria-selected={isActive}
-                className={`webui-scope-tab ${isActive ? 'is-active' : ''}`}
-                onClick={() => setSelected(index)}
-              >
-                <span>{scope.label}</span>
-                {isActive ? <ChevronRight size={13} /> : null}
-              </button>
-            )
-          })}
-        </div>
-      ) : null}
-
-      <section
-        className="webui-feature-scope"
-        role="tabpanel"
-        aria-label={active.label}
-        key={`${page.id}:${active.groupKey ?? ''}:${active.schema}`}
-      >
-        <WebUiScopeEditor
-          key={`${page.id}:${active.schema}:${vsys}`}
-          pageId={page.id}
-          scopeLabel={active.label}
-          steps={active.steps}
-        />
-      </section>
-    </div>
-  )
+  return <NativeClassicWebUiPage pageId={props.pageId} />
 }

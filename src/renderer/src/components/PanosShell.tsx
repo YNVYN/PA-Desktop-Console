@@ -5,15 +5,19 @@ import {
   AppWindow,
   Boxes,
   Cable,
+  Check,
+  ChevronUp,
   CloudUpload,
   ExternalLink,
   Globe,
   History,
   Languages,
   Layers3,
+  LogOut,
   Map,
   Network,
   PanelsTopLeft,
+  Plus,
   RefreshCw,
   Route as RouteIcon,
   Router,
@@ -85,10 +89,16 @@ export function PanosShell({ children }: { children: ReactNode }): JSX.Element {
     reconnectAttempt,
     enterWebUi,
     setUiStyle,
+    profiles,
+    switchDevice,
+    addDevice,
     logout
   } = useApp()
   const [toolsOpen, setToolsOpen] = useState(false)
   const toolsRef = useRef<HTMLDivElement>(null)
+  const [deviceMenuOpen, setDeviceMenuOpen] = useState(false)
+  const [switchingProfileId, setSwitchingProfileId] = useState<string | null>(null)
+  const deviceRef = useRef<HTMLDivElement>(null)
   const [langOpen, setLangOpen] = useState(false)
   const [langDraft, setLangDraft] = useState<Language>(language)
 
@@ -107,19 +117,21 @@ export function PanosShell({ children }: { children: ReactNode }): JSX.Element {
 
   useEffect(() => {
     setToolsOpen(false)
+    setDeviceMenuOpen(false)
   }, [route])
 
   useEffect(() => {
-    if (!toolsOpen && !langOpen) return
+    if (!toolsOpen && !langOpen && !deviceMenuOpen) return
     const onKey = (event: KeyboardEvent): void => {
       if (event.key === 'Escape') {
         setToolsOpen(false)
         setLangOpen(false)
+        setDeviceMenuOpen(false)
       }
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [toolsOpen, langOpen])
+  }, [toolsOpen, langOpen, deviceMenuOpen])
 
   useEffect(() => {
     if (!toolsOpen) return
@@ -129,6 +141,15 @@ export function PanosShell({ children }: { children: ReactNode }): JSX.Element {
     document.addEventListener('pointerdown', onPointerDown)
     return () => document.removeEventListener('pointerdown', onPointerDown)
   }, [toolsOpen])
+
+  useEffect(() => {
+    if (!deviceMenuOpen) return
+    const onPointerDown = (event: PointerEvent): void => {
+      if (!deviceRef.current?.contains(event.target as Node)) setDeviceMenuOpen(false)
+    }
+    document.addEventListener('pointerdown', onPointerDown)
+    return () => document.removeEventListener('pointerdown', onPointerDown)
+  }, [deviceMenuOpen])
 
   const webUiGroups = getMappedWebUiNavigationGroups()
   const webUiClassicIcon = (id: string): JSX.Element => {
@@ -158,6 +179,14 @@ export function PanosShell({ children }: { children: ReactNode }): JSX.Element {
   const webUiSections: ClassicSection[] = webUiGroups
     .map((group): ClassicSection | null => {
       const items = flattenWebUiClassic(group.nodes)
+      if (group.id === 'device') {
+        items.push({
+          route: 'licenses',
+          zh: '许可证',
+          en: 'Licenses',
+          icon: webUiClassicIcon('device/licenses')
+        })
+      }
       if (items.length === 0) return null
       return {
         key: group.id,
@@ -315,11 +344,116 @@ export function PanosShell({ children }: { children: ReactNode }): JSX.Element {
             <span>{offline ? pick('离线', 'Offline') : connecting ? pick('连接中', 'Connecting') : pick('已连接', 'Connected')}</span>
           </div>
           <span className="panos-subbar-sep" />
-          <span className="panos-device-chip" title={`${session.host}:${session.port}`}>
-            <Server size={13} />
-            <strong>{hostname}</strong>
-            <small>{session.host}</small>
-          </span>
+          <div className="panos-device-switcher" ref={deviceRef}>
+            <button
+              type="button"
+              className={`panos-device-chip panos-device-switch ${deviceMenuOpen ? 'is-open' : ''}`}
+              title={pick('切换其他防火墙', 'Switch to another firewall')}
+              aria-haspopup="menu"
+              aria-expanded={deviceMenuOpen}
+              onClick={() => setDeviceMenuOpen((open) => !open)}
+            >
+              <Server size={13} />
+              <strong>{hostname}</strong>
+              <small>{session.host}</small>
+              <ChevronUp size={13} className={`device-switch-chevron ${deviceMenuOpen ? 'is-open' : ''}`} />
+            </button>
+            {deviceMenuOpen ? (
+              <div className="device-menu" role="menu" aria-label={pick('设备切换', 'Device switch')}>
+                <div className="device-menu-heading">
+                  <span>{pick('已保存设备', 'Saved devices')}</span>
+                  <span>{profiles.length}</span>
+                </div>
+                <div className="device-menu-list">
+                  {(profiles.some((profile) => profile.id === session.id)
+                    ? profiles
+                    : [session, ...profiles]
+                  ).map((profile) => {
+                    const current = profile.id === session.id
+                    const canSwitch = profile.hasSavedKey || current
+                    const switching = switchingProfileId === profile.id
+                    return (
+                      <button
+                        key={profile.id}
+                        type="button"
+                        role="menuitem"
+                        className={`device-menu-item ${current ? 'is-current' : ''}`}
+                        disabled={!canSwitch || switchingProfileId !== null}
+                        aria-current={current ? 'true' : undefined}
+                        title={
+                          profile.hasSavedKey
+                            ? `${profile.host}:${profile.port}`
+                            : current
+                              ? `${profile.host}:${profile.port}`
+                              : pick('未保存 API 密钥，需重新登录', 'No saved API key; sign in again')
+                        }
+                        onClick={() => {
+                          if (current) {
+                            setDeviceMenuOpen(false)
+                            return
+                          }
+                          if (!canSwitch || switchingProfileId !== null) return
+                          setSwitchingProfileId(profile.id)
+                          void switchDevice(profile.id).finally(() => {
+                            setSwitchingProfileId(null)
+                            setDeviceMenuOpen(false)
+                          })
+                        }}
+                      >
+                        <span className="device-menu-item-icon">
+                          {switching ? (
+                            <RefreshCw size={14} className="spin" />
+                          ) : current ? (
+                            <Check size={14} />
+                          ) : (
+                            <Server size={14} />
+                          )}
+                        </span>
+                        <span className="device-menu-item-copy">
+                          <strong>{profile.label}</strong>
+                          <span>
+                            {profile.host}:{profile.port}
+                            {profile.username ? ` · ${profile.username}` : ''}
+                          </span>
+                        </span>
+                        {current ? (
+                          <span className="device-menu-tag">{pick('当前', 'Current')}</span>
+                        ) : !profile.hasSavedKey ? (
+                          <span className="device-menu-tag is-warning">{pick('需密钥', 'Key needed')}</span>
+                        ) : null}
+                      </button>
+                    )
+                  })}
+                </div>
+                <div className="device-menu-actions">
+                  <button
+                    type="button"
+                    role="menuitem"
+                    className="device-menu-action"
+                    onClick={() => {
+                      setDeviceMenuOpen(false)
+                      void addDevice()
+                    }}
+                  >
+                    <Plus size={14} />
+                    <span>{pick('添加设备', 'Add device')}</span>
+                  </button>
+                  <button
+                    type="button"
+                    role="menuitem"
+                    className="device-menu-action"
+                    onClick={() => {
+                      setDeviceMenuOpen(false)
+                      void logout()
+                    }}
+                  >
+                    <LogOut size={14} />
+                    <span>{pick('退出登录', 'Log out')}</span>
+                  </button>
+                </div>
+              </div>
+            ) : null}
+          </div>
           <span className="panos-os-chip" title={!isSupportedPanosVersion(snapshot.info?.swVersion) ? pick('当前 PAN-OS 版本不在 10.1 / 11.1 / 12.1 / 12.2 支持范围内', 'Current PAN-OS release is outside the supported 10.1 / 11.1 / 12.1 / 12.2 range') : undefined}>
             {snapshot.info?.model || 'PAN-OS'}
             {snapshot.info?.swVersion ? ` · PAN-OS ${snapshot.info.swVersion}` : ''}

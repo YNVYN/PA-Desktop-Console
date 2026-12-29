@@ -11,6 +11,7 @@ import {
   type ObjectMiscColumn,
   type ObjectMiscColumnGroup
 } from './ClassicDevicesPage'
+import { CwBulkImportFallbackLayout } from './classic/CwBulkImportProvider'
 import './ClassicObjectsMisc.css'
 
 function mode(entry: XmlElement, isEnglish: boolean): string {
@@ -61,16 +62,18 @@ export function ClassicSdwanSaasQualityProfilePage(): JSX.Element {
   const baseXPath = `/config/devices/entry[@name='${OBJECT_MISC_DEVICE_NAME}']/vsys/entry[@name='${vsysName}']/profiles/sdwan-saas-quality`
   const groups = useMemo<ObjectMiscColumnGroup[]>(() => [{ columns: COLUMNS }], [])
   return (
-    <ClassicObjectsMiscPage
-      pageId="objects/sdwan/sdwan-saas-quality-profile"
-      title="SaaS Quality Profile"
-      titleZh="SaaS 质量配置文件"
-      baseXPath={baseXPath}
-      steps={steps}
-      groups={groups}
-      actions={[]}
-      exportName="sdwan-saas-quality-profiles"
-      detail={SdwanSaasQualityDetail}
-    />
+    <CwBulkImportFallbackLayout>
+      <ClassicObjectsMiscPage
+        pageId="objects/sdwan/sdwan-saas-quality-profile"
+        title="SaaS Quality Profile"
+        titleZh="SaaS 质量配置文件"
+        baseXPath={baseXPath}
+        steps={steps}
+        groups={groups}
+        actions={[]}
+        exportName="sdwan-saas-quality-profiles"
+        detail={SdwanSaasQualityDetail}
+      />
+    </CwBulkImportFallbackLayout>
   )
 }

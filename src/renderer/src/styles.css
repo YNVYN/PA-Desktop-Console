@@ -1221,6 +1221,10 @@ summary:focus-visible {
   padding-left: 34px;
 }
 
+.nav-group-body > .nav-item {
+  padding-left: 22px;
+}
+
 .nav-subgroup .nav-item .nav-icon {
   width: 16px;
   height: 16px;
@@ -5333,6 +5337,36 @@ summary:focus-visible {
   color: #808080;
   font-family: var(--font-mono);
   font-size: 10px;
+}
+
+.panos-device-switcher {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+}
+
+.panos-device-switch {
+  padding: 2px 5px;
+  border: 1px solid transparent;
+  border-radius: 4px;
+  background: transparent;
+  font: inherit;
+  cursor: pointer;
+}
+
+.panos-device-switch:hover,
+.panos-device-switch.is-open {
+  border-color: #c8c8c8;
+  background: #fff;
+}
+
+.panos-device-switch .device-switch-chevron {
+  color: #777;
+}
+
+.panos-device-switcher .device-menu {
+  top: calc(100% + 6px);
+  bottom: auto;
 }
 
 .panos-os-chip {

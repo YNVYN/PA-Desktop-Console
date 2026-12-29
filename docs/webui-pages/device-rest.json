@@ -233,7 +233,7 @@
       "path": "Device > Licenses",
       "title": "Licenses",
       "handling": "exclude",
-      "reason": "许可证激活/停用/查询属运营操作；schema 中没有许可证配置节点（仅有平台/只读上限类字段）。"
+      "reason": "许可证查询已提供只读原生页面（Device > Licenses）；激活/停用接口仍属运营操作，schema 中没有许可证配置节点（仅有平台/只读上限类字段）。"
     },
     {
       "id": "device/support",

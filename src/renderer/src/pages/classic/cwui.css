@@ -703,8 +703,16 @@
 .cwui-du-group-inner { display: flex; align-items: center; gap: 6px; min-width: 0; }
 .cwui-du-group-chevron { flex: 0 0 auto; color: #3f4b54; }
 .cwui-du-group-name { font-weight: 600; color: #32393f; }
+.cwui-du-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 14px; padding: 0 2px 6px; color: #6d757b; font-size: 10.5px; }
+.cwui-du-meta .cwui-du-error { color: #b33a2e; }
+.cwui-du-entry-row td { vertical-align: middle; }
+.cwui-du-grid .cwui-du-entry-row:hover td { background: #eef6fb; }
+.cwui-du-empty { height: 96px !important; padding: 0 16px !important; color: #7d8790; text-align: center; white-space: normal !important; }
 .cwui-du-schedule-link { font-size: 11px; }
 .cwui-du-schedule-dialog .cwui-dialog-body { height: min(70vh, 620px); }
+
+.cwui-license-note { flex-shrink: 0; padding: 7px 10px; border-top: 1px solid #e1e4e7; background: #fff; color: #6d757b; font-size: 10.5px; line-height: 1.4; }
+.cwui-license-expired td { color: #b33a2e; }
 
 .cwui-setup-interfaces-panel { padding-top: 0; }
 .cwui-setup-interfaces-panel .cwui-grid-wrap { border-top: 0; }

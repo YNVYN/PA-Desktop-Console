@@ -10,6 +10,7 @@ import {
   type ObjectMiscColumn,
   type ObjectMiscColumnGroup
 } from './ClassicDevicesPage'
+import { CwBulkImportFallbackLayout } from './classic/CwBulkImportProvider'
 import './ClassicObjectsMisc.css'
 
 function metric(entry: XmlElement, name: 'jitter' | 'latency' | 'pkt-loss', unit: string): string {
@@ -45,17 +46,19 @@ export function ClassicSdwanProfilePage(): JSX.Element {
   const groups = useMemo<ObjectMiscColumnGroup[]>(() => [{ columns: COLUMNS }], [])
   const predefined = useMemo(() => [{ xpath: '/config/predefined/profiles/sdwan-path-quality', steps: [{ key: 'sdwan-path-quality' }] }], [])
   return (
-    <ClassicObjectsMiscPage
-      pageId="objects/sdwan/sdwan-profile"
-      title="Path Quality Profile"
-      titleZh="路径质量配置文件"
-      baseXPath={baseXPath}
-      steps={steps}
-      predefined={predefined}
-      groups={groups}
-      actions={[]}
-      exportName="sdwan-path-quality-profiles"
-      detail={SdwanPathQualityDetail}
-    />
+    <CwBulkImportFallbackLayout>
+      <ClassicObjectsMiscPage
+        pageId="objects/sdwan/sdwan-profile"
+        title="Path Quality Profile"
+        titleZh="路径质量配置文件"
+        baseXPath={baseXPath}
+        steps={steps}
+        predefined={predefined}
+        groups={groups}
+        actions={[]}
+        exportName="sdwan-path-quality-profiles"
+        detail={SdwanPathQualityDetail}
+      />
+    </CwBulkImportFallbackLayout>
   )
 }

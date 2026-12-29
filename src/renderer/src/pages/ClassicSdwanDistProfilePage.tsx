@@ -10,6 +10,7 @@ import {
   type ObjectMiscColumn,
   type ObjectMiscColumnGroup
 } from './ClassicDevicesPage'
+import { CwBulkImportFallbackLayout } from './classic/CwBulkImportProvider'
 import './ClassicObjectsMisc.css'
 
 function links(entry: XmlElement): string {
@@ -41,16 +42,18 @@ export function ClassicSdwanDistProfilePage(): JSX.Element {
   const baseXPath = `/config/devices/entry[@name='${OBJECT_MISC_DEVICE_NAME}']/vsys/entry[@name='${vsysName}']/profiles/sdwan-traffic-distribution`
   const groups = useMemo<ObjectMiscColumnGroup[]>(() => [{ columns: COLUMNS }], [])
   return (
-    <ClassicObjectsMiscPage
-      pageId="objects/sdwan/sdwan-dist-profile"
-      title="Traffic Distribution Profile"
-      titleZh="流量分发配置文件"
-      baseXPath={baseXPath}
-      steps={steps}
-      groups={groups}
-      actions={[]}
-      exportName="sdwan-traffic-distribution-profiles"
-      detail={SdwanTrafficDistributionDetail}
-    />
+    <CwBulkImportFallbackLayout>
+      <ClassicObjectsMiscPage
+        pageId="objects/sdwan/sdwan-dist-profile"
+        title="Traffic Distribution Profile"
+        titleZh="流量分发配置文件"
+        baseXPath={baseXPath}
+        steps={steps}
+        groups={groups}
+        actions={[]}
+        exportName="sdwan-traffic-distribution-profiles"
+        detail={SdwanTrafficDistributionDetail}
+      />
+    </CwBulkImportFallbackLayout>
   )
 }

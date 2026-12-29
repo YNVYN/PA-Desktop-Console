@@ -167,6 +167,11 @@ function toRawApiRequest(value: unknown): RawApiRequest {
   const text = (key: string): string | undefined =>
     typeof input[key] === 'string' ? (input[key] as string) : undefined
   const where = text('where')
+  const timeoutMsRaw = input.timeoutMs
+  const timeoutMs =
+    typeof timeoutMsRaw === 'number' && Number.isFinite(timeoutMsRaw)
+      ? Math.min(300_000, Math.max(5_000, Math.round(timeoutMsRaw)))
+      : undefined
   return {
     action: input.action as RawApiAction,
     xpath: text('xpath'),
@@ -179,7 +184,9 @@ function toRawApiRequest(value: unknown): RawApiRequest {
     dst: text('dst'),
     newname: text('newname'),
     from: text('from'),
-    command: text('command')
+    command: text('command'),
+    vsys: text('vsys'),
+    timeoutMs
   }
 }
 

@@ -433,6 +433,8 @@ export interface RawApiRequest {
   from?: string
   command?: string
   vsys?: string
+  /** Optional per-request transport timeout for long-running operational commands. */
+  timeoutMs?: number
 }
 
 export interface RawApiResult {

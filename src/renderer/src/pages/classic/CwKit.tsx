@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState } from 'react'
+import { createContext, useContext, useEffect, useId, useRef, useState } from 'react'
 import type { JSX, ReactNode } from 'react'
 import { ArrowDown, ArrowUp, ChevronDown, ChevronRight, CircleMinus, CirclePlus, HelpCircle, Search, X } from 'lucide-react'
 import './cwui.css'
@@ -33,6 +33,13 @@ export interface CwAction {
   active?: boolean
   menu?: CwActionMenuItem[]
 }
+
+/**
+ * Extra actions injected into every CwActionBar rendered below this provider.
+ * Used by the classic Objects/Policies bulk import provider so existing pages
+ * gain the two action buttons without touching each page's action list.
+ */
+export const CwActionBarExtrasContext = createContext<CwAction[] | null>(null)
 
 export function CwPageTabs({ items, active, onChange }: { items: Array<{ key: string; label: string }>; active: string; onChange: (key: string) => void }): JSX.Element {
   return (
@@ -452,6 +459,7 @@ export function CwOrderedSelectList({ title, values, options, onChange, isEnglis
 }
 
 export function CwActionBar({ actions }: { actions: CwAction[] }): JSX.Element {
+  const injectedActions = useContext(CwActionBarExtrasContext)
   const [openMenu, setOpenMenu] = useState<string | null>(null)
   const barRef = useRef<HTMLDivElement>(null)
   useEffect(() => {
@@ -462,9 +470,14 @@ export function CwActionBar({ actions }: { actions: CwAction[] }): JSX.Element {
     document.addEventListener('mousedown', onPointerDown)
     return () => document.removeEventListener('mousedown', onPointerDown)
   }, [openMenu])
+  const existingKeys = new Set(actions.map((action) => action.key))
+  const visibleActions = [
+    ...actions,
+    ...(injectedActions ?? []).filter((action) => !existingKeys.has(action.key))
+  ].filter((action) => !action.hidden)
   return (
     <div className="cwui-actionbar" ref={barRef}>
-      {actions.filter((action) => !action.hidden).map((action) => action.menu && action.menu.length > 0 ? (
+      {visibleActions.map((action) => action.menu && action.menu.length > 0 ? (
         <div className="cwui-action-menu-wrap" key={action.key}>
           <button
             type="button"
