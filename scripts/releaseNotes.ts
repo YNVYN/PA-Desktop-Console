@@ -40,7 +40,7 @@ export function buildMainReleaseNotes(input: ReleaseNotesInput): string {
     '- 修复经典模式右上角扳手菜单在鼠标移向菜单项时消失的问题；原生侧栏多级目录缩进更清晰；原版 Web UI 加载转圈不再长时间停留。',
     '- 原生模式 WebUI 页面不再回退通用 Schema/Scope 表单；缺少独立原生实现的页面复用专用图形编辑器并置于原生页头/框架中。',
     '- 经典模式 Objects/Policies 页面支持批量 XML 导入与文本示例；Device > Licenses 提供只读许可证页面；经典模式顶部设备芯片可直接切换其他防火墙。',
-    '- Device > Dynamic Updates 的“立即检查”会调用设备内容更新检查并显示结果或真实错误。',
+    '- Device > Dynamic Updates 的“立即检查”会调用设备内容更新检查并显示结果或真实错误；“更新调度”使用专用图形弹窗编辑内容更新计划。',
     '- 原生模式左侧菜单提供一键收起全部导航选项。',
     '- 支持简体中文与 English；字段术语对齐 PAN-OS Web UI 官方语言包。',
     '- 原生界面按 Web UI 菜单逐页提供独立配置页：Policies 10、Objects 37、Network 36、Device 37 个配置页；共 117 个 Schema 生成页与 3 个专用对象页；数组配置页提供列表、多选批量删除与抽屉编辑。',

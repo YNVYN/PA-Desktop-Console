@@ -1,8 +1,9 @@
 import type { JSX } from 'react'
-import { useCallback, useEffect, useState } from 'react'
-import { ChevronDown, FileUp, RefreshCw, Upload } from 'lucide-react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
+import { ChevronDown, FileUp, RefreshCw, Settings2, Upload } from 'lucide-react'
 import { useApp } from '../lib/app-context'
 import { messageOf } from '../lib/api'
+import { schemaPathToSteps } from '../lib/webuiConfig'
 import {
   CONTENT_CHECK_COMMAND,
   CONTENT_INFO_COMMAND,
@@ -11,7 +12,10 @@ import {
   type ContentUpdateEntry
 } from '../lib/panosOperations'
 import { CwActionBar, CwSearchBar } from './classic/CwKit'
+import { ClassicSetupEditDialog } from './ClassicDeviceSetupEditor'
+import type { ClassicSetupCardData } from './ClassicDeviceSetupCards'
 import './classic/cwui.css'
+import './ClassicDeviceSetup.css'
 
 /**
  * The real Dynamic Updates page is a grouped operational grid. Content groups
@@ -21,8 +25,9 @@ import './classic/cwui.css'
  * server).
  */
 export function ClassicDynamicUpdatesPage(): JSX.Element {
-  const { language, notify, offline } = useApp()
+  const { language, notify, offline, session } = useApp()
   const isEnglish = language === 'en'
+  const vsys = (session.vsys ?? '').trim() || 'vsys1'
   const [query, setQuery] = useState('')
   const [entries, setEntries] = useState<ContentUpdateEntry[]>([])
   const [lastUpdatedAt, setLastUpdatedAt] = useState('')
@@ -30,6 +35,28 @@ export function ClassicDynamicUpdatesPage(): JSX.Element {
   const [loading, setLoading] = useState(true)
   const [checking, setChecking] = useState(false)
   const [error, setError] = useState('')
+  const [scheduleOpen, setScheduleOpen] = useState(false)
+
+  const updateScheduleCard = useMemo<ClassicSetupCardData | null>(() => {
+    const steps = schemaPathToSteps('devices.entry.deviceconfig.system.update-schedule', vsys)
+    if (!steps) return null
+    const label = isEnglish ? 'Update Schedule' : '更新调度'
+    return {
+      key: 'update-schedule',
+      label,
+      scopes: [
+        {
+          schema: 'devices.entry.deviceconfig.system.update-schedule',
+          steps,
+          label,
+          displayLabel: label,
+          showRootLeaves: true,
+          checkboxBooleans: true,
+          inlineRootLabels: true
+        }
+      ]
+    }
+  }, [isEnglish, vsys])
 
   const applyInfo = (raw: string): void => {
     const info = parseContentUpdates(raw)
@@ -196,8 +223,17 @@ export function ClassicDynamicUpdatesPage(): JSX.Element {
           disabled: checking || offline
         },
         { key: 'upload', label: isEnglish ? 'Upload' : '上传', icon: <Upload size={14} />, onClick: () => unavailable(isEnglish ? 'Upload' : '上传') },
-        { key: 'install', label: isEnglish ? 'Install From File' : '从文件安装', icon: <FileUp size={14} />, onClick: () => unavailable(isEnglish ? 'Install From File' : '从文件安装') }
+        { key: 'install', label: isEnglish ? 'Install From File' : '从文件安装', icon: <FileUp size={14} />, onClick: () => unavailable(isEnglish ? 'Install From File' : '从文件安装') },
+        { key: 'schedule', label: isEnglish ? 'Update Schedule' : '更新调度', icon: <Settings2 size={14} />, onClick: () => setScheduleOpen(true), disabled: !updateScheduleCard || offline }
       ]} />
+      {scheduleOpen && updateScheduleCard ? (
+        <ClassicSetupEditDialog
+          key={updateScheduleCard.key}
+          card={updateScheduleCard}
+          isEnglish={isEnglish}
+          onClose={() => setScheduleOpen(false)}
+        />
+      ) : null}
     </div>
   )
 }

@@ -7,7 +7,7 @@
 - Device > Licenses is available from the Device menu and provides a read-only license table fetched with `request license info`; activation, deactivation and retrieval remain in the original Web UI.
 - Classic mode's device chip now opens a saved-device switcher with switch, add-device and logout actions while remaining in classic style.
 - Classic Objects/Policies pages expose `批量导入` and `文本示例` in their bottom action bar. The bulk importer accepts one or more `<entry>` XML entries, supports pages with multiple scopes, writes entries to the candidate configuration via `set`, rejects existing names, and reports partial failures. Examples are page/scope-specific and list required and optional fields with copy support.
-- Device > Dynamic Updates `立即检查` now sends the device's content-update check request and displays returned versions or the actual device/network error. Long-running check requests use a bounded 90-second timeout.
+- Device > Dynamic Updates `立即检查` now sends the device's content-update check request and displays returned versions or the actual device/network error. Long-running check requests use a bounded 90-second timeout. The page's `更新调度` action opens a dedicated graphical schedule editor instead of relying on the removed generic Schema/Scope page.
 
 ### Changed
 - Native sidebar direct items under every group (including Dashboard, Monitor, Policies, Tools and PA Desktop Console) are indented one level below the group title; first-level directories and their children continue to step inward.

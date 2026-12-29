@@ -65,7 +65,7 @@ PA Desktop Console（PDC）是面向 Windows 的 Palo Alto Networks PAN-OS 防�
 
 - **设备切换**：经典风格顶部的设备芯片可展开已保存防火墙列表，支持切换设备、添加设备与退出登录；切换后仍保持经典风格。
 - **Objects/Policies 批量导入**：经典模式 Objects/Policies 页面的底部操作栏提供“批量导入”和“文本示例”。可粘贴一个或多个 PAN-OS `<entry>` XML 条目并写入候选配置；文本示例按页面/作用域生成，并列出必填与可选字段。
-- **动态更新**：Device > Dynamic Updates 的“立即检查”会调用设备的 content upgrade check，显示设备返回的可用版本，或真实网络/超时错误。
+- **动态更新**：Device > Dynamic Updates 的“立即检查”会调用设备的 content upgrade check，显示设备返回的可用版本，或真实网络/超时错误；“更新调度”打开专用弹窗编辑内容更新计划。
 - **许可证**：Device > Licenses 读取并展示防火墙报告的许可证；激活、停用或从许可证服务器获取仍需使用原版 Web UI。
 
 ### WebUI 配置页覆盖（每页独立原生页面）
