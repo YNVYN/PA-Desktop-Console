@@ -1,6 +1,6 @@
 # Changelog
 
-## [Unreleased]
+## [0.0.13] - 2026-12-30
 
 ### Added
 - Classic Monitor log pages now support the PAN-OS native query syntax together with a click-driven filter builder (attribute, operator, value, connector, negate). Clicking a table cell or a field in the detailed log view appends the corresponding native expression to the query bar; cells that WebUI can filter are clickable links and fields without a native mapping stay plain text. A new `Fields` menu shows or hides every WebUI field for the active log type (including hidden `*` fields), persists the choice per log type and keeps the last field selected.
