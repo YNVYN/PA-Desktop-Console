@@ -1,5 +1,22 @@
 # Changelog
 
+## [Unreleased]
+
+### Added
+- Objects/Policies bulk import now uses CSV in both classic and native modes. The CSV header must include `name`; other columns are XML field paths, member arrays use `;`-separated values, arrays of entries use `[n]` indexes with `@name` for nested names, and `yes` selects empty branches. The importer validates columns and conflicting branches against the local schema, writes entries additively to the candidate configuration, rejects existing names, reports partial failures, and generates page/scope-specific CSV examples. Legacy XML input remains accepted as an undocumented fallback.
+- Native Objects/Policies pages now expose `批量导入` and `CSV 示例` directly in the native page header; classic pages provide the same actions in their bottom action bar.
+- Classic Monitor now provides the WebUI log menu group with 14 XML-API-supported log types (Traffic, Threat, URL Filtering, WildFire Submissions, Data Filtering, HIP Match, GlobalProtect, IP Tag, User-ID, Decryption, Tunnel Inspection, Configuration, System, Authentication), WebUI-style per-type columns, pagination, and a leftmost details icon that opens a detailed log view. `tunnel` was added to the log query types. Alerts and Unified are not exposed because the public PAN-OS XML API rejects those log types; the WebUI uses private endpoints for them.
+- Device > Setup Management cards now use one explicit WebUI-aligned card/field mapping in both native and classic modes. General Settings no longer duplicates Management Interface, update-schedule, AutoFocus, policy, logging or authentication fields; the 13 WebUI Management cards are shown in order, including Cloud Logging.
+- Device > Setup > Interfaces now lists the management interface as a clickable line in both native and classic modes. Clicking it opens a native drawer or classic dialog to edit speed/duplex, MTU, IPv4 static/DHCP-client settings, IPv6, permitted IP addresses and enabled management services while preserving unknown XML.
+
+### Changed
+- Native page headers can receive global actions through a context; native bulk import uses this to keep Objects/Policies page headers consistent without page-by-page wiring.
+- Classic Monitor replaces the single native-style log query screen with WebUI-style log pages and a collapsible `日志` group. The non-log Monitor sections remain out of scope.
+- Setup's shared scope builder (`deviceSetupScopes.ts`) now owns Management card composition and non-Management Setup tabs for both rendering modes.
+
+### Verified
+- PAN-OS `show rule-hit-count` and `clear rule-hit-count` work for security and NAT rule bases (verified on `.92` and `.94`, including non-zero NAT hit counts), so the existing policy hit-count columns and actions remain unchanged.
+
 ## [0.0.12] - 2026-12-29
 
 ### Added

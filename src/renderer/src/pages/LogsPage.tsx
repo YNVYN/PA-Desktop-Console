@@ -35,12 +35,13 @@ const LOG_TYPES: Array<{ value: LogType; label: string }> = [
   { value: 'gtp', label: 'GTP 日志（gtp）' },
   { value: 'external', label: '外部日志（external）' },
   { value: 'iptag', label: 'IP 标签日志（iptag）' },
-  { value: 'decryption', label: '解密日志（decryption）' }
+  { value: 'decryption', label: '解密日志（decryption）' },
+  { value: 'tunnel', label: '隧道检测日志（tunnel）' }
 ]
 
-export function LogsPage(): JSX.Element {
+export function LogsPage({ initialLogType = 'system' }: { initialLogType?: LogType } = {}): JSX.Element {
   const { offline } = useApp()
-  const [logType, setLogType] = useState<LogType>('system')
+  const [logType, setLogType] = useState<LogType>(initialLogType)
   const [query, setQuery] = useState('')
   const [count, setCount] = useState('20')
   const [skip, setSkip] = useState('0')

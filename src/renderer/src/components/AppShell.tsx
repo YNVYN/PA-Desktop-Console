@@ -50,6 +50,7 @@ import {
 } from '../lib/webuiConfig'
 import { getNativeWebUiPageIcon } from '../lib/webuiPageIcons'
 import appLogo from '../assets/images/app-logo.png'
+import { NativeBulkImportProvider } from '../pages/NativeBulkImportProvider'
 
 interface NavItem {
   route: Route
@@ -765,7 +766,7 @@ export function AppShell({ children }: { children: ReactNode }): JSX.Element {
               </div>
             </nav>
           ) : null}
-          {children}
+          <NativeBulkImportProvider>{children}</NativeBulkImportProvider>
         </main>
       </div>
     </div>

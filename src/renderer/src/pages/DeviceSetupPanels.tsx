@@ -7,13 +7,15 @@ import { escapeXmlText } from '../lib/configSchema'
 import {
   Button,
   Checkbox,
-  EmptyState,
+  Drawer,
   Field,
   Modal,
   Notice,
   SkeletonRows,
   TextInput
 } from '../components/ui'
+import { enabledManagementServiceLabels, useManagementInterfaceEditor } from './deviceSetupInterface'
+import { ManagementInterfaceFields, validateManagementInterfaceFields } from './DeviceSetupInterfaceEditor'
 
 /* -------------------------------------------------------------------------- */
 /* Device certificate (read-only runtime status)                              */
@@ -130,76 +132,236 @@ export function DeviceCertificatePanel(): JSX.Element {
 }
 
 /* -------------------------------------------------------------------------- */
-/* Interfaces (read-only management interface status)                         */
+/* Interfaces                                                                 */
 /* -------------------------------------------------------------------------- */
 
 /**
- * Device > Setup > Interfaces is a read-only management interface status grid
- * in the real WebUI. It is not the Network > Interfaces configuration grid;
- * this panel only reports the management address and enabled services.
+ * Device > Setup > Interfaces. The WebUI lists the management interface and
+ * opens a full editor when its name is clicked. The local schema only exposes
+ * the management interface (Aux-1/Aux-2 nodes are not present), so the table
+ * shows Management and edits `deviceconfig.system` directly here rather than
+ * sending the user to Network > Interfaces.
  */
-export function SetupInterfacesPanel(): JSX.Element {
-  const { language, session, snapshot } = useApp()
+export function SetupInterfacesPanel({ refreshToken = 0 }: { refreshToken?: number }): JSX.Element {
+  const { language, session, snapshot, confirm, notify } = useApp()
   const isEnglish = language === 'en'
-  const address = snapshot.info?.ipAddress || session.host
-  if (!address) {
-    return (
-      <div className="panel ds-panel-empty">
-        <EmptyState
-          icon={<Network size={22} aria-hidden="true" />}
-          title={isEnglish ? 'No management interface address' : '没有管理接口地址'}
-          description={
-            isEnglish
-              ? 'Connect to the device to report the management interface status.'
-              : '连接设备后可显示管理接口状态。'
-          }
-        />
-      </div>
-    )
+  const iface = useManagementInterfaceEditor(isEnglish, refreshToken)
+  const [editing, setEditing] = useState(false)
+  const [saving, setSaving] = useState(false)
+  const [saveError, setSaveError] = useState('')
+  const errors = validateManagementInterfaceFields(iface, isEnglish)
+  const errorMessages = Object.values(errors).filter((value): value is string => Boolean(value))
+  const fallbackAddress = snapshot.info?.ipAddress || session.host
+  const address = iface.values.ipAddress || fallbackAddress
+  const serviceSummary = enabledManagementServiceLabels(iface.values, isEnglish)
+    .join(isEnglish ? ', ' : '、')
+
+  const openEditor = (): void => {
+    setSaveError('')
+    setEditing(true)
   }
+
+  const closeEditor = async (): Promise<void> => {
+    if (saving) return
+    if (iface.dirty) {
+      const ok = await confirm({
+        title: isEnglish ? 'Discard unsaved changes?' : '放弃未保存的修改？',
+        message: isEnglish
+          ? 'The management interface changes have not been saved and will be lost.'
+          : '管理接口的修改尚未保存，关闭后将丢失。',
+        confirmLabel: isEnglish ? 'Discard and close' : '放弃并关闭',
+        danger: true
+      })
+      if (!ok) return
+      iface.reset()
+    }
+    setSaveError('')
+    setEditing(false)
+  }
+
+  const saveInterface = async (): Promise<void> => {
+    if (saving) return
+    if (iface.offline) {
+      notify(isEnglish ? 'The device is offline; editing is disabled.' : '设备未连接，配置编辑已禁用。', 'error')
+      return
+    }
+    if (!iface.dirty) {
+      notify(isEnglish ? 'No changes to save.' : '没有需要保存的修改。', 'info')
+      return
+    }
+    if (errorMessages.length > 0) {
+      setSaveError(errorMessages.join('；'))
+      return
+    }
+    const ok = await confirm({
+      title: isEnglish ? 'Save management interface changes' : '保存管理接口修改',
+      message: isEnglish
+        ? 'Write the management interface changes to the candidate configuration?'
+        : '确定将管理接口修改写入候选配置吗？',
+      details: isEnglish
+        ? [
+            'Only the candidate configuration is written; it is not committed automatically.',
+            'Changing the management address or services can interrupt remote access after commit.'
+          ]
+        : [
+            '仅写入候选配置，不会自动提交。',
+            '修改管理地址或服务后，提交配置可能导致远程访问中断。'
+          ],
+      confirmLabel: isEnglish ? 'Save' : '保存',
+      danger: true
+    })
+    if (!ok) return
+    setSaving(true)
+    setSaveError('')
+    const result = await iface.save()
+    setSaving(false)
+    if (result.status === 'error') {
+      const message = result.message ?? (isEnglish ? 'Save failed.' : '保存失败。')
+      setSaveError(message)
+      notify((isEnglish ? 'Save failed: ' : '保存失败：') + message, 'error')
+      return
+    }
+    if (result.status === 'saved') {
+      notify(
+        isEnglish
+          ? 'Management interface changes written to the candidate configuration (not committed).'
+          : '管理接口修改已写入候选配置（尚未提交）。',
+        'success'
+      )
+      setEditing(false)
+      return
+    }
+    notify(isEnglish ? 'No changes to save.' : '没有需要保存的修改。', 'info')
+  }
+
+  const statusText = saving
+    ? (isEnglish ? 'Saving…' : '正在保存…')
+    : iface.dirty
+      ? (isEnglish ? 'Unsaved changes' : '有未保存的修改')
+      : ''
+
   return (
     <div className="panel ds-interface-panel">
       <div className="ds-panel-head">
         <div>
           <h3 className="ds-panel-title">
-            {isEnglish ? 'Management Interface' : '管理接口'}
+            {isEnglish ? 'Interfaces' : '接口'}
           </h3>
           <p className="ds-panel-note">
             {isEnglish
-              ? 'Read-only management interface status. Configure the management IP address under Device > Setup > Management > General Settings.'
-              : '管理接口状态为只读。管理 IP 地址请在 设备 > 设置 > 管理 > 常规设置 中配置。'}
+              ? 'Click an interface name to edit its management address, IPv4/IPv6 settings and enabled services.'
+              : '点击接口名称可编辑管理地址、IPv4/IPv6 设置和启用的服务。'}
           </p>
         </div>
       </div>
-      <div className="ds-table-scroll">
-        <table className="data-table ds-interface-table">
-          <thead>
-            <tr>
-              <th>{isEnglish ? 'Interface Name' : '接口名称'}</th>
-              <th>{isEnglish ? 'Enabled' : '启用'}</th>
-              <th>{isEnglish ? 'Speed' : '速率'}</th>
-              <th>{isEnglish ? 'IP Address' : 'IP 地址'}</th>
-              <th>{isEnglish ? 'Services Enabled' : '启用的服务'}</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr>
-              <td>{isEnglish ? 'Management' : '管理接口'}</td>
-              <td>
-                <Checkbox
-                  checked
-                  readOnly
-                  disabled
-                  aria-label={isEnglish ? 'Enabled' : '启用'}
-                />
-              </td>
-              <td>auto-negotiate</td>
-              <td>{address}</td>
-              <td>{isEnglish ? 'Ping, HTTPS, SSH' : 'Ping、HTTPS、SSH'}</td>
-            </tr>
-          </tbody>
-        </table>
-      </div>
+      {iface.offline ? (
+        <Notice tone="warning">
+          {isEnglish ? 'The device is offline; editing is disabled.' : '设备未连接，配置编辑已禁用。'}
+        </Notice>
+      ) : null}
+      {iface.loading ? (
+        <div className="ds-interface-loading">
+          <SkeletonRows rows={2} />
+        </div>
+      ) : iface.error ? (
+        <div className="ds-interface-loading">
+          <Notice tone="danger">
+            {isEnglish ? 'Failed to load the management interface: ' : '读取管理接口失败：'}
+            {iface.error}
+            <Button variant="secondary" size="sm" onClick={iface.reload}>
+              {isEnglish ? 'Retry' : '重试'}
+            </Button>
+          </Notice>
+        </div>
+      ) : (
+        <div className="ds-table-scroll">
+          <table className="data-table ds-interface-table">
+            <thead>
+              <tr>
+                <th>{isEnglish ? 'Interface Name' : '接口名称'}</th>
+                <th>{isEnglish ? 'Enabled' : '启用'}</th>
+                <th>{isEnglish ? 'Speed' : '速率'}</th>
+                <th>{isEnglish ? 'IP Address' : 'IP 地址'}</th>
+                <th>{isEnglish ? 'Services Enabled' : '启用的服务'}</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>
+                  <button type="button" className="ds-interface-link" onClick={openEditor}>
+                    {isEnglish ? 'Management' : '管理接口'}
+                  </button>
+                </td>
+                <td>
+                  <Checkbox
+                    checked
+                    readOnly
+                    disabled
+                    aria-label={isEnglish ? 'Enabled' : '启用'}
+                  />
+                </td>
+                <td>{iface.values.speedDuplex}</td>
+                <td>{address || '—'}</td>
+                <td>{serviceSummary || '—'}</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      )}
+
+      <Drawer
+        open={editing}
+        title={isEnglish ? 'Edit Management Interface' : '编辑管理接口'}
+        description={isEnglish
+          ? 'Configure the management interface of the device.'
+          : '配置设备的管理接口。'}
+        width={760}
+        onClose={() => void closeEditor()}
+        footer={(
+          <div className="ds-edit-footer">
+            <span className="ds-edit-footer-status">{statusText}</span>
+            <Button
+              variant="primary"
+              disabled={!iface.dirty || saving || iface.offline || errorMessages.length > 0}
+              onClick={() => void saveInterface()}
+            >
+              {isEnglish ? 'Save' : '保存'}
+            </Button>
+            <Button variant="secondary" disabled={saving} onClick={() => void closeEditor()}>
+              {isEnglish ? 'Close' : '关闭'}
+            </Button>
+          </div>
+        )}
+      >
+        <div className="ds-edit-body">
+          {iface.offline ? (
+            <Notice tone="warning">
+              {isEnglish ? 'The device is offline; editing is disabled.' : '设备未连接，配置编辑已禁用。'}
+            </Notice>
+          ) : null}
+          {saveError ? <Notice tone="danger">{saveError}</Notice> : null}
+          {errorMessages.length > 0 && !saveError ? (
+            <Notice tone="danger">{errorMessages.join('；')}</Notice>
+          ) : null}
+          <Notice tone="info">
+            {isEnglish
+              ? 'Changes are written to the candidate configuration and take effect after commit. Unknown fields are preserved.'
+              : '修改将写入候选配置，提交后生效。未显示的字段会保留。'}
+          </Notice>
+          {iface.loading ? (
+            <SkeletonRows rows={8} />
+          ) : iface.error ? (
+            <Notice tone="danger">{iface.error}</Notice>
+          ) : (
+            <ManagementInterfaceFields
+              editor={iface}
+              isEnglish={isEnglish}
+              disabled={saving}
+              errors={errors}
+            />
+          )}
+        </div>
+      </Drawer>
     </div>
   )
 }

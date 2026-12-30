@@ -237,3 +237,82 @@
   .cwui-setup-edit-group .cwui-setup-edit-field { grid-template-columns: minmax(0, 1fr); row-gap: 2px; }
   .cwui-setup-edit-label { padding-top: 0; text-align: left; }
 }
+
+/* Device > Setup > Interfaces */
+.cwui-setup-iface-link {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: #0070c0;
+  font: inherit;
+  text-align: left;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  cursor: pointer;
+}
+
+.cwui-setup-iface-link:hover { color: #00528c; }
+.cwui-setup-iface-link:focus-visible { outline: 1px solid #0ba4e8; outline-offset: 1px; }
+
+.cwui-setup-iface-form {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+
+.cwui-setup-iface-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  column-gap: 18px;
+  align-items: start;
+}
+
+.cwui-setup-iface-grid .cwui-form-label {
+  flex-basis: 112px;
+}
+
+.cwui-setup-iface-error {
+  color: #b64232;
+  font: 400 10.5px/13px Lato, "Segoe UI", "Microsoft YaHei", Arial, sans-serif;
+}
+
+.cwui-setup-iface-ip-list {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-bottom: 4px;
+}
+
+.cwui-setup-iface-ip-entry {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr) auto;
+  align-items: center;
+  gap: 6px;
+}
+
+.cwui-setup-iface-ip-add { margin-top: 4px; }
+
+.cwui-setup-iface-ip-remove {
+  height: 20px;
+  padding: 0 7px;
+  line-height: 18px;
+}
+
+.cwui-setup-iface-services {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.cwui-setup-iface-subtitle {
+  margin-bottom: 4px;
+  color: #4a5864;
+  font-size: 11px;
+  font-weight: 600;
+}
+
+@media (max-width: 760px) {
+  .cwui-setup-iface-grid,
+  .cwui-setup-iface-services { grid-template-columns: minmax(0, 1fr); }
+}

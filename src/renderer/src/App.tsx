@@ -18,7 +18,7 @@ import type {
   UpdateProfileRequest,
   WebUiStatus
 } from '@shared/types'
-import { AppContext, type AppContextValue, type CommitUiState, type ConfirmOptions, type Route, type RouteIntent, type ToastItem, type UiStyle } from './lib/app-context'
+import { AppContext, monitorLogTypeFromRoute, type AppContextValue, type CommitUiState, type ConfirmOptions, type Route, type RouteIntent, type ToastItem, type UiStyle } from './lib/app-context'
 import { messageOf, unwrap, PaApiError } from './lib/api'
 import appLogo from './assets/images/app-logo.png'
 import { setActiveLanguage } from './lib/i18n'
@@ -44,6 +44,7 @@ import { SshPage } from './pages/SshPage'
 import { ConfigSectionPage } from './pages/ConfigSectionPage'
 import { DeviceSettingsPage } from './pages/DeviceSettingsPage'
 import { LogsPage } from './pages/LogsPage'
+import { ClassicLogsPage } from './pages/ClassicLogsPage'
 import { WebUiConfigPage } from './pages/WebUiConfigPage'
 import { ClassicWebUiConfigPage, isClassicWebUiPage } from './pages/ClassicWebUiConfigPage'
 import { ClassicGenericWebUiPage } from './pages/ClassicGenericWebUiPage'
@@ -883,6 +884,10 @@ export function App(): JSX.Element {
     if (isWebUiRoute(route)) {
       return <WebUiConfigPage key={route} pageId={pageIdFromWebUiRoute(route)} />
     }
+    const nativeMonitorLogType = monitorLogTypeFromRoute(route)
+    if (nativeMonitorLogType) {
+      return <LogsPage key={route} initialLogType={nativeMonitorLogType} />
+    }
     switch (route) {
       case 'dashboard':
         return <DashboardPage />
@@ -943,6 +948,10 @@ export function App(): JSX.Element {
   }
 
   const renderClassicRoute = (): JSX.Element => {
+    const monitorLogType = monitorLogTypeFromRoute(route)
+    if (monitorLogType) {
+      return <ClassicLogsPage key={route} logType={monitorLogType} />
+    }
     if (route === 'addresses') {
       return <ClassicAddressesPage />
     }

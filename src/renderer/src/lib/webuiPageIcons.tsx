@@ -12,6 +12,24 @@ const WEBUI_ICON_URLS = import.meta.glob(
 ) as Record<string, string>
 
 /**
+ * Classic Monitor log menu icons downloaded from the same WebUI build. These
+ * live in their own folder because they are not part of the config page icon
+ * inventory checked by the native page coverage tests.
+ */
+const MONITOR_ICON_URLS = import.meta.glob(
+  '../assets/monitor-icons/*.png',
+  { eager: true, query: '?url', import: 'default' }
+) as Record<string, string>
+
+export function getMonitorLogMenuIconUrl(icon: string): string | undefined {
+  return MONITOR_ICON_URLS[`../assets/monitor-icons/monitor--logs--${icon}.png`]
+}
+
+export function getMonitorLogsGroupIconUrl(): string | undefined {
+  return MONITOR_ICON_URLS['../assets/monitor-icons/monitor--logs.png']
+}
+
+/**
  * Classic style: URL of the page's real WebUI menu icon, or undefined when the
  * page is not one of the mapped configuration pages (or its asset is absent).
  */

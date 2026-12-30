@@ -1,5 +1,6 @@
 import { createContext, useContext } from 'react'
 import type { DashboardPreferences } from './dashboardPreferences'
+import { isClassicMonitorLogType, type ClassicMonitorLogType } from '@shared/classicLogs'
 import type {
   Language,
   CommitRequest,
@@ -15,6 +16,7 @@ import type {
 } from '@shared/types'
 
 export type WebUiRoute = `webui:${string}`
+export type MonitorLogRoute = `monitor:${ClassicMonitorLogType}`
 
 export type Route =
   | 'dashboard'
@@ -44,7 +46,18 @@ export type Route =
   | 'deviceSettings'
   | 'logs'
   | 'licenses'
+  | MonitorLogRoute
   | WebUiRoute
+
+export function monitorLogRoute(logType: ClassicMonitorLogType): MonitorLogRoute {
+  return `monitor:${logType}`
+}
+
+export function monitorLogTypeFromRoute(route: Route): ClassicMonitorLogType | null {
+  if (!route.startsWith('monitor:')) return null
+  const logType = route.slice('monitor:'.length)
+  return isClassicMonitorLogType(logType) ? logType : null
+}
 
 export type UiStyle = 'console' | 'panos'
 

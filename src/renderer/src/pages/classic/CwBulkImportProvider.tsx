@@ -5,12 +5,15 @@ import { useApp } from '../../lib/app-context'
 import { messageOf, unwrap } from '../../lib/api'
 import { isMissingNodeError, parseConfigResponse, type SchemaNode } from '../../lib/configSchema'
 import {
-  BulkImportError,
   buildBulkImportExample,
+  bulkImportErrorMessage,
   describeBulkScope,
+  isLegacyXmlBulkImportInput,
   loadPanosSchema,
   parseBulkEntries,
+  parseCsvEntries,
   resolveBulkImportPage,
+  resolveScopeEntrySchema,
   scopeLabel,
   serializeBulkEntry
 } from '../../lib/bulkImport'
@@ -23,36 +26,14 @@ import {
 } from './CwKit'
 import './CwBulkImport.css'
 
-function errorText(error: unknown, isEnglish: boolean): string {
-  if (error instanceof BulkImportError) {
-    switch (error.code) {
-      case 'empty':
-        return isEnglish ? 'Paste one or more XML entries first.' : '请先粘贴一个或多个 XML 条目。'
-      case 'doctype':
-        return isEnglish ? 'DOCTYPE and ENTITY declarations are not allowed.' : '不允许使用 DOCTYPE 或 ENTITY 声明。'
-      case 'malformed':
-        return isEnglish ? `Malformed XML${error.detail ? `: ${error.detail}` : '.'}` : `XML 格式错误${error.detail ? `：${error.detail}` : '。'}`
-      case 'root':
-        return isEnglish
-          ? `Expected <entries> or a single <entry> root${error.detail ? ` (${error.detail})` : '.'}`
-          : `根元素必须为 <entries> 或单个 <entry>${error.detail ? `（${error.detail}）` : '。'}`
-      case 'no-entries':
-        return isEnglish ? 'The <entries> block does not contain any <entry> elements.' : '<entries> 中没有任何 <entry> 元素。'
-      case 'entry-name':
-        return isEnglish ? 'Every <entry> needs a non-empty name attribute.' : '每个 <entry> 都必须包含非空的 name 属性。'
-      case 'duplicate-name':
-        return isEnglish
-          ? `Duplicate entry name${error.detail ? ` “${error.detail}”` : ''}. Each name may appear only once.`
-          : `条目名称重复${error.detail ? `“${error.detail}”` : ''}，每个名称只能出现一次。`
-      default:
-        return isEnglish ? 'Invalid XML input.' : 'XML 输入无效。'
-    }
-  }
-  return messageOf(error)
+function csvSyntaxNote(isEnglish: boolean): string {
+  return isEnglish
+    ? 'CSV format: one row per entry; the first row is the header and must include a "name" column. Other columns are XML field paths such as "protocol.tcp.port". Separate multiple values in one cell with ";" (write "\\;" for a literal semicolon and "\\\\" for a backslash), and index arrays of entries such as "rules[0].@name". Use "yes" for an empty branch; cells are trimmed and empty cells are omitted.'
+    : 'CSV 格式：每行一个条目，第一行为表头且必须包含 name 列。其他列为 XML 字段路径，例如 protocol.tcp.port。一个单元格中的多个值用 ; 分隔（分号写作 \\;，反斜杠写作 \\\\），条目数组使用索引，例如 rules[0].@name。空分支填 yes；单元格会被去除首尾空白，空单元格会被忽略。'
 }
 
 /**
- * Classic-mode provider for Objects/Policies bulk XML import.
+ * Classic-mode provider for Objects/Policies bulk CSV import.
  *
  * It owns the import/example dialogs, derives the active page from the current
  * route, injects two actions into every CwActionBar through context, writes
@@ -72,7 +53,7 @@ export function CwBulkImportProvider({ children }: { children: ReactNode }): JSX
   const [text, setText] = useState('')
   const [showInlineExample, setShowInlineExample] = useState(false)
   const [schemaRoot, setSchemaRoot] = useState<SchemaNode | null>(null)
-  const [schemaLoading, setSchemaLoading] = useState(false)
+  const [schemaFailed, setSchemaFailed] = useState(false)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const [copied, setCopied] = useState(false)
@@ -82,6 +63,11 @@ export function CwBulkImportProvider({ children }: { children: ReactNode }): JSX
   const safeScopeIndex = Math.min(scopeIndex, Math.max(scopes.length - 1, 0))
   const activeScope = scopes[safeScopeIndex] ?? null
   const scopeInfo = activeScope ? describeBulkScope(activeScope, vsys) : null
+  const entryNode = useMemo(
+    () => (activeScope && schemaRoot ? resolveScopeEntrySchema(schemaRoot, activeScope, vsys) : null),
+    [activeScope, schemaRoot, vsys]
+  )
+  const schemaReady = schemaRoot !== null || schemaFailed
 
   // Route change: close dialogs, clear stale input/errors and reset the scope.
   useEffect(() => {
@@ -97,21 +83,31 @@ export function CwBulkImportProvider({ children }: { children: ReactNode }): JSX
     if (!importOpen && !exampleOpen) return
     if (schemaRequestedRef.current) return
     schemaRequestedRef.current = true
-    setSchemaLoading(true)
     void loadPanosSchema().then((root) => {
       setSchemaRoot(root)
-      setSchemaLoading(false)
+      setSchemaFailed(root === null)
     })
   }, [importOpen, exampleOpen])
 
   const parsed = useMemo(() => {
-    if (!text.trim()) return { entries: null as ReturnType<typeof parseBulkEntries> | null, error: '' }
-    try {
-      return { entries: parseBulkEntries(text), error: '' }
-    } catch (parseError) {
-      return { entries: null, error: errorText(parseError, isEnglish) }
+    if (!text.replace(/^\uFEFF/, '').trim()) {
+      return { entries: null as ReturnType<typeof parseBulkEntries> | null, error: '' }
     }
-  }, [text, isEnglish])
+    // XML remains an undocumented legacy fallback for previously saved text.
+    if (isLegacyXmlBulkImportInput(text)) {
+      try {
+        return { entries: parseBulkEntries(text), error: '' }
+      } catch (parseError) {
+        return { entries: null, error: bulkImportErrorMessage(parseError, isEnglish) }
+      }
+    }
+    if (!schemaReady) return { entries: null, error: '' }
+    try {
+      return { entries: parseCsvEntries(text, entryNode), error: '' }
+    } catch (parseError) {
+      return { entries: null, error: bulkImportErrorMessage(parseError, isEnglish) }
+    }
+  }, [text, isEnglish, schemaReady, entryNode])
 
   const example = useMemo(() => {
     if (!pageInfo || !activeScope) return null
@@ -179,9 +175,17 @@ export function CwBulkImportProvider({ children }: { children: ReactNode }): JSX
     }
     let entries: ReturnType<typeof parseBulkEntries>
     try {
-      entries = parseBulkEntries(text)
+      if (isLegacyXmlBulkImportInput(text)) {
+        entries = parseBulkEntries(text)
+      } else {
+        if (!schemaReady) {
+          setError(isEnglish ? 'Loading the local schema…' : '正在加载本地架构…')
+          return
+        }
+        entries = parseCsvEntries(text, entryNode)
+      }
     } catch (parseError) {
-      setError(errorText(parseError, isEnglish))
+      setError(bulkImportErrorMessage(parseError, isEnglish))
       return
     }
     setBusy(true)
@@ -251,7 +255,7 @@ export function CwBulkImportProvider({ children }: { children: ReactNode }): JSX
     } finally {
       setBusy(false)
     }
-  }, [pageInfo, activeScope, busy, offline, isEnglish, scopeInfo, text, pageTitle, notify])
+  }, [pageInfo, activeScope, busy, offline, isEnglish, scopeInfo, text, pageTitle, notify, schemaReady, entryNode])
 
   const injectedActions = useMemo<CwAction[]>(() => {
     if (!pageInfo) return []
@@ -264,25 +268,31 @@ export function CwBulkImportProvider({ children }: { children: ReactNode }): JSX
         disabled: offline || busy
       },
       {
-        key: 'cw-text-example',
-        label: isEnglish ? 'Text Example' : '文本示例',
+        key: 'cw-csv-example',
+        label: isEnglish ? 'CSV Example' : 'CSV 示例',
         icon: <FileText size={14} />,
         onClick: openExample
       }
     ]
   }, [pageInfo, isEnglish, offline, busy, openImport, openExample])
 
-  const importConfirmDisabled = offline || busy || !scopeInfo?.xpath || !parsed.entries || parsed.entries.length === 0
+  const importConfirmDisabled =
+    offline || busy || !schemaReady || !scopeInfo?.xpath || !parsed.entries || parsed.entries.length === 0
+  const exampleCsv = example?.csv ?? ''
+  const exampleCode = !schemaReady
+    ? (isEnglish ? 'Loading schema…' : '正在加载架构…')
+    : exampleCsv || (isEnglish ? 'No CSV example is available for this scope.' : '当前作用域没有可用的 CSV 示例。')
 
   const inlineExample = (
     <div className="cwui-bulk-example-panel">
       <div className="cwui-bulk-example-head">
-        <span>{isEnglish ? 'Example for this page and scope' : '当前页面与作用域的示例'}</span>
-        <button type="button" className="cwui-btn" onClick={() => void copyText(example?.xml ?? '')} disabled={!example}>
+        <span>{isEnglish ? 'CSV example for this page and scope' : '当前页面与作用域的 CSV 示例'}</span>
+        <button type="button" className="cwui-btn" onClick={() => void copyText(exampleCsv)} disabled={!exampleCsv}>
           {copied ? (isEnglish ? 'Copied' : '已复制') : (isEnglish ? 'Copy' : '复制')}
         </button>
       </div>
-      <pre className="cwui-bulk-example-code">{schemaLoading && !example ? (isEnglish ? 'Loading schema…' : '正在加载架构…') : (example?.xml ?? '')}</pre>
+      <pre className="cwui-bulk-example-code">{exampleCode}</pre>
+      <div className="cwui-bulk-note">{csvSyntaxNote(isEnglish)}</div>
     </div>
   )
 
@@ -291,7 +301,7 @@ export function CwBulkImportProvider({ children }: { children: ReactNode }): JSX
       <Fragment key={refreshKey}>{children}</Fragment>
       {importOpen ? (
         <CwDialog
-          title={isEnglish ? 'Bulk Import' : '批量导入'}
+          title={isEnglish ? 'Bulk Import (CSV)' : '批量导入（CSV）'}
           isEnglish={isEnglish}
           width={860}
           className="cwui-bulk-import-dialog"
@@ -327,19 +337,19 @@ export function CwBulkImportProvider({ children }: { children: ReactNode }): JSX
               {offline
                 ? (isEnglish ? 'Offline: import is disabled until the device reconnects.' : '当前离线：设备重新连接后才能导入。')
                 : (isEnglish
-                  ? 'Entries are written to the candidate configuration one by one. They do not take effect until you commit. Existing names are rejected; other entries and unknown fields are preserved.'
-                  : '条目会逐个写入候选配置，提交后才会生效。已存在的名称会被拒绝；其他条目和未知字段保持不变。')}
+                  ? 'Entries are written to the candidate configuration one by one. They do not take effect until you commit. Existing names are rejected, and CSV columns are validated against the local schema before anything is written.'
+                  : '条目会逐个写入候选配置，提交后才会生效。已存在的名称会被拒绝；写入前会按本地架构校验所有 CSV 列。')}
             </div>
-            <CwFormRow label={isEnglish ? 'XML' : 'XML'}>
+            <CwFormRow label="CSV">
               <textarea
                 className="cwui-textarea cwui-bulk-textarea"
                 value={text}
                 spellCheck={false}
                 disabled={busy}
-                aria-label={isEnglish ? 'Bulk import XML' : '批量导入 XML'}
+                aria-label={isEnglish ? 'Bulk import CSV' : '批量导入 CSV'}
                 placeholder={isEnglish
-                  ? '<entries>\n  <entry name="example-1">...\n  </entry>\n</entries>'
-                  : '<entries>\n  <entry name="example-1">...\n  </entry>\n</entries>'}
+                  ? 'name,ip-netmask,description,tag\nexample-web-server,10.0.0.10/32,Example web server,web;prod'
+                  : 'name,ip-netmask,description,tag\nexample-web-server,10.0.0.10/32,示例 Web 服务器,web;prod'}
                 onChange={(event) => { setText(event.target.value); setError('') }}
               />
             </CwFormRow>
@@ -349,7 +359,11 @@ export function CwBulkImportProvider({ children }: { children: ReactNode }): JSX
                   ? parsed.error
                   : parsed.entries
                     ? (isEnglish ? `${parsed.entries.length} entr${parsed.entries.length === 1 ? 'y' : 'ies'} ready` : `已解析 ${parsed.entries.length} 个条目`)
-                    : (isEnglish ? 'Accepts <entries><entry name="…">…</entry></entries> or a single <entry name="…">…</entry>' : '支持 <entries><entry name="…">…</entry></entries> 或单个 <entry name="…">…</entry>')}
+                    : text.trim() && !isLegacyXmlBulkImportInput(text) && !schemaReady
+                      ? (isEnglish ? 'Loading schema…' : '正在加载架构…')
+                      : (isEnglish
+                        ? 'One row per entry; the first row is the header with a name column.'
+                        : '每行一个条目；第一行为包含 name 列的表头。')}
               </span>
               <span className="cwui-bulk-meta-actions">
                 <button
@@ -358,7 +372,7 @@ export function CwBulkImportProvider({ children }: { children: ReactNode }): JSX
                   aria-expanded={showInlineExample}
                   onClick={() => { setShowInlineExample((value) => !value); clearFeedback() }}
                 >
-                  {isEnglish ? 'Text Example' : '文本示例'}
+                  {isEnglish ? 'CSV Example' : 'CSV 示例'}
                 </button>
                 {text ? (
                   <button type="button" className="cwui-btn" disabled={busy} onClick={() => { setText(''); setError('') }}>
@@ -375,7 +389,7 @@ export function CwBulkImportProvider({ children }: { children: ReactNode }): JSX
 
       {exampleOpen ? (
         <CwDialog
-          title={isEnglish ? 'Text Example' : '文本示例'}
+          title={isEnglish ? 'CSV Example' : 'CSV 示例'}
           isEnglish={isEnglish}
           width={860}
           className="cwui-bulk-example-dialog"
@@ -383,7 +397,7 @@ export function CwBulkImportProvider({ children }: { children: ReactNode }): JSX
           onConfirm={closeExample}
           footer={(
             <>
-              <button type="button" className="cwui-btn cwui-btn-primary" onClick={() => void copyText(example?.xml ?? '')} disabled={!example}>
+              <button type="button" className="cwui-btn cwui-btn-primary" onClick={() => void copyText(exampleCsv)} disabled={!exampleCsv}>
                 {copied ? (isEnglish ? 'Copied' : '已复制') : (isEnglish ? 'Copy Example' : '复制示例')}
               </button>
               <button type="button" className="cwui-btn" onClick={closeExample}>{isEnglish ? 'Close' : '关闭'}</button>
@@ -417,21 +431,24 @@ export function CwBulkImportProvider({ children }: { children: ReactNode }): JSX
                 : '使用此格式可一次导入多个对象。条目会写入候选配置，不会自动提交。导入前请替换示例中的占位名称和值；示例不包含任何已保存的密钥。'}
             </div>
             <div className="cwui-bulk-example-head">
-              <span>{example?.source === 'curated' ? (isEnglish ? 'Curated example' : '精选示例') : (isEnglish ? 'Generated from the PAN-OS schema' : '根据 PAN-OS 架构生成')}</span>
-              <button type="button" className="cwui-btn" onClick={() => void copyText(example?.xml ?? '')} disabled={!example}>
+              <span>{example?.source === 'curated' ? (isEnglish ? 'Curated CSV example' : '精选 CSV 示例') : (isEnglish ? 'CSV generated from the PAN-OS schema' : '根据 PAN-OS 架构生成的 CSV')}</span>
+              <button type="button" className="cwui-btn" onClick={() => void copyText(exampleCsv)} disabled={!exampleCsv}>
                 {copied ? (isEnglish ? 'Copied' : '已复制') : (isEnglish ? 'Copy' : '复制')}
               </button>
             </div>
-            <pre className="cwui-bulk-example-code">{schemaLoading && !example ? (isEnglish ? 'Loading schema…' : '正在加载架构…') : (example?.xml ?? '')}</pre>
+            <pre className="cwui-bulk-example-code">{exampleCode}</pre>
+            <div className="cwui-bulk-note">{csvSyntaxNote(isEnglish)}</div>
             <div className="cwui-bulk-fields">
               <div className="cwui-bulk-fields-block">
                 <div className="cwui-bulk-fields-title">{isEnglish ? 'Required fields' : '必填字段'}</div>
                 <p className="cwui-bulk-fields-text">
-                  {schemaLoading && !example?.fields.required.length
+                  {!schemaReady
                     ? (isEnglish ? 'Loading schema…' : '正在加载架构…')
                     : example?.fields.required.length
                       ? example.fields.required.join(', ')
-                      : (isEnglish ? 'None at the top level; only the entry name is required.' : '顶层没有必填字段；仅 entry 名称必填。')}
+                      : exampleCsv
+                        ? (isEnglish ? 'None at the top level; only the entry name is required.' : '顶层没有必填字段；仅 entry 名称必填。')
+                        : (isEnglish ? 'Schema unavailable.' : '架构不可用。')}
                 </p>
               </div>
               <div className="cwui-bulk-fields-block">
@@ -439,14 +456,16 @@ export function CwBulkImportProvider({ children }: { children: ReactNode }): JSX
                 <p className="cwui-bulk-fields-text">
                   {example?.fields.optional.length
                     ? example.fields.optional.join(', ')
-                    : (isEnglish ? 'None listed by the schema.' : '架构中未列出可选字段。')}
+                    : !schemaReady
+                      ? (isEnglish ? 'Loading schema…' : '正在加载架构…')
+                      : (isEnglish ? 'None listed by the schema.' : '架构中未列出可选字段。')}
                 </p>
               </div>
             </div>
             <p className="cwui-bulk-explain">
               {isEnglish
-                ? 'Required fields must be present in every entry. Optional fields may be omitted; the example includes a small selection to show their shape. Nested required fields are generated from the PAN-OS schema, and unknown fields you paste are preserved.'
-                : '每个条目都必须包含必填字段；可选字段可以省略，示例中仅选取少量可选字段展示其结构。嵌套的必填字段根据 PAN-OS 架构生成，粘贴内容中的未知字段会原样保留。'}
+                ? 'Required fields must be present in every entry. Optional fields may be omitted; the example includes a small selection to show their shape. CSV columns map directly to PAN-OS fields: unknown columns and conflicting branches are rejected, and empty cells are left out.'
+                : '每个条目都必须包含必填字段；可选字段可以省略，示例仅展示少量可选字段。CSV 列直接对应 PAN-OS 字段：未知列和冲突分支会被拒绝，空单元格会被忽略。'}
             </p>
           </div>
         </CwDialog>

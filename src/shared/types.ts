@@ -543,6 +543,7 @@ export type LogType =
   | 'external'
   | 'iptag'
   | 'decryption'
+  | 'tunnel'
 
 export interface LogQueryRequest {
   logType: LogType
@@ -555,6 +556,8 @@ export interface LogQueryRequest {
 export interface LogField {
   label: string
   value: string
+  /** Raw XML field key (or dotted key path) so the UI can localize the label. */
+  key?: string
 }
 
 export interface LogRecord {
@@ -562,6 +565,11 @@ export interface LogRecord {
   time: string
   summary: string
   fields: LogField[]
+  /**
+   * Raw log fields keyed by XML tag name (plus dotted paths for nested
+   * values). Classic WebUI log columns are rendered from these keys.
+   */
+  values: Record<string, string>
 }
 
 

@@ -6,9 +6,10 @@ import type {
   SelectHTMLAttributes,
   TextareaHTMLAttributes
 } from 'react'
-import { useEffect } from 'react'
+import { useContext, useEffect } from 'react'
 import { createPortal } from 'react-dom'
 import { AlertTriangle, Check, ChevronLeft, ChevronRight, Loader2, Search, X } from 'lucide-react'
+import { NativeBulkImportHeaderContext } from '../lib/nativeBulkImportContext'
 
 export type ButtonVariant = 'primary' | 'secondary' | 'ghost' | 'danger' | 'yellow' | 'dark'
 
@@ -213,6 +214,8 @@ export function PageHeader({
   description?: string
   actions?: ReactNode
 }): JSX.Element {
+  const bulkImportActions = useContext(NativeBulkImportHeaderContext)
+  const headerActions = actions || bulkImportActions?.actions
   return (
     <div className="page-header">
       <div>
@@ -220,7 +223,12 @@ export function PageHeader({
         <h1>{title}</h1>
         {description ? <p>{description}</p> : null}
       </div>
-      {actions ? <div className="page-header-actions">{actions}</div> : null}
+      {headerActions ? (
+        <div className="page-header-actions">
+          {actions}
+          {bulkImportActions?.actions}
+        </div>
+      ) : null}
     </div>
   )
 }

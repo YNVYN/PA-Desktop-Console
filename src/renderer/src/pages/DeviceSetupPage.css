@@ -197,6 +197,117 @@
   cursor: default;
 }
 
+.ds-interface-loading {
+  padding: 12px 16px 14px;
+}
+
+.ds-interface-loading .notice {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.ds-interface-link {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: #2a6ea6;
+  font: inherit;
+  font-weight: 600;
+  text-align: left;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  cursor: pointer;
+}
+
+.ds-interface-link:hover {
+  color: #1e5788;
+}
+
+.ds-interface-link:focus-visible {
+  outline: 2px solid #4d8fc4;
+  outline-offset: 2px;
+  border-radius: 2px;
+}
+
+.ds-interface-editor {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+}
+
+.ds-interface-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px 14px;
+  margin-top: 10px;
+}
+
+.ds-interface-grid > .field > .input,
+.ds-interface-grid > .field > .select {
+  width: 100%;
+}
+
+.ds-interface-checks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 20px;
+  margin-top: 10px;
+}
+
+.ds-interface-services {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+  margin-top: 8px;
+}
+
+.ds-interface-services-title {
+  margin: 0 0 2px;
+  color: #4a5864;
+  font-size: 11.5px;
+  font-weight: 700;
+}
+
+.ds-interface-services .ds-interface-checks {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  margin-top: 4px;
+}
+
+.ds-interface-ip-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr) auto;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 10px;
+}
+
+.ds-interface-ip-row > .input {
+  width: 100%;
+}
+
+.ds-interface-ip-add.ds-edit-array-add {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr) auto;
+  align-items: center;
+  gap: 8px;
+}
+
+.ds-interface-ip-add.ds-edit-array-add > .input {
+  width: 100%;
+  max-width: none;
+}
+
+.ds-interface-inline-note {
+  align-self: end;
+  padding-top: 22px;
+}
+
 /* ---------- Certificate ---------- */
 
 .ds-certificate .ds-panel-head {
@@ -648,5 +759,16 @@
     justify-content: flex-start;
     padding-top: 0;
     text-align: left;
+  }
+
+  .ds-interface-grid,
+  .ds-interface-services,
+  .ds-interface-ip-row,
+  .ds-interface-ip-add.ds-edit-array-add {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .ds-interface-inline-note {
+    padding-top: 0;
   }
 }

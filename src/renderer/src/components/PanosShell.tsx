@@ -6,9 +6,11 @@ import {
   Boxes,
   Cable,
   Check,
+  ChevronDown,
   ChevronUp,
   CloudUpload,
   ExternalLink,
+  FileText,
   Globe,
   History,
   Languages,
@@ -34,14 +36,19 @@ import {
   Wrench
 } from 'lucide-react'
 import type { Route } from '../lib/app-context'
-import { useApp } from '../lib/app-context'
+import { monitorLogTypeFromRoute, useApp } from '../lib/app-context'
 import { PolicyOptimizerPanel } from './PolicyOptimizerPanel'
 import { isSupportedPanosVersion } from '../lib/panosVersion'
 import { timeAgo } from '../lib/format'
 import { translateText } from '../lib/i18n'
 import { ROUTE_TITLES } from './AppShell'
 import { findWebUiPageByRoute, getMappedWebUiNavigationGroups, type WebUiNavNode } from '../lib/webuiConfig'
-import { getWebUiMenuIconUrl } from '../lib/webuiPageIcons'
+import {
+  getMonitorLogMenuIconUrl,
+  getMonitorLogsGroupIconUrl,
+  getWebUiMenuIconUrl
+} from '../lib/webuiPageIcons'
+import { CLASSIC_MONITOR_LOG_MENU, classicLogMenuEntry } from '@shared/classicLogs'
 import appLogo from '../assets/images/app-logo.png'
 
 interface SidebarItem {
@@ -49,6 +56,7 @@ interface SidebarItem {
   zh: string
   en: string
   icon: JSX.Element
+  group?: { id: string; zh: string; en: string }
 }
 
 interface ClassicSection {
@@ -101,13 +109,20 @@ export function PanosShell({ children }: { children: ReactNode }): JSX.Element {
   const deviceRef = useRef<HTMLDivElement>(null)
   const [langOpen, setLangOpen] = useState(false)
   const [langDraft, setLangDraft] = useState<Language>(language)
+  const [collapsedSidebarGroups, setCollapsedSidebarGroups] = useState<Record<string, boolean>>({})
 
   const pick = (zh: string, en: string): string => (language === 'en' ? en : zh)
   const hostname = snapshot.info?.hostname || session.label || 'PA Desktop Console'
 
   useEffect(() => {
     const webUiPage = findWebUiPageByRoute(route)
-    const title = webUiPage
+    const monitorLogType = monitorLogTypeFromRoute(route)
+    const monitorEntry = monitorLogType ? classicLogMenuEntry(monitorLogType) : null
+    const title = monitorEntry
+      ? language === 'en'
+        ? monitorEntry.en
+        : monitorEntry.zh
+      : webUiPage
       ? language === 'en'
         ? webUiPage.title
         : webUiPage.titleZh
@@ -198,10 +213,31 @@ export function PanosShell({ children }: { children: ReactNode }): JSX.Element {
     })
     .filter((section): section is ClassicSection => section !== null)
 
+  const monitorLogItems: SidebarItem[] = CLASSIC_MONITOR_LOG_MENU.map((entry) => {
+    const iconUrl = getMonitorLogMenuIconUrl(entry.icon)
+    return {
+      route: `monitor:${entry.logType}`,
+      zh: entry.zh,
+      en: entry.en,
+      icon: iconUrl ? (
+        <img src={iconUrl} alt="" className="panos-sidebar-monitor-icon" />
+      ) : (
+        <FileText size={14} />
+      ),
+      group: { id: 'logs', zh: '日志', en: 'Logs' }
+    }
+  })
+
   const sections: ClassicSection[] = [
     { key: 'dashboard', label: 'DASHBOARD', routes: ['dashboard'], defaultRoute: 'dashboard' },
     { key: 'acc', label: 'ACC', routes: ['acc'], defaultRoute: 'acc' },
-    { key: 'monitor', label: 'MONITOR', routes: ['logs'], defaultRoute: 'logs' },
+    {
+      key: 'monitor',
+      label: 'MONITOR',
+      routes: ['logs', ...monitorLogItems.map((item) => item.route)],
+      defaultRoute: 'monitor:traffic',
+      items: monitorLogItems
+    },
     ...webUiSections
   ]
 
@@ -224,6 +260,18 @@ export function PanosShell({ children }: { children: ReactNode }): JSX.Element {
   const activeSection = sections.find((section) => section.routes.includes(route))
   const activeItems = activeSection?.items ?? []
   const toolsActive = TOOL_ROUTES.includes(route)
+  const sidebarGroups = activeItems.reduce<
+    Array<{ group?: SidebarItem['group']; items: SidebarItem[] }>
+  >((groups, item) => {
+    const last = groups[groups.length - 1]
+    if (last && last.group?.id === item.group?.id) {
+      last.items.push(item)
+      return groups
+    }
+    groups.push({ group: item.group, items: [item] })
+    return groups
+  }, [])
+  const monitorLogsGroupIcon = getMonitorLogsGroupIconUrl()
 
   const openLanguage = (): void => {
     setLangDraft(language)
@@ -501,18 +549,61 @@ export function PanosShell({ children }: { children: ReactNode }): JSX.Element {
             aria-label={pick('经典风格分区导航', 'Classic style section navigation')}
           >
             <div className="panos-sidebar-nav">
-              {activeItems.map((item) => (
-                <button
-                  key={item.route}
-                  type="button"
-                  className={`panos-sidebar-item ${route === item.route ? 'is-active' : ''}`}
-                  onClick={() => navigate(item.route)}
-                  aria-current={route === item.route ? 'page' : undefined}
-                >
-                  <span className="panos-sidebar-icon">{item.icon}</span>
-                  <span>{pick(item.zh, item.en)}</span>
-                </button>
-              ))}
+              {sidebarGroups.map((group, groupIndex) => {
+                const groupId = group.group?.id
+                const collapsed = Boolean(groupId && collapsedSidebarGroups[groupId])
+                return (
+                  <div
+                    className="panos-sidebar-group-block"
+                    key={groupId ?? `group-${groupIndex}`}
+                  >
+                    {group.group ? (
+                      <button
+                        type="button"
+                        className="panos-sidebar-group"
+                        aria-label={pick(group.group.zh, group.group.en)}
+                        aria-expanded={!collapsed}
+                        onClick={() =>
+                          setCollapsedSidebarGroups((current) => ({
+                            ...current,
+                            [group.group!.id]: !current[group.group!.id]
+                          }))
+                        }
+                      >
+                        <span className="panos-sidebar-group-icon">
+                          {group.group.id === 'logs' && monitorLogsGroupIcon ? (
+                            <img src={monitorLogsGroupIcon} alt="" />
+                          ) : null}
+                        </span>
+                        <span className="panos-sidebar-group-label">
+                          {pick(group.group.zh, group.group.en)}
+                        </span>
+                        <ChevronDown
+                          size={12}
+                          className={`panos-sidebar-group-chevron ${collapsed ? 'is-collapsed' : ''}`}
+                          aria-hidden="true"
+                        />
+                      </button>
+                    ) : null}
+                    {collapsed
+                      ? null
+                      : group.items.map((item) => (
+                          <button
+                            key={item.route}
+                            type="button"
+                            className={`panos-sidebar-item ${item.group ? 'is-child' : ''} ${
+                              route === item.route ? 'is-active' : ''
+                            }`}
+                            onClick={() => navigate(item.route)}
+                            aria-current={route === item.route ? 'page' : undefined}
+                          >
+                            <span className="panos-sidebar-icon">{item.icon}</span>
+                            <span>{pick(item.zh, item.en)}</span>
+                          </button>
+                        ))}
+                  </div>
+                )
+              })}
             </div>
             <PolicyOptimizerPanel route={route} />
           </aside>

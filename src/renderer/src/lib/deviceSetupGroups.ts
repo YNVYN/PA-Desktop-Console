@@ -107,27 +107,12 @@ export function setupDisplayLabel(label: string, isEnglish: boolean, localized =
 }
 
 /**
- * Card grouping for the Device > Setup > Management dashboard. The real
- * WebUI cards often combine fields from more than one XML container (for
- * example General Settings and Authentication Settings); this mapping keeps
- * those fields together under the WebUI card key/title. It is only a view
- * grouping: each scope still reads/writes its own original XPath.
+ * Card grouping for the non-Management Device > Setup tabs. Management cards
+ * are defined explicitly by SETUP_MANAGEMENT_CARDS so their fields cannot leak
+ * into another card. This mapping is only a view grouping: each scope still
+ * reads/writes its own original XPath.
  */
 const SETUP_PORTLET_GROUPS: Record<string, { key: string; en: string; zh: string }> = {
-  'devices.entry.deviceconfig.system': { key: 'general-settings', en: 'General Settings', zh: '常规设置' },
-  'devices.entry.deviceconfig.setting': { key: 'general-settings', en: 'General Settings', zh: '常规设置' },
-  'devices.entry.deviceconfig.setting.management': { key: 'general-settings', en: 'General Settings', zh: '常规设置' },
-  'devices.entry.deviceconfig.system.snmp-setting': { key: 'general-settings', en: 'General Settings', zh: '常规设置' },
-  'devices.entry.deviceconfig.setting.autofocus': { key: 'general-settings', en: 'General Settings', zh: '常规设置' },
-  'devices.entry.deviceconfig.system.panorama': { key: 'panorama-settings', en: 'Panorama Settings', zh: 'Panorama 设置' },
-  'devices.entry.deviceconfig.system.ssh.mgmt': { key: 'ssh-management-profile', en: 'SSH Management Profile Setting', zh: 'SSH 管理配置文件设置' },
-  'devices.entry.deviceconfig.setting.management.secure-conn-server': { key: 'secure-communication', en: 'Secure Communication Settings', zh: '安全通信设置' },
-  'devices.entry.deviceconfig.setting.management.secure-conn-client': { key: 'secure-communication', en: 'Secure Communication Settings', zh: '安全通信设置' },
-  'devices.entry.deviceconfig.system.motd-and-banner': { key: 'banners-and-messages', en: 'Banners and Messages', zh: '横幅和消息' },
-  'mgt-config.password-complexity': { key: 'password-complexity', en: 'Minimum Password Complexity', zh: '最小密码复杂性' },
-  'devices.entry.deviceconfig.setting.iot': { key: 'edge-service-settings', en: 'PAN-OS Edge Service Settings', zh: 'PAN-OS 边缘服务设置' },
-  'devices.entry.deviceconfig.setting.cloud-userid': { key: 'edge-service-settings', en: 'PAN-OS Edge Service Settings', zh: 'PAN-OS 边缘服务设置' },
-  'devices.entry.deviceconfig.setting.logging': { key: 'logging-settings', en: 'Logging and Reporting Settings', zh: '记录和报告设置' },
   'devices.entry.vsys.entry.route.service': { key: 'services-features', en: 'Services Features', zh: '服务功能' },
   'devices.entry.deviceconfig.system.route': { key: 'services-features', en: 'Services Features', zh: '服务功能' },
   'devices.entry.deviceconfig.system.device-telemetry': { key: 'telemetry', en: 'Telemetry', zh: '遥测' },
@@ -150,21 +135,239 @@ const SETUP_PORTLET_GROUPS: Record<string, { key: string; en: string; zh: string
   'devices.entry.deviceconfig.setting.cloudapp': { key: 'ace', en: 'Settings', zh: '设置' }
 }
 
-/** Card order observed in the real WebUI Management dashboard. */
-export const SETUP_MANAGEMENT_PORTLET_ORDER = [
-  'general-settings',
-  'device-certificate',
-  'authentication-settings',
-  'policy-rulebase-settings',
-  'logging-settings',
-  'ssh-management-profile',
-  'accounting-server-settings',
-  'panorama-settings',
-  'secure-communication',
-  'banners-and-messages',
-  'password-complexity',
-  'edge-service-settings'
+export interface SetupManagementCardSource {
+  /** Full schema path. It may be deeper than a page scope when the WebUI card
+   * exposes only a subset of a configuration container. */
+  schema: string
+  /**
+   * Explicit root fields shown by this WebUI card. Omit to show the whole
+   * scope. Everything else is intentionally left untouched in the XML.
+   */
+  fields?: string[]
+}
+
+export interface SetupManagementCard {
+  key: string
+  en: string
+  zh: string
+  sources?: SetupManagementCardSource[]
+  custom?: 'device-certificate'
+}
+
+const GENERAL_SETTINGS_SYSTEM_FIELDS = [
+  'hostname',
+  'domain',
+  'login-banner',
+  'ack-login-banner',
+  'ssl-tls-service-profile',
+  'timezone',
+  'locale',
+  'type',
+  'geo-location'
 ]
+const GENERAL_SETTINGS_FIELDS = [
+  'auto-mac-detect',
+  'gtp',
+  'sctp',
+  'advance-routing',
+  'duplicate-ip',
+  'tunnel-acceleration'
+]
+const GENERAL_SETTINGS_MANAGEMENT_FIELDS = [
+  'auto-acquire-commit-lock',
+  'enable-certificate-expiration-check'
+]
+const AUTHENTICATION_SYSTEM_FIELDS = [
+  'authentication-profile',
+  'non-ui-authentication-profile',
+  'certificate-profile'
+]
+const AUTHENTICATION_MANAGEMENT_FIELDS = ['admin-lockout', 'admin-session', 'idle-timeout', 'api']
+const POLICY_RULEBASE_FIELDS = [
+  'rule-require-tag',
+  'rule-require-description',
+  'rule-require-audit-comment',
+  'rule-fail-commit',
+  'rule-audit-comment-regex',
+  'rule-hit-count',
+  'appusage-policy',
+  'wildcard-topdown-match-mode'
+]
+const LOGGING_AND_REPORTING_FIELDS = [
+  'quota-settings',
+  'max-rows-in-csv-export',
+  'max-rows-in-pdf-report',
+  'traffic-stop-on-logdb-full',
+  'hostname-type-in-syslog',
+  'max-audit-versions',
+  'only-active-primary-logs-to-local-disk',
+  'get-only-new-logs-on-convert-to-primary',
+  'threat-vault-access',
+  'log-forwarding-from-device',
+  'enable-log-high-dp-load',
+  'enable-high-speed-log-forwarding',
+  'browse-activity-report-setting',
+  'disable-predefined-reports',
+  'report-run-time',
+  'report-expiration-period',
+  'support-utf8-for-log-output',
+  'log-revert-operations',
+  'audit-tracking'
+]
+const PANORAMA_MANAGEMENT_FIELDS = [
+  'panorama-tcp-receive-timeout',
+  'panorama-tcp-send-timeout',
+  'panorama-ssl-send-retries',
+  'device-monitoring',
+  'share-unused-objects-with-devices',
+  'ancestor-objects-take-precedence'
+]
+const SECURE_COMMUNICATION_SERVER_FIELDS = [
+  'ssl-tls-service-profile',
+  'certificate-profile',
+  'enable-secure-user-id-communication'
+]
+const SECURE_COMMUNICATION_CLIENT_FIELDS = [
+  'certificate-type',
+  'check-server-identity',
+  'enable-secure-wildfire-communication',
+  'enable-secure-pandb-communication',
+  'enable-secure-panorama-communication',
+  'enable-secure-lc-communication',
+  'enable-secure-user-id-communication'
+]
+const EDGE_SERVICE_IOT_FIELDS = ['enable-3rd-party', 'enable-device-inventory']
+
+/**
+ * The Management dashboard cards in the order the real PAN-OS WebUI renders
+ * them. This is the single source of truth for the Management tab: the native
+ * and classic Setup pages both build their scopes from it, and it is explicit
+ * about which XML fields belong to each card so a card never duplicates fields
+ * owned by another one.
+ *
+ * A card may combine several XML scopes (General Settings, Authentication
+ * Settings, ...). Sources may point at a deeper schema path when the WebUI
+ * only exposes part of a container (Cloud Logging, Edge Service Settings).
+ * Fields that the current device schema does not know about are ignored; no
+ * configuration is invented. AutoFocus is license-dependent in the WebUI and
+ * is intentionally not shown in the fixed card list.
+ */
+export const SETUP_MANAGEMENT_CARDS: SetupManagementCard[] = [
+  {
+    key: 'general-settings',
+    en: 'General Settings',
+    zh: '常规设置',
+    sources: [
+      { schema: 'devices.entry.deviceconfig.system', fields: GENERAL_SETTINGS_SYSTEM_FIELDS },
+      { schema: 'devices.entry.deviceconfig.setting', fields: GENERAL_SETTINGS_FIELDS },
+      { schema: 'devices.entry.deviceconfig.setting.management', fields: GENERAL_SETTINGS_MANAGEMENT_FIELDS }
+    ]
+  },
+  {
+    key: 'device-certificate',
+    en: 'Device Certificate',
+    zh: '设备证书',
+    custom: 'device-certificate'
+  },
+  {
+    key: 'authentication-settings',
+    en: 'Authentication Settings',
+    zh: '身份验证设置',
+    sources: [
+      { schema: 'devices.entry.deviceconfig.system', fields: AUTHENTICATION_SYSTEM_FIELDS },
+      { schema: 'devices.entry.deviceconfig.setting.management', fields: AUTHENTICATION_MANAGEMENT_FIELDS }
+    ]
+  },
+  {
+    key: 'policy-rulebase-settings',
+    en: 'Policy Rulebase Settings',
+    zh: '策略规则库设置',
+    sources: [
+      { schema: 'devices.entry.deviceconfig.setting.management', fields: POLICY_RULEBASE_FIELDS }
+    ]
+  },
+  {
+    key: 'logging-settings',
+    en: 'Logging and Reporting Settings',
+    zh: '记录和报告设置',
+    sources: [
+      { schema: 'devices.entry.deviceconfig.setting.management', fields: LOGGING_AND_REPORTING_FIELDS }
+    ]
+  },
+  {
+    key: 'ssh-management-profile',
+    en: 'SSH Management Profile Setting',
+    zh: 'SSH 管理配置文件设置',
+    sources: [
+      { schema: 'devices.entry.deviceconfig.system.ssh.mgmt', fields: ['server-profile'] }
+    ]
+  },
+  {
+    key: 'accounting-server-settings',
+    en: 'Accounting Server Settings',
+    zh: '计费服务器设置',
+    sources: [
+      { schema: 'devices.entry.deviceconfig.system', fields: ['accounting-server-profile'] }
+    ]
+  },
+  {
+    key: 'cloud-logging',
+    en: 'Cloud Logging',
+    zh: 'Cloud Logging',
+    sources: [
+      { schema: 'devices.entry.deviceconfig.setting.logging', fields: ['logging-service-forwarding'] },
+      { schema: 'devices.entry.deviceconfig.setting.logging.enhanced-application-logging', fields: ['enable'] }
+    ]
+  },
+  {
+    key: 'panorama-settings',
+    en: 'Panorama Settings',
+    zh: 'Panorama 设置',
+    sources: [
+      { schema: 'devices.entry.deviceconfig.system.panorama' },
+      { schema: 'devices.entry.deviceconfig.setting.management', fields: PANORAMA_MANAGEMENT_FIELDS }
+    ]
+  },
+  {
+    key: 'secure-communication',
+    en: 'Secure Communication Settings',
+    zh: '安全通信设置',
+    sources: [
+      {
+        schema: 'devices.entry.deviceconfig.setting.management.secure-conn-server',
+        fields: SECURE_COMMUNICATION_SERVER_FIELDS
+      },
+      {
+        schema: 'devices.entry.deviceconfig.setting.management.secure-conn-client',
+        fields: SECURE_COMMUNICATION_CLIENT_FIELDS
+      }
+    ]
+  },
+  {
+    key: 'banners-and-messages',
+    en: 'Banners and Messages',
+    zh: '横幅和消息',
+    sources: [{ schema: 'devices.entry.deviceconfig.system.motd-and-banner' }]
+  },
+  {
+    key: 'password-complexity',
+    en: 'Minimum Password Complexity',
+    zh: '最小密码复杂性',
+    sources: [{ schema: 'mgt-config.password-complexity' }]
+  },
+  {
+    key: 'edge-service-settings',
+    en: 'PAN-OS Edge Service Settings',
+    zh: 'PAN-OS 边缘服务设置',
+    sources: [
+      { schema: 'devices.entry.deviceconfig.setting.iot.edge', fields: EDGE_SERVICE_IOT_FIELDS },
+      { schema: 'devices.entry.deviceconfig.setting.cloud-userid', fields: ['disabled'] }
+    ]
+  }
+]
+
+/** Card order observed in the real WebUI Management dashboard. */
+export const SETUP_MANAGEMENT_PORTLET_ORDER = SETUP_MANAGEMENT_CARDS.map((card) => card.key)
 
 /** Card order for the remaining Device Setup tabs. */
 export const SETUP_TAB_PORTLET_ORDER: Record<string, string[]> = {

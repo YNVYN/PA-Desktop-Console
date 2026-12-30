@@ -23,6 +23,7 @@ import {
   type XmlNode
 } from './panosMappers'
 import { validateName } from './validation'
+import { classicLogFieldLabel } from '../shared/classicLogs'
 
 const APPLICATION_CATEGORIES = new Set([
   'business-systems',
@@ -910,7 +911,8 @@ const LOG_TYPES: LogType[] = [
   'gtp',
   'external',
   'iptag',
-  'decryption'
+  'decryption',
+  'tunnel'
 ]
 
 const LOG_FIELD_LABELS: Record<string, string> = {
@@ -962,30 +964,58 @@ const LOG_FIELD_LABELS: Record<string, string> = {
 }
 
 function logFieldKey(key: string): string {
-  return LOG_FIELD_LABELS[key] ?? key
+  return LOG_FIELD_LABELS[key] ?? classicLogFieldLabel(key, undefined, 'zh-CN')
 }
 
-function collectLogFields(value: unknown, prefix = ''): LogField[] {
+function collectLogFields(value: unknown, prefix = '', keyPrefix = ''): LogField[] {
   if (Array.isArray(value)) {
-    return value.flatMap((item) => collectLogFields(item, prefix))
+    return value.flatMap((item) => collectLogFields(item, prefix, keyPrefix))
   }
   if (!isObject(value)) return []
   const fields: LogField[] = []
   for (const [key, child] of Object.entries(value)) {
     if (key.startsWith('@_')) {
-      if (key === '@_logid') fields.push({ label: '日志 ID', value: textOf(child) })
+      if (key === '@_logid') fields.push({ label: '日志 ID', value: textOf(child), key: 'logid' })
       continue
     }
     if (key === '#text' || key === '__cdata') continue
     const label = prefix ? `${prefix}.${key}` : logFieldKey(key)
+    const keyPath = keyPrefix ? `${keyPrefix}.${key}` : key
     if (isObject(child)) {
-      fields.push(...collectLogFields(child, label))
+      fields.push(...collectLogFields(child, label, keyPath))
       continue
     }
     const scalar = textOf(child)
-    if (scalar) fields.push({ label, value: scalar })
+    if (scalar) fields.push({ label, value: scalar, key: keyPath })
   }
   return fields
+}
+
+function collectLogValues(value: unknown, prefix = ''): Record<string, string> {
+  const values: Record<string, string> = {}
+  if (Array.isArray(value)) {
+    for (const item of value) Object.assign(values, collectLogValues(item, prefix))
+    return values
+  }
+  if (!isObject(value)) return values
+  for (const [key, child] of Object.entries(value)) {
+    if (key.startsWith('@_')) {
+      if (key === '@_logid') {
+        const logId = textOf(child)
+        if (logId) values.logid = logId
+      }
+      continue
+    }
+    if (key === '#text' || key === '__cdata') continue
+    const keyPath = prefix ? `${prefix}.${key}` : key
+    if (isObject(child)) {
+      Object.assign(values, collectLogValues(child, keyPath))
+      continue
+    }
+    const scalar = textOf(child)
+    if (scalar) values[keyPath] = scalar
+  }
+  return values
 }
 
 function logValue(entry: XmlNode, key: string): string {
@@ -1046,6 +1076,14 @@ function logSummary(logType: LogType, entry: XmlNode): string {
         logValue(entry, 'verdict') || action
       ]).join(' · ')
       break
+    case 'tunnel':
+      summary = nonEmpty([
+        src && dst ? `${src} → ${dst}` : src || dst,
+        logValue(entry, 'app'),
+        logValue(entry, 'tunnel_insp_rule') || logValue(entry, 'rule'),
+        action
+      ]).join(' · ')
+      break
   }
   if (summary) return summary
   const fallback = collectLogFields(entry)
@@ -1064,7 +1102,8 @@ function extractLogEntries(logType: LogType, response: { result?: unknown }): { 
     id: textOf(entry['@_logid']) || textOf(entry.logid) || `log-${index}`,
     time: logValue(entry, 'receive_time') || logValue(entry, 'time_generated') || logValue(entry, 'high_res_timestamp'),
     summary: logSummary(logType, entry),
-    fields: collectLogFields(entry)
+    fields: collectLogFields(entry),
+    values: collectLogValues(entry)
   }))
   const count = Number(textOf(logs['@_count'])) || records.length
   return { records, count }

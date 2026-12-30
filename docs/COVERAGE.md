@@ -10,7 +10,7 @@
 | `config` | 已实现 | API 工作台、原生配置页 | 所有官方配置动作，见下表 |
 | `commit` | 已实现 | 提交页 | 完整提交、强制提交、`action=partial`（共享对象/设备与网络排除、管理员部分提交） |
 | `op` | 已实现 | API 工作台 | 发送任意 `show` / `request` 运行命令 |
-| `log` | 已实现 | 日志查询页 | 18 种日志类型；`query`、`nlogs`、`skip`、`dir`；自动轮询异步任务 |
+| `log` | 已实现 | 日志查询页、经典 Monitor 日志页 | 19 种日志类型（含隧道检测）；`query`、`nlogs`、`skip`、`dir`；自动轮询异步任务 |
 | `report` | 已实现 | API 工具 → Reports / 经典风格 ACC | `dynamic`、`predefined`、`custom`；`period` 或 `starttime`/`endtime`、`topn`；自动等待异步任务 |
 | `user-id` | 已实现 | API 工具 → User-ID | 直接发送 `<uid-message>` XML；可选 `vsys` |
 | `version` | 已实现 | API 工具 → Version Info | 读取版本、型号与多 vsys 信息 |
@@ -46,7 +46,7 @@ API 工作台还提供常用预设、XPath / XML 模板、原始响应展示与�
 | 网络 | 36 个 WebUI 网络页（Interfaces 六个标签页、Zones、VLANs、Virtual Wires、Virtual Routers、Routing/Logical Routers/Routing Profiles 七类、IPSec/GRE Tunnels、DHCP、DNS Proxy、Proxy、GlobalProtect 五页、QoS、LLDP、Network Profiles 十页、SD-WAN Interface Profile） | 独立原生页；数组条目与全字段表单；BGP/OSPF/OSPFv3/RIPv2/Filters/Multicast 的页内标签拆分为作用域 |
 | 设备 | 49 个 WebUI 设备页中 37 个配置页（Setup 34 个配置域、HA、密码配置档、管理员、管理角色、Authentication Profile/Sequence、User Identification、IoT DHCP 日志采集、Data Redistribution、VM 信息源、证书管理 7 页、Response Pages、Log Settings、Server Profiles 12 页、本地用户/用户组、Scheduled Log Export、Dynamic Updates、Master Key 自检等） | 独立原生页；Setup、User Identification 等复合页按 WebUI 标签拆分为多个作用域 |
 | 不纳入配置的原生菜单 | Software、GlobalProtect Client、Plugins、VM-Series、OpenConfig、Licenses、Support、Policy Recommendation（IoT/SaaS）、Config Audit、Device Quarantine、Troubleshooting（12 页） | 运营/状态/诊断页面；无对应 XML 候选配置节点，保留原版 Web UI 或 API 工具入口 |
-| 监控 | 日志查询 | 全部日志类型、条件、条数、跳过条数、排序方向、详情面板 |
+| 监控 | 日志查询、经典 Monitor 日志（仅日志） | 经典 Monitor 侧栏提供 14 种 XML API 支持的日志类型、WebUI 默认列、查询条件、每页条数、分页和行首详情图标详情视图；警报/统一因公共 XML API 不支持而隐藏 |
 | 系统 | 提交、操作记录、PA Desktop Console 设置、终端（SSH / 串口）、API 工作台、API 工具 | 提交/部分提交、本地历史、凭据与缓存、SSH、完整 API 能力 |
 
 WebUI 菜单共 132 个叶页面：120 个配置页中，117 个由 schema 生成专用原生页、3 个复用精细原生页；另有 12 个运营/状态页不纳入。导航按 WebUI 层级生成，三层子分类均可折叠；原“全部配置”单页已移除。平台运行时把各页面的作用域、标签与配置集合映射到具体 XPath。

@@ -1,4 +1,5 @@
-import type { PathStep, SchemaNode, XmlElement } from '../lib/configSchema'
+import type { SchemaNode, XmlElement } from '../lib/configSchema'
+import type { SetupScopeSpec } from '../lib/deviceSetupScopes'
 import {
   arrayKind,
   asSchemaNode,
@@ -26,21 +27,7 @@ import {
 import { messageOf, unwrap } from '../lib/api'
 import { applyTreeDiff, enumLabel, xmlEqual } from './DeviceSetupXml'
 
-export interface SetupScope {
-  label: string
-  displayLabel: string
-  portletKey: string
-  portletLabel: string
-  schema: string
-  steps: PathStep[]
-  excludeRootChildren: string[]
-  includeRootChildren?: string[]
-  showRootLeaves: boolean
-  checkboxBooleans: boolean
-  inlineRootLabels: boolean
-  custom?: 'device-certificate'
-  groupKey: string
-}
+export interface SetupScope extends SetupScopeSpec {}
 
 export interface SetupCardData {
   key: string
