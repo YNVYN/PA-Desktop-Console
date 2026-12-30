@@ -21,11 +21,20 @@ import {
   validateManagementInterface
 } from './deviceSetupInterface'
 
+export type ManagementInterfaceSection =
+  | 'interface'
+  | 'ipv4'
+  | 'ipv6'
+  | 'permittedIps'
+  | 'services'
+
 export interface ManagementInterfaceFieldsProps {
   editor: ManagementInterfaceEditor
   isEnglish: boolean
   disabled?: boolean
   errors: Partial<Record<ManagementInterfaceErrorKey, string>>
+  /** Restrict the form to a subset of management-interface sections. */
+  sections?: ManagementInterfaceSection[]
 }
 
 /**
@@ -38,7 +47,8 @@ export function ManagementInterfaceFields({
   editor,
   isEnglish,
   disabled = false,
-  errors
+  errors,
+  sections
 }: ManagementInterfaceFieldsProps): JSX.Element {
   const idBase = useId().replace(/[^A-Za-z0-9_-]/g, '') || 'mgmt-interface'
   const { values } = editor
@@ -49,6 +59,8 @@ export function ManagementInterfaceFields({
   const canAddIp = !disabled && trimmedNewIp !== '' && !duplicateNewIp
   const adminServices = MANAGEMENT_INTERFACE_SERVICES.filter((service) => service.group === 'admin')
   const networkServices = MANAGEMENT_INTERFACE_SERVICES.filter((service) => service.group === 'network')
+  const show = (section: ManagementInterfaceSection): boolean =>
+    !sections || sections.includes(section)
 
   const addIp = (): void => {
     if (!canAddIp) return
@@ -69,6 +81,7 @@ export function ManagementInterfaceFields({
 
   return (
     <div className="ds-interface-editor">
+      {show('interface') ? (
       <fieldset className="ds-edit-group">
         <legend>{isEnglish ? 'Interface' : '接口'}</legend>
         <div className="ds-interface-grid">
@@ -109,7 +122,9 @@ export function ManagementInterfaceFields({
           </Field>
         </div>
       </fieldset>
+      ) : null}
 
+      {show('ipv4') ? (
       <fieldset className="ds-edit-group">
         <legend>IPv4</legend>
         <div className="ds-interface-grid">
@@ -182,7 +197,9 @@ export function ManagementInterfaceFields({
           </div>
         )}
       </fieldset>
+      ) : null}
 
+      {show('ipv6') ? (
       <fieldset className="ds-edit-group">
         <legend>IPv6</legend>
         <div className="ds-interface-checks">
@@ -303,7 +320,9 @@ export function ManagementInterfaceFields({
           </>
         ) : null}
       </fieldset>
+      ) : null}
 
+      {show('permittedIps') ? (
       <fieldset className="ds-edit-array">
         <legend>{isEnglish ? 'Permitted IP Addresses' : '允许的 IP 地址'}</legend>
         <p className="ds-edit-group-help">
@@ -390,7 +409,9 @@ export function ManagementInterfaceFields({
         </div>
         {errors.permittedIps ? <Notice tone="danger">{errors.permittedIps}</Notice> : null}
       </fieldset>
+      ) : null}
 
+      {show('services') ? (
       <fieldset className="ds-edit-group">
         <legend>{isEnglish ? 'Services' : '服务'}</legend>
         <p className="ds-edit-group-help">
@@ -413,6 +434,7 @@ export function ManagementInterfaceFields({
           </div>
         </div>
       </fieldset>
+      ) : null}
     </div>
   )
 }

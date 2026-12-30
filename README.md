@@ -42,9 +42,13 @@ PA Desktop Console（PDC）是面向 Windows 的 Palo Alto Networks PAN-OS 防�
 - **网络**：Interfaces（以太网 / 聚合以太网 / VLAN / 回环 / 隧道 / SD-WAN 六个标签页）、Zones、VLANs、Virtual Wires、Virtual Routers、Routing（Logical Routers、Routing Profiles 下的 BGP / BFD / OSPF / OSPFv3 / RIPv2 / Filters / Multicast）、IPSec Tunnels、GRE Tunnels、DHCP、DNS Proxy、Proxy、GlobalProtect（Portals / Gateways / MDM / Clientless Apps / Clientless App Groups）、QoS、LLDP、Network Profiles（10 类）与 SD-WAN Interface Profile（36）。
 - **设备**：Setup（34 个配置域）、High Availability、Password Profiles、Administrators、Admin Roles、Authentication Profile、Authentication Sequence、User Identification、IoT Security DHCP Server Log Ingestion、Data Redistribution、VM Information Sources、Certificate Management（7 页）、Response Pages、Log Settings、Server Profiles（12 页）、Local User Database（Users / User Groups）、Scheduled Log Export、Dynamic Updates、Master Key and Diagnostics、GlobalProtect Client、Plugins、Licenses、Support、Policy Recommendation 等（49）。
 - **非配置/运营页**：Software、GlobalProtect Client、Plugins、VM-Series、OpenConfig、Support、Policy Recommendation（IoT / SaaS）、Config Audit、Device Quarantine、Troubleshooting 等仍可使用原版 Web UI 或对应 API 工具；Device > Licenses 已提供只读许可证页面。
-- **工具**：终端（含 SSH 登录与串口 Console 访问）、原版 Web UI、API 工作台、API 工具。
+- **工具**：快捷操作、终端（含 SSH 登录与串口 Console 访问）、原版 Web UI、API 工作台、API 工具。
 - **PA Desktop Console**：提交变更、操作记录、PA Desktop Console 设置（应用自有功能单独归类）。
 - **导航体验**：所有大类默认收起；收起时大类字号与菜单项一致，展开后切换为小号分组标题；原生风格每个菜单项使用独立图标，经典风格使用 WebUI 对应的原始菜单图标；多级目录按层级递增缩进，父级与子项的视觉层级清晰。
+
+### 工具与快捷操作
+
+- **快捷操作**：原生与经典风格的“工具”菜单均提供快捷操作页，集中查看和修改管理接口 IPv4/IPv6（速率、MTU、服务与允许 IP 仍在 Setup > Interfaces）、时区、系统默认区域、主备 DNS 与主备 NTP；页面同时列出动态更新的 6 类更新计划（紧凑卡片，点击打开专用编辑器）。内容库区可选择应用和威胁库与病毒库，按“检查 → 下载 → 安装”逐库执行；按 PAN-OS 依赖先处理应用和威胁库，病毒库为空时会先安装基础内容、再次检查病毒库后再下载安装。更新进度保存在当前应用进程内：离开页面后任务继续，返回快捷操作时可在顶部状态条和内容库卡片中看到当前步骤、作业与完成结果；退出应用后不会恢复轮询。安装内容更新可能自动提交候选配置，页面会在执行前明确提示；更新运行期间禁止切换/添加/移除设备或退出登录。
 
 ### 原生界面
 
@@ -54,7 +58,7 @@ PA Desktop Console（PDC）是面向 Windows 的 Palo Alto Networks PAN-OS 防�
 - **图形化配置**：核心高频对象使用专属图形化表单；经典模式与原生模式的 WebUI 映射页面均不再回退到通用 Schema/Scope 编辑器。原生模式已将全部 117 个 WebUI 配置页逐页重写为独立的原生 React 页面，统一使用原生控件，不再复用或包装经典编辑器；字段与新增名称均带本地化与格式校验。经典模式当前已为全部 120 个 WebUI 映射页面提供专属页面或专属路由（含 3 个既有路由拦截），不再回退到通用 Schema 表单页；页面详情、Setup 卡片摘要与齿轮编辑弹窗也不再使用通用 Schema/Scope 编辑器；经典列表页的底部操作栏固定在页面底部，各页面保留自己的操作项。本版本进一步按真实 WebUI 详情弹窗、页签、字段顺序与校验对齐了 Setup 卡片、接口、虚拟路由器、GP 门户/网关 Agent、证书、安全、NAT/QoS/PBF、策略与对象等详情，并修复了表单横向挤压问题。详细适配清单见 [docs/webui-graphical-pages.md](docs/webui-graphical-pages.md)，当前覆盖范围与已知差异见 [docs/classic-webui-status.md](docs/classic-webui-status.md)。
 - **设备设置与接口**：Setup 的 Management 卡片字段按真实 WebUI 拆分为常规设置、设备证书、身份验证、策略规则库、记录和报告、SSH、计费服务器、Cloud Logging、Panorama、安全通信、横幅、密码复杂性与边缘服务，常规设置不再重复堆入接口、更新调度、策略或日志字段；Setup > Interfaces 的管理接口行可点击打开编辑，管理地址、IPv4/IPv6、允许 IP 与服务开关可配置。
 - **多设备管理**：支持保存多个防火墙、快速切换设备与独立缓存，添加设备不会覆盖当前设备配置。
-- **日志查询**：系统、流量、威胁、配置、URL、WildFire、HIP Match、GlobalProtect、数据过滤、关联事件（含详情/类别）、User-ID、认证、GTP、外部、IP 标签、解密、隧道检测日志；支持查询条件、条数、`skip` 与 `dir`。
+- **日志查询**：系统、流量、威胁、配置、URL、WildFire、HIP Match、GlobalProtect、数据过滤、关联事件（含详情/类别）、User-ID、认证、GTP、外部、IP 标签、解密、隧道检测日志；支持 PAN-OS 原生查询语法、查询条件、条数、`skip` 与 `dir`。经典 Monitor 日志页进一步提供可视化过滤器、点击字段填充和字段显示/隐藏。
 - **提交**：完整提交、强制提交（`force`）与部分提交（`action=partial`，支持排除共享对象、排除设备与网络配置及按管理员提交）；提交页支持“恢复到运行配置”，确认后调用 `type=op` 的 `<revert><config/></revert>` 丢弃候选配置中未提交的更改，不改变运行配置。
 - **操作记录**：记录本客户端发起的写操作与提交。
 - **终端**：包含 SSH 登录与串口访问；SSH 支持右键复制、粘贴、全选、清屏与 Ctrl+C，支持主机密钥确认与变更拦截、连接后自动关闭 CLI 分页；串口通过 Web Serial 选择 COM 端口；串口配置默认收起，仅在展开“串口设置”时显示波特率、数据位、停止位、校验位与流控，连接后配置面板自动收起。
@@ -66,7 +70,7 @@ PA Desktop Console（PDC）是面向 Windows 的 Palo Alto Networks PAN-OS 防�
 
 - **设备切换**：经典风格顶部的设备芯片可展开已保存防火墙列表，支持切换设备、添加设备与退出登录；切换后仍保持经典风格。
 - **Objects/Policies 批量导入（CSV）**：经典模式底部操作栏和原生模式页头均提供“批量导入”与“CSV 示例”。CSV 首行为表头且必须包含 `name`；其余列为 XML 字段路径，成员数组用分号分隔，条目数组用 `[n]` 索引并以 `@name` 指定嵌套名称，空分支用 `yes`。导入前按本地 schema 校验未知列和冲突分支，条目逐个写入候选配置，拒绝已存在名称并报告部分失败；示例按页面/作用域生成并支持复制，旧的 XML 输入仅作为未公开的兼容回退。
-- **Monitor 日志**：经典模式 MONITOR 仅提供 WebUI 的日志分组（通信、威胁、URL 过滤、WildFire 提交内容、数据过滤、HIP 匹配、GlobalProtect、IP 标记、用户 ID、解密、隧道检测、配置、系统、身份验证）；每个日志页使用 WebUI 默认列，行首详情图标可打开详细日志视图，支持查询、刷新、每页条数与分页。警报/统一因公共 XML API 不支持对应 log-type 而未提供（WebUI 使用私有接口）。
+- **Monitor 日志**：经典模式 MONITOR 仅提供 WebUI 的日志分组（通信、威胁、URL 过滤、WildFire 提交内容、数据过滤、HIP 匹配、GlobalProtect、IP 标记、用户 ID、解密、隧道检测、配置、系统、身份验证）；每个日志页使用 WebUI 默认列，行首详情图标可打开详细日志视图，支持查询、刷新、每页条数与分页。查询栏支持 PAN-OS 原生语法并新增“过滤器”构建器（属性/运算符/值/连接符/取反）；点击表格单元格或详细日志中的可过滤字段，会把对应原生条件追加到查询栏；工具栏“字段”可按日志类型显示或隐藏全部 WebUI 字段（含默认隐藏字段）并保存选择。警报/统一因公共 XML API 不支持对应 log-type 而未提供（WebUI 使用私有接口）。
 - **动态更新**：Device > Dynamic Updates 的“立即检查”会调用设备的 content upgrade check，显示设备返回的可用版本，或真实网络/超时错误；“更新调度”打开专用弹窗编辑内容更新计划。
 - **许可证**：Device > Licenses 读取并展示防火墙报告的许可证；激活、停用或从许可证服务器获取仍需使用原版 Web UI。
 

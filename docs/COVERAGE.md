@@ -46,10 +46,13 @@ API 工作台还提供常用预设、XPath / XML 模板、原始响应展示与�
 | 网络 | 36 个 WebUI 网络页（Interfaces 六个标签页、Zones、VLANs、Virtual Wires、Virtual Routers、Routing/Logical Routers/Routing Profiles 七类、IPSec/GRE Tunnels、DHCP、DNS Proxy、Proxy、GlobalProtect 五页、QoS、LLDP、Network Profiles 十页、SD-WAN Interface Profile） | 独立原生页；数组条目与全字段表单；BGP/OSPF/OSPFv3/RIPv2/Filters/Multicast 的页内标签拆分为作用域 |
 | 设备 | 49 个 WebUI 设备页中 37 个配置页（Setup 34 个配置域、HA、密码配置档、管理员、管理角色、Authentication Profile/Sequence、User Identification、IoT DHCP 日志采集、Data Redistribution、VM 信息源、证书管理 7 页、Response Pages、Log Settings、Server Profiles 12 页、本地用户/用户组、Scheduled Log Export、Dynamic Updates、Master Key 自检等） | 独立原生页；Setup、User Identification 等复合页按 WebUI 标签拆分为多个作用域 |
 | 不纳入配置的原生菜单 | Software、GlobalProtect Client、Plugins、VM-Series、OpenConfig、Licenses、Support、Policy Recommendation（IoT/SaaS）、Config Audit、Device Quarantine、Troubleshooting（12 页） | 运营/状态/诊断页面；无对应 XML 候选配置节点，保留原版 Web UI 或 API 工具入口 |
-| 监控 | 日志查询、经典 Monitor 日志（仅日志） | 经典 Monitor 侧栏提供 14 种 XML API 支持的日志类型、WebUI 默认列、查询条件、每页条数、分页和行首详情图标详情视图；警报/统一因公共 XML API 不支持而隐藏 |
-| 系统 | 提交、操作记录、PA Desktop Console 设置、终端（SSH / 串口）、API 工作台、API 工具 | 提交/部分提交、本地历史、凭据与缓存、SSH、完整 API 能力 |
+| 监控 | 日志查询、经典 Monitor 日志（仅日志） | 经典 Monitor 侧栏提供 14 种 XML API 支持的日志类型、WebUI 默认列、PAN-OS 原生查询与过滤器构建器、点击单元格/详情字段追加条件、字段显示/隐藏（按日志类型保存）、每页条数、分页和行首详情视图；警报/统一因公共 XML API 不支持而隐藏 |
+| 工具 | 快捷操作、终端（SSH / 串口）、API 工作台、API 工具 | 快捷操作支持管理接口 IPv4/IPv6、时区、系统默认区域、主备 DNS/NTP、6 类 WebUI 更新计划，以及应用和威胁库/病毒库的检查、下载、安装与后台进度；安装内容可能自动提交候选配置，运行期间阻止切换设备或退出登录 |
+| 系统 | 提交、操作记录、PA Desktop Console 设置 | 提交/部分提交、本地历史、凭据与缓存、完整 API 能力 |
 
 WebUI 菜单共 132 个叶页面：120 个配置页中，117 个由 schema 生成专用原生页、3 个复用精细原生页；另有 12 个运营/状态页不纳入。导航按 WebUI 层级生成，三层子分类均可折叠；原“全部配置”单页已移除。平台运行时把各页面的作用域、标签与配置集合映射到具体 XPath。
+
+快捷操作当前提供 WebUI 的 6 类更新计划（防病毒、应用和威胁、GlobalProtect 无客户端 VPN、GlobalProtect 数据文件、WildFire、WF-Private）以及应用和威胁库、病毒库的检查/下载/安装；其他动态更新类型和公共 API 未验证的操作不在本页提供。内容库进度保存在当前应用进程内，离开页面后仍会继续轮询并在返回时显示；退出应用后不会恢复轮询。内容安装可能自动提交候选配置，执行前会提示。
 
 ### 逐页 WebUI 映射
 

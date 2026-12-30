@@ -713,6 +713,7 @@ function readSystemSettings(system: XmlNode): DeviceSystemSettings {
     hostname: textOf(system.hostname),
     domain: textOf(system.domain),
     timezone: textOf(system.timezone),
+    locale: textOf(system.locale) || 'en',
     loginBanner: textOf(system['login-banner']),
     dnsPrimary: textOf(dnsServers.primary),
     dnsSecondary: textOf(dnsServers.secondary),
@@ -731,6 +732,7 @@ function validateSystemPatch(patch: DeviceSystemSettingsPatch): DeviceSystemSett
     ['hostname', '主机名', 63],
     ['domain', '域名', 253],
     ['timezone', '时区', 64],
+    ['locale', '系统默认区域设置', 16],
     ['loginBanner', '登录横幅', 1024],
     ['dnsPrimary', '首选 DNS', 253],
     ['dnsSecondary', '备用 DNS', 253],
@@ -751,6 +753,12 @@ function validateSystemPatch(patch: DeviceSystemSettingsPatch): DeviceSystemSett
   }
   if (result.timezone && !/^[A-Za-z0-9_+\-/]+$/.test(result.timezone)) {
     throw new PaError('VALIDATION', '时区格式不正确，例如 Asia/Hong_Kong 或 US/Pacific')
+  }
+  if (
+    result.locale !== undefined &&
+    !['en', 'ja', 'es', 'fr', 'zh_CN', 'zh_TW', 'ko'].includes(result.locale)
+  ) {
+    throw new PaError('VALIDATION', '系统默认区域设置必须是 en、ja、es、fr、zh_CN、zh_TW 或 ko')
   }
   if (result.domain && !/^[A-Za-z0-9.-]+$/.test(result.domain)) {
     throw new PaError('VALIDATION', '域名只能包含字母、数字、点和连字符')
@@ -778,7 +786,7 @@ function validateSystemPatch(patch: DeviceSystemSettingsPatch): DeviceSystemSett
 
 async function setSystemScalar(
   client: PanosClient,
-  tag: 'hostname' | 'domain' | 'timezone' | 'login-banner',
+  tag: 'hostname' | 'domain' | 'timezone' | 'locale' | 'login-banner',
   value: string
 ): Promise<void> {
   const systemPath = `${devicePath()}/deviceconfig/system`
@@ -856,8 +864,8 @@ export async function updateSystemSettings(
   if (patch.timezone !== undefined && patch.timezone !== before.timezone) {
     if (!patch.timezone) throw new PaError('VALIDATION', '时区不能为空')
   }
-  for (const tag of ['hostname', 'domain', 'timezone', 'login-banner'] as const) {
-    const key = tag === 'login-banner' ? 'loginBanner' : (tag as 'hostname' | 'domain' | 'timezone')
+  for (const tag of ['hostname', 'domain', 'timezone', 'locale', 'login-banner'] as const) {
+    const key = tag === 'login-banner' ? 'loginBanner' : (tag as 'hostname' | 'domain' | 'timezone' | 'locale')
     const next = patch[key]
     if (next !== undefined && next !== before[key]) {
       await setSystemScalar(client, tag, next)

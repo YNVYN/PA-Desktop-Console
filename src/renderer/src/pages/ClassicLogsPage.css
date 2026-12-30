@@ -363,3 +363,301 @@
     padding: 3px 7px;
   }
 }
+
+/* Click-to-filter cells and detail fields. */
+.cl-log-cell-filter {
+  display: inline-flex;
+  align-items: center;
+  max-width: 100%;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  line-height: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.cl-log-cell-filter:hover {
+  text-decoration: underline;
+  text-decoration-color: #1b7fb3;
+}
+
+.cl-log-cell-filter:focus-visible {
+  outline: 1px solid #1b7fb3;
+  outline-offset: 1px;
+}
+
+.cl-log-cell-filter .cl-log-cell-value,
+.cl-log-cell-filter .cl-log-severity {
+  max-width: 100%;
+}
+
+.cl-log-detail-hint {
+  margin: 0 0 8px;
+  padding: 6px 8px;
+  border: 1px solid #d6e4ee;
+  border-radius: 2px;
+  background: #f2f8fc;
+  color: #425764;
+  font-size: 10.5px;
+  line-height: 1.5;
+}
+
+.cl-log-detail-row-filterable {
+  width: 100%;
+  padding: 0;
+  border: 0;
+  border-bottom: 1px solid #e6eaed;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.cl-log-detail-row-filterable:hover {
+  background: #eef6fb;
+}
+
+.cl-log-detail-row-filterable:hover .cl-log-detail-label {
+  background: #e6f0f7;
+}
+
+.cl-log-detail-row-filterable:focus-visible {
+  outline: 1px solid #1b7fb3;
+  outline-offset: -1px;
+}
+
+.cl-log-detail-filter-icon {
+  flex-shrink: 0;
+  margin-left: 4px;
+  color: #1b7fb3;
+  vertical-align: -1px;
+  opacity: 0.8;
+}
+
+.cl-log-detail-row-filterable:hover .cl-log-detail-filter-icon {
+  opacity: 1;
+}
+
+/* Add Log Filter dialog. */
+.cl-log-filter-dialog .cwui-dialog-body {
+  max-height: 70vh;
+}
+
+.cl-log-filter {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  padding-bottom: 10px;
+}
+
+.cl-log-filter-field {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+
+.cl-log-filter-field > span {
+  color: #4f5961;
+  font-size: 10.5px;
+  font-weight: 600;
+}
+
+.cl-log-filter-query {
+  width: 100%;
+  height: 90px;
+  min-height: 90px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, 'Courier New', monospace;
+  font-size: 11px;
+  line-height: 1.5;
+  resize: vertical;
+}
+
+.cl-log-filter-hint {
+  margin: 0;
+  color: #6d757b;
+  font-size: 10.5px;
+  line-height: 1.45;
+}
+
+.cl-log-filter-builder {
+  display: grid;
+  grid-template-columns: minmax(0, 1.5fr) minmax(0, 1.1fr) minmax(0, 1.4fr);
+  gap: 8px;
+  align-items: end;
+}
+
+.cl-log-filter-options {
+  display: flex;
+  align-items: flex-end;
+  gap: 18px;
+}
+
+.cl-log-filter-connector {
+  width: 184px;
+}
+
+.cl-log-filter-negate {
+  margin-bottom: 5px;
+}
+
+.cl-log-filter-preview {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-height: 44px;
+  padding: 7px 9px;
+  border: 1px solid #d9e1e7;
+  border-radius: 2px;
+  background: #f5f8fa;
+}
+
+.cl-log-filter-preview > span {
+  color: #5d6870;
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+}
+
+.cl-log-filter-preview code {
+  color: #16384e;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, 'Courier New', monospace;
+  font-size: 11px;
+  line-height: 1.5;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+/* Show/Hide Fields dialog. */
+.cl-log-columns-dialog .cwui-dialog-body {
+  max-height: 70vh;
+}
+
+.cl-log-columns {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-bottom: 10px;
+}
+
+.cl-log-columns-hint {
+  margin: 0;
+  color: #5d6870;
+  font-size: 10.5px;
+  line-height: 1.5;
+}
+
+.cl-log-columns-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.cl-log-columns-search {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  width: 250px;
+  height: 24px;
+  padding: 0 6px;
+  border: 1px solid #b6bdc3;
+  border-radius: 3px;
+  background: #fff;
+  color: #5f6a72;
+}
+
+.cl-log-columns-search input {
+  flex: 1;
+  min-width: 0;
+  height: 20px;
+  padding: 0;
+  border: 0;
+  outline: none;
+  background: transparent;
+  color: #222;
+  font: 11px Lato, 'Segoe UI', 'Microsoft YaHei', Arial, sans-serif;
+}
+
+.cl-log-columns-count {
+  color: #6d757b;
+  font-size: 10.5px;
+  white-space: nowrap;
+}
+
+.cl-log-columns-list {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 5px 18px;
+  max-height: 390px;
+  padding: 8px 9px;
+  border: 1px solid #dfe3e6;
+  border-radius: 2px;
+  background: #fbfcfd;
+  overflow: auto;
+}
+
+.cl-log-column-check {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  color: #1c1f22;
+  font-size: 11px;
+  line-height: 16px;
+  cursor: pointer;
+}
+
+.cl-log-column-check input {
+  flex-shrink: 0;
+  width: 13px;
+  height: 13px;
+  margin: 0;
+  accent-color: #0f7fb5;
+  cursor: pointer;
+}
+
+.cl-log-column-check input:disabled {
+  cursor: default;
+}
+
+.cl-log-column-check span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.cl-log-columns-empty {
+  padding: 18px;
+  border: 1px solid #dfe3e6;
+  border-radius: 2px;
+  color: #7a838b;
+  text-align: center;
+}
+
+@media (max-width: 760px) {
+  .cl-log-filter-builder {
+    grid-template-columns: 1fr;
+  }
+
+  .cl-log-filter-options {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .cl-log-columns-list {
+    grid-template-columns: 1fr;
+  }
+
+  .cl-log-columns-toolbar {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+}

@@ -37,7 +37,8 @@ import {
   Terminal,
   Waypoints,
   WifiOff,
-  Wrench
+  Wrench,
+  Zap
 } from 'lucide-react'
 import type { Route } from '../lib/app-context'
 import { useApp } from '../lib/app-context'
@@ -135,6 +136,7 @@ export const ROUTE_TITLES: Partial<Record<Route, string>> = {
   apiTools: 'API 工具',
   ssh: '终端',
   settings: 'PA Desktop Console 设置',
+  quickActions: '快捷操作',
   applications: '应用程序',
   applicationGroups: '应用程序组',
   externalLists: '外部动态列表',
@@ -252,6 +254,11 @@ export function AppShell({ children }: { children: ReactNode }): JSX.Element {
       title: '工具',
       icon: <Wrench size={16} />,
       entries: [
+        {
+          route: 'quickActions',
+          label: language === 'en' ? 'Quick Actions' : '快捷操作',
+          icon: <Zap size={18} />
+        },
         { route: 'ssh', label: '终端', icon: <Terminal size={18} /> },
         {
           key: 'original-webui',

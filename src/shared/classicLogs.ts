@@ -1,6 +1,7 @@
 // Generated from the PAN-OS 11.1.16 WebUI monitor bundle (Pan.monitor.log.storeColumns / fieldDefinitions).
 // Do not hand-edit column keys; regenerate from the WebUI snapshot if the log schema changes.
 import type { LogType } from './types'
+import { CLASSIC_LOG_ALL_COLUMNS } from './logQueryMetadata'
 
 export interface ClassicMonitorLogMenuEntry {
   logType: ClassicMonitorLogType
@@ -450,6 +451,17 @@ export const CLASSIC_LOG_FIELD_DEFINITIONS: Record<string, ClassicLogFieldDefini
   'vsys_name': { en: 'Virtual System Name', zh: '虚拟系统名称' },
   'xff': { en: 'X-Forwarded-For', zh: 'X-Forwarded-For' },
   'xff_ip': { en: 'X-Forwarded For IP', zh: 'X-Forwarded For IP' },
+  'attacker': { en: 'Attacker', zh: '攻击者' },
+  'attacker-user': { en: 'Attacker User', zh: '攻击用户' },
+  'downloader': { en: 'Downloader', zh: '下载程序' },
+  'downloader-user': { en: 'Downloader User', zh: '下载程序用户' },
+  'offloaded': { en: 'Offloaded', zh: '已卸载' },
+  'threat-type': { en: 'Threat Type', zh: '威胁类型' },
+  'ugflags': { en: 'User Group Flags', zh: '用户组标记' },
+  'uploader': { en: 'Uploader', zh: '上传器' },
+  'uploader-user': { en: 'Uploader User', zh: '上传器用户' },
+  'victim': { en: 'Victim', zh: '受害者' },
+  'victim-user': { en: 'Victim User', zh: '受害用户' },
   'zone': { en: 'Zone', zh: '区域' },
   'zone.dst': { en: 'Destination Zone', zh: '目标区域' },
   'zone.src': { en: 'Source Zone', zh: '源区域' },
@@ -974,8 +986,37 @@ export function hasClassicLogFieldDefinition(key: string, logType?: LogType): bo
   )
 }
 
-export function getClassicLogColumns(logType: ClassicMonitorLogType, language: 'en' | 'zh-CN' = 'en'): ClassicLogColumn[] {
-  return CLASSIC_LOG_VISIBLE_COLUMNS[logType].map((key) => {
+/** Resolve a saved/show/hide selection against the current WebUI column catalog. */
+export function resolveClassicLogColumnSelection(
+  logType: ClassicMonitorLogType,
+  keys: readonly string[] | null | undefined
+): string[] {
+  if (keys == null) return [...CLASSIC_LOG_VISIBLE_COLUMNS[logType]]
+  const selected = new Set(keys)
+  return CLASSIC_LOG_ALL_COLUMNS[logType].filter((key) => selected.has(key))
+}
+
+/** Every selectable WebUI field (default columns plus the `*`-hidden columns). */
+export function getClassicLogColumnCatalog(
+  logType: ClassicMonitorLogType,
+  language: 'en' | 'zh-CN' = 'en'
+): ClassicLogColumn[] {
+  return CLASSIC_LOG_ALL_COLUMNS[logType].map((key) => {
+    const definition = getClassicLogFieldDefinition(key, logType, language)
+    return { key, label: language === 'en' ? definition.en : definition.zh, width: definition.width }
+  })
+}
+
+export function getClassicLogColumns(
+  logType: ClassicMonitorLogType,
+  language: 'en' | 'zh-CN' = 'en',
+  keys?: readonly string[] | null
+): ClassicLogColumn[] {
+  const selected =
+    keys === undefined
+      ? CLASSIC_LOG_VISIBLE_COLUMNS[logType]
+      : resolveClassicLogColumnSelection(logType, keys)
+  return selected.map((key) => {
     const definition = getClassicLogFieldDefinition(key, logType, language)
     return { key, label: language === 'en' ? definition.en : definition.zh, width: definition.width }
   })

@@ -4,7 +4,7 @@
 
 > **状态更新（0.0.12）**：本文件前面若出现“原生页面复用专用图形编辑器/原生页头框架”或“回退到通用 `WebUiScopeEditor`”等描述，均为早期版本阶段的记录。当前原生模式已为全部 117 个 WebUI 配置页提供独立原生 React 页面（统一使用 `components/ui.tsx` 原生控件），不再复用或包装任何经典编辑器；原生路由已移除 `NativeClassicWebUiPage` 回退。更新调度与服务路由已按真实 PAN-OS WebUI 的选项、字段和 API 行为对齐。经典模式仍使用独立的 `Classic*` 页面。
 
-> 0.0.12 之后的 main 更新（尚未发布）：Objects/Policies 批量导入改为 CSV（经典与原生）；Setup Management 卡片字段按 WebUI 去重，Setup > Interfaces 的管理接口可点击编辑（经典与原生）；经典 Monitor 增加仅日志的 WebUI 风格日志页与行首详情图标。
+> 0.0.12 之后的 main 更新（尚未发布）：Objects/Policies 批量导入改为 CSV（经典与原生）；Setup Management 卡片字段按 WebUI 去重，Setup > Interfaces 的管理接口可点击编辑（经典与原生）；经典 Monitor 增加仅日志的 WebUI 风格日志页、行首详情图标、原生过滤器构建、点击字段填充与字段显示/隐藏；工具菜单新增快捷操作页（管理接口 IP、时区/区域/DNS/NTP、更新计划、内容库更新与后台进度）。
 
 
 > 0.0.7 新增或进一步完善的字段级行为、默认值、依赖与版本差异，以 `docs/option-research/` 的分域报告和 `docs/panos-version-compatibility.md` 为准；本文件保留早期图形化页面清单与视觉对齐记录。0.0.8 变更 Windows 安装/更新方式为 NSIS 自动更新；后续版本不再提供 MSI。

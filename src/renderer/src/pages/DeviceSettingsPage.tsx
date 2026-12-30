@@ -19,6 +19,7 @@ const EMPTY_SETTINGS: DeviceSystemSettings = {
   hostname: '',
   domain: '',
   timezone: '',
+  locale: '',
   loginBanner: '',
   dnsPrimary: '',
   dnsSecondary: '',

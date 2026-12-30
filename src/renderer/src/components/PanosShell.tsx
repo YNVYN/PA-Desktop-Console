@@ -33,7 +33,8 @@ import {
   Terminal,
   Waypoints,
   WifiOff,
-  Wrench
+  Wrench,
+  Zap
 } from 'lucide-react'
 import type { Route } from '../lib/app-context'
 import { monitorLogTypeFromRoute, useApp } from '../lib/app-context'
@@ -67,7 +68,7 @@ interface ClassicSection {
   items?: SidebarItem[]
 }
 
-const TOOL_ROUTES: Route[] = ['api', 'apiTools', 'ssh', 'commit', 'activity', 'settings']
+const TOOL_ROUTES: Route[] = ['quickActions', 'api', 'apiTools', 'ssh', 'commit', 'activity', 'settings']
 
 interface PanosToolItem {
   key: string
@@ -242,6 +243,7 @@ export function PanosShell({ children }: { children: ReactNode }): JSX.Element {
   ]
 
   const toolItems: PanosToolItem[] = [
+    { key: 'quickActions', route: 'quickActions', zh: '快捷操作', en: 'Quick Actions', icon: <Zap size={15} /> },
     { key: 'ssh', route: 'ssh', zh: '终端', en: 'Terminal', icon: <Terminal size={15} /> },
     {
       key: 'original-webui',

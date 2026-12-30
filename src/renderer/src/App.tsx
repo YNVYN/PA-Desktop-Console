@@ -20,6 +20,10 @@ import type {
 } from '@shared/types'
 import { AppContext, monitorLogTypeFromRoute, type AppContextValue, type CommitUiState, type ConfirmOptions, type Route, type RouteIntent, type ToastItem, type UiStyle } from './lib/app-context'
 import { messageOf, unwrap, PaApiError } from './lib/api'
+import {
+  clearContentUpdateRun,
+  getContentUpdateRunSnapshot
+} from './lib/contentUpdateRun'
 import appLogo from './assets/images/app-logo.png'
 import { setActiveLanguage } from './lib/i18n'
 import { AppShell } from './components/AppShell'
@@ -49,6 +53,7 @@ import { WebUiConfigPage } from './pages/WebUiConfigPage'
 import { ClassicWebUiConfigPage, isClassicWebUiPage } from './pages/ClassicWebUiConfigPage'
 import { ClassicGenericWebUiPage } from './pages/ClassicGenericWebUiPage'
 import { LicensesPage } from './pages/LicensesPage'
+import { QuickActionsPage } from './pages/QuickActionsPage'
 import { ClassicLicensesPage } from './pages/ClassicLicensesPage'
 import { ClassicAddressesPage } from './pages/ClassicAddressesPage'
 import { ClassicAddressGroupsPage } from './pages/ClassicAddressGroupsPage'
@@ -470,10 +475,20 @@ export function App(): JSX.Element {
         notify('提交任务正在进行，请等待完成后再切换设备', 'error')
         return
       }
+      if (getContentUpdateRunSnapshot().running) {
+        notify(
+          language === 'en'
+            ? 'A content library update is running. Wait for it to finish before switching devices.'
+            : '内容库更新正在进行，请等待完成后再切换设备',
+          'error'
+        )
+        return
+      }
       try {
         const result = await unwrap(window.pa.connect(profileId))
         rememberProfile(result.profile)
         applyCache(result.cache)
+        clearContentUpdateRun()
         setOffline(false)
         setConnecting(false)
         setReconnectAttempt(0)
@@ -497,7 +512,7 @@ export function App(): JSX.Element {
         notify(messageOf(error), 'error')
       }
     },
-    [applyCache, goToLogin, notify, rememberProfile, session?.id]
+    [applyCache, goToLogin, language, notify, rememberProfile, session?.id]
   )
 
   const addDevice = useCallback(async (): Promise<void> => {
@@ -505,8 +520,18 @@ export function App(): JSX.Element {
       notify('提交任务正在进行，请等待完成后再添加设备', 'error')
       return
     }
+    if (getContentUpdateRunSnapshot().running) {
+      notify(
+        language === 'en'
+          ? 'A content library update is running. Wait for it to finish before adding a device.'
+          : '内容库更新正在进行，请等待完成后再添加设备',
+        'error'
+      )
+      return
+    }
+    clearContentUpdateRun()
     await goToLogin('', undefined, true)
-  }, [goToLogin, notify])
+  }, [goToLogin, language, notify])
 
   const revertCandidateConfig = useCallback(async (): Promise<void> => {
     try {
@@ -627,8 +652,18 @@ export function App(): JSX.Element {
         notify('提交任务正在进行，请等待完成后再退出登录', 'error')
         return
       }
+      if (getContentUpdateRunSnapshot().running) {
+        notify(
+          language === 'en'
+            ? 'A content library update is running. Wait for it to finish before logging out.'
+            : '内容库更新正在进行，请等待完成后再退出登录',
+          'error'
+        )
+        return
+      }
       try {
         const result = await unwrap(window.pa.logout(forget))
+        clearContentUpdateRun()
         setProfiles(result.profiles)
         setSession(null)
         applyCache(null)
@@ -644,7 +679,7 @@ export function App(): JSX.Element {
         notify(messageOf(error), 'error')
       }
     },
-    [applyCache, notify]
+    [applyCache, language, notify]
   )
 
   const updateSessionProfile = useCallback((profile: SessionProfile): void => {
@@ -670,7 +705,17 @@ export function App(): JSX.Element {
   const removeCurrentDevice = useCallback(async (): Promise<void> => {
     const id = session?.id
     if (!id) return
+    if (getContentUpdateRunSnapshot().running) {
+      notify(
+        language === 'en'
+          ? 'A content library update is running. Wait for it to finish before removing this device.'
+          : '内容库更新正在进行，请等待完成后再移除该设备',
+        'error'
+      )
+      return
+    }
     const result = await unwrap(window.pa.removeProfile(id))
+    clearContentUpdateRun()
     setProfiles(result.profiles)
     setSession(null)
     applyCache(null)
@@ -682,7 +727,7 @@ export function App(): JSX.Element {
     setRoute('dashboard')
     setIntent(null)
     setCommitState({ status: 'idle', progress: 0 })
-  }, [session?.id, applyCache])
+  }, [session?.id, applyCache, language, notify])
 
   const clearLocalCache = useCallback(async (): Promise<void> => {
     const cache = await unwrap(window.pa.clearCache())
@@ -919,6 +964,8 @@ export function App(): JSX.Element {
         return <SshPage />
       case 'settings':
         return <SettingsPage />
+      case 'quickActions':
+        return <QuickActionsPage />
       case 'applications':
         return <ConfigSectionPage key="applications" sectionId="applications" />
       case 'applicationGroups':

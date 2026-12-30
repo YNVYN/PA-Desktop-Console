@@ -1,18 +1,28 @@
 import type { FormEvent, JSX } from 'react'
-import { useCallback, useEffect, useMemo, useState } from 'react'
-import { RefreshCw, Search, X } from 'lucide-react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { Columns3, Filter, RefreshCw, Search, X } from 'lucide-react'
 import type { LogRecord, LogType } from '@shared/types'
 import {
   classicLogFieldLabel,
   classicLogMenuEntry,
+  getClassicLogColumnCatalog,
   getClassicLogColumns,
   hasClassicLogFieldDefinition,
+  resolveClassicLogColumnSelection,
   type ClassicLogColumn,
   type ClassicMonitorLogType
 } from '@shared/classicLogs'
+import { appendLogQuery, buildLogFilterFromColumn } from '@shared/logQuery'
 import { useApp } from '../lib/app-context'
 import { messageOf, unwrap } from '../lib/api'
+import {
+  clearStoredLogColumns,
+  readStoredLogColumns,
+  writeStoredLogColumns
+} from '../lib/logColumnPreferences'
 import { CwDialog } from './classic/CwKit'
+import { ClassicLogColumnsDialog } from './classic/ClassicLogColumnsDialog'
+import { ClassicLogFilterDialog } from './classic/ClassicLogFilterDialog'
 import detailsIcon from '../assets/images/webui-details.png'
 import './ClassicLogsPage.css'
 
@@ -94,9 +104,20 @@ export function ClassicLogsPage({ logType }: { logType: ClassicMonitorLogType })
   const isEnglish = language === 'en'
   const typedLogType: LogType = logType
   const menuEntry = classicLogMenuEntry(logType)
-  const columns = useMemo(
-    () => getClassicLogColumns(logType, isEnglish ? 'en' : 'zh-CN'),
+  const [columnSelection, setColumnSelection] = useState<string[]>(() => {
+    const stored = readStoredLogColumns(logType)
+    const resolved = resolveClassicLogColumnSelection(logType, stored)
+    return resolved.length > 0
+      ? resolved
+      : resolveClassicLogColumnSelection(logType, null)
+  })
+  const allColumns = useMemo(
+    () => getClassicLogColumnCatalog(logType, isEnglish ? 'en' : 'zh-CN'),
     [isEnglish, logType]
+  )
+  const columns = useMemo(
+    () => getClassicLogColumns(logType, isEnglish ? 'en' : 'zh-CN', columnSelection),
+    [columnSelection, isEnglish, logType]
   )
   const [draftQuery, setDraftQuery] = useState('')
   const [appliedQuery, setAppliedQuery] = useState('')
@@ -107,6 +128,9 @@ export function ClassicLogsPage({ logType }: { logType: ClassicMonitorLogType })
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
   const [selected, setSelected] = useState<LogRecord | null>(null)
+  const [filterOpen, setFilterOpen] = useState(false)
+  const [columnsOpen, setColumnsOpen] = useState(false)
+  const queryInputRef = useRef<HTMLInputElement>(null)
 
   useEffect(() => {
     let cancelled = false
@@ -138,22 +162,71 @@ export function ClassicLogsPage({ logType }: { logType: ClassicMonitorLogType })
     }
   }, [appliedQuery, page, pageSize, reloadKey, typedLogType])
 
-  const runSearch = useCallback(
-    (event?: FormEvent<HTMLFormElement>): void => {
-      event?.preventDefault()
-      setAppliedQuery(draftQuery.trim())
-      setPage(0)
-      setReloadKey((value) => value + 1)
-    },
-    [draftQuery]
-  )
-
-  const clearFilter = useCallback((): void => {
-    setDraftQuery('')
-    setAppliedQuery('')
+  const submitQuery = useCallback((nextQuery: string): void => {
+    const query = nextQuery.trim()
+    setDraftQuery(query)
+    setAppliedQuery(query)
     setPage(0)
     setReloadKey((value) => value + 1)
   }, [])
+
+  const runSearch = useCallback(
+    (event?: FormEvent<HTMLFormElement>): void => {
+      event?.preventDefault()
+      submitQuery(draftQuery)
+    },
+    [draftQuery, submitQuery]
+  )
+
+  const clearFilter = useCallback((): void => {
+    submitQuery('')
+  }, [submitQuery])
+
+  const applyFilterDialog = useCallback(
+    (nextQuery: string): void => {
+      setFilterOpen(false)
+      submitQuery(nextQuery)
+    },
+    [submitQuery]
+  )
+
+  const addFilterTerm = useCallback(
+    (term: string | null): void => {
+      if (!term || offline) return
+      const next = appendLogQuery(draftQuery, term)
+      setDraftQuery(next)
+      requestAnimationFrame(() => {
+        const input = queryInputRef.current
+        if (!input) return
+        input.focus()
+        input.setSelectionRange(next.length - term.length, next.length)
+      })
+    },
+    [draftQuery, offline]
+  )
+
+  const toggleColumn = useCallback(
+    (key: string): void => {
+      const selected = new Set(columnSelection)
+      if (selected.has(key)) {
+        if (selected.size <= 1) return
+        selected.delete(key)
+      } else {
+        selected.add(key)
+      }
+      const next = allColumns
+        .map((column) => column.key)
+        .filter((columnKey) => selected.has(columnKey))
+      setColumnSelection(next)
+      writeStoredLogColumns(logType, next)
+    },
+    [allColumns, columnSelection, logType]
+  )
+
+  const resetColumns = useCallback((): void => {
+    clearStoredLogColumns(logType)
+    setColumnSelection(resolveClassicLogColumnSelection(logType, null))
+  }, [logType])
 
   const totalWidth = useMemo(
     () => DETAILS_COLUMN_WIDTH + columns.reduce((sum, column) => sum + columnWidth(column), 0),
@@ -166,18 +239,54 @@ export function ClassicLogsPage({ logType }: { logType: ClassicMonitorLogType })
   const emptyMessage = isEnglish ? 'No matching logs' : '没有匹配的日志'
   const loadingMessage = isEnglish ? 'Loading logs...' : '正在加载日志...'
 
+  const cellValue = (record: LogRecord, column: ClassicLogColumn): string =>
+    record.values[column.key] ?? (column.key === 'receive_time' ? record.time : '')
+
   const renderCell = (record: LogRecord, column: ClassicLogColumn): JSX.Element | string => {
-    const value = record.values[column.key] ?? (column.key === 'receive_time' ? record.time : '')
+    const value = cellValue(record, column)
     if (!value) return ''
     if (column.key === 'severity') {
-      return (
+      const content = (
         <span className={`cl-log-severity cl-log-severity-${severityTone(value)}`}>{value}</span>
       )
+      const term = buildLogFilterFromColumn(logType, column.key, value)
+      return term && !offline ? (
+        <button
+          type="button"
+          className="cl-log-cell-filter"
+          onClick={() => addFilterTerm(term)}
+          title={
+            isEnglish ? `Add filter: ${term}` : `添加过滤条件：${term}`
+          }
+        >
+          {content}
+        </button>
+      ) : (
+        content
+      )
     }
-    return (
-      <span className="cl-log-cell-value" title={value}>
+    const term = buildLogFilterFromColumn(logType, column.key, value)
+    const title = term
+      ? isEnglish
+        ? `Add filter: ${term}`
+        : `添加过滤条件：${term}`
+      : value
+    const content = (
+      <span className="cl-log-cell-value" title={title}>
         {value}
       </span>
+    )
+    return term && !offline ? (
+      <button
+        type="button"
+        className="cl-log-cell-filter"
+        onClick={() => addFilterTerm(term)}
+        title={title}
+      >
+        {content}
+      </button>
+    ) : (
+      content
     )
   }
 
@@ -203,6 +312,7 @@ export function ClassicLogsPage({ logType }: { logType: ClassicMonitorLogType })
         <div className="cl-log-query-wrap">
           <Search size={14} className="cl-log-query-icon" aria-hidden="true" />
           <input
+            ref={queryInputRef}
             className="cl-log-query-input"
             value={draftQuery}
             onChange={(event) => setDraftQuery(event.target.value)}
@@ -246,6 +356,25 @@ export function ClassicLogsPage({ logType }: { logType: ClassicMonitorLogType })
         >
           <X size={13} aria-hidden="true" />
           <span>{isEnglish ? 'Clear' : '清除'}</span>
+        </button>
+        <button
+          type="button"
+          className="cl-log-tool"
+          onClick={() => setFilterOpen(true)}
+          disabled={offline}
+          title={isEnglish ? 'Add log filter' : '添加过滤器'}
+        >
+          <Filter size={13} aria-hidden="true" />
+          <span>{isEnglish ? 'Filter' : '过滤器'}</span>
+        </button>
+        <button
+          type="button"
+          className="cl-log-tool"
+          onClick={() => setColumnsOpen(true)}
+          title={isEnglish ? 'Show/hide fields' : '显示/隐藏字段'}
+        >
+          <Columns3 size={13} aria-hidden="true" />
+          <span>{isEnglish ? 'Fields' : '字段'}</span>
         </button>
         <span className="cl-log-toolbar-type">{isEnglish ? menuEntry.en : menuEntry.zh}</span>
       </form>
@@ -378,23 +507,77 @@ export function ClassicLogsPage({ logType }: { logType: ClassicMonitorLogType })
             </button>
           }
         >
+          <div className="cl-log-detail-hint">
+            {isEnglish
+              ? 'Click a field marked with the filter icon to append its PAN-OS expression to the query bar.'
+              : '点击带过滤图标的字段，可将对应的 PAN-OS 原生查询条件填入查询栏。'}
+          </div>
           <div className="cl-log-detail-list">
             {selected.fields.length === 0 ? (
               <div className="cl-log-detail-empty">
                 {isEnglish ? 'This log entry has no additional fields.' : '该日志没有更多字段。'}
               </div>
             ) : (
-              selected.fields.map((field, index) => (
-                <div className="cl-log-detail-row" key={`${field.key ?? field.label}-${index}`}>
-                  <span className="cl-log-detail-label">
-                    {detailFieldLabel(field, logType, isEnglish ? 'en' : 'zh-CN')}
-                  </span>
-                  <span className="cl-log-detail-value">{field.value}</span>
-                </div>
-              ))
+              selected.fields.map((field, index) => {
+                const key = `${field.key ?? field.label}-${index}`
+                const term = field.key
+                  ? buildLogFilterFromColumn(logType, field.key, field.value)
+                  : null
+                const clickable = Boolean(term) && !offline
+                const label = detailFieldLabel(field, logType, isEnglish ? 'en' : 'zh-CN')
+                if (clickable) {
+                  return (
+                    <button
+                      type="button"
+                      className="cl-log-detail-row cl-log-detail-row-filterable"
+                      key={key}
+                      onClick={() => {
+                        addFilterTerm(term)
+                        closeDetails()
+                      }}
+                      title={
+                        isEnglish ? `Add filter: ${term}` : `添加过滤条件：${term}`
+                      }
+                    >
+                      <span className="cl-log-detail-label">{label}</span>
+                      <span className="cl-log-detail-value">
+                        {field.value}
+                        <Filter size={11} className="cl-log-detail-filter-icon" aria-hidden="true" />
+                      </span>
+                    </button>
+                  )
+                }
+                return (
+                  <div className="cl-log-detail-row" key={key}>
+                    <span className="cl-log-detail-label">{label}</span>
+                    <span className="cl-log-detail-value">{field.value}</span>
+                  </div>
+                )
+              })
             )}
           </div>
         </CwDialog>
+      ) : null}
+
+      {filterOpen ? (
+        <ClassicLogFilterDialog
+          logType={logType}
+          isEnglish={isEnglish}
+          initialQuery={draftQuery}
+          onApply={applyFilterDialog}
+          onClose={() => setFilterOpen(false)}
+        />
+      ) : null}
+
+      {columnsOpen ? (
+        <ClassicLogColumnsDialog
+          columns={allColumns}
+          selectedKeys={columnSelection}
+          isEnglish={isEnglish}
+          onToggle={toggleColumn}
+          onReset={resetColumns}
+          onClose={() => setColumnsOpen(false)}
+        />
       ) : null}
     </div>
   )

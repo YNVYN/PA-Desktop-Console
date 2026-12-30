@@ -34,6 +34,7 @@ export type Route =
   | 'apiTools'
   | 'ssh'
   | 'settings'
+  | 'quickActions'
   | 'applications'
   | 'applicationGroups'
   | 'externalLists'

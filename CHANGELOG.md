@@ -3,6 +3,10 @@
 ## [Unreleased]
 
 ### Added
+- Classic Monitor log pages now support the PAN-OS native query syntax together with a click-driven filter builder (attribute, operator, value, connector, negate). Clicking a table cell or a field in the detailed log view appends the corresponding native expression to the query bar; cells that WebUI can filter are clickable links and fields without a native mapping stay plain text. A new `Fields` menu shows or hides every WebUI field for the active log type (including hidden `*` fields), persists the choice per log type and keeps the last field selected.
+- Tools now includes a shared `Quick Actions` page in both native and classic styles. It edits management-interface IPv4/IPv6 settings, timezone, system default locale, primary/secondary DNS and primary/secondary NTP; lists all six WebUI update schedules; and checks, downloads and installs Applications and Threats and Antivirus content. The two-library flow always processes Applications and Threats first, detects an empty antivirus package, installs base content, checks antivirus again and only then installs the latest antivirus package.
+- Content update progress is held in an application-level run store instead of the page component. Leaving Quick Actions does not stop a check, download or install job; returning shows the live or completed step list, job detail and a sticky status banner at the top of the page. Selection is also retained. Device switching, adding/removing devices and logout are blocked while a content update is running, and finished progress is cleared when the device context changes.
+- Device system settings now expose the PAN-OS `locale` value end to end (types, IPC allowlist, read/write validation and the legacy settings page), with the WebUI locale choices `en`, `ja`, `es`, `fr`, `zh_CN`, `zh_TW` and `ko`.
 - Objects/Policies bulk import now uses CSV in both classic and native modes. The CSV header must include `name`; other columns are XML field paths, member arrays use `;`-separated values, arrays of entries use `[n]` indexes with `@name` for nested names, and `yes` selects empty branches. The importer validates columns and conflicting branches against the local schema, writes entries additively to the candidate configuration, rejects existing names, reports partial failures, and generates page/scope-specific CSV examples. Legacy XML input remains accepted as an undocumented fallback.
 - Native Objects/Policies pages now expose `批量导入` and `CSV 示例` directly in the native page header; classic pages provide the same actions in their bottom action bar.
 - Classic Monitor now provides the WebUI log menu group with 14 XML-API-supported log types (Traffic, Threat, URL Filtering, WildFire Submissions, Data Filtering, HIP Match, GlobalProtect, IP Tag, User-ID, Decryption, Tunnel Inspection, Configuration, System, Authentication), WebUI-style per-type columns, pagination, and a leftmost details icon that opens a detailed log view. `tunnel` was added to the log query types. Alerts and Unified are not exposed because the public PAN-OS XML API rejects those log types; the WebUI uses private endpoints for them.
@@ -10,11 +14,17 @@
 - Device > Setup > Interfaces now lists the management interface as a clickable line in both native and classic modes. Clicking it opens a native drawer or classic dialog to edit speed/duplex, MTU, IPv4 static/DHCP-client settings, IPv6, permitted IP addresses and enabled management services while preserving unknown XML.
 
 ### Changed
+- Quick Actions' update schedules use a compact three-column tile grid rather than full-width rows; each tile opens the existing per-type schedule editor.
+- The Tools menus in both UI styles list Quick Actions, and the native route titles include it.
+- Installing content updates shows an explicit warning that PAN-OS may automatically commit pending candidate configuration changes. Check timeouts and failures are reported in place instead of being treated as success.
 - Native page headers can receive global actions through a context; native bulk import uses this to keep Objects/Policies page headers consistent without page-by-page wiring.
 - Classic Monitor replaces the single native-style log query screen with WebUI-style log pages and a collapsible `日志` group. The non-log Monitor sections remain out of scope.
 - Setup's shared scope builder (`deviceSetupScopes.ts`) now owns Management card composition and non-Management Setup tabs for both rendering modes.
 
 ### Verified
+- Classic Monitor filter builder, click-to-filter, detail-field filtering and field show/hide were exercised in Electron against `.92` system logs (native PAN-OS syntax accepted by the device).
+- Quick Actions reads were exercised against `.92` (installed content and antivirus, six schedules) and `.94` (empty antivirus state, AV-only selection blocked until Applications and Threats is selected). Verification was read-only; content install/download commands and candidate-config saves were not executed to avoid auto-commit and large downloads.
+- The background run store's in-flight progress, two-phase plan order, job parsing and failure state are covered by unit tests; the full application run still requires device/network access and was not triggered in automated tests.
 - PAN-OS `show rule-hit-count` and `clear rule-hit-count` work for security and NAT rule bases (verified on `.92` and `.94`, including non-zero NAT hit counts), so the existing policy hit-count columns and actions remain unchanged.
 
 ## [0.0.12] - 2026-12-29

@@ -515,6 +515,7 @@ export interface DeviceSystemSettings {
   hostname: string
   domain: string
   timezone: string
+  locale: string
   loginBanner: string
   dnsPrimary: string
   dnsSecondary: string

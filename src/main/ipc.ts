@@ -279,6 +279,7 @@ function toDeviceSettingsPatch(value: unknown): DeviceSystemSettingsPatch {
     'hostname',
     'domain',
     'timezone',
+    'locale',
     'loginBanner',
     'dnsPrimary',
     'dnsSecondary',
